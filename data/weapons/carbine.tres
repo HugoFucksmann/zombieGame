@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="RangedWeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/ranged_weapon_data.gd" id="1_rw"]
+
+[resource]
+script = ExtResource("1_rw")
+weapon_id = &"carbine"
+display_name = "Carabina"
+reticle_type = 0
+damage = 34.0
+fire_rate = 8.0
+is_automatic = true
+pellets = 1
+max_range = 120.0
+spread_deg = 0.55
+magazine_size = 30
+reload_time = 1.5
+recoil_kick = 0.65
+aim_fov = 44.0
+aim_distance = 2.05
+aim_lateral_offset = 0.85
+aim_height_offset = 1.55

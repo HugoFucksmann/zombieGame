@@ -1,0 +1,18 @@
+# core/
+
+Única capa compartida permitida entre todos los módulos de `res://features/`.
+
+## Reglas
+
+- `core/` **no** depende de `data/` ni de `features/`.
+- Toda comunicación entre módulos ocurre mediante señales en `EventBus` y referencias por ID (`StringName`).
+- La lectura local de controles está aislada en `InputActions` -> `PlayerInputFrame` para mantener la lógica lista para autoridad de servidor.
+
+## Archivos
+
+- `event_bus.gd` (Autoload `EventBus`): bus global de eventos tipados entre módulos.
+- `id_generator.gd` (`IdGenerator`): generación de IDs únicos por prefijo con soporte de serialización de contadores para guardado.
+- `sim_lod.gd` (`SimLod`): clasificación de simulación en 3 niveles (`NEAR`, `MID`, `FAR`) con histéresis.
+- `player_input_frame.gd` (`PlayerInputFrame`): instantánea de entrada desacoplada de `Input` y serializable para red.
+- `input_actions.gd` (`InputActions`): constantes de acciones, registro en `InputMap` y lectura local a `PlayerInputFrame`.
+- `math_utils.gd` (`MathUtils`): utilidades compartidas de suavizado independiente de FPS y vectores planos.

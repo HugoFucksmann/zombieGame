@@ -1,0 +1,76 @@
+class_name InputActions
+extends RefCounted
+
+## Nombres canónicos de acciones de entrada, registro en InputMap y lectura local a PlayerInputFrame.
+
+const MOVE_FORWARD: StringName = &"move_forward"
+const MOVE_BACKWARD: StringName = &"move_backward"
+const MOVE_LEFT: StringName = &"move_left"
+const MOVE_RIGHT: StringName = &"move_right"
+const SPRINT: StringName = &"sprint"
+const AIM: StringName = &"aim"
+const PRIMARY_ATTACK: StringName = &"primary_attack"
+const RELOAD: StringName = &"reload"
+const WEAPON_NEXT: StringName = &"weapon_next"
+const WEAPON_SLOT_1: StringName = &"weapon_slot_1"
+const WEAPON_SLOT_2: StringName = &"weapon_slot_2"
+const WEAPON_SLOT_3: StringName = &"weapon_slot_3"
+const TOGGLE_MOUSE: StringName = &"toggle_mouse"
+
+
+static func ensure_registered() -> void:
+	_ensure_key(MOVE_FORWARD, [KEY_W, KEY_UP])
+	_ensure_key(MOVE_BACKWARD, [KEY_S, KEY_DOWN])
+	_ensure_key(MOVE_LEFT, [KEY_A, KEY_LEFT])
+	_ensure_key(MOVE_RIGHT, [KEY_D, KEY_RIGHT])
+	_ensure_key(SPRINT, [KEY_SHIFT])
+	_ensure_key(RELOAD, [KEY_R])
+	_ensure_key(WEAPON_NEXT, [KEY_TAB])
+	_ensure_key(WEAPON_SLOT_1, [KEY_1])
+	_ensure_key(WEAPON_SLOT_2, [KEY_2])
+	_ensure_key(WEAPON_SLOT_3, [KEY_3])
+	_ensure_key(TOGGLE_MOUSE, [KEY_ESCAPE])
+
+	_ensure_mouse(PRIMARY_ATTACK, MOUSE_BUTTON_LEFT)
+	_ensure_mouse(AIM, MOUSE_BUTTON_RIGHT)
+
+
+static func read_local_frame(look_yaw: float, look_pitch: float, allow_combat_input: bool = true) -> PlayerInputFrame:
+	var frame := PlayerInputFrame.new()
+	frame.move_axes = Input.get_vector(MOVE_LEFT, MOVE_RIGHT, MOVE_FORWARD, MOVE_BACKWARD)
+	frame.look_yaw = look_yaw
+	frame.look_pitch = look_pitch
+	frame.sprint = Input.is_action_pressed(SPRINT)
+	if allow_combat_input:
+		frame.aim = Input.is_action_pressed(AIM)
+		frame.primary_pressed = Input.is_action_just_pressed(PRIMARY_ATTACK)
+		frame.primary_held = Input.is_action_pressed(PRIMARY_ATTACK)
+		frame.reload_pressed = Input.is_action_just_pressed(RELOAD)
+		if Input.is_action_just_pressed(WEAPON_SLOT_1):
+			frame.weapon_slot_requested = 0
+		elif Input.is_action_just_pressed(WEAPON_SLOT_2):
+			frame.weapon_slot_requested = 1
+		elif Input.is_action_just_pressed(WEAPON_SLOT_3):
+			frame.weapon_slot_requested = 2
+		elif Input.is_action_just_pressed(WEAPON_NEXT):
+			frame.weapon_cycle_delta = 1
+	return frame.sanitize()
+
+
+static func _ensure_key(action_name: StringName, keycodes: Array[int]) -> void:
+	if not InputMap.has_action(action_name):
+		InputMap.add_action(action_name)
+	if InputMap.action_get_events(action_name).is_empty():
+		for code: int in keycodes:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = code as Key
+			InputMap.action_add_event(action_name, ev)
+
+
+static func _ensure_mouse(action_name: StringName, button: MouseButton) -> void:
+	if not InputMap.has_action(action_name):
+		InputMap.add_action(action_name)
+	if InputMap.action_get_events(action_name).is_empty():
+		var ev := InputEventMouseButton.new()
+		ev.button_index = button
+		InputMap.action_add_event(action_name, ev)

@@ -1,0 +1,79 @@
+class_name TestCombatLogic
+extends TestCaseBase
+
+
+func run() -> void:
+	_test_health_and_stamina()
+	_test_melee_arc_and_stamina_cost()
+	_test_ranged_auto_vs_semi_and_reload()
+	_test_camera_zoom_and_weapon_profile()
+
+
+func _test_health_and_stamina() -> void:
+	var hp := HealthLogic.new(100.0)
+	assert_near(hp.apply_damage(35.0, &"attacker"), 35.0, 0.01, "applies partial damage")
+	assert_near(hp.current_hp, 65.0, 0.01, "remaining hp")
+	assert_near(hp.heal(20.0), 20.0, 0.01, "heals partially")
+	hp.apply_damage(200.0, &"attacker")
+	assert_true(hp.is_dead, "dies when hp reaches zero")
+
+	var stam := StaminaLogic.new(50.0)
+	assert_true(stam.try_spend(20.0), "spends stamina")
+	assert_false(stam.try_spend(40.0), "rejects overspending stamina")
+
+
+func _test_melee_arc_and_stamina_cost() -> void:
+	var mdata := MeleeWeaponData.new()
+	mdata.attack_range = 2.2
+	mdata.arc_degrees = 90.0
+	mdata.stamina_cost = 15.0
+
+	var melee := MeleeWeaponLogic.new(mdata)
+	var stam := StaminaLogic.new(30.0)
+
+	assert_true(melee.is_target_in_arc(Vector3.ZERO, Vector3.FORWARD, Vector3(0.0, 0.0, -1.8)), "target straight ahead in arc")
+	assert_false(melee.is_target_in_arc(Vector3.ZERO, Vector3.FORWARD, Vector3(0.0, 0.0, 1.5)), "target behind excluded")
+	assert_false(melee.is_target_in_arc(Vector3.ZERO, Vector3.FORWARD, Vector3(0.0, 0.0, -3.5)), "target out of range excluded")
+
+	assert_true(melee.try_swing(stam), "executes melee swing")
+	assert_near(stam.current_stamina, 15.0, 0.01, "melee consumes stamina")
+	assert_false(melee.try_swing(stam), "cooldown blocks immediate second swing")
+
+
+func _test_ranged_auto_vs_semi_and_reload() -> void:
+	var auto_data := RangedWeaponData.new()
+	auto_data.is_automatic = true
+	auto_data.magazine_size = 2
+	auto_data.reload_time = 0.5
+	var rifle := RangedWeaponLogic.new(auto_data)
+	assert_true(rifle.try_fire(false, true), "auto fires when held")
+	rifle.step(0.5)
+	assert_true(rifle.try_fire(true, true), "fires second round")
+	assert_false(rifle.try_fire(true, true), "empty magazine blocks fire")
+	assert_true(rifle.start_reload(), "starts reload")
+	assert_true(rifle.step(0.6), "completes reload")
+	assert_eq(rifle.current_ammo, 2, "magazine refilled")
+
+	var semi_data := RangedWeaponData.new()
+	semi_data.is_automatic = false
+	var pistol := RangedWeaponLogic.new(semi_data)
+	assert_false(pistol.try_fire(false, true), "semi-auto ignores hold without fresh press")
+	assert_true(pistol.try_fire(true, true), "semi-auto fires on press")
+
+
+func _test_camera_zoom_and_weapon_profile() -> void:
+	var cam := CombatCameraLogic.new()
+	var shotgun := RangedWeaponData.new()
+	shotgun.aim_fov = 52.0
+	shotgun.aim_distance = 2.15
+	shotgun.aim_lateral_offset = 0.90
+
+	cam.apply_weapon_profile(shotgun)
+	assert_near(cam.get_fov(), cam.explore_fov, 0.01, "starts in exploration fov")
+
+	for _i: int in 40:
+		cam.step(0.05, true)
+
+	assert_near(cam.get_fov(), 52.0, 0.5, "zooms to weapon aim fov")
+	assert_near(cam.get_distance(), 2.15, 0.05, "moves closer over shoulder")
+	assert_near(cam.get_lateral_offset(), 0.90, 0.05, "shifts laterally to shoulder view")

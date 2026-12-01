@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="RangedWeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/ranged_weapon_data.gd" id="1_rw"]
+
+[resource]
+script = ExtResource("1_rw")
+weapon_id = &"pistol"
+display_name = "Pistola 9mm"
+reticle_type = 2
+damage = 28.0
+fire_rate = 4.5
+is_automatic = false
+pellets = 1
+max_range = 75.0
+spread_deg = 0.85
+magazine_size = 15
+reload_time = 1.25
+recoil_kick = 0.55
+aim_fov = 48.0
+aim_distance = 1.95
+aim_lateral_offset = 0.80
+aim_height_offset = 1.54

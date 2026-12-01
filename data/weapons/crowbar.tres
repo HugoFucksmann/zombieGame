@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MeleeWeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/melee_weapon_data.gd" id="1_mw"]
+
+[resource]
+script = ExtResource("1_mw")
+weapon_id = &"crowbar"
+display_name = "Palanca"
+damage = 42.0
+attack_range = 2.2
+arc_degrees = 95.0
+cooldown = 0.52
+stamina_cost = 16.0
+knockback = 4.5

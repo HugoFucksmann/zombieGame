@@ -1,0 +1,59 @@
+class_name RangedWeaponLogic
+extends RefCounted
+
+## Lógica pura de arma de fuego: cadencia, modo automático/semiautomático, cargador y recarga.
+
+var data: RangedWeaponData
+var current_ammo: int = 0
+var is_reloading: bool = false
+var _cooldown_timer: float = 0.0
+var _reload_timer: float = 0.0
+
+
+func _init(p_data: RangedWeaponData = null) -> void:
+	data = p_data if p_data != null else RangedWeaponData.new()
+	current_ammo = data.magazine_size
+
+
+func step(delta: float) -> bool:
+	## Devuelve true en el frame en que finaliza la recarga.
+	var finished_reload: bool = false
+	if _cooldown_timer > 0.0:
+		_cooldown_timer = maxf(0.0, _cooldown_timer - delta)
+	if is_reloading:
+		_reload_timer -= delta
+		if _reload_timer <= 0.0:
+			is_reloading = false
+			current_ammo = data.magazine_size
+			finished_reload = true
+	return finished_reload
+
+
+func cancel_reload() -> void:
+	is_reloading = false
+	_reload_timer = 0.0
+
+
+func can_fire() -> bool:
+	return not is_reloading and _cooldown_timer <= 0.0 and current_ammo > 0
+
+
+func try_fire(pressed: bool, held: bool) -> bool:
+	var wants_fire: bool = held if data.is_automatic else pressed
+	if not wants_fire or not can_fire():
+		return false
+	current_ammo -= 1
+	_cooldown_timer = 1.0 / maxf(0.1, data.fire_rate)
+	return true
+
+
+func start_reload() -> bool:
+	if is_reloading or current_ammo >= data.magazine_size:
+		return false
+	is_reloading = true
+	_reload_timer = maxf(0.1, data.reload_time)
+	return true
+
+
+func get_spread_rad() -> float:
+	return deg_to_rad(data.spread_deg)
