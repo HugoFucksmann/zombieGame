@@ -19,30 +19,30 @@ Cuando generes cada modelo 3D, expórtalo como `.glb` en `assets/models/<subcarp
 ### `zombies/` (Arquetipos y variantes)
 - [x] `common_urban_front_apose.jpg` -> `common` (`data/zombies/common_zombie.tres`)
 - [x] `tank_juggernaut_front_apose.jpg` -> `tank` (`data/zombies/tank_zombie.tres`)
-- [ ] `common_civilian` (`variant_civilian.tres`)
-- [ ] `common_worker` (`variant_worker.tres`)
-- [ ] `common_hiker` (`variant_hiker.tres`)
-- [ ] `common_office` (`variant_office.tres`)
+- [x] `common_civilian_front_apose.jpg` -> `common_civilian` (`variant_civilian.tres`)
+- [x] `common_worker_front_apose.jpg` -> `common_worker` (`variant_worker.tres`)
+- [x] `common_hiker_front_apose.jpg` -> `common_hiker` (`variant_hiker.tres`)
+- [x] `common_office_front_apose.jpg` -> `common_office` (`variant_office.tres`)
 
 ### `weapons_ranged/` (6 familias)
 - [x] `assault_rifle_side.jpg` -> `assault_rifle`
-- [ ] `shotgun`
-- [ ] `sniper`
-- [ ] `pistol`
-- [ ] `crossbow`
-- [ ] `smg`
+- [x] `shotgun_side.jpg` -> `shotgun`
+- [x] `sniper_side.jpg` -> `sniper`
+- [x] `pistol_side.jpg` -> `pistol`
+- [x] `crossbow_side.jpg` -> `crossbow`
+- [x] `smg_side.jpg` -> `smg`
 
 ### `weapons_melee/` (5 armas cuerpo a cuerpo)
 - [x] `fire_axe_side.jpg` -> `fire_axe`
-- [ ] `crowbar`
-- [ ] `combat_knife`
-- [ ] `spiked_bat`
-- [ ] `machete`
+- [x] `crowbar_side.jpg` -> `crowbar`
+- [x] `combat_knife_side.jpg` -> `combat_knife`
+- [x] `spiked_bat_side.jpg` -> `spiked_bat`
+- [x] `machete_side.jpg` -> `machete`
 
 ### `props/` (Base, botín y escenario)
-- [ ] `supply_crate` (caja de suministros)
-- [ ] `medkit_case` (botiquín rígido)
-- [ ] `ammo_crate` (caja metálica de munición)
-- [ ] `burn_barrel` (barril fogata de campamento)
-- [ ] `concrete_barricade` (barricada jersey de hormigón)
+- [x] `supply_crate.jpg` -> `supply_crate` (caja de suministros)
+- [x] `medkit_case.jpg` -> `medkit_case` (botiquín rígido)
+- [x] `ammo_crate.jpg` -> `ammo_crate` (caja metálica de munición)
+- [x] `burn_barrel.jpg` -> `burn_barrel` (barril fogata de campamento)
+- [x] `concrete_barricade.jpg` -> `concrete_barricade` (barricada jersey de hormigón)
 - [ ] `abandoned_sedan` (vehículo abandonado de cobertura)
