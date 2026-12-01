@@ -288,7 +288,7 @@ func _toggle_community_panel() -> void:
 
 
 func _on_character_died_permanently(_dead_id: StringName, _community_id: StringName) -> void:
-	if _community.roster.alive_ids.is_empty():
+	if _community.roster.get_alive_count() <= 0:
 		_zombies.set_hostility_enabled(false)
 		_game_over_panel.visible = true
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

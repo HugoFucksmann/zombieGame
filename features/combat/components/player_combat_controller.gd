@@ -44,6 +44,7 @@ var _melee_anim_timer: float = 0.0
 var _sprint_noise_timer: float = 0.0
 var _melee_shape: SphereShape3D
 var _char_vitals: Dictionary = {} # char_id -> {"hp": float, "stamina": float}
+var _stats_cache_by_char: Dictionary = {} # char_id -> Dictionary
 var _active_initialized_char_id: StringName = &""
 
 
@@ -389,13 +390,17 @@ func _on_character_switched(new_active_id: StringName, previous_active_id: Strin
 	set_meta(&"entity_id", entity_id)
 	health_component.entity_id = entity_id
 	health_component.logic.is_dead = false
+	if _stats_cache_by_char.has(entity_id):
+		_on_character_stats_updated(entity_id, _stats_cache_by_char[entity_id])
 
 
 func _on_character_died_permanently(dead_id: StringName, _community_id: StringName) -> void:
 	_char_vitals.erase(dead_id)
+	_stats_cache_by_char.erase(dead_id)
 
 
 func _on_character_stats_updated(char_id: StringName, stats: Dictionary) -> void:
+	_stats_cache_by_char[char_id] = stats
 	if char_id != entity_id:
 		return
 
