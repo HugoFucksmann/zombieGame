@@ -215,13 +215,17 @@ func step_physics(delta: float) -> void:
 		_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, 0.22, 14.0, delta)
 		return
 
+	var kb: Vector3 = _current_record.knockback_velocity
 	var target_vel: Vector3 = _current_record.desired_velocity
 	if ZombieStateMachine.can_move(_current_record.ai_state):
-		velocity.x = MathUtils.damp_float(velocity.x, target_vel.x, 10.0, delta)
-		velocity.z = MathUtils.damp_float(velocity.z, target_vel.z, 10.0, delta)
+		velocity.x = MathUtils.damp_float(velocity.x, target_vel.x, 10.0, delta) + kb.x
+		velocity.z = MathUtils.damp_float(velocity.z, target_vel.z, 10.0, delta) + kb.z
 	else:
-		velocity.x = MathUtils.damp_float(velocity.x, 0.0, 14.0, delta)
-		velocity.z = MathUtils.damp_float(velocity.z, 0.0, 14.0, delta)
+		velocity.x = MathUtils.damp_float(velocity.x, 0.0, 14.0, delta) + kb.x
+		velocity.z = MathUtils.damp_float(velocity.z, 0.0, 14.0, delta) + kb.z
+
+	if kb.length_squared() > 0.001:
+		_current_record.knockback_velocity = kb.move_toward(Vector3.ZERO, 18.0 * delta)
 
 	if not is_on_floor():
 		velocity.y -= _gravity_strength * delta

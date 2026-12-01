@@ -13,6 +13,7 @@ var _creator_panel: CharacterCreatorPanel
 var _community_panel: CommunityPanel
 var _progression_panel: ProgressionPanel
 var _game_over_panel: PanelContainer
+var _reticle_hud: WeaponReticleHud
 var _status_bar: PanelContainer
 var _status_hint: Label
 
@@ -39,9 +40,10 @@ func _ready() -> void:
 	_player.position = Vector3(0.0, 0.1, 0.0)
 	add_child(_player)
 
-	var reticle_hud := WeaponReticleHud.new()
-	reticle_hud.name = "WeaponReticleHud"
-	add_child(reticle_hud)
+	_reticle_hud = WeaponReticleHud.new()
+	_reticle_hud.name = "WeaponReticleHud"
+	_reticle_hud.visible = false
+	add_child(_reticle_hud)
 
 	_community.bind_player_node(_player)
 
@@ -382,6 +384,8 @@ func _build_ui_overlay() -> void:
 func _on_main_character_confirmed(display_name: String, class_id: StringName, rolled_stats: Dictionary) -> void:
 	_creator_panel.visible = false
 	_status_bar.visible = true
+	if _reticle_hud != null:
+		_reticle_hud.visible = true
 	_game_started = true
 
 	var main_id: StringName = _community.recruit_survivor(display_name, class_id, rolled_stats, Color(0.24, 0.36, 0.52, 1.0))
@@ -403,7 +407,6 @@ func _on_main_character_confirmed(display_name: String, class_id: StringName, ro
 		if bool(rec["comp"]):
 			_community.toggle_companion(cid)
 
-	EventBus.character_switched.emit(main_id, &"")
 	_zombies.set_hostility_enabled(true)
 	_refresh_community_ui()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -445,6 +448,9 @@ func _on_character_died_permanently(_dead_id: StringName, _community_id: StringN
 	if _community.roster.get_alive_count() <= 0:
 		_zombies.set_hostility_enabled(false)
 		_game_over_panel.visible = true
+		_status_bar.visible = false
+		if _reticle_hud != null:
+			_reticle_hud.visible = false
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	else:
 		_refresh_community_ui()
@@ -493,8 +499,8 @@ func _refresh_community_ui() -> void:
 	var active_name: String = str(active_rec.get("name", ""))
 	var active_prog: CharacterProgressionLogic = _progression.get_profile(_community.roster.active_char_id)
 	var lvl_txt: String = "Nv.%d" % active_prog.level if active_prog != null else ""
-	var zone_txt: String = "CAMPAMENTO" if _community.is_player_in_base() else "EXPEDICIÓN"
-	_status_hint.text = "%s (%s) · %s · Escolta %d/2   |   [C] Comunidad   [F] Relevo" % [
+	var zone_txt: String = "BASE" if _community.is_player_in_base() else "EXPEDICIÓN"
+	_status_hint.text = "%s (%s) · %s · %d/2  |  [C] Menú  [F] Relevo" % [
 		active_name.to_upper(),
 		lvl_txt,
 		zone_txt,

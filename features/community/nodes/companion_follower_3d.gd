@@ -35,6 +35,7 @@ var _fire_cooldown: float = 0.0
 var _reload_timer: float = 0.0
 var _is_reloading: bool = false
 var _melee_cooldown: float = 0.0
+var _medkit_cooldown: float = 0.0
 var _melee_anim_timer: float = 0.0
 var _anim_phase: float = 0.0
 var _engaged_ranged: bool = false
@@ -43,9 +44,9 @@ var _flash_timer: float = 0.0
 var _rig: Dictionary = {}
 var _hand_mount: Node3D
 var _back_mount: Node3D
-var _ranged_hand_mesh: Node3D
-var _ranged_back_mesh: Node3D
-var _melee_hand_mesh: Node3D
+var _weapon_meshes: Dictionary = {}
+var _built_ranged_id: StringName = &""
+var _built_melee_id: StringName = &""
 var _base_tint: Color = Color(0.3, 0.5, 0.4, 1.0)
 var _name_label: Label3D
 var _visual_root: Node3D
@@ -123,42 +124,24 @@ func configure(
 
 
 func _rebuild_weapon_meshes() -> void:
-	if _hand_mount == null or _back_mount == null:
-		return
-	if _ranged_hand_mesh != null:
-		_ranged_hand_mesh.queue_free()
-	if _ranged_back_mesh != null:
-		_ranged_back_mesh.queue_free()
-	if _melee_hand_mesh != null:
-		_melee_hand_mesh.queue_free()
-
 	var r_id: StringName = _ranged_data.weapon_id if _ranged_data != null else &"pistol"
 	var m_id: StringName = _melee_data.weapon_id if _melee_data != null else &"combat_knife"
-
-	_melee_hand_mesh = HumanoidRigBuilder.build_melee_weapon_mesh(m_id)
-	_melee_hand_mesh.rotation_degrees = Vector3(-16.0, 0.0, 0.0)
-	_hand_mount.add_child(_melee_hand_mesh)
-
-	var built_hand: Dictionary = HumanoidRigBuilder.build_ranged_weapon_mesh(r_id)
-	_ranged_hand_mesh = built_hand["root"] as Node3D
-	_ranged_hand_mesh.rotation_degrees = Vector3(-84.0, 0.0, 0.0)
-	_hand_mount.add_child(_ranged_hand_mesh)
-	_muzzle_marker.position = Vector3(0.0, float(built_hand["muzzle_z"]), -0.10)
-
-	var built_back: Dictionary = HumanoidRigBuilder.build_ranged_weapon_mesh(r_id)
-	_ranged_back_mesh = built_back["root"] as Node3D
-	_back_mount.add_child(_ranged_back_mesh)
-
+	if r_id != _built_ranged_id or m_id != _built_melee_id or _weapon_meshes.is_empty():
+		_built_ranged_id = r_id
+		_built_melee_id = m_id
+		_weapon_meshes = HumanoidRigBuilder.attach_equipped_weapons(
+			_hand_mount,
+			_back_mount,
+			_muzzle_marker,
+			r_id,
+			m_id,
+			_weapon_meshes
+		)
 	_sync_weapon_visibility()
 
 
 func _sync_weapon_visibility() -> void:
-	if _ranged_hand_mesh != null:
-		_ranged_hand_mesh.visible = _engaged_ranged
-	if _ranged_back_mesh != null:
-		_ranged_back_mesh.visible = not _engaged_ranged
-	if _melee_hand_mesh != null:
-		_melee_hand_mesh.visible = not _engaged_ranged
+	HumanoidRigBuilder.sync_weapon_visibility(_weapon_meshes, _engaged_ranged or _is_reloading)
 
 
 func set_leader(leader: Node3D) -> void:
@@ -183,11 +166,13 @@ func _physics_process(delta: float) -> void:
 
 	_fire_cooldown = maxf(0.0, _fire_cooldown - delta)
 	_melee_cooldown = maxf(0.0, _melee_cooldown - delta)
+	_medkit_cooldown = maxf(0.0, _medkit_cooldown - delta)
 	var swing_t: float = 0.0
 	if _melee_anim_timer > 0.0:
 		_melee_anim_timer = maxf(0.0, _melee_anim_timer - delta)
 		swing_t = _melee_anim_timer / 0.18
 
+	var was_reloading: bool = _is_reloading
 	if _is_reloading:
 		_reload_timer -= delta * _reload_speed_mult
 		if _reload_timer <= 0.0 and _ranged_data != null:
@@ -198,9 +183,9 @@ func _physics_process(delta: float) -> void:
 			_reserve_ammo -= loaded
 			EventBus.character_ammo_sync.emit(char_id, _ranged_data.weapon_id, _mag_ammo, _reserve_ammo)
 
-	# Auto-curación si está herido (<45% HP) y tiene botiquín propio
-	if current_hp < max_hp * 0.45 and _medkits > 0:
-		_medkits -= 1
+	# Auto-curación si está herido (<45% HP), respetando cooldown para no quemar botiquines en frames seguidos
+	if current_hp < max_hp * 0.45 and _medkits > 0 and _medkit_cooldown <= 0.0:
+		_medkit_cooldown = 4.0
 		EventBus.medkit_use_requested.emit(char_id, 35.0 * _healing_eff_mult, 0.0)
 
 	if _leader_node == null:
@@ -237,7 +222,7 @@ func _physics_process(delta: float) -> void:
 				_is_reloading = true
 				_reload_timer = _ranged_data.reload_time
 
-	if prev_engaged_ranged != _engaged_ranged:
+	if prev_engaged_ranged != _engaged_ranged or was_reloading != _is_reloading:
 		_sync_weapon_visibility()
 
 	var target_pos: Vector3 = _leader_node.global_position + (_leader_node.global_basis * formation_offset)
@@ -287,7 +272,9 @@ func _find_nearest_zombie(max_dist: float) -> Node3D:
 
 func _has_los(target: Node3D) -> bool:
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(_muzzle_marker.global_position, target.global_position + Vector3(0.0, 1.1, 0.0))
+	var eye_origin: Vector3 = global_position + Vector3(0.0, 1.35, 0.0)
+	var q := PhysicsRayQueryParameters3D.create(eye_origin, target.global_position + Vector3(0.0, 1.1, 0.0))
+	q.exclude = [get_rid()]
 	q.collision_mask = 1
 	return space_state.intersect_ray(q).is_empty()
 
@@ -301,7 +288,7 @@ func _perform_melee(target: Node3D, dir: Vector3) -> void:
 	var dism: bool = _rng.randf() < clampf(_melee_data.dismember_chance + _dismember_bonus, 0.0, 0.95)
 	var kd: bool = _rng.randf() < clampf(_melee_data.knockdown_chance + _knockdown_bonus, 0.0, 0.95)
 	var ik: bool = _rng.randf() < clampf(_melee_data.instant_kill_chance + _instant_kill_bonus, 0.0, 0.95)
-	var dmg: float = 99999.0 if ik else (_melee_data.damage * _melee_damage_mult)
+	var dmg: float = _melee_data.damage * _melee_damage_mult
 	var hit_pos: Vector3 = target.global_position + Vector3(0.0, 1.0, 0.0)
 	EventBus.melee_attack_performed.emit(char_id, global_position + Vector3(0.0, 1.0, 0.0), dir, _melee_data.weapon_id)
 	EventBus.melee_outcome_triggered.emit(target_id, dism, kd, ik, hit_pos)
@@ -335,7 +322,8 @@ func _perform_shot(target: Node3D) -> void:
 				var tid: StringName = collider.get_meta(&"entity_id")
 				if tid != char_id:
 					EventBus.damage_requested.emit(tid, dmg, char_id, hit["position"], false)
-		EventBus.shot_fired.emit(char_id, origin, spread_dir, _ranged_data.weapon_id, _ranged_data.max_range, dmg)
+		else:
+			EventBus.shot_fired.emit(char_id, origin, spread_dir, _ranged_data.weapon_id, _ranged_data.max_range, dmg)
 
 
 func _on_damage_requested(target_id: StringName, amount: float, _source_id: StringName, hit_pos: Vector3, _is_melee: bool) -> void:

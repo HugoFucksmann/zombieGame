@@ -246,6 +246,56 @@ static func build_melee_weapon_mesh(weapon_id: StringName) -> Node3D:
 	return root
 
 
+static func attach_equipped_weapons(
+	hand_mount: Node3D,
+	back_mount: Node3D,
+	muzzle_marker: Marker3D,
+	ranged_id: StringName,
+	melee_id: StringName,
+	previous_meshes: Dictionary = {}
+) -> Dictionary:
+	if hand_mount == null or back_mount == null:
+		return previous_meshes
+
+	for key: String in ["melee_hand", "ranged_hand", "ranged_back"]:
+		var prev_node := previous_meshes.get(key, null) as Node3D
+		if prev_node != null and is_instance_valid(prev_node):
+			prev_node.queue_free()
+
+	var melee_hand: Node3D = build_melee_weapon_mesh(melee_id)
+	melee_hand.rotation_degrees = Vector3(-16.0, 0.0, 0.0)
+	hand_mount.add_child(melee_hand)
+
+	var built_hand: Dictionary = build_ranged_weapon_mesh(ranged_id)
+	var ranged_hand := built_hand["root"] as Node3D
+	ranged_hand.rotation_degrees = Vector3(-84.0, 0.0, 0.0)
+	hand_mount.add_child(ranged_hand)
+	if muzzle_marker != null:
+		muzzle_marker.position = Vector3(0.0, float(built_hand["muzzle_z"]), -0.10)
+
+	var built_back: Dictionary = build_ranged_weapon_mesh(ranged_id)
+	var ranged_back := built_back["root"] as Node3D
+	back_mount.add_child(ranged_back)
+
+	return {
+		"melee_hand": melee_hand,
+		"ranged_hand": ranged_hand,
+		"ranged_back": ranged_back,
+	}
+
+
+static func sync_weapon_visibility(meshes: Dictionary, holding_ranged: bool) -> void:
+	var ranged_hand := meshes.get("ranged_hand", null) as Node3D
+	var ranged_back := meshes.get("ranged_back", null) as Node3D
+	var melee_hand := meshes.get("melee_hand", null) as Node3D
+	if ranged_hand != null:
+		ranged_hand.visible = holding_ranged
+	if ranged_back != null:
+		ranged_back.visible = not holding_ranged
+	if melee_hand != null:
+		melee_hand.visible = not holding_ranged
+
+
 static func _add_box(parent: Node3D, box_size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()

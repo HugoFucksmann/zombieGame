@@ -10,6 +10,7 @@ var variant_index: int = 0
 var position: Vector3 = Vector3.ZERO
 var yaw: float = 0.0
 var desired_velocity: Vector3 = Vector3.ZERO
+var knockback_velocity: Vector3 = Vector3.ZERO
 
 var hp: float = 100.0
 var max_hp: float = 100.0

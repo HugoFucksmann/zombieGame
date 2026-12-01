@@ -89,8 +89,11 @@ func _process(delta: float) -> void:
 			_material.albedo_color = _base_color
 
 
-func _on_melee_outcome(target_id: StringName, dismembered: bool, knocked_down: bool, _instant_kill: bool, _hit_pos: Vector3) -> void:
+func _on_melee_outcome(target_id: StringName, dismembered: bool, knocked_down: bool, instant_kill: bool, _hit_pos: Vector3) -> void:
 	if target_id != dummy_id:
+		return
+	if instant_kill and not health_component.logic.is_dead:
+		health_component.logic.apply_damage(99999.0, &"melee_instakill")
 		return
 	if dismembered:
 		_arm_mesh.visible = false

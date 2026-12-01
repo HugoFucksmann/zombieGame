@@ -48,45 +48,9 @@ func _ready() -> void:
 
 
 func _load_data_catalogs() -> void:
-	var class_paths: Array[String] = [
-		"res://data/classes/breacher.tres",
-		"res://data/classes/sniper.tres",
-		"res://data/classes/gunslinger.tres",
-		"res://data/classes/hunter.tres",
-		"res://data/classes/soldier.tres",
-		"res://data/classes/raider.tres",
-		"res://data/classes/medic.tres",
-		"res://data/classes/mechanic.tres",
-	]
-	for p: String in class_paths:
-		var cls := load(p) as CharacterClassData
-		if cls != null:
-			_class_catalog[cls.class_id] = cls
-
-	var ranged_paths: Array[String] = [
-		"res://data/weapons/shotgun.tres",
-		"res://data/weapons/sniper.tres",
-		"res://data/weapons/pistol.tres",
-		"res://data/weapons/crossbow.tres",
-		"res://data/weapons/assault_rifle.tres",
-		"res://data/weapons/smg.tres",
-	]
-	for p: String in ranged_paths:
-		var rw := load(p) as RangedWeaponData
-		if rw != null:
-			_ranged_catalog[rw.weapon_id] = rw
-
-	var melee_paths: Array[String] = [
-		"res://data/weapons/crowbar.tres",
-		"res://data/weapons/combat_knife.tres",
-		"res://data/weapons/spiked_bat.tres",
-		"res://data/weapons/machete.tres",
-		"res://data/weapons/fire_axe.tres",
-	]
-	for p: String in melee_paths:
-		var mw := load(p) as MeleeWeaponData
-		if mw != null:
-			_melee_catalog[mw.weapon_id] = mw
+	_class_catalog = GameDataCatalog.load_class_map()
+	_ranged_catalog = GameDataCatalog.load_ranged_weapon_map()
+	_melee_catalog = GameDataCatalog.load_melee_weapon_map()
 
 
 func _physics_process(delta: float) -> void:
@@ -290,7 +254,7 @@ func craft_ammo_for_member(target_char_id: StringName) -> int:
 		EventBus.system_notification.emit("Chatarra insuficiente (requiere 5 chatarra)")
 		return 0
 	EventBus.character_loadout_updated.emit(target_char_id, inv.to_snapshot())
-	EventBus.system_notification.emit("Mecánico fabricó +%d munición de %s" % [crafted, String(w_id)])
+	EventBus.system_notification.emit("Mecánico fabricó +%d munición de %s" % [crafted, GameDataCatalog.get_weapon_display_name(w_id)])
 	roster_changed.emit()
 	return crafted
 
@@ -309,6 +273,7 @@ func _tick_passive_medic_base_heal() -> void:
 
 
 func kill_member_permanently(char_id: StringName) -> void:
+	var dead_name: String = str(roster.members.get(char_id, {}).get("name", String(char_id)))
 	var res: Dictionary = roster.mark_dead_permanently(char_id)
 	if not res["died"]:
 		return
@@ -316,12 +281,20 @@ func kill_member_permanently(char_id: StringName) -> void:
 	EventBus.character_died_permanently.emit(char_id, roster.community_id)
 	var new_active: StringName = res["new_active"]
 	if new_active != &"" and new_active != char_id:
-		if _player_node != null and _companion_nodes.has(new_active):
-			_player_node.global_position = (_companion_nodes[new_active] as Node3D).global_position
+		if _player_node != null:
+			if _companion_nodes.has(new_active):
+				_player_node.global_position = (_companion_nodes[new_active] as Node3D).global_position
+			else:
+				_player_node.global_position = base_position + Vector3(0.0, 0.1, 0.0)
 		var new_inv: CharacterInventoryLogic = get_inventory(new_active)
 		if new_inv != null:
 			EventBus.character_loadout_updated.emit(new_active, new_inv.to_snapshot())
+		var new_rec: Dictionary = roster.members.get(new_active, {})
+		if not new_rec.is_empty():
+			EventBus.character_vitals_updated.emit(new_active, float(new_rec["hp"]), float(new_rec["max_hp"]))
 		EventBus.character_switched.emit(new_active, char_id)
+	if roster.get_alive_count() > 0:
+		EventBus.system_notification.emit("%s ha muerto permanentemente" % dead_name)
 	_sync_companions_3d()
 	EventBus.expedition_squad_changed.emit(roster.community_id, roster.active_char_id, roster.companion_ids)
 	roster_changed.emit()
@@ -424,7 +397,7 @@ func _on_loot_collected(char_id: StringName, pickup_type: StringName, amount: in
 		var ammo_mult: float = float(_stats_cache.get(char_id, {}).get("extra_ammo_mult", 1.0))
 		var final_amt: int = maxi(1, int(roundf(float(amount) * ammo_mult)))
 		inv.add_ammo(inv.equipped_ranged_id, final_amt)
-		EventBus.system_notification.emit("+%d Munición (%s)" % [final_amt, String(inv.equipped_ranged_id)])
+		EventBus.system_notification.emit("+%d Munición (%s)" % [final_amt, GameDataCatalog.get_weapon_display_name(inv.equipped_ranged_id)])
 	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
 
 

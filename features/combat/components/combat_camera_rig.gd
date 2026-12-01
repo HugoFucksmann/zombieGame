@@ -71,11 +71,14 @@ func update_rig(delta: float) -> void:
 	_camera.fov = logic.get_fov()
 
 
-func get_aim_ray(spread_rad: float = 0.0) -> Dictionary:
+func get_aim_ray(spread_rad: float = 0.0, advance_past_point: Vector3 = Vector3.INF) -> Dictionary:
 	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
 	var center: Vector2 = viewport_size * 0.5
 	var origin: Vector3 = _camera.project_ray_origin(center)
 	var dir: Vector3 = _camera.project_ray_normal(center)
+	if advance_past_point != Vector3.INF:
+		var push: float = maxf(0.0, (advance_past_point - origin).dot(dir) + 0.35)
+		origin += dir * push
 	if spread_rad > 0.0:
 		var angle: float = randf_range(0.0, TAU)
 		var mag: float = randf_range(0.0, spread_rad)

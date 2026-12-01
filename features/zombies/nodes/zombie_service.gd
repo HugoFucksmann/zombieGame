@@ -19,6 +19,8 @@ var _actor_container: Node3D
 var _multimesh_renderer: ZombieMultiMeshRenderer
 var _free_actors: Array[ZombieActor3D] = []
 var _active_actors: Dictionary = {} # zombie_id -> ZombieActor3D
+var _melee_catalog: Dictionary = {} # weapon_id -> MeleeWeaponData
+var _recent_melee_attacks: Dictionary = {} # attacker_id -> {"dir": Vector3, "knockback": float}
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -37,12 +39,14 @@ func _ready() -> void:
 	_prewarm_pool(MAX_POOL_SIZE)
 
 	EventBus.noise_emitted.connect(_on_noise_emitted)
+	EventBus.melee_attack_performed.connect(_on_melee_attack_performed)
 	EventBus.melee_outcome_triggered.connect(_on_melee_outcome_triggered)
 	EventBus.damage_requested.connect(_on_damage_requested)
 	EventBus.shot_fired.connect(_on_shot_fired)
 
 
 func _load_defaults() -> void:
+	_melee_catalog = GameDataCatalog.load_melee_weapon_map()
 	var common := load("res://data/zombies/common_zombie.tres") as ZombieArchetypeData
 	var tank := load("res://data/zombies/tank_zombie.tres") as ZombieArchetypeData
 	if common != null:
@@ -208,22 +212,39 @@ func _on_noise_emitted(origin: Vector3, radius: float, source_id: StringName, _n
 	sim.apply_noise(origin, radius, source_id)
 
 
-func _on_melee_outcome_triggered(target_id: StringName, dismembered: bool, knocked_down: bool, instant_kill: bool, _hit_pos: Vector3) -> void:
-	if not sim.records.has(target_id):
+func _on_melee_attack_performed(attacker_id: StringName, _origin: Vector3, direction: Vector3, weapon_id: StringName) -> void:
+	var mw: MeleeWeaponData = _melee_catalog.get(weapon_id, null) as MeleeWeaponData
+	var kb: float = mw.knockback if mw != null else 4.0
+	_recent_melee_attacks[attacker_id] = {
+		"dir": MathUtils.flat_direction(direction),
+		"knockback": kb,
+	}
+
+
+func _on_melee_outcome_triggered(target_id: StringName, dismembered: bool, knocked_down: bool, instant_kill: bool, hit_pos: Vector3) -> void:
+	var rec: ZombieRecord = sim.records.get(target_id, null) as ZombieRecord
+	if rec == null or rec.is_dead:
 		return
 	var res: Dictionary = sim.apply_melee_outcome(target_id, dismembered, knocked_down, instant_kill)
 	if res["changed"]:
-		var rec: ZombieRecord = sim.records.get(target_id, null) as ZombieRecord
-		if rec != null:
-			EventBus.zombie_state_changed.emit(target_id, rec.ai_state, rec.is_dismembered)
+		EventBus.zombie_state_changed.emit(target_id, rec.ai_state, rec.is_dismembered)
+	if bool(res["killed"]):
+		var arch: ZombieArchetypeData = sim.get_archetype(rec.archetype_id)
+		if _active_actors.has(target_id):
+			(_active_actors[target_id] as ZombieActor3D).trigger_hit_flash()
+		EventBus.hit_confirmed.emit(target_id, rec.max_hp, true, hit_pos)
+		EventBus.entity_died.emit(target_id, arch.entity_type, rec.position)
 
 
-func _on_damage_requested(target_id: StringName, amount: float, source_id: StringName, hit_position: Vector3, _is_melee: bool) -> void:
+func _on_damage_requested(target_id: StringName, amount: float, source_id: StringName, hit_position: Vector3, is_melee: bool) -> void:
 	var rec: ZombieRecord = sim.records.get(target_id, null) as ZombieRecord
 	if rec == null or rec.is_dead or amount <= 0.0:
 		return
 	var arch: ZombieArchetypeData = sim.get_archetype(rec.archetype_id)
 	var killed: bool = sim.apply_damage(target_id, amount, source_id, hit_position)
+	if not killed and is_melee and _recent_melee_attacks.has(source_id):
+		var atk: Dictionary = _recent_melee_attacks[source_id]
+		sim.apply_knockback(target_id, atk["dir"], float(atk["knockback"]))
 	if _active_actors.has(target_id):
 		(_active_actors[target_id] as ZombieActor3D).trigger_hit_flash()
 	EventBus.hit_confirmed.emit(target_id, amount, killed, hit_position)
@@ -231,7 +252,10 @@ func _on_damage_requested(target_id: StringName, amount: float, source_id: Strin
 		EventBus.entity_died.emit(target_id, arch.entity_type, rec.position)
 
 
-func _on_shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3, _weapon_id: StringName, max_range: float, damage: float) -> void:
+func _on_shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3, weapon_id: StringName, max_range: float, damage: float) -> void:
+	# La ballesta usa proyectil físico CrossbowBoltProjectile; no debe impactar instantáneamente en MID
+	if weapon_id == &"crossbow" or max_range <= 0.0:
+		return
 	# Soporta disparos a larga distancia contra zombis MID (sin collider físico)
 	var mid_hit: Dictionary = sim.find_mid_ray_hit(origin, direction, max_range)
 	if mid_hit.is_empty():
@@ -239,7 +263,7 @@ func _on_shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3,
 	var hit_pos: Vector3 = mid_hit["position"]
 	var space_state: PhysicsDirectSpaceState3D = _actor_container.get_world_3d().direct_space_state
 	var wall_query := PhysicsRayQueryParameters3D.create(origin, hit_pos)
-	wall_query.collision_mask = 1 | 4
+	wall_query.collision_mask = 1 | 4 | 8
 	if not space_state.intersect_ray(wall_query).is_empty():
 		return
 

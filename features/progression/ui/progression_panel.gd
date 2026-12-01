@@ -441,7 +441,7 @@ func _refresh_selected_node_detail() -> void:
 		t_name = "Keystone"
 	var bp_txt: String = ""
 	if not node.unlocked_blueprints.is_empty():
-		bp_txt = " | Planos: %s" % ", ".join(node.unlocked_blueprints)
+		bp_txt = " | Planos: %s" % GameDataCatalog.format_blueprint_list(node.unlocked_blueprints)
 	_node_detail_label.text = "[%s · %s] %s (%d/%d)%s\n%s" % [
 		node.branch_name,
 		t_name,
@@ -459,7 +459,7 @@ func _rebuild_stats(prog: CharacterProgressionLogic) -> void:
 	for c: Node in _stats_box.get_children():
 		c.queue_free()
 
-	for stat_id: StringName in StatRollerLogic.STAT_ORDER:
+	for stat_id: StringName in StatDefinitionData.STAT_ORDER:
 		var base_roll: int = int(prog.rolled_base_stats.get(stat_id, 10))
 		var lvl: int = int(prog.stat_upgrade_levels.get(stat_id, 0))
 		var pct: int = lvl * 5
@@ -471,7 +471,7 @@ func _rebuild_stats(prog: CharacterProgressionLogic) -> void:
 		var lbl := Label.new()
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lbl.add_theme_font_size_override("font_size", 13)
-		lbl.text = "%s: %d (+%d%%)" % [StatRollerLogic.get_stat_label(stat_id), base_roll, pct]
+		lbl.text = "%s: %d (+%d%%)" % [StatDefinitionData.get_stat_label(stat_id), base_roll, pct]
 		row.add_child(lbl)
 
 		var btn := Button.new()
@@ -486,9 +486,33 @@ func _rebuild_stats(prog: CharacterProgressionLogic) -> void:
 func _refresh_role_summary(prog: CharacterProgressionLogic) -> void:
 	var eff: Dictionary = prog.compute_effective_stats()
 	var allowed: Array = eff.get("allowed_ranged_ids", [])
+	var ranged_names: String = GameDataCatalog.format_weapon_list(allowed)
+	var melee_name: String = GameDataCatalog.get_weapon_display_name(StringName(str(eff.get("starting_melee_id", &"crowbar"))))
+	var dism_pct: int = int(roundf(float(eff.get("dismember_bonus", 0.0)) * 100.0))
+	var kd_pct: int = int(roundf(float(eff.get("knockdown_bonus", 0.0)) * 100.0))
+	var ik_pct: int = int(roundf(float(eff.get("instant_kill_bonus", 0.0)) * 100.0))
 	var lines: Array[String] = [
-		"ESPECIALIZACIÓN Y EQUIPO",
-		"Armas de fuego: %s" % ", ".join(allowed),
+		"ESTADÍSTICAS EFECTIVAS Y EQUIPO",
+		"Vida máx: %.0f  |  Stamina: %.0f (%.1f/s)  |  Velocidad: x%.2f" % [
+			float(eff.get("max_hp", 100.0)),
+			float(eff.get("max_stamina", 100.0)),
+			float(eff.get("stamina_regen", 20.0)),
+			float(eff.get("move_speed_mult", 1.0)),
+		],
+		"Melee: x%.2f daño · x%.2f vel  |  Fuego: x%.2f (Pistola x%.2f)" % [
+			float(eff.get("melee_damage_mult", 1.0)),
+			float(eff.get("melee_speed_mult", 1.0)),
+			float(eff.get("ranged_damage_mult", 1.0)),
+			float(eff.get("pistol_damage_mult", 1.0)),
+		],
+		"Recarga: x%.2f  |  Ruido: x%.2f  |  Extras: +%d%% Desm · +%d%% Derribo · +%d%% Instakill" % [
+			float(eff.get("reload_speed_mult", 1.0)),
+			float(eff.get("noise_mult", 1.0)),
+			dism_pct,
+			kd_pct,
+			ik_pct,
+		],
+		"Armas permitidas: %s  |  Melee base: %s" % [ranged_names, melee_name],
 		"Eficiencia curación: x%.2f  |  Vel. construcción: x%.2f" % [
 			float(eff.get("healing_efficiency_mult", 1.0)),
 			float(eff.get("build_speed_mult", 1.0)),
@@ -498,5 +522,5 @@ func _refresh_role_summary(prog: CharacterProgressionLogic) -> void:
 		lines.append("Curación en Base (Médico): +%.0f HP" % float(eff["base_heal_power"]))
 	var bps: Array = eff.get("unlocked_blueprints", [])
 	if not bps.is_empty():
-		lines.append("Planos Mecánico: %s" % ", ".join(bps))
+		lines.append("Planos Mecánico: %s" % GameDataCatalog.format_blueprint_list(bps))
 	_role_summary_label.text = "\n".join(lines)

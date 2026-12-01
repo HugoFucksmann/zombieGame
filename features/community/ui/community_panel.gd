@@ -328,11 +328,11 @@ func refresh(
 		var sel_name: String = str(roster.members.get(_selected_char_id, {}).get("name", ""))
 		var ammo_parts: Array[String] = []
 		for wid: StringName in inv.allowed_ranged_ids:
-			ammo_parts.append("%s %d/%d" % [String(wid), inv.get_mag(wid), inv.get_reserve(wid)])
+			ammo_parts.append("%s %d/%d" % [GameDataCatalog.get_weapon_display_name(wid), inv.get_mag(wid), inv.get_reserve(wid)])
 		_storage_label.text = "ALMACÉN PERSONAL — %s\nEquipada: %s  |  Melee: %s\nMunición: %s\nBotiquines: %d  |  Chatarra: %d" % [
 			sel_name.to_upper(),
-			String(inv.equipped_ranged_id),
-			String(inv.equipped_melee_id),
+			GameDataCatalog.get_weapon_display_name(inv.equipped_ranged_id),
+			GameDataCatalog.get_weapon_display_name(inv.equipped_melee_id),
 			" · ".join(ammo_parts),
 			inv.medkits,
 			inv.scrap,

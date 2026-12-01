@@ -408,6 +408,9 @@ func _on_combat_hud_updated(
 	max_stamina: float,
 	ammo: int,
 	max_ammo: int,
+	reserve_ammo: int,
+	medkits: int,
+	ranged_slot_count: int,
 	reloading: bool,
 	is_aiming: bool,
 	reticle_type: int,
@@ -432,25 +435,12 @@ func _on_combat_hud_updated(
 	_reticle_canvas.reticle_type = reticle_type
 	_reticle_canvas.queue_redraw()
 
-	# Extraer reserva y botiquines si vienen formateados en ranged_name
-	var clean_weapon: String = ranged_name
-	var res_txt: String = "--"
-	var med_txt: String = "--"
-	var bracket_idx: int = ranged_name.find(" [Res:")
-	if bracket_idx != -1:
-		clean_weapon = ranged_name.substr(0, bracket_idx)
-		var tail: String = ranged_name.substr(bracket_idx + 6).trim_suffix("]")
-		var parts: PackedStringArray = tail.split(" | Botq[H]:")
-		if parts.size() >= 1:
-			res_txt = parts[0].strip_edges()
-		if parts.size() >= 2:
-			med_txt = parts[1].strip_edges()
-
-	_mode_label.text = ("MODO: APUNTANDO (%s)" % clean_weapon.to_upper()) if is_aiming else "MODO: EXPLORACIÓN / MELEE"
+	_mode_label.text = ("MODO: APUNTANDO (%s)" % ranged_name.to_upper()) if is_aiming else "MODO: EXPLORACIÓN / MELEE"
 	_mode_label.modulate = Color(0.98, 0.84, 0.42, 1.0) if is_aiming else Color(0.76, 0.80, 0.74, 1.0)
 
 	_ammo_main_label.text = "RECARGA" if reloading else "%d / %d" % [ammo, max_ammo]
 	_ammo_main_label.modulate = Color(0.95, 0.70, 0.28, 1.0) if reloading else Color(0.96, 0.92, 0.78, 1.0)
-	_ammo_sub_label.text = "RESERVA: %s" % res_txt
-	_medkit_label.text = "BOTIQUÍN [H]: %s" % med_txt
-	_weapon_label.text = "Melee [V]: %s   |   Fuego [1-6/Tab]: %s" % [melee_name, clean_weapon]
+	_ammo_sub_label.text = "RESERVA: %d" % reserve_ammo
+	_medkit_label.text = "BOTIQUÍN [H]: %d" % medkits
+	var slot_hint: String = "[1/Tab]" if ranged_slot_count <= 1 else "[1-%d/Tab]" % ranged_slot_count
+	_weapon_label.text = "Melee [V]: %s   |   Fuego %s: %s" % [melee_name, slot_hint, ranged_name]

@@ -16,3 +16,5 @@
 - `player_input_frame.gd` (`PlayerInputFrame`): instantánea de entrada desacoplada de `Input` y serializable para red.
 - `input_actions.gd` (`InputActions`): constantes de acciones, registro en `InputMap` y lectura local a `PlayerInputFrame`.
 - `math_utils.gd` (`MathUtils`): utilidades compartidas de suavizado independiente de FPS y vectores planos.
+- `dark_theme_factory.gd` (`DarkThemeFactory`): tema oscuro survival reutilizable, estilos de cristal/metal y carga segura de texturas.
+- `humanoid_rig_builder.gd` (`HumanoidRigBuilder`): constructor y animador procedural compartido de supervivientes y sus armas 3D.

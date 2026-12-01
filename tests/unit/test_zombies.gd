@@ -7,6 +7,7 @@ func run() -> void:
 	_test_detection_by_sight_and_noise()
 	_test_dismemberment_and_knockdown_lifecycle()
 	_test_tank_archetype_and_mid_ray_hit()
+	_test_tank_instant_kill_resistance_knockback_and_origin_target()
 
 
 func _make_common_arch() -> ZombieArchetypeData:
@@ -38,6 +39,7 @@ func _make_tank_arch() -> ZombieArchetypeData:
 	t.attack_range = 2.2
 	t.knockdown_resistance = 0.5
 	t.dismember_resistance = 0.4
+	t.instant_kill_resistance = 0.85
 	return t
 
 
@@ -147,3 +149,35 @@ func _test_tank_archetype_and_mid_ray_hit() -> void:
 	var killed: bool = sim.apply_damage(&"z_tank", 115.0, &"p1", hit["position"])
 	assert_false(killed, "single sniper shot does not kill 520 HP tank")
 	assert_near(tank.hp, 405.0, 0.01, "tank takes 115 damage")
+
+
+func _test_tank_instant_kill_resistance_knockback_and_origin_target() -> void:
+	var sim := ZombieSimLogic.new(314)
+	sim.register_archetype(_make_common_arch())
+	var immune_tank := _make_tank_arch()
+	immune_tank.instant_kill_resistance = 1.0
+	sim.register_archetype(immune_tank)
+
+	var tank := sim.spawn_zombie(&"z_tk", &"tank", Vector3(0.0, 0.0, -3.0))
+	var res_ik: Dictionary = sim.apply_melee_outcome(&"z_tk", false, false, true)
+	assert_false(res_ik["killed"], "tank with instant_kill_resistance=1.0 resists instant kill")
+	assert_false(tank.is_dead, "tank remains alive after resisted instant kill")
+
+	# Knockback escala según resistencia y decae durante simulación
+	sim.apply_knockback(&"z_tk", Vector3.BACK, 6.0)
+	assert_true(tank.knockback_velocity.z > 1.0, "knockback impulse applied")
+
+	# Objetivo exactamente en Vector3.ZERO debe mantenerse en CHASE aunque salga del cono visual breve
+	var z_c := sim.spawn_zombie(&"z_origin", &"common", Vector3(0.0, 0.0, -6.0))
+	z_c.yaw = 0.0
+	z_c.ai_state = ZombieStateMachine.AiState.CHASE
+	z_c.target_id = &"p1"
+	z_c.target_pos = Vector3.ZERO
+	z_c.alert_timer = 5.0
+	var targets: Array[Dictionary] = [{"id": &"p1", "pos": Vector3.ZERO}]
+	sim.step_all(0.1, Vector3.ZERO, targets)
+	assert_eq(z_c.ai_state, ZombieStateMachine.AiState.CHASE, "keeps chasing target located at Vector3.ZERO")
+
+	# Ruido de otra fuente no roba el foco de un zombi que ya persigue activamente
+	sim.apply_noise(Vector3(12.0, 0.0, 0.0), 40.0, &"p2")
+	assert_eq(z_c.target_id, &"p1", "noise does not hijack active chase target")

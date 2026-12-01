@@ -85,7 +85,7 @@ func invest_skill(skill_id: StringName) -> bool:
 
 
 func can_invest_stat(stat_id: StringName) -> bool:
-	return available_stat_points > 0 and StatRollerLogic.STAT_ORDER.has(stat_id)
+	return available_stat_points > 0 and StatDefinitionData.STAT_ORDER.has(stat_id)
 
 
 func invest_stat(stat_id: StringName) -> bool:

@@ -151,8 +151,16 @@ func _test_all_8_classes_and_dense_trees() -> void:
 	var all_classes: Array[CharacterClassData] = catalog.get_all()
 	assert_eq(all_classes.size(), 8, "all 8 classes loaded")
 
+	var ranged_map: Dictionary = GameDataCatalog.load_ranged_weapon_map()
+	var melee_map: Dictionary = GameDataCatalog.load_melee_weapon_map()
+	assert_eq(ranged_map.size(), 6, "GameDataCatalog loads all 6 ranged weapons")
+	assert_eq(melee_map.size(), 5, "GameDataCatalog loads all 5 melee weapons")
+
 	for cls: CharacterClassData in all_classes:
 		assert_true(cls.allowed_ranged_ids.has(&"pistol"), "%s allows pistol" % String(cls.class_id))
+		for w_id: StringName in cls.allowed_ranged_ids:
+			assert_true(ranged_map.has(w_id), "%s ranged weapon %s exists in catalog" % [String(cls.class_id), String(w_id)])
+		assert_true(melee_map.has(cls.starting_melee_id), "%s starting melee exists in catalog" % String(cls.class_id))
 		var total_ranks: int = 0
 		for node: SkillNodeData in cls.skill_nodes:
 			total_ranks += node.max_rank

@@ -47,9 +47,7 @@ var _visual_root: Node3D
 var _rig: Dictionary = {}
 var _hand_mount: Node3D
 var _back_mount: Node3D
-var _melee_hand_mesh: Node3D
-var _ranged_hand_mesh: Node3D
-var _ranged_back_mesh: Node3D
+var _weapon_meshes: Dictionary = {}
 var _muzzle_marker: Marker3D
 var _flashlight: SpotLight3D
 
@@ -64,6 +62,7 @@ var _char_vitals: Dictionary = {} # char_id -> {"hp": float, "stamina": float}
 var _stats_cache_by_char: Dictionary = {} # char_id -> Dictionary
 var _loadout_cache_by_char: Dictionary = {} # char_id -> Dictionary
 var _active_initialized_char_id: StringName = &""
+var _active_loadout_char_id: StringName = &""
 
 
 func _ready() -> void:
@@ -104,13 +103,7 @@ func _ready() -> void:
 
 func _load_default_weapons() -> void:
 	if melee_weapons.is_empty():
-		melee_weapons = [
-			load("res://data/weapons/crowbar.tres") as MeleeWeaponData,
-			load("res://data/weapons/combat_knife.tres") as MeleeWeaponData,
-			load("res://data/weapons/spiked_bat.tres") as MeleeWeaponData,
-			load("res://data/weapons/machete.tres") as MeleeWeaponData,
-			load("res://data/weapons/fire_axe.tres") as MeleeWeaponData,
-		]
+		melee_weapons = GameDataCatalog.load_melee_weapons()
 	melee_slots.clear()
 	for mdata: MeleeWeaponData in melee_weapons:
 		if mdata != null:
@@ -119,14 +112,7 @@ func _load_default_weapons() -> void:
 		melee_slots.append(MeleeWeaponLogic.new(MeleeWeaponData.new()))
 
 	if ranged_weapons.is_empty():
-		ranged_weapons = [
-			load("res://data/weapons/shotgun.tres") as RangedWeaponData,
-			load("res://data/weapons/sniper.tres") as RangedWeaponData,
-			load("res://data/weapons/pistol.tres") as RangedWeaponData,
-			load("res://data/weapons/crossbow.tres") as RangedWeaponData,
-			load("res://data/weapons/assault_rifle.tres") as RangedWeaponData,
-			load("res://data/weapons/smg.tres") as RangedWeaponData,
-		]
+		ranged_weapons = GameDataCatalog.load_ranged_weapons()
 	weapon_slots.clear()
 	_ranged_catalog.clear()
 	for wdata: RangedWeaponData in ranged_weapons:
@@ -179,12 +165,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if health_component != null and health_component.logic.is_dead:
+		return
 	var allow_combat: bool = (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
 	var frame: PlayerInputFrame = InputActions.read_local_frame(_camera_rig.yaw, _camera_rig.pitch, allow_combat)
 	apply_input_frame(frame, delta)
 
 
 func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
+	if health_component != null and health_component.logic.is_dead:
+		return
 	if _no_ammo_hint_cooldown > 0.0:
 		_no_ammo_hint_cooldown = maxf(0.0, _no_ammo_hint_cooldown - delta)
 
@@ -197,6 +187,7 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 	var melee: MeleeWeaponLogic = _active_melee()
 	melee.step(delta)
 
+	var was_reloading: bool = weapon.is_reloading
 	var res_ammo: int = _get_reserve(weapon.data.weapon_id)
 	var loaded: int = weapon.step_with_reserve(delta, _reload_speed_mult, res_ammo)
 	if loaded >= 0:
@@ -210,11 +201,14 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 			weapon.start_reload(res_ammo)
 
 	var wants_aim: bool = frame.aim and not weapon.is_reloading
-	if wants_aim != _is_aiming:
+	var aim_changed: bool = (wants_aim != _is_aiming)
+	if aim_changed:
 		_is_aiming = wants_aim
 		_camera_rig.set_aiming(_is_aiming)
-		_sync_equipped_visuals()
 		EventBus.aim_state_changed.emit(entity_id, _is_aiming, weapon.data.weapon_id, weapon.data.reticle_type)
+
+	if aim_changed or weapon.is_reloading != was_reloading:
+		_sync_equipped_visuals()
 
 	_camera_rig.update_rig(delta)
 
@@ -357,10 +351,16 @@ func _execute_melee_attack(melee: MeleeWeaponLogic) -> void:
 		if not melee.is_target_in_arc(global_position, atk_forward, target_node.global_position):
 			continue
 
+		var hit_pos: Vector3 = target_node.global_position + Vector3(0.0, 1.0, 0.0)
+		var wall_q := PhysicsRayQueryParameters3D.create(atk_origin, hit_pos)
+		wall_q.exclude = [get_rid()]
+		wall_q.collision_mask = 1
+		if not space_state.intersect_ray(wall_q).is_empty():
+			continue
+
 		var target_id: StringName = collider.get_meta(&"entity_id")
 		var outcomes: Dictionary = melee.roll_special_outcomes(_dismember_bonus, _knockdown_bonus, _instant_kill_bonus)
-		var hit_pos: Vector3 = target_node.global_position + Vector3(0.0, 1.0, 0.0)
-		var dmg: float = 99999.0 if outcomes["instant_kill"] else (melee.data.damage * _melee_damage_mult)
+		var dmg: float = melee.data.damage * _melee_damage_mult
 
 		EventBus.melee_outcome_triggered.emit(
 			target_id,
@@ -379,50 +379,72 @@ func _execute_ranged_shot(weapon: RangedWeaponLogic) -> void:
 
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var muzzle_pos: Vector3 = _muzzle_marker.global_position
+	var chest_pos: Vector3 = global_position + Vector3(0.0, 1.35, 0.0)
 	var spread_rad: float = weapon.get_spread_rad(_spread_mult)
 	var dmg_mult: float = _pistol_damage_mult if weapon.data.weapon_id == &"pistol" else _ranged_damage_mult
 	var shot_damage: float = weapon.data.damage * dmg_mult
 
 	if weapon.data.category == RangedWeaponData.WeaponCategory.BOW_CROSSBOW:
-		var bolt_ray: Dictionary = _camera_rig.get_aim_ray(spread_rad)
-		var bolt_dir: Vector3 = bolt_ray["direction"]
+		var bolt_cam_ray: Dictionary = _camera_rig.get_aim_ray(spread_rad, chest_pos)
+		var bolt_cam_origin: Vector3 = bolt_cam_ray["origin"]
+		var bolt_cam_dir: Vector3 = bolt_cam_ray["direction"]
+		var bolt_cam_end: Vector3 = bolt_cam_origin + bolt_cam_dir * weapon.data.max_range
+		var bolt_q := PhysicsRayQueryParameters3D.create(bolt_cam_origin, bolt_cam_end)
+		bolt_q.exclude = [get_rid()]
+		bolt_q.collision_mask = 1 | 4 | 8
+		var bolt_hit: Dictionary = space_state.intersect_ray(bolt_q)
+		var aim_target: Vector3 = bolt_hit["position"] if not bolt_hit.is_empty() else bolt_cam_end
+		var spawn_pos: Vector3 = muzzle_pos if (aim_target - muzzle_pos).dot(bolt_cam_dir) > 0.1 else chest_pos
+		var bolt_dir: Vector3 = (aim_target - spawn_pos).normalized()
 		CrossbowBoltProjectile.spawn(
 			get_tree().current_scene,
-			muzzle_pos,
+			spawn_pos,
 			bolt_dir,
 			entity_id,
 			shot_damage,
 			weapon.data.max_range,
 			[get_rid()]
 		)
-		EventBus.shot_fired.emit(entity_id, muzzle_pos, bolt_dir, weapon.data.weapon_id, weapon.data.max_range, shot_damage)
 		return
 
 	CombatImpactVfx.spawn_muzzle_flash(get_tree().current_scene, muzzle_pos, -_visual_root.global_basis.z)
 
 	for _p: int in weapon.data.pellets:
-		var ray_info: Dictionary = _camera_rig.get_aim_ray(spread_rad)
-		var ray_origin: Vector3 = ray_info["origin"]
-		var ray_dir: Vector3 = ray_info["direction"]
-		var ray_end: Vector3 = ray_origin + ray_dir * weapon.data.max_range
+		var ray_info: Dictionary = _camera_rig.get_aim_ray(spread_rad, chest_pos)
+		var cam_origin: Vector3 = ray_info["origin"]
+		var cam_dir: Vector3 = ray_info["direction"]
+		var cam_end: Vector3 = cam_origin + cam_dir * weapon.data.max_range
 
-		var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_end)
-		query.exclude = [get_rid()]
-		query.collision_mask = 1 | 4 | 8
-		var hit: Dictionary = space_state.intersect_ray(query)
+		var cam_query := PhysicsRayQueryParameters3D.create(cam_origin, cam_end)
+		cam_query.exclude = [get_rid()]
+		cam_query.collision_mask = 1 | 4 | 8
+		var cam_hit: Dictionary = space_state.intersect_ray(cam_query)
+		var aim_target: Vector3 = cam_hit["position"] if not cam_hit.is_empty() else cam_end
 
-		var impact_pos: Vector3 = ray_end
+		var fire_origin: Vector3 = muzzle_pos if (aim_target - muzzle_pos).dot(cam_dir) > 0.1 else chest_pos
+		var fire_dir: Vector3 = (aim_target - fire_origin).normalized()
+		var fire_end: Vector3 = fire_origin + fire_dir * weapon.data.max_range
+
+		var muzzle_query := PhysicsRayQueryParameters3D.create(fire_origin, fire_end)
+		muzzle_query.exclude = [get_rid()]
+		muzzle_query.collision_mask = 1 | 4 | 8
+		var hit: Dictionary = space_state.intersect_ray(muzzle_query)
+
+		var impact_pos: Vector3 = fire_end
 		var hit_any: bool = false
+		var effective_mid_range: float = weapon.data.max_range
 		if not hit.is_empty():
 			impact_pos = hit["position"]
 			hit_any = true
+			effective_mid_range = fire_origin.distance_to(impact_pos)
 			var collider: Object = hit["collider"]
 			if collider != null and collider.has_meta(&"entity_id"):
 				var target_id: StringName = collider.get_meta(&"entity_id")
 				EventBus.damage_requested.emit(target_id, shot_damage, entity_id, impact_pos, false)
 
 		ShotTracer.spawn(get_tree().current_scene, muzzle_pos, impact_pos, hit_any)
-		EventBus.shot_fired.emit(entity_id, ray_origin, ray_dir, weapon.data.weapon_id, weapon.data.max_range, shot_damage)
+		if not hit_any:
+			EventBus.shot_fired.emit(entity_id, fire_origin, fire_dir, weapon.data.weapon_id, effective_mid_range, shot_damage)
 
 
 func _on_health_changed(current_hp: float, p_max_hp: float) -> void:
@@ -450,6 +472,7 @@ func _on_character_switched(new_active_id: StringName, previous_active_id: Strin
 		}
 
 	entity_id = new_active_id
+	_active_loadout_char_id = &""
 	set_meta(&"entity_id", entity_id)
 	health_component.entity_id = entity_id
 	health_component.logic.is_dead = false
@@ -475,8 +498,30 @@ func _on_character_loadout_updated(char_id: StringName, loadout: Dictionary) -> 
 		_apply_loadout(loadout)
 
 
+func _loadout_matches_current_slots(allowed: Array) -> bool:
+	if allowed.is_empty() or allowed.size() != weapon_slots.size():
+		return false
+	for i: int in allowed.size():
+		if StringName(str(allowed[i])) != weapon_slots[i].data.weapon_id:
+			return false
+	return true
+
+
 func _apply_loadout(loadout: Dictionary) -> void:
 	var allowed: Array = loadout.get("allowed_ranged_ids", [])
+	var is_incremental_update: bool = (_active_loadout_char_id == entity_id) and _loadout_matches_current_slots(allowed)
+
+	_reserve_ammo.clear()
+	var res_dict: Dictionary = loadout.get("reserve_ammo", {})
+	for k: Variant in res_dict.keys():
+		_reserve_ammo[StringName(str(k))] = int(res_dict[k])
+
+	_medkits = int(loadout.get("medkits", _medkits))
+
+	if is_incremental_update:
+		return
+
+	_active_loadout_char_id = entity_id
 	if not allowed.is_empty():
 		weapon_slots.clear()
 		for w_id_var: Variant in allowed:
@@ -491,12 +536,6 @@ func _apply_loadout(loadout: Dictionary) -> void:
 		if weapon_slots.is_empty():
 			weapon_slots.append(RangedWeaponLogic.new(RangedWeaponData.new()))
 
-	_reserve_ammo.clear()
-	var res_dict: Dictionary = loadout.get("reserve_ammo", {})
-	for k: Variant in res_dict.keys():
-		_reserve_ammo[StringName(str(k))] = int(res_dict[k])
-
-	_medkits = int(loadout.get("medkits", _medkits))
 	active_slot_index = 0
 	if loadout.has("equipped_ranged_id"):
 		_select_ranged_by_id(loadout["equipped_ranged_id"])
@@ -560,32 +599,14 @@ func _on_character_stats_updated(char_id: StringName, stats: Dictionary) -> void
 
 
 func _rebuild_weapon_visuals() -> void:
-	if _hand_mount == null or _back_mount == null:
-		return
-	if _melee_hand_mesh != null:
-		_melee_hand_mesh.queue_free()
-	if _ranged_hand_mesh != null:
-		_ranged_hand_mesh.queue_free()
-	if _ranged_back_mesh != null:
-		_ranged_back_mesh.queue_free()
-
-	var r_id: StringName = _active_weapon().data.weapon_id
-	var m_id: StringName = _active_melee().data.weapon_id
-
-	_melee_hand_mesh = HumanoidRigBuilder.build_melee_weapon_mesh(m_id)
-	_melee_hand_mesh.rotation_degrees = Vector3(-16.0, 0.0, 0.0)
-	_hand_mount.add_child(_melee_hand_mesh)
-
-	var built_hand: Dictionary = HumanoidRigBuilder.build_ranged_weapon_mesh(r_id)
-	_ranged_hand_mesh = built_hand["root"] as Node3D
-	_ranged_hand_mesh.rotation_degrees = Vector3(-84.0, 0.0, 0.0)
-	_hand_mount.add_child(_ranged_hand_mesh)
-	_muzzle_marker.position = Vector3(0.0, float(built_hand["muzzle_z"]), -0.10)
-
-	var built_back: Dictionary = HumanoidRigBuilder.build_ranged_weapon_mesh(r_id)
-	_ranged_back_mesh = built_back["root"] as Node3D
-	_back_mount.add_child(_ranged_back_mesh)
-
+	_weapon_meshes = HumanoidRigBuilder.attach_equipped_weapons(
+		_hand_mount,
+		_back_mount,
+		_muzzle_marker,
+		_active_weapon().data.weapon_id,
+		_active_melee().data.weapon_id,
+		_weapon_meshes
+	)
 	_sync_equipped_visuals()
 
 
@@ -609,12 +630,8 @@ func _get_reserve(w_id: StringName) -> int:
 
 
 func _sync_equipped_visuals() -> void:
-	if _ranged_hand_mesh != null:
-		_ranged_hand_mesh.visible = _is_aiming
-	if _ranged_back_mesh != null:
-		_ranged_back_mesh.visible = not _is_aiming
-	if _melee_hand_mesh != null:
-		_melee_hand_mesh.visible = not _is_aiming
+	var holding_ranged: bool = _is_aiming or (not weapon_slots.is_empty() and _active_weapon().is_reloading)
+	HumanoidRigBuilder.sync_weapon_visibility(_weapon_meshes, holding_ranged)
 
 
 func _active_weapon() -> RangedWeaponLogic:
@@ -629,7 +646,6 @@ func _emit_hud_snapshot() -> void:
 	var weapon: RangedWeaponLogic = _active_weapon()
 	var melee: MeleeWeaponLogic = _active_melee()
 	var res: int = _get_reserve(weapon.data.weapon_id)
-	var r_display: String = "%s [Res:%d | Botq[H]:%d]" % [weapon.data.display_name, res, _medkits]
 	EventBus.combat_hud_updated.emit(
 		entity_id,
 		health_component.logic.current_hp,
@@ -638,9 +654,12 @@ func _emit_hud_snapshot() -> void:
 		stamina.max_stamina,
 		weapon.current_ammo,
 		weapon.data.magazine_size,
+		res,
+		_medkits,
+		weapon_slots.size(),
 		weapon.is_reloading,
 		_is_aiming,
 		weapon.data.reticle_type,
-		r_display,
+		weapon.data.display_name,
 		melee.data.display_name
 	)

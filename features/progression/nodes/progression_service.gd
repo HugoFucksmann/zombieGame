@@ -13,6 +13,7 @@ var active_char_id: StringName = &""
 func _ready() -> void:
 	catalog.load_defaults()
 	EventBus.character_switched.connect(_on_character_switched)
+	EventBus.character_died_permanently.connect(_on_character_died_permanently)
 	EventBus.entity_died.connect(_on_entity_died)
 	EventBus.xp_awarded.connect(_on_xp_awarded)
 
@@ -80,8 +81,12 @@ func _on_character_switched(new_active_id: StringName, _previous_active_id: Stri
 	_broadcast_profile(active_char_id)
 
 
+func _on_character_died_permanently(dead_id: StringName, _community_id: StringName) -> void:
+	remove_character(dead_id)
+
+
 func _on_entity_died(entity_id: StringName, entity_type: StringName, _position: Vector3) -> void:
-	if entity_type in [&"player", &"survivor", &"companion"] or entity_id == active_char_id:
+	if entity_type in [&"player", &"survivor", &"companion", &"target_dummy"] or entity_id == active_char_id:
 		return
 	var xp_amount: int = 40
 	if entity_type == &"zombie_tank":

@@ -7,24 +7,6 @@ extends PanelContainer
 
 signal character_confirmed(display_name: String, class_id: StringName, rolled_stats: Dictionary)
 
-const STAT_KEYS: Array[StringName] = [
-	StatDefinitionData.STAT_MAX_HP,
-	StatDefinitionData.STAT_MAX_STAMINA,
-	StatDefinitionData.STAT_STAMINA_REGEN,
-	StatDefinitionData.STAT_MOVE_SPEED,
-	StatDefinitionData.STAT_MELEE_POWER,
-	StatDefinitionData.STAT_WEAPON_HANDLING,
-]
-
-const STAT_LABELS: Dictionary = {
-	&"max_hp": "Vida",
-	&"max_stamina": "Stamina",
-	&"stamina_regen": "Recuperación",
-	&"move_speed": "Velocidad",
-	&"melee_power": "Fuerza (Melee)",
-	&"weapon_handling": "Manejo de Armas",
-}
-
 
 class VignetteOverlay extends Control:
 	func _draw() -> void:
@@ -281,26 +263,22 @@ func _reroll_stats() -> void:
 	_roll_count += 1
 	if _roll_count_label != null:
 		_roll_count_label.text = "Tirada #%d" % _roll_count
-	_rolled_stats.clear()
+	_rolled_stats = StatDefinitionData.roll_all_4d6()
 	var total: int = 0
-	for k: StringName in STAT_KEYS:
-		var dice: Array[int] = [randi_range(1, 6), randi_range(1, 6), randi_range(1, 6), randi_range(1, 6)]
-		dice.sort()
-		var val: int = dice[1] + dice[2] + dice[3]
-		_rolled_stats[k] = val
-		total += val
+	for k: StringName in StatDefinitionData.STAT_ORDER:
+		total += int(_rolled_stats[k])
 
 	for c: Node in _stats_box.get_children():
 		c.queue_free()
 
-	for k: StringName in STAT_KEYS:
+	for k: StringName in StatDefinitionData.STAT_ORDER:
 		var val: int = int(_rolled_stats[k])
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		_stats_box.add_child(row)
 
 		var lbl := Label.new()
-		lbl.text = str(STAT_LABELS[k])
+		lbl.text = StatDefinitionData.get_stat_label(k)
 		lbl.custom_minimum_size = Vector2(145, 0)
 		row.add_child(lbl)
 
@@ -357,13 +335,10 @@ func _refresh_class_info() -> void:
 		_class_role_pill.text = "ROL: COMBATE TÁCTICO"
 		_class_role_pill.modulate = Color(0.72, 0.82, 0.88, 1.0)
 
-	var weapon_tags: Array[String] = []
-	for wid: StringName in cls.allowed_ranged_ids:
-		weapon_tags.append(String(wid))
 	_class_desc.text = cls.description
 	_class_kit_label.text = "Armas permitidas: %s   ·   Melee: %s   ·   Botiquines: %d   ·   Chatarra: %d" % [
-		", ".join(weapon_tags),
-		String(cls.starting_melee_id),
+		GameDataCatalog.format_weapon_list(cls.allowed_ranged_ids),
+		GameDataCatalog.get_weapon_display_name(cls.starting_melee_id),
 		cls.starting_medkits,
 		cls.starting_scrap,
 	]

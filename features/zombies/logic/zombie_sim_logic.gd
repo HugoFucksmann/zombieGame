@@ -102,9 +102,10 @@ func apply_melee_outcome(
 
 	var arch: ZombieArchetypeData = get_archetype(rec.archetype_id)
 	if instant_kill:
-		rec.hp = 0.0
-		_mark_dead(rec)
-		return {"changed": true, "dismembered": dismembered, "knocked_down": false, "killed": true}
+		if arch.instant_kill_resistance <= 0.0 or _rng.randf() >= arch.instant_kill_resistance:
+			rec.hp = 0.0
+			_mark_dead(rec)
+			return {"changed": true, "dismembered": dismembered, "knocked_down": false, "killed": true}
 
 	var applied_dismember: bool = false
 	var applied_knockdown: bool = false
@@ -130,6 +131,18 @@ func apply_melee_outcome(
 	}
 
 
+func apply_knockback(zombie_id: StringName, direction: Vector3, strength: float) -> void:
+	var rec: ZombieRecord = records.get(zombie_id, null) as ZombieRecord
+	if rec == null or rec.is_dead or strength <= 0.0:
+		return
+	var flat_dir: Vector3 = MathUtils.flat_direction(direction)
+	if flat_dir.length_squared() < 0.001:
+		return
+	var arch: ZombieArchetypeData = get_archetype(rec.archetype_id)
+	var resist_scale: float = clampf(1.0 - arch.knockdown_resistance * 0.65, 0.2, 1.0)
+	rec.knockback_velocity += flat_dir * (strength * resist_scale)
+
+
 func apply_noise(origin: Vector3, radius: float, source_id: StringName = &"") -> int:
 	## Alerta a todos los zombis cuyo radio auditivo alcance el sonido. Devuelve cantidad alertada.
 	if not hostility_enabled or radius <= 0.0:
@@ -137,6 +150,9 @@ func apply_noise(origin: Vector3, radius: float, source_id: StringName = &"") ->
 	var alerted_count: int = 0
 	for rec: ZombieRecord in records.values():
 		if rec.is_dead or not ZombieStateMachine.can_detect(rec.ai_state):
+			continue
+		# Si ya persigue o ataca a un objetivo activo, un ruido lejano no le roba el foco
+		if (rec.ai_state == ZombieStateMachine.AiState.CHASE or rec.ai_state == ZombieStateMachine.AiState.ATTACK) and rec.target_id != &"":
 			continue
 		var arch: ZombieArchetypeData = get_archetype(rec.archetype_id)
 		var eff_radius: float = radius * arch.hearing_sensitivity
@@ -312,9 +328,9 @@ func _step_zombie_ai(
 				rec.ai_state = ZombieStateMachine.AiState.CHASE
 		elif rec.ai_state == ZombieStateMachine.AiState.CHASE or rec.ai_state == ZombieStateMachine.AiState.ATTACK:
 			# Si sigue habiendo objetivo, refresca su posición si está en persecución activa reciente
-			var live_pos: Vector3 = _find_target_pos(rec.target_id, targets)
-			if live_pos != Vector3.ZERO and rec.alert_timer > 0.0:
-				rec.target_pos = live_pos
+			var live_info: Dictionary = _find_target_info(rec.target_id, targets)
+			if bool(live_info["found"]) and rec.alert_timer > 0.0:
+				rec.target_pos = live_info["pos"]
 				rec.alert_timer -= dt
 			else:
 				rec.investigate_pos = rec.target_pos
@@ -404,8 +420,12 @@ func _step_zombie_ai(
 		_:
 			rec.desired_velocity = Vector3.ZERO
 
-	if integrate_position and ZombieStateMachine.can_move(rec.ai_state):
-		rec.position += rec.desired_velocity * dt
+	if integrate_position:
+		if ZombieStateMachine.can_move(rec.ai_state):
+			rec.position += rec.desired_velocity * dt
+		if rec.knockback_velocity.length_squared() > 0.001:
+			rec.position += rec.knockback_velocity * dt
+			rec.knockback_velocity = rec.knockback_velocity.move_toward(Vector3.ZERO, 18.0 * dt)
 
 	return attack_event
 
@@ -447,16 +467,17 @@ func _find_detected_target(
 	return best
 
 
-func _find_target_pos(target_id: StringName, targets: Array[Dictionary]) -> Vector3:
+func _find_target_info(target_id: StringName, targets: Array[Dictionary]) -> Dictionary:
 	for t: Dictionary in targets:
 		if t["id"] == target_id:
-			return t["pos"]
-	return Vector3.ZERO
+			return {"found": true, "pos": t["pos"]}
+	return {"found": false, "pos": Vector3.ZERO}
 
 
 func _mark_dead(rec: ZombieRecord) -> void:
 	rec.is_dead = true
 	rec.ai_state = ZombieStateMachine.AiState.DEAD
 	rec.desired_velocity = Vector3.ZERO
+	rec.knockback_velocity = Vector3.ZERO
 	rec.attack_pending = false
 	rec.dead_cleanup_timer = 0.0
