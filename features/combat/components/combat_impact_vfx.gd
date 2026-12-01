@@ -88,7 +88,6 @@ func _setup_burst(pos: Vector3, is_flesh: bool, heavy_splatter: bool) -> void:
 		cyl.height = 0.015
 		pool.mesh = cyl
 		pool.material_override = _fade_mat
-		pool.global_position = Vector3(pos.x, 0.02, pos.z)
 		add_child(pool)
 		pool.top_level = true
 		pool.global_position = Vector3(pos.x, 0.02, pos.z)

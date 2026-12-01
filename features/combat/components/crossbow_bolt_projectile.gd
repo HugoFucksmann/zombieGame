@@ -32,9 +32,9 @@ static func spawn(
 	bolt.damage = p_damage
 	bolt.max_range = p_max_range
 	bolt.exclude_rids = p_exclude
-	bolt.global_position = origin
 	bolt._velocity = direction.normalized() * bolt.speed
 	parent.add_child(bolt)
+	bolt.global_position = origin
 	bolt.look_at(origin + direction.normalized(), Vector3.UP)
 	return bolt
 

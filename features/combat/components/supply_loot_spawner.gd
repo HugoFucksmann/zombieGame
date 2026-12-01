@@ -74,5 +74,5 @@ func _on_entity_died(_entity_id: StringName, entity_type: StringName, position: 
 	var node := PickupNode.new()
 	node.pickup_type = p_type
 	node.amount = amt
-	node.global_position = Vector3(position.x, 0.05, position.z)
 	get_parent().add_child(node)
+	node.global_position = Vector3(position.x, 0.05, position.z)
