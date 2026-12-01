@@ -41,7 +41,10 @@ var _muzzle_marker: Marker3D
 
 var _is_aiming: bool = false
 var _melee_anim_timer: float = 0.0
+var _sprint_noise_timer: float = 0.0
 var _melee_shape: SphereShape3D
+var _char_vitals: Dictionary = {} # char_id -> {"hp": float, "stamina": float}
+var _active_initialized_char_id: StringName = &""
 
 
 func _ready() -> void:
@@ -70,6 +73,7 @@ func _ready() -> void:
 
 	EventBus.character_switched.connect(_on_character_switched)
 	EventBus.character_effective_stats_updated.connect(_on_character_stats_updated)
+	EventBus.character_died_permanently.connect(_on_character_died_permanently)
 
 	_sync_equipped_visuals()
 	_emit_hud_snapshot()
@@ -234,6 +238,13 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 
 	var trying_sprint: bool = frame.sprint and not _is_aiming and wish_dir.length_squared() > 0.01
 	var can_sprint: bool = stamina.step(delta, trying_sprint)
+	if can_sprint:
+		_sprint_noise_timer -= delta
+		if _sprint_noise_timer <= 0.0:
+			_sprint_noise_timer = 0.45
+			EventBus.noise_emitted.emit(global_position, 11.0, entity_id, &"footstep")
+	else:
+		_sprint_noise_timer = 0.0
 
 	var target_speed: float = base_walk_speed * _move_speed_mult
 	if _is_aiming:
@@ -298,6 +309,7 @@ func _execute_melee_attack(melee: MeleeWeaponLogic) -> void:
 
 	MeleeSlashVfx.spawn(get_tree().current_scene, global_position, _visual_root.rotation.y, melee.data.attack_range)
 	EventBus.melee_attack_performed.emit(entity_id, atk_origin, atk_forward, melee.data.weapon_id)
+	EventBus.noise_emitted.emit(global_position, 5.5, entity_id, &"melee")
 
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var params := PhysicsShapeQueryParameters3D.new()
@@ -334,6 +346,7 @@ func _execute_melee_attack(melee: MeleeWeaponLogic) -> void:
 
 func _execute_ranged_shot(weapon: RangedWeaponLogic) -> void:
 	_camera_rig.add_recoil(weapon.data.recoil_kick)
+	EventBus.noise_emitted.emit(global_position, weapon.data.noise_radius, entity_id, &"gunshot")
 
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var muzzle_pos: Vector3 = _muzzle_marker.global_position
@@ -365,25 +378,53 @@ func _execute_ranged_shot(weapon: RangedWeaponLogic) -> void:
 		EventBus.shot_fired.emit(entity_id, ray_origin, ray_dir, weapon.data.weapon_id, weapon.data.max_range, shot_damage)
 
 
-func _on_character_switched(new_active_id: StringName, _previous_active_id: StringName) -> void:
+func _on_character_switched(new_active_id: StringName, previous_active_id: StringName) -> void:
+	if previous_active_id != &"" and not health_component.logic.is_dead:
+		_char_vitals[previous_active_id] = {
+			"hp": health_component.logic.current_hp,
+			"stamina": stamina.current_stamina,
+		}
+
 	entity_id = new_active_id
 	set_meta(&"entity_id", entity_id)
 	health_component.entity_id = entity_id
+	health_component.logic.is_dead = false
+
+
+func _on_character_died_permanently(dead_id: StringName, _community_id: StringName) -> void:
+	_char_vitals.erase(dead_id)
 
 
 func _on_character_stats_updated(char_id: StringName, stats: Dictionary) -> void:
 	if char_id != entity_id:
 		return
 
+	var old_max_hp: float = health_component.logic.max_hp
 	var new_max_hp: float = float(stats.get("max_hp", 100.0))
-	var hp_ratio: float = health_component.logic.current_hp / maxf(1.0, health_component.logic.max_hp)
-	health_component.logic.max_hp = new_max_hp
-	health_component.logic.current_hp = clampf(new_max_hp * hp_ratio, 1.0, new_max_hp)
-
 	var new_max_stam: float = float(stats.get("max_stamina", 100.0))
+	health_component.logic.max_hp = new_max_hp
+	health_component.logic.is_dead = false
 	stamina.max_stamina = new_max_stam
-	stamina.current_stamina = minf(stamina.current_stamina, new_max_stam)
 	stamina.regen_rate = float(stats.get("stamina_regen", 22.0))
+
+	if _active_initialized_char_id != char_id:
+		_active_initialized_char_id = char_id
+		if _char_vitals.has(char_id):
+			var saved: Dictionary = _char_vitals[char_id]
+			health_component.logic.current_hp = clampf(float(saved.get("hp", new_max_hp)), 1.0, new_max_hp)
+			stamina.current_stamina = clampf(float(saved.get("stamina", new_max_stam)), 0.0, new_max_stam)
+		else:
+			health_component.logic.current_hp = new_max_hp
+			stamina.current_stamina = new_max_stam
+	else:
+		var hp_delta: float = maxf(0.0, new_max_hp - old_max_hp)
+		health_component.logic.current_hp = clampf(health_component.logic.current_hp + hp_delta, 1.0, new_max_hp)
+		stamina.current_stamina = clampf(stamina.current_stamina, 0.0, new_max_stam)
+
+	_char_vitals[char_id] = {
+		"hp": health_component.logic.current_hp,
+		"stamina": stamina.current_stamina,
+	}
 
 	_move_speed_mult = float(stats.get("move_speed_mult", 1.0))
 	_melee_damage_mult = float(stats.get("melee_damage_mult", 1.0))

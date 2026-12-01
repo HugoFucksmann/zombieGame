@@ -9,6 +9,7 @@ display_name = "Escopeta"
 category = 0
 reticle_type = 1
 is_silent = false
+noise_radius = 60.0
 damage = 16.0
 fire_rate = 1.4
 is_automatic = false

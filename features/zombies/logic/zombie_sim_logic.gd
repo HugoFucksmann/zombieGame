@@ -1,0 +1,462 @@
+class_name ZombieSimLogic
+extends RefCounted
+
+## Simulación pura para hordas y zombis (200+ instancias) en 3 niveles SimLod:
+## - NEAR: estado + velocidad deseada cada frame (física ejecutada por ZombieActor3D en pool).
+## - MID:  IA y desplazamiento a baja frecuencia (sin nodos físicos).
+## - FAR:  simulación espaciada en memoria (sin render ni nodos).
+
+const DEFAULT_NEAR_RADIUS: float = 44.0
+const DEFAULT_MID_RADIUS: float = 115.0
+const DEFAULT_MAX_NEAR_ACTIVE: int = 72
+const MID_TICK_INTERVAL: float = 0.20
+const FAR_TICK_INTERVAL: float = 1.50
+
+var near_radius: float = DEFAULT_NEAR_RADIUS
+var mid_radius: float = DEFAULT_MID_RADIUS
+var max_near_active: int = DEFAULT_MAX_NEAR_ACTIVE
+var hostility_enabled: bool = true
+
+var archetypes: Dictionary = {} # archetype_id -> ZombieArchetypeData
+var records: Dictionary = {} # zombie_id -> ZombieRecord
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+func _init(seed_value: int = 2026) -> void:
+	_rng.seed = seed_value
+
+
+func register_archetype(data: ZombieArchetypeData) -> void:
+	if data != null:
+		archetypes[data.archetype_id] = data
+
+
+func get_archetype(archetype_id: StringName) -> ZombieArchetypeData:
+	if archetypes.has(archetype_id):
+		return archetypes[archetype_id] as ZombieArchetypeData
+	if not archetypes.is_empty():
+		return archetypes.values()[0] as ZombieArchetypeData
+	return ZombieArchetypeData.new()
+
+
+func spawn_zombie(
+	zombie_id: StringName,
+	archetype_id: StringName,
+	spawn_pos: Vector3,
+	variant_index: int = 0
+) -> ZombieRecord:
+	var arch: ZombieArchetypeData = get_archetype(archetype_id)
+	var rec := ZombieRecord.new()
+	rec.zombie_id = zombie_id
+	rec.archetype_id = arch.archetype_id
+	rec.variant_index = variant_index
+	rec.position = spawn_pos
+	rec.yaw = _rng.randf_range(-PI, PI)
+	rec.max_hp = arch.max_hp
+	rec.hp = arch.max_hp
+	rec.wander_target = spawn_pos
+	rec.wander_timer = _rng.randf_range(0.5, 4.0)
+	rec.mid_accum = _rng.randf_range(0.0, MID_TICK_INTERVAL)
+	rec.far_accum = _rng.randf_range(0.0, FAR_TICK_INTERVAL)
+	records[zombie_id] = rec
+	return rec
+
+
+func remove_zombie(zombie_id: StringName) -> void:
+	records.erase(zombie_id)
+
+
+func apply_damage(zombie_id: StringName, amount: float, source_id: StringName, hit_pos: Vector3 = Vector3.ZERO) -> bool:
+	var rec: ZombieRecord = records.get(zombie_id, null) as ZombieRecord
+	if rec == null or rec.is_dead or amount <= 0.0:
+		return false
+
+	rec.hp = maxf(0.0, rec.hp - amount)
+	if rec.hp <= 0.0:
+		_mark_dead(rec)
+		return true
+
+	# Al recibir daño, se alerta hacia el origen del ataque si puede detectar
+	if ZombieStateMachine.can_detect(rec.ai_state):
+		if source_id != &"":
+			rec.target_id = source_id
+		if hit_pos != Vector3.ZERO:
+			rec.investigate_pos = hit_pos
+			rec.investigate_timer = 8.0
+		rec.alert_timer = 8.0
+		if rec.ai_state == ZombieStateMachine.AiState.IDLE or rec.ai_state == ZombieStateMachine.AiState.WANDER:
+			rec.ai_state = ZombieStateMachine.AiState.INVESTIGATE
+	return false
+
+
+func apply_melee_outcome(
+	zombie_id: StringName,
+	dismembered: bool,
+	knocked_down: bool,
+	instant_kill: bool
+) -> Dictionary:
+	## Aplica desmembramiento (queda lento arrastrándose), derribo (cae y luego se levanta) o muerte instantánea.
+	var rec: ZombieRecord = records.get(zombie_id, null) as ZombieRecord
+	if rec == null or rec.is_dead:
+		return {"changed": false, "dismembered": false, "knocked_down": false, "killed": false}
+
+	var arch: ZombieArchetypeData = get_archetype(rec.archetype_id)
+	if instant_kill:
+		rec.hp = 0.0
+		_mark_dead(rec)
+		return {"changed": true, "dismembered": dismembered, "knocked_down": false, "killed": true}
+
+	var applied_dismember: bool = false
+	var applied_knockdown: bool = false
+
+	if dismembered and not rec.is_dismembered:
+		if arch.dismember_resistance <= 0.0 or _rng.randf() >= arch.dismember_resistance:
+			rec.is_dismembered = true
+			applied_dismember = true
+
+	if knocked_down:
+		if arch.knockdown_resistance <= 0.0 or _rng.randf() >= arch.knockdown_resistance:
+			rec.ai_state = ZombieStateMachine.AiState.KNOCKED_DOWN
+			rec.state_timer = arch.knockdown_duration
+			rec.attack_pending = false
+			rec.desired_velocity = Vector3.ZERO
+			applied_knockdown = true
+
+	return {
+		"changed": applied_dismember or applied_knockdown,
+		"dismembered": applied_dismember,
+		"knocked_down": applied_knockdown,
+		"killed": false,
+	}
+
+
+func apply_noise(origin: Vector3, radius: float, source_id: StringName = &"") -> int:
+	## Alerta a todos los zombis cuyo radio auditivo alcance el sonido. Devuelve cantidad alertada.
+	if not hostility_enabled or radius <= 0.0:
+		return 0
+	var alerted_count: int = 0
+	for rec: ZombieRecord in records.values():
+		if rec.is_dead or not ZombieStateMachine.can_detect(rec.ai_state):
+			continue
+		var arch: ZombieArchetypeData = get_archetype(rec.archetype_id)
+		var eff_radius: float = radius * arch.hearing_sensitivity
+		var dist_sq: float = SimLod.flat_distance_sq(rec.position, origin)
+		if dist_sq <= eff_radius * eff_radius:
+			rec.investigate_pos = origin
+			rec.investigate_timer = 7.5
+			if rec.ai_state == ZombieStateMachine.AiState.IDLE or rec.ai_state == ZombieStateMachine.AiState.WANDER:
+				rec.ai_state = ZombieStateMachine.AiState.INVESTIGATE
+				alerted_count += 1
+			elif rec.ai_state == ZombieStateMachine.AiState.INVESTIGATE:
+				alerted_count += 1
+			if source_id != &"" and dist_sq <= (arch.sight_range * 1.15) * (arch.sight_range * 1.15):
+				rec.target_id = source_id
+				rec.target_pos = origin
+				rec.alert_timer = 7.0
+	return alerted_count
+
+
+func step_all(
+	delta: float,
+	observer_pos: Vector3,
+	targets: Array[Dictionary],
+	los_checker: Callable = Callable()
+) -> Array[Dictionary]:
+	## Actualiza LODs, IA y movimiento de MID/FAR; devuelve ataques completados en este tick.
+	var completed_attacks: Array[Dictionary] = []
+	var near_candidates: Array[Dictionary] = []
+
+	for rec: ZombieRecord in records.values():
+		if rec.is_dead:
+			rec.dead_cleanup_timer += delta
+			continue
+		var d_sq: float = SimLod.flat_distance_sq(rec.position, observer_pos)
+		var dist: float = sqrt(d_sq)
+		var tier: SimLod.Tier = SimLod.compute_tier_with_hysteresis(
+			rec.lod_tier,
+			dist,
+			near_radius,
+			mid_radius,
+			4.0
+		)
+		rec.lod_tier = tier
+		if tier == SimLod.Tier.NEAR:
+			near_candidates.append({"rec": rec, "dist_sq": d_sq})
+
+	# Limita cuántos nodos físicos NEAR están activos al mismo tiempo
+	if near_candidates.size() > max_near_active:
+		near_candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			return float(a["dist_sq"]) < float(b["dist_sq"])
+		)
+		for i: int in range(max_near_active, near_candidates.size()):
+			var demoted: ZombieRecord = near_candidates[i]["rec"] as ZombieRecord
+			demoted.lod_tier = SimLod.Tier.MID
+
+	for rec: ZombieRecord in records.values():
+		if rec.is_dead:
+			continue
+		match rec.lod_tier:
+			SimLod.Tier.NEAR:
+				var atk: Dictionary = _step_zombie_ai(rec, delta, targets, false, los_checker)
+				if not atk.is_empty():
+					completed_attacks.append(atk)
+			SimLod.Tier.MID:
+				rec.mid_accum += delta
+				if rec.mid_accum >= MID_TICK_INTERVAL:
+					var step_dt: float = rec.mid_accum
+					rec.mid_accum = 0.0
+					_step_zombie_ai(rec, step_dt, targets, true, Callable())
+			SimLod.Tier.FAR:
+				rec.far_accum += delta
+				if rec.far_accum >= FAR_TICK_INTERVAL:
+					var far_dt: float = rec.far_accum
+					rec.far_accum = 0.0
+					_step_zombie_ai(rec, far_dt, targets, true, Callable())
+
+	return completed_attacks
+
+
+func find_mid_ray_hit(ray_origin: Vector3, ray_dir: Vector3, max_range: float) -> Dictionary:
+	## Permite impactar zombis en nivel MID (sin collider físico) con armas de largo alcance.
+	var best_dist: float = max_range
+	var best_id: StringName = &""
+	var best_pos: Vector3 = Vector3.ZERO
+	var dir_n: Vector3 = ray_dir.normalized()
+
+	for rec: ZombieRecord in records.values():
+		if rec.is_dead or rec.lod_tier != SimLod.Tier.MID:
+			continue
+		var arch: ZombieArchetypeData = get_archetype(rec.archetype_id)
+		var center_y: float = arch.body_height * (0.28 if rec.is_dismembered else 0.52)
+		var center: Vector3 = rec.position + Vector3(0.0, center_y, 0.0)
+		var to_center: Vector3 = center - ray_origin
+		var proj: float = to_center.dot(dir_n)
+		if proj < 0.0 or proj > best_dist:
+			continue
+		var closest_pt: Vector3 = ray_origin + dir_n * proj
+		var hit_radius: float = arch.body_radius * 1.45
+		if closest_pt.distance_squared_to(center) <= hit_radius * hit_radius:
+			best_dist = proj
+			best_id = rec.zombie_id
+			best_pos = closest_pt
+
+	if best_id == &"":
+		return {}
+	return {"zombie_id": best_id, "position": best_pos, "distance": best_dist}
+
+
+func get_counts_by_tier() -> Dictionary:
+	var near_c: int = 0
+	var mid_c: int = 0
+	var far_c: int = 0
+	var dead_c: int = 0
+	for rec: ZombieRecord in records.values():
+		if rec.is_dead:
+			dead_c += 1
+			continue
+		match rec.lod_tier:
+			SimLod.Tier.NEAR:
+				near_c += 1
+			SimLod.Tier.MID:
+				mid_c += 1
+			SimLod.Tier.FAR:
+				far_c += 1
+	return {
+		"near": near_c,
+		"mid": mid_c,
+		"far": far_c,
+		"alive": near_c + mid_c + far_c,
+		"dead": dead_c,
+	}
+
+
+func _step_zombie_ai(
+	rec: ZombieRecord,
+	dt: float,
+	targets: Array[Dictionary],
+	integrate_position: bool,
+	los_checker: Callable
+) -> Dictionary:
+	var arch: ZombieArchetypeData = get_archetype(rec.archetype_id)
+	if rec.attack_cooldown_timer > 0.0:
+		rec.attack_cooldown_timer = maxf(0.0, rec.attack_cooldown_timer - dt)
+
+	# Estados incapacitados: derribo y levantarse
+	if rec.ai_state == ZombieStateMachine.AiState.KNOCKED_DOWN:
+		rec.desired_velocity = Vector3.ZERO
+		rec.state_timer -= dt
+		if rec.state_timer <= 0.0:
+			rec.ai_state = ZombieStateMachine.AiState.GETTING_UP
+			rec.state_timer = arch.getup_duration
+		return {}
+
+	if rec.ai_state == ZombieStateMachine.AiState.GETTING_UP:
+		rec.desired_velocity = Vector3.ZERO
+		rec.state_timer -= dt
+		if rec.state_timer <= 0.0:
+			if hostility_enabled and rec.target_id != &"":
+				rec.ai_state = ZombieStateMachine.AiState.CHASE
+				rec.alert_timer = 6.0
+			else:
+				rec.ai_state = ZombieStateMachine.AiState.WANDER
+		return {}
+
+	# Detección visual y de proximidad contra objetivos vivos
+	if hostility_enabled and not targets.is_empty():
+		var best_target: Dictionary = _find_detected_target(rec, arch, targets, los_checker)
+		if not best_target.is_empty():
+			rec.target_id = best_target["id"]
+			rec.target_pos = best_target["pos"]
+			rec.alert_timer = 7.0
+			if rec.ai_state != ZombieStateMachine.AiState.ATTACK:
+				rec.ai_state = ZombieStateMachine.AiState.CHASE
+		elif rec.ai_state == ZombieStateMachine.AiState.CHASE or rec.ai_state == ZombieStateMachine.AiState.ATTACK:
+			# Si sigue habiendo objetivo, refresca su posición si está en persecución activa reciente
+			var live_pos: Vector3 = _find_target_pos(rec.target_id, targets)
+			if live_pos != Vector3.ZERO and rec.alert_timer > 0.0:
+				rec.target_pos = live_pos
+				rec.alert_timer -= dt
+			else:
+				rec.investigate_pos = rec.target_pos
+				rec.investigate_timer = 5.0
+				rec.target_id = &""
+				rec.ai_state = ZombieStateMachine.AiState.INVESTIGATE
+	elif not hostility_enabled:
+		rec.target_id = &""
+		if rec.ai_state == ZombieStateMachine.AiState.CHASE or rec.ai_state == ZombieStateMachine.AiState.ATTACK:
+			rec.ai_state = ZombieStateMachine.AiState.WANDER
+
+	var speed_mult: float = arch.crawl_speed_mult if rec.is_dismembered else 1.0
+	var attack_event: Dictionary = {}
+
+	match rec.ai_state:
+		ZombieStateMachine.AiState.ATTACK:
+			rec.desired_velocity = Vector3.ZERO
+			var to_t: Vector3 = rec.target_pos - rec.position
+			to_t.y = 0.0
+			if to_t.length_squared() > 0.01:
+				rec.yaw = atan2(-to_t.x, -to_t.z)
+			if rec.attack_pending:
+				rec.attack_windup_timer -= dt
+				if rec.attack_windup_timer <= 0.0:
+					rec.attack_pending = false
+					if to_t.length() <= arch.attack_range + 0.45 and rec.target_id != &"":
+						var dmg: float = arch.attack_damage * (0.65 if rec.is_dismembered else 1.0)
+						attack_event = {
+							"zombie_id": rec.zombie_id,
+							"target_id": rec.target_id,
+							"damage": dmg,
+							"position": rec.target_pos + Vector3(0.0, 1.0, 0.0),
+						}
+					rec.ai_state = ZombieStateMachine.AiState.CHASE
+			elif to_t.length() > arch.attack_range + 0.35:
+				rec.ai_state = ZombieStateMachine.AiState.CHASE
+
+		ZombieStateMachine.AiState.CHASE:
+			var to_target: Vector3 = rec.target_pos - rec.position
+			to_target.y = 0.0
+			var dist: float = to_target.length()
+			if dist <= arch.attack_range and rec.attack_cooldown_timer <= 0.0 and rec.lod_tier == SimLod.Tier.NEAR:
+				rec.desired_velocity = Vector3.ZERO
+				rec.ai_state = ZombieStateMachine.AiState.ATTACK
+				rec.attack_pending = true
+				rec.attack_windup_timer = 0.28
+				rec.attack_cooldown_timer = arch.attack_cooldown
+			elif dist > 0.25:
+				var dir: Vector3 = to_target / dist
+				rec.desired_velocity = dir * (arch.chase_speed * speed_mult)
+				rec.yaw = atan2(-dir.x, -dir.z)
+			else:
+				rec.desired_velocity = Vector3.ZERO
+
+		ZombieStateMachine.AiState.INVESTIGATE:
+			rec.investigate_timer -= dt
+			var to_inv: Vector3 = rec.investigate_pos - rec.position
+			to_inv.y = 0.0
+			var dist_inv: float = to_inv.length()
+			if dist_inv <= 1.4 or rec.investigate_timer <= 0.0:
+				rec.desired_velocity = Vector3.ZERO
+				rec.ai_state = ZombieStateMachine.AiState.WANDER
+				rec.wander_timer = 0.5
+			else:
+				var inv_dir: Vector3 = to_inv / dist_inv
+				var inv_speed: float = lerpf(arch.walk_speed, arch.chase_speed, 0.55) * speed_mult
+				rec.desired_velocity = inv_dir * inv_speed
+				rec.yaw = atan2(-inv_dir.x, -inv_dir.z)
+
+		ZombieStateMachine.AiState.WANDER:
+			rec.wander_timer -= dt
+			if rec.wander_timer <= 0.0:
+				var angle: float = _rng.randf_range(-PI, PI)
+				var rad: float = _rng.randf_range(4.0, 12.0)
+				rec.wander_target = rec.position + Vector3(cos(angle) * rad, 0.0, sin(angle) * rad)
+				rec.wander_timer = _rng.randf_range(3.5, 7.5)
+			var to_w: Vector3 = rec.wander_target - rec.position
+			to_w.y = 0.0
+			var dist_w: float = to_w.length()
+			if dist_w > 0.7:
+				var w_dir: Vector3 = to_w / dist_w
+				rec.desired_velocity = w_dir * (arch.walk_speed * speed_mult)
+				rec.yaw = atan2(-w_dir.x, -w_dir.z)
+			else:
+				rec.desired_velocity = Vector3.ZERO
+
+		_:
+			rec.desired_velocity = Vector3.ZERO
+
+	if integrate_position and ZombieStateMachine.can_move(rec.ai_state):
+		rec.position += rec.desired_velocity * dt
+
+	return attack_event
+
+
+func _find_detected_target(
+	rec: ZombieRecord,
+	arch: ZombieArchetypeData,
+	targets: Array[Dictionary],
+	los_checker: Callable
+) -> Dictionary:
+	var best: Dictionary = {}
+	var best_dist_sq: float = INF
+	var fwd := Vector3(-sin(rec.yaw), 0.0, -cos(rec.yaw))
+
+	for t: Dictionary in targets:
+		var t_pos: Vector3 = t["pos"]
+		var to_t: Vector3 = t_pos - rec.position
+		to_t.y = 0.0
+		var d_sq: float = to_t.length_squared()
+		if d_sq > arch.sight_range * arch.sight_range:
+			continue
+
+		var detected: bool = false
+		if d_sq <= arch.proximity_sense_range * arch.proximity_sense_range:
+			detected = true
+		elif d_sq > 0.01:
+			var dir: Vector3 = to_t / sqrt(d_sq)
+			# Cono de visión amplio hacia adelante (~200°)
+			if fwd.dot(dir) >= -0.20:
+				detected = true
+
+		if detected and los_checker.is_valid():
+			if not bool(los_checker.call(rec.position, t_pos)):
+				detected = false
+
+		if detected and d_sq < best_dist_sq:
+			best_dist_sq = d_sq
+			best = t
+	return best
+
+
+func _find_target_pos(target_id: StringName, targets: Array[Dictionary]) -> Vector3:
+	for t: Dictionary in targets:
+		if t["id"] == target_id:
+			return t["pos"]
+	return Vector3.ZERO
+
+
+func _mark_dead(rec: ZombieRecord) -> void:
+	rec.is_dead = true
+	rec.ai_state = ZombieStateMachine.AiState.DEAD
+	rec.desired_velocity = Vector3.ZERO
+	rec.attack_pending = false
+	rec.dead_cleanup_timer = 0.0

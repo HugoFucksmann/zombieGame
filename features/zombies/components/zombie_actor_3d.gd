@@ -1,0 +1,269 @@
+class_name ZombieActor3D
+extends CharacterBody3D
+
+## Representación física pooled (nivel SimLod.Tier.NEAR) de un zombi.
+## Soporta variantes visuales, desmembramiento (arrastrarse lento), derribo y levantarse.
+
+var zombie_id: StringName = &""
+var is_pooled_active: bool = false
+
+var _collision_shape: CollisionShape3D
+var _capsule_shape: CapsuleShape3D
+
+var _visual_pivot: Node3D
+var _body_root: Node3D
+var _head_mesh: MeshInstance3D
+var _torso_mesh: MeshInstance3D
+var _left_arm: MeshInstance3D
+var _right_arm: MeshInstance3D
+var _left_leg: MeshInstance3D
+var _right_leg: MeshInstance3D
+var _acc_backpack: MeshInstance3D
+var _acc_cap: MeshInstance3D
+var _acc_vest: MeshInstance3D
+var _acc_shoulders: Node3D
+
+var _skin_mat: StandardMaterial3D
+var _torso_mat: StandardMaterial3D
+var _pants_mat: StandardMaterial3D
+var _acc_mat: StandardMaterial3D
+
+var _base_skin: Color = Color(0.5, 0.56, 0.44, 1.0)
+var _base_torso: Color = Color(0.32, 0.36, 0.42, 1.0)
+var _flash_timer: float = 0.0
+var _anim_phase: float = 0.0
+var _gravity_strength: float = 24.0
+var _current_record: ZombieRecord
+var _current_arch: ZombieArchetypeData
+var _current_variant: ZombieVariantData
+
+
+func _ready() -> void:
+	collision_layer = 0
+	collision_mask = 1 | 2 | 4
+	visible = false
+
+	_collision_shape = CollisionShape3D.new()
+	_capsule_shape = CapsuleShape3D.new()
+	_capsule_shape.radius = 0.36
+	_capsule_shape.height = 1.75
+	_collision_shape.shape = _capsule_shape
+	_collision_shape.position = Vector3(0.0, 0.88, 0.0)
+	add_child(_collision_shape)
+
+	_build_visual_rig()
+
+
+func _build_visual_rig() -> void:
+	_visual_pivot = Node3D.new()
+	add_child(_visual_pivot)
+
+	_body_root = Node3D.new()
+	_visual_pivot.add_child(_body_root)
+
+	_skin_mat = StandardMaterial3D.new()
+	_skin_mat.roughness = 0.9
+	_torso_mat = StandardMaterial3D.new()
+	_torso_mat.roughness = 0.88
+	_pants_mat = StandardMaterial3D.new()
+	_pants_mat.roughness = 0.92
+	_acc_mat = StandardMaterial3D.new()
+	_acc_mat.roughness = 0.78
+
+	_left_leg = _make_box(Vector3(0.18, 0.72, 0.20), Vector3(-0.14, 0.36, 0.0), _pants_mat)
+	_right_leg = _make_box(Vector3(0.18, 0.72, 0.20), Vector3(0.14, 0.36, 0.0), _pants_mat)
+	_torso_mesh = _make_box(Vector3(0.48, 0.68, 0.28), Vector3(0.0, 1.06, 0.0), _torso_mat)
+	_head_mesh = _make_box(Vector3(0.32, 0.34, 0.32), Vector3(0.0, 1.58, -0.02), _skin_mat)
+	_left_arm = _make_box(Vector3(0.14, 0.58, 0.14), Vector3(-0.33, 1.12, -0.18), _skin_mat)
+	_right_arm = _make_box(Vector3(0.14, 0.58, 0.14), Vector3(0.33, 1.12, -0.18), _skin_mat)
+
+	_acc_backpack = _make_box(Vector3(0.36, 0.44, 0.20), Vector3(0.0, 1.08, 0.22), _acc_mat)
+	_acc_cap = _make_box(Vector3(0.35, 0.12, 0.40), Vector3(0.0, 1.76, -0.05), _acc_mat)
+	_acc_vest = _make_box(Vector3(0.52, 0.56, 0.32), Vector3(0.0, 1.08, 0.0), _acc_mat)
+
+	_acc_shoulders = Node3D.new()
+	_body_root.add_child(_acc_shoulders)
+	var sh_l := MeshInstance3D.new()
+	var sh_box := BoxMesh.new()
+	sh_box.size = Vector3(0.24, 0.24, 0.32)
+	sh_l.mesh = sh_box
+	sh_l.position = Vector3(-0.35, 1.34, 0.0)
+	sh_l.material_override = _acc_mat
+	_acc_shoulders.add_child(sh_l)
+	var sh_r := MeshInstance3D.new()
+	sh_r.mesh = sh_box
+	sh_r.position = Vector3(0.35, 1.34, 0.0)
+	sh_r.material_override = _acc_mat
+	_acc_shoulders.add_child(sh_r)
+
+
+func _make_box(box_size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = box_size
+	mi.mesh = bm
+	mi.position = pos
+	mi.material_override = mat
+	_body_root.add_child(mi)
+	return mi
+
+
+func activate(rec: ZombieRecord, arch: ZombieArchetypeData, variant: ZombieVariantData) -> void:
+	_current_record = rec
+	_current_arch = arch
+	_current_variant = variant
+	zombie_id = rec.zombie_id
+	is_pooled_active = true
+
+	global_position = rec.position
+	velocity = Vector3.ZERO
+	_anim_phase = randf() * TAU
+	_flash_timer = 0.0
+
+	_visual_pivot.position = Vector3.ZERO
+	_visual_pivot.rotation = Vector3(0.0, rec.yaw, 0.0)
+	_left_arm.rotation = Vector3.ZERO
+	_right_arm.rotation = Vector3.ZERO
+	_left_leg.rotation = Vector3.ZERO
+	_right_leg.rotation = Vector3.ZERO
+
+	collision_layer = 4
+	visible = true
+	set_meta(&"entity_id", zombie_id)
+
+	_apply_appearance(arch, variant, rec.is_dismembered)
+
+
+func deactivate() -> void:
+	is_pooled_active = false
+	zombie_id = &""
+	_current_record = null
+	visible = false
+	collision_layer = 0
+	velocity = Vector3.ZERO
+	if has_meta(&"entity_id"):
+		remove_meta(&"entity_id")
+
+
+func _apply_appearance(arch: ZombieArchetypeData, variant: ZombieVariantData, dismembered: bool) -> void:
+	var is_tank: bool = (arch.archetype_id == &"tank")
+	var w_scale: float = variant.scale_width * (1.42 if is_tank else 1.0)
+	var h_scale: float = variant.scale_height * (arch.body_height / 1.75)
+
+	_body_root.scale = Vector3(w_scale, h_scale, w_scale)
+
+	_base_skin = variant.skin_color
+	_base_torso = variant.torso_color
+	_skin_mat.albedo_color = _base_skin
+	_torso_mat.albedo_color = _base_torso
+	_pants_mat.albedo_color = variant.pants_color
+	_acc_mat.albedo_color = Color(0.55, 0.28, 0.16, 1.0) if variant.accessory == ZombieVariantData.AccessoryType.VEST else Color(0.24, 0.23, 0.22, 1.0)
+
+	_acc_backpack.visible = (variant.accessory == ZombieVariantData.AccessoryType.BACKPACK)
+	_acc_cap.visible = (variant.accessory == ZombieVariantData.AccessoryType.CAP)
+	_acc_vest.visible = (variant.accessory == ZombieVariantData.AccessoryType.VEST)
+	_acc_shoulders.visible = is_tank or (variant.accessory == ZombieVariantData.AccessoryType.SHOULDER_PLATES)
+
+	_capsule_shape.radius = arch.body_radius
+	_update_dismember_pose(dismembered)
+
+
+func _update_dismember_pose(dismembered: bool) -> void:
+	_right_arm.visible = not dismembered
+	_left_leg.visible = not dismembered
+	if dismembered:
+		_capsule_shape.height = 0.90
+		_collision_shape.position.y = 0.45
+	else:
+		_capsule_shape.height = _current_arch.body_height if _current_arch != null else 1.75
+		_collision_shape.position.y = _capsule_shape.height * 0.5
+
+
+func step_physics(delta: float) -> void:
+	if not is_pooled_active or _current_record == null:
+		return
+
+	if _current_record.is_dead:
+		collision_layer = 0
+		_visual_pivot.rotation.x = MathUtils.damp_float(_visual_pivot.rotation.x, -1.52, 14.0, delta)
+		_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, 0.22, 14.0, delta)
+		return
+
+	var target_vel: Vector3 = _current_record.desired_velocity
+	if ZombieStateMachine.can_move(_current_record.ai_state):
+		velocity.x = MathUtils.damp_float(velocity.x, target_vel.x, 10.0, delta)
+		velocity.z = MathUtils.damp_float(velocity.z, target_vel.z, 10.0, delta)
+	else:
+		velocity.x = MathUtils.damp_float(velocity.x, 0.0, 14.0, delta)
+		velocity.z = MathUtils.damp_float(velocity.z, 0.0, 14.0, delta)
+
+	if not is_on_floor():
+		velocity.y -= _gravity_strength * delta
+	else:
+		velocity.y = 0.0
+
+	move_and_slide()
+	_current_record.position = global_position
+	_update_visual_pose(delta)
+
+
+func _update_visual_pose(delta: float) -> void:
+	if _flash_timer > 0.0:
+		_flash_timer = maxf(0.0, _flash_timer - delta)
+		if _flash_timer <= 0.0:
+			_skin_mat.albedo_color = _base_skin
+			_torso_mat.albedo_color = _base_torso
+
+	if _current_record.is_dismembered and _right_arm.visible:
+		_update_dismember_pose(true)
+
+	_visual_pivot.rotation.y = MathUtils.damp_angle(_visual_pivot.rotation.y, _current_record.yaw, 10.0, delta)
+
+	var state: ZombieStateMachine.AiState = _current_record.ai_state
+	if state == ZombieStateMachine.AiState.KNOCKED_DOWN:
+		_visual_pivot.rotation.x = MathUtils.damp_float(_visual_pivot.rotation.x, -1.48, 14.0, delta)
+		_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, 0.24, 14.0, delta)
+		return
+	elif state == ZombieStateMachine.AiState.GETTING_UP:
+		_visual_pivot.rotation.x = MathUtils.damp_float(_visual_pivot.rotation.x, -0.35, 6.0, delta)
+		_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, 0.12, 6.0, delta)
+		return
+
+	if _current_record.is_dismembered:
+		# Arrastrándose lento pegado al suelo
+		_anim_phase += delta * (4.5 if velocity.length_squared() > 0.05 else 1.2)
+		_visual_pivot.rotation.x = MathUtils.damp_float(_visual_pivot.rotation.x, -1.16, 10.0, delta)
+		_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, 0.30, 10.0, delta)
+		_left_arm.rotation.x = -1.25 + sin(_anim_phase) * 0.45
+		_right_leg.rotation.x = cos(_anim_phase) * 0.22
+		return
+
+	_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, 0.0, 12.0, delta)
+	var speed: float = Vector2(velocity.x, velocity.z).length()
+	if state == ZombieStateMachine.AiState.ATTACK:
+		_visual_pivot.rotation.x = MathUtils.damp_float(_visual_pivot.rotation.x, -0.38, 16.0, delta)
+		_left_arm.rotation.x = -1.45
+		_right_arm.rotation.x = -1.45
+	elif speed > 0.2:
+		_anim_phase += delta * speed * 2.2
+		var lean: float = -0.14 if state == ZombieStateMachine.AiState.CHASE else -0.05
+		_visual_pivot.rotation.x = MathUtils.damp_float(_visual_pivot.rotation.x, lean, 10.0, delta)
+		_left_leg.rotation.x = sin(_anim_phase) * 0.55
+		_right_leg.rotation.x = -sin(_anim_phase) * 0.55
+		var arm_raise: float = -1.25 if state == ZombieStateMachine.AiState.CHASE else -0.55
+		_left_arm.rotation.x = arm_raise + cos(_anim_phase) * 0.18
+		_right_arm.rotation.x = arm_raise - cos(_anim_phase) * 0.18
+	else:
+		_visual_pivot.rotation.x = MathUtils.damp_float(_visual_pivot.rotation.x, 0.0, 8.0, delta)
+		_left_leg.rotation.x = 0.0
+		_right_leg.rotation.x = 0.0
+		_left_arm.rotation.x = -0.25
+		_right_arm.rotation.x = -0.25
+
+
+func trigger_hit_flash() -> void:
+	_flash_timer = 0.14
+	if _skin_mat != null:
+		_skin_mat.albedo_color = Color(0.95, 0.28, 0.22, 1.0)
+	if _torso_mat != null:
+		_torso_mat.albedo_color = Color(0.95, 0.28, 0.22, 1.0)

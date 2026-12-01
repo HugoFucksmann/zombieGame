@@ -1,0 +1,44 @@
+class_name ZombieStateMachine
+extends RefCounted
+
+## Máquina de estados pura para zombis (compatible con NEAR, MID y FAR).
+
+enum AiState {
+	IDLE = 0,
+	WANDER = 1,
+	INVESTIGATE = 2,
+	CHASE = 3,
+	ATTACK = 4,
+	KNOCKED_DOWN = 5,
+	GETTING_UP = 6,
+	DEAD = 7,
+}
+
+
+static func can_move(state: AiState) -> bool:
+	return state == AiState.WANDER or state == AiState.INVESTIGATE or state == AiState.CHASE
+
+
+static func can_detect(state: AiState) -> bool:
+	return state != AiState.DEAD and state != AiState.KNOCKED_DOWN and state != AiState.GETTING_UP
+
+
+static func state_name(state: AiState) -> String:
+	match state:
+		AiState.IDLE:
+			return "Inactivo"
+		AiState.WANDER:
+			return "Deambulando"
+		AiState.INVESTIGATE:
+			return "Investigando"
+		AiState.CHASE:
+			return "Persiguiendo"
+		AiState.ATTACK:
+			return "Atacando"
+		AiState.KNOCKED_DOWN:
+			return "Derribado"
+		AiState.GETTING_UP:
+			return "Levantándose"
+		AiState.DEAD:
+			return "Muerto"
+	return "?"

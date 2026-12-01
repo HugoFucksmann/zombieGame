@@ -9,6 +9,7 @@ display_name = "Pistola 9mm"
 category = 2
 reticle_type = 2
 is_silent = false
+noise_radius = 35.0
 damage = 28.0
 fire_rate = 4.6
 is_automatic = false

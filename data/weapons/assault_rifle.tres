@@ -9,6 +9,7 @@ display_name = "Rifle de Asalto"
 category = 4
 reticle_type = 0
 is_silent = false
+noise_radius = 50.0
 damage = 34.0
 fire_rate = 8.2
 is_automatic = true

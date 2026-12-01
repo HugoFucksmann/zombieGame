@@ -87,6 +87,8 @@ func kill_member_permanently(char_id: StringName) -> void:
 	EventBus.character_died_permanently.emit(char_id, roster.community_id)
 	var new_active: StringName = res["new_active"]
 	if new_active != &"" and new_active != char_id:
+		if _player_node != null and _companion_nodes.has(new_active):
+			_player_node.global_position = (_companion_nodes[new_active] as Node3D).global_position
 		EventBus.character_switched.emit(new_active, char_id)
 	_sync_companions_3d()
 	EventBus.expedition_squad_changed.emit(roster.community_id, roster.active_char_id, roster.companion_ids)

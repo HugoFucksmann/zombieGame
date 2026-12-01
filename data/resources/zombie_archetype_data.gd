@@ -1,0 +1,35 @@
+class_name ZombieArchetypeData
+extends Resource
+
+## Definición de arquetipo de zombi editable en el Inspector (común, tanque, etc.).
+
+@export var archetype_id: StringName = &"common"
+@export var display_name: String = "Zombi Común"
+@export var entity_type: StringName = &"zombie_common"
+
+@export_group("Salud y Movimiento")
+@export var max_hp: float = 100.0
+@export var walk_speed: float = 1.45
+@export var chase_speed: float = 3.85
+@export var crawl_speed_mult: float = 0.34
+
+@export_group("Combate y Sentidos")
+@export var attack_damage: float = 14.0
+@export var attack_range: float = 1.75
+@export var attack_cooldown: float = 1.15
+@export var sight_range: float = 16.0
+@export var proximity_sense_range: float = 4.0
+@export var hearing_sensitivity: float = 1.0
+
+@export_group("Estados y Resistencias")
+@export var knockdown_duration: float = 1.75
+@export var getup_duration: float = 0.85
+@export_range(0.0, 1.0, 0.05) var knockdown_resistance: float = 0.0
+@export_range(0.0, 1.0, 0.05) var dismember_resistance: float = 0.0
+@export_range(0.0, 1.0, 0.05) var instant_kill_resistance: float = 0.0
+
+@export_group("Física y Recompensa")
+@export var body_radius: float = 0.36
+@export var body_height: float = 1.75
+@export var xp_reward: int = 30
+@export var base_color: Color = Color(0.42, 0.50, 0.36, 1.0)

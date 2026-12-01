@@ -79,7 +79,12 @@ func _on_character_switched(new_active_id: StringName, _previous_active_id: Stri
 func _on_entity_died(entity_id: StringName, entity_type: StringName, _position: Vector3) -> void:
 	if entity_type in [&"player", &"survivor", &"companion"] or entity_id == active_char_id:
 		return
-	grant_xp_to_active(40)
+	var xp_amount: int = 40
+	if entity_type == &"zombie_tank":
+		xp_amount = 130
+	elif entity_type == &"zombie_common":
+		xp_amount = 30
+	grant_xp_to_active(xp_amount)
 
 
 func _on_xp_awarded(_char_id: StringName, amount: int) -> void:

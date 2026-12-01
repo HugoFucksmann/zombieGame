@@ -9,6 +9,7 @@ func _init() -> void:
 		TestCore.new(),
 		TestCombatLogic.new(),
 		TestProgressionAndCommunity.new(),
+		TestZombies.new(),
 	]
 
 	var total_passed: int = 0

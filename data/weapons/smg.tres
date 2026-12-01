@@ -9,6 +9,7 @@ display_name = "Subfusil"
 category = 5
 reticle_type = 5
 is_silent = false
+noise_radius = 34.0
 damage = 21.0
 fire_rate = 12.5
 is_automatic = true

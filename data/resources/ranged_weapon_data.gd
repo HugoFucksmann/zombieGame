@@ -27,6 +27,7 @@ enum ReticleType {
 @export var category: WeaponCategory = WeaponCategory.ASSAULT_RIFLE
 @export var reticle_type: ReticleType = ReticleType.CARBINE_CROSS
 @export var is_silent: bool = false
+@export var noise_radius: float = 45.0
 
 @export_group("Balística")
 @export var damage: float = 34.0

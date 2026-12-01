@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ZombieArchetypeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/zombie_archetype_data.gd" id="1_za"]
+
+[resource]
+script = ExtResource("1_za")
+archetype_id = &"common"
+display_name = "Zombi Común"
+entity_type = &"zombie_common"
+max_hp = 100.0
+walk_speed = 1.45
+chase_speed = 3.85
+crawl_speed_mult = 0.34
+attack_damage = 14.0
+attack_range = 1.75
+attack_cooldown = 1.15
+sight_range = 16.0
+proximity_sense_range = 4.0
+hearing_sensitivity = 1.0
+knockdown_duration = 1.75
+getup_duration = 0.85
+knockdown_resistance = 0.0
+dismember_resistance = 0.0
+instant_kill_resistance = 0.0
+body_radius = 0.36
+body_height = 1.75
+xp_reward = 30
+base_color = Color(0.42, 0.50, 0.36, 1.0)

@@ -1,0 +1,250 @@
+class_name ZombieService
+extends Node
+
+## Servicio de escena para gestión de zombis (200+ zombis en 3 niveles SimLod):
+## - NEAR: pool de nodos ZombieActor3D con física Jolt y colisiones.
+## - MID:  ZombieMultiMeshRenderer sin nodos ni físicas.
+## - FAR:  simulación pura en ZombieSimLogic sin render.
+
+const MAX_POOL_SIZE: int = 72
+
+var sim: ZombieSimLogic = ZombieSimLogic.new()
+var id_gen: IdGenerator = IdGenerator.new()
+
+var _common_variants: Array[ZombieVariantData] = []
+var _tank_variant: ZombieVariantData
+var _all_variants: Array[ZombieVariantData] = []
+
+var _actor_container: Node3D
+var _multimesh_renderer: ZombieMultiMeshRenderer
+var _free_actors: Array[ZombieActor3D] = []
+var _active_actors: Dictionary = {} # zombie_id -> ZombieActor3D
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	_rng.seed = 202611
+	_load_defaults()
+
+	_actor_container = Node3D.new()
+	_actor_container.name = "NearZombiePool"
+	add_child(_actor_container)
+
+	_multimesh_renderer = ZombieMultiMeshRenderer.new()
+	_multimesh_renderer.name = "MidZombieMultiMesh"
+	add_child(_multimesh_renderer)
+
+	_prewarm_pool(MAX_POOL_SIZE)
+
+	EventBus.noise_emitted.connect(_on_noise_emitted)
+	EventBus.melee_outcome_triggered.connect(_on_melee_outcome_triggered)
+	EventBus.damage_requested.connect(_on_damage_requested)
+	EventBus.shot_fired.connect(_on_shot_fired)
+
+
+func _load_defaults() -> void:
+	var common := load("res://data/zombies/common_zombie.tres") as ZombieArchetypeData
+	var tank := load("res://data/zombies/tank_zombie.tres") as ZombieArchetypeData
+	if common != null:
+		sim.register_archetype(common)
+	if tank != null:
+		sim.register_archetype(tank)
+
+	var v_paths: Array[String] = [
+		"res://data/zombies/variants/variant_civilian.tres",
+		"res://data/zombies/variants/variant_worker.tres",
+		"res://data/zombies/variants/variant_hiker.tres",
+		"res://data/zombies/variants/variant_urban.tres",
+		"res://data/zombies/variants/variant_office.tres",
+	]
+	for path: String in v_paths:
+		var v := load(path) as ZombieVariantData
+		if v != null:
+			_common_variants.append(v)
+			_all_variants.append(v)
+
+	_tank_variant = load("res://data/zombies/variants/variant_tank.tres") as ZombieVariantData
+	if _tank_variant == null:
+		_tank_variant = ZombieVariantData.new()
+	_all_variants.append(_tank_variant)
+
+
+func _prewarm_pool(count: int) -> void:
+	for i: int in count:
+		var actor := ZombieActor3D.new()
+		actor.name = "ZombiePool_%02d" % i
+		_actor_container.add_child(actor)
+		_free_actors.append(actor)
+
+
+func set_hostility_enabled(enabled: bool) -> void:
+	sim.hostility_enabled = enabled
+
+
+func spawn_zombie(archetype_id: StringName, pos: Vector3) -> StringName:
+	var z_id: StringName = id_gen.next_id(&"zombie")
+	var var_idx: int = _all_variants.size() - 1
+	if archetype_id != &"tank" and not _common_variants.is_empty():
+		var_idx = _rng.randi_range(0, _common_variants.size() - 1)
+	sim.spawn_zombie(z_id, archetype_id, pos, var_idx)
+	return z_id
+
+
+func spawn_test_population(
+	total_count: int = 200,
+	center: Vector3 = Vector3.ZERO,
+	min_safe_radius: float = 20.0,
+	max_radius: float = 140.0,
+	tank_ratio: float = 0.07
+) -> void:
+	## Distribuye 200+ zombis entre bandas NEAR, MID y FAR dejando zona inicial segura.
+	for i: int in total_count:
+		var angle: float = _rng.randf_range(0.0, TAU)
+		var t: float = float(i) / float(maxi(1, total_count - 1))
+		var dist: float = lerpf(min_safe_radius, max_radius, pow(t, 0.85))
+		var pos := center + Vector3(cos(angle) * dist, 0.05, sin(angle) * dist)
+		var is_tank: bool = (_rng.randf() < tank_ratio)
+		spawn_zombie(&"tank" if is_tank else &"common", pos)
+
+
+func get_tier_summary() -> Dictionary:
+	return sim.get_counts_by_tier()
+
+
+func _physics_process(delta: float) -> void:
+	var targets: Array[Dictionary] = _collect_targets()
+	var observer_pos: Vector3 = targets[0]["pos"] if not targets.is_empty() else Vector3.ZERO
+
+	var los_cb := Callable(self, "_check_line_of_sight")
+	var attacks: Array[Dictionary] = sim.step_all(delta, observer_pos, targets, los_cb)
+	for atk: Dictionary in attacks:
+		EventBus.damage_requested.emit(
+			atk["target_id"],
+			float(atk["damage"]),
+			atk["zombie_id"],
+			atk["position"],
+			true
+		)
+
+	_sync_near_pool(delta)
+	_multimesh_renderer.update_batches(sim.records, _all_variants)
+	_cleanup_dead_records()
+
+
+func _collect_targets() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var nodes: Array[Node] = get_tree().get_nodes_in_group(&"player")
+	for node: Node in nodes:
+		var n3: Node3D = node as Node3D
+		if n3 == null or not n3.has_meta(&"entity_id"):
+			continue
+		result.append({
+			"id": n3.get_meta(&"entity_id") as StringName,
+			"pos": n3.global_position,
+		})
+	return result
+
+
+func _check_line_of_sight(from_pos: Vector3, to_pos: Vector3) -> bool:
+	var space_state: PhysicsDirectSpaceState3D = _actor_container.get_world_3d().direct_space_state
+	var start: Vector3 = from_pos + Vector3(0.0, 1.35, 0.0)
+	var finish: Vector3 = to_pos + Vector3(0.0, 1.35, 0.0)
+	var query := PhysicsRayQueryParameters3D.create(start, finish)
+	query.collision_mask = 1
+	var hit: Dictionary = space_state.intersect_ray(query)
+	return hit.is_empty()
+
+
+func _sync_near_pool(delta: float) -> void:
+	# Liberar actores que pasaron a MID/FAR o terminaron su animación de muerte
+	for z_id: StringName in _active_actors.keys():
+		var actor: ZombieActor3D = _active_actors[z_id] as ZombieActor3D
+		var rec: ZombieRecord = sim.records.get(z_id, null) as ZombieRecord
+		var should_release: bool = (rec == null)
+		if rec != null:
+			if rec.is_dead and rec.dead_cleanup_timer >= 1.1:
+				should_release = true
+			elif not rec.is_dead and rec.lod_tier != SimLod.Tier.NEAR:
+				should_release = true
+		if should_release:
+			actor.deactivate()
+			_active_actors.erase(z_id)
+			_free_actors.append(actor)
+
+	# Activar nodos para zombis NEAR que aún no tienen cuerpo físico
+	for rec: ZombieRecord in sim.records.values():
+		if rec.is_dead or rec.lod_tier != SimLod.Tier.NEAR:
+			continue
+		if _active_actors.has(rec.zombie_id):
+			continue
+		if _free_actors.is_empty():
+			break
+		var actor: ZombieActor3D = _free_actors.pop_back()
+		var arch: ZombieArchetypeData = sim.get_archetype(rec.archetype_id)
+		var v_idx: int = posmod(rec.variant_index, _all_variants.size()) if not _all_variants.is_empty() else 0
+		var variant: ZombieVariantData = _all_variants[v_idx] if not _all_variants.is_empty() else ZombieVariantData.new()
+		actor.activate(rec, arch, variant)
+		_active_actors[rec.zombie_id] = actor
+
+	for actor: ZombieActor3D in _active_actors.values():
+		actor.step_physics(delta)
+
+
+func _cleanup_dead_records() -> void:
+	var to_remove: Array[StringName] = []
+	for z_id: StringName in sim.records.keys():
+		var rec: ZombieRecord = sim.records[z_id] as ZombieRecord
+		if rec.is_dead and rec.dead_cleanup_timer >= 1.6 and not _active_actors.has(z_id):
+			to_remove.append(z_id)
+	for z_id: StringName in to_remove:
+		sim.remove_zombie(z_id)
+
+
+func _on_noise_emitted(origin: Vector3, radius: float, source_id: StringName, _noise_type: StringName) -> void:
+	sim.apply_noise(origin, radius, source_id)
+
+
+func _on_melee_outcome_triggered(target_id: StringName, dismembered: bool, knocked_down: bool, instant_kill: bool, _hit_pos: Vector3) -> void:
+	if not sim.records.has(target_id):
+		return
+	var res: Dictionary = sim.apply_melee_outcome(target_id, dismembered, knocked_down, instant_kill)
+	if res["changed"]:
+		var rec: ZombieRecord = sim.records.get(target_id, null) as ZombieRecord
+		if rec != null:
+			EventBus.zombie_state_changed.emit(target_id, rec.ai_state, rec.is_dismembered)
+
+
+func _on_damage_requested(target_id: StringName, amount: float, source_id: StringName, hit_position: Vector3, _is_melee: bool) -> void:
+	var rec: ZombieRecord = sim.records.get(target_id, null) as ZombieRecord
+	if rec == null or rec.is_dead or amount <= 0.0:
+		return
+	var arch: ZombieArchetypeData = sim.get_archetype(rec.archetype_id)
+	var killed: bool = sim.apply_damage(target_id, amount, source_id, hit_position)
+	if _active_actors.has(target_id):
+		(_active_actors[target_id] as ZombieActor3D).trigger_hit_flash()
+	EventBus.hit_confirmed.emit(target_id, amount, killed, hit_position)
+	if killed:
+		EventBus.entity_died.emit(target_id, arch.entity_type, rec.position)
+
+
+func _on_shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3, _weapon_id: StringName, max_range: float, damage: float) -> void:
+	# Soporta disparos a larga distancia contra zombis MID (sin collider físico)
+	var mid_hit: Dictionary = sim.find_mid_ray_hit(origin, direction, max_range)
+	if mid_hit.is_empty():
+		return
+	var hit_pos: Vector3 = mid_hit["position"]
+	var space_state: PhysicsDirectSpaceState3D = _actor_container.get_world_3d().direct_space_state
+	var wall_query := PhysicsRayQueryParameters3D.create(origin, hit_pos)
+	wall_query.collision_mask = 1 | 4
+	if not space_state.intersect_ray(wall_query).is_empty():
+		return
+
+	var z_id: StringName = mid_hit["zombie_id"]
+	var rec: ZombieRecord = sim.records.get(z_id, null) as ZombieRecord
+	if rec == null or rec.is_dead:
+		return
+	var arch: ZombieArchetypeData = sim.get_archetype(rec.archetype_id)
+	var killed: bool = sim.apply_damage(z_id, damage, shooter_id, hit_pos)
+	EventBus.hit_confirmed.emit(z_id, damage, killed, hit_pos)
+	if killed:
+		EventBus.entity_died.emit(z_id, arch.entity_type, rec.position)

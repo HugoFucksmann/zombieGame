@@ -9,6 +9,7 @@ display_name = "Rifle Francotirador"
 category = 1
 reticle_type = 3
 is_silent = false
+noise_radius = 75.0
 damage = 115.0
 fire_rate = 0.85
 is_automatic = false

@@ -9,6 +9,7 @@ display_name = "Ballesta"
 category = 3
 reticle_type = 4
 is_silent = true
+noise_radius = 4.0
 damage = 78.0
 fire_rate = 1.1
 is_automatic = false

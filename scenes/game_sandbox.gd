@@ -6,11 +6,13 @@ extends Node3D
 var _player: PlayerCombatController
 var _progression: ProgressionService
 var _community: CommunityService
+var _zombies: ZombieService
 
 var _ui_layer: CanvasLayer
 var _creator_panel: CharacterCreatorPanel
 var _community_panel: CommunityPanel
 var _progression_panel: ProgressionPanel
+var _game_over_panel: PanelContainer
 var _status_hint: Label
 
 var _class_names: Dictionary = {}
@@ -42,6 +44,17 @@ func _ready() -> void:
 
 	_community.bind_player_node(_player)
 
+	_zombies = ZombieService.new()
+	_zombies.name = "ZombieService"
+	add_child(_zombies)
+	_zombies.set_hostility_enabled(false)
+	_zombies.spawn_test_population(196, Vector3.ZERO, 22.0, 140.0, 0.07)
+	# Zombis visibles al frente para probar rápido común, tanque, ruido y desmembramiento
+	_zombies.spawn_zombie(&"common", Vector3(-2.5, 0.05, -20.0))
+	_zombies.spawn_zombie(&"common", Vector3(2.8, 0.05, -22.0))
+	_zombies.spawn_zombie(&"common", Vector3(0.0, 0.05, -26.0))
+	_zombies.spawn_zombie(&"tank", Vector3(4.5, 0.05, -30.0))
+
 	for cls: CharacterClassData in _progression.catalog.get_all():
 		_class_names[cls.class_id] = "%s (%s)" % [cls.display_name, cls.specialty_label]
 
@@ -49,6 +62,7 @@ func _ready() -> void:
 
 	_community.roster_changed.connect(_refresh_community_ui)
 	EventBus.character_progressed.connect(_on_character_progressed)
+	EventBus.character_died_permanently.connect(_on_character_died_permanently)
 
 
 func _setup_lighting_and_arena() -> void:
@@ -78,14 +92,14 @@ func _setup_lighting_and_arena() -> void:
 
 	var col := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(160.0, 1.0, 160.0)
+	box.size = Vector3(320.0, 1.0, 320.0)
 	col.shape = box
 	col.position = Vector3(0.0, -0.5, 0.0)
 	ground.add_child(col)
 
 	var floor_mesh := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(160.0, 160.0)
+	plane.size = Vector2(320.0, 320.0)
 	floor_mesh.mesh = plane
 	var floor_mat := StandardMaterial3D.new()
 	floor_mat.albedo_color = Color(0.22, 0.25, 0.22, 1.0)
@@ -100,6 +114,10 @@ func _setup_lighting_and_arena() -> void:
 		Vector3(5.0, 1.25, -10.0),
 		Vector3(-7.0, 1.25, -18.0),
 		Vector3(0.0, 1.25, -24.0),
+		Vector3(16.0, 1.25, -14.0),
+		Vector3(-18.0, 1.25, 12.0),
+		Vector3(14.0, 1.25, 18.0),
+		Vector3(-28.0, 1.25, -35.0),
 	]
 	for pos: Vector3 in cover_positions:
 		var wall := StaticBody3D.new()
@@ -119,13 +137,8 @@ func _setup_lighting_and_arena() -> void:
 		wall.add_child(w_mesh)
 
 	var dummy_positions: Array[Vector3] = [
-		Vector3(-2.0, 0.0, -3.5),
-		Vector3(2.2, 0.0, -3.5),
-		Vector3(-3.0, 0.0, -11.0),
-		Vector3(2.5, 0.0, -13.0),
-		Vector3(-1.5, 0.0, -21.0),
-		Vector3(4.5, 0.0, -32.0),
-		Vector3(-5.0, 0.0, -45.0),
+		Vector3(-6.0, 0.0, -3.5),
+		Vector3(6.2, 0.0, -3.5),
 	]
 	for i: int in dummy_positions.size():
 		var dummy := CombatTargetDummy.new()
@@ -191,6 +204,26 @@ func _build_ui_overlay() -> void:
 		_refresh_community_ui()
 	)
 
+	_game_over_panel = PanelContainer.new()
+	_game_over_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_game_over_panel.offset_left = -220
+	_game_over_panel.offset_top = -80
+	_game_over_panel.offset_right = 220
+	_game_over_panel.offset_bottom = 80
+	_game_over_panel.visible = false
+	_ui_layer.add_child(_game_over_panel)
+
+	var go_vbox := VBoxContainer.new()
+	_game_over_panel.add_child(go_vbox)
+	var go_lbl := Label.new()
+	go_lbl.text = "Toda la comunidad ha caído.\nMuerte permanente completada."
+	go_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	go_vbox.add_child(go_lbl)
+	var retry_btn := Button.new()
+	retry_btn.text = "Reiniciar partida"
+	retry_btn.pressed.connect(func() -> void: get_tree().reload_current_scene())
+	go_vbox.add_child(retry_btn)
+
 
 func _on_main_character_confirmed(display_name: String, class_id: StringName, rolled_stats: Dictionary) -> void:
 	_creator_panel.visible = false
@@ -217,12 +250,13 @@ func _on_main_character_confirmed(display_name: String, class_id: StringName, ro
 			_community.toggle_companion(cid)
 
 	EventBus.character_switched.emit(main_id, &"")
+	_zombies.set_hostility_enabled(true)
 	_refresh_community_ui()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _game_started:
+	if not _game_started or _game_over_panel.visible:
 		return
 
 	if event.is_action_pressed(InputActions.TOGGLE_COMMUNITY_UI):
@@ -245,11 +279,21 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _toggle_community_panel() -> void:
 	_community_panel.visible = not _community_panel.visible
+	_zombies.set_hostility_enabled(not _community_panel.visible)
 	if _community_panel.visible:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		_refresh_community_ui()
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _on_character_died_permanently(_dead_id: StringName, _community_id: StringName) -> void:
+	if _community.roster.alive_ids.is_empty():
+		_zombies.set_hostility_enabled(false)
+		_game_over_panel.visible = true
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	else:
+		_refresh_community_ui()
 
 
 func _on_character_progressed(_char_id: StringName, _level: int, _sp: int, _stp: int) -> void:
