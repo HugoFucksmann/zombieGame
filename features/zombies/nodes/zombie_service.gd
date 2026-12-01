@@ -139,7 +139,8 @@ func _collect_targets() -> Array[Dictionary]:
 			var n3: Node3D = node as Node3D
 			if n3 == null or not n3.has_meta(&"entity_id"):
 				continue
-			if bool(n3.get("is_dead")):
+			var dead_val: Variant = n3.get("is_dead")
+			if dead_val is bool and dead_val:
 				continue
 			result.append({
 				"id": n3.get_meta(&"entity_id") as StringName,
