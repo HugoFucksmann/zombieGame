@@ -1,28 +1,39 @@
 class_name PlayerCombatController
 extends CharacterBody3D
 
-## Controlador modular del superviviente para combate y exploración:
+## Controlador modular del superviviente activo:
 ## - Por defecto: exploración 3.ª persona cercana, clic izquierdo pega melee.
-## - Al mantener clic derecho: equipa/alza el arma de fuego, cámara hace zoom sobre el hombro y aparece la mira del arma.
-## - Toda entrada pasa por PlayerInputFrame (separada de la lógica para futuro multijugador).
+## - Al mantener clic derecho: equipa/alza el arma de fuego, zoom sobre el hombro y mira según arma.
+## - Aplica los stats y bonificaciones del personaje activo recibidos vía EventBus.
 
 @export var ranged_weapons: Array[RangedWeaponData] = []
-@export var melee_weapon: MeleeWeaponData
-@export var walk_speed: float = 5.2
-@export var sprint_speed: float = 8.0
-@export var aim_walk_speed: float = 3.2
+@export var melee_weapons: Array[MeleeWeaponData] = []
+@export var base_walk_speed: float = 5.2
+@export var base_sprint_speed: float = 8.0
+@export var base_aim_walk_speed: float = 3.2
 @export var acceleration: float = 16.0
 @export var gravity_strength: float = 24.0
 
 var entity_id: StringName = &"player_00001"
 var health_component: HealthComponent
 var stamina: StaminaLogic = StaminaLogic.new(100.0)
-var melee_logic: MeleeWeaponLogic
+var melee_slots: Array[MeleeWeaponLogic] = []
+var active_melee_index: int = 0
 var weapon_slots: Array[RangedWeaponLogic] = []
 var active_slot_index: int = 0
 
+var _move_speed_mult: float = 1.0
+var _melee_damage_mult: float = 1.0
+var _ranged_damage_mult: float = 1.0
+var _reload_speed_mult: float = 1.0
+var _spread_mult: float = 1.0
+var _dismember_bonus: float = 0.0
+var _knockdown_bonus: float = 0.0
+var _instant_kill_bonus: float = 0.0
+
 var _camera_rig: CombatCameraRig
 var _visual_root: Node3D
+var _body_mat: StandardMaterial3D
 var _melee_hand_mesh: MeshInstance3D
 var _ranged_hand_mesh: MeshInstance3D
 var _ranged_back_mesh: MeshInstance3D
@@ -42,9 +53,10 @@ func _ready() -> void:
 
 	health_component = HealthComponent.new()
 	health_component.name = "HealthComponent"
+	health_component.entity_id = entity_id
+	health_component.max_hp = 100.0
 	health_component.entity_type = &"player"
 	add_child(health_component)
-	health_component.setup(entity_id, 100.0)
 
 	_build_visuals_and_collision()
 
@@ -54,24 +66,40 @@ func _ready() -> void:
 	_camera_rig.set_weapon_profile(_active_weapon().data)
 
 	_melee_shape = SphereShape3D.new()
-	_melee_shape.radius = melee_logic.data.attack_range
+	_melee_shape.radius = _active_melee().data.attack_range
+
+	EventBus.character_switched.connect(_on_character_switched)
+	EventBus.character_effective_stats_updated.connect(_on_character_stats_updated)
 
 	_sync_equipped_visuals()
 	_emit_hud_snapshot()
 
 
 func _load_default_weapons() -> void:
-	if melee_weapon == null:
-		melee_weapon = load("res://data/weapons/crowbar.tres") as MeleeWeaponData
-	melee_logic = MeleeWeaponLogic.new(melee_weapon)
+	if melee_weapons.is_empty():
+		melee_weapons = [
+			load("res://data/weapons/crowbar.tres") as MeleeWeaponData,
+			load("res://data/weapons/combat_knife.tres") as MeleeWeaponData,
+			load("res://data/weapons/spiked_bat.tres") as MeleeWeaponData,
+			load("res://data/weapons/machete.tres") as MeleeWeaponData,
+			load("res://data/weapons/fire_axe.tres") as MeleeWeaponData,
+		]
+	melee_slots.clear()
+	for mdata: MeleeWeaponData in melee_weapons:
+		if mdata != null:
+			melee_slots.append(MeleeWeaponLogic.new(mdata))
+	if melee_slots.is_empty():
+		melee_slots.append(MeleeWeaponLogic.new(MeleeWeaponData.new()))
 
 	if ranged_weapons.is_empty():
 		ranged_weapons = [
-			load("res://data/weapons/carbine.tres") as RangedWeaponData,
 			load("res://data/weapons/shotgun.tres") as RangedWeaponData,
+			load("res://data/weapons/sniper.tres") as RangedWeaponData,
 			load("res://data/weapons/pistol.tres") as RangedWeaponData,
+			load("res://data/weapons/crossbow.tres") as RangedWeaponData,
+			load("res://data/weapons/assault_rifle.tres") as RangedWeaponData,
+			load("res://data/weapons/smg.tres") as RangedWeaponData,
 		]
-
 	weapon_slots.clear()
 	for wdata: RangedWeaponData in ranged_weapons:
 		if wdata != null:
@@ -99,10 +127,10 @@ func _build_visuals_and_collision() -> void:
 	body_cap.height = 1.42
 	body.mesh = body_cap
 	body.position = Vector3(0.0, 0.80, 0.0)
-	var body_mat := StandardMaterial3D.new()
-	body_mat.albedo_color = Color(0.24, 0.33, 0.42, 1.0)
-	body_mat.roughness = 0.86
-	body.material_override = body_mat
+	_body_mat = StandardMaterial3D.new()
+	_body_mat.albedo_color = Color(0.24, 0.33, 0.42, 1.0)
+	_body_mat.roughness = 0.86
+	body.material_override = _body_mat
 	_visual_root.add_child(body)
 
 	var head := MeshInstance3D.new()
@@ -125,7 +153,6 @@ func _build_visuals_and_collision() -> void:
 	visor.material_override = dark_mat
 	_visual_root.add_child(visor)
 
-	# Arma melee en mano derecha (visible cuando NO se apunta)
 	_melee_hand_mesh = MeshInstance3D.new()
 	var melee_box := BoxMesh.new()
 	melee_box.size = Vector3(0.08, 0.08, 0.76)
@@ -138,7 +165,6 @@ func _build_visuals_and_collision() -> void:
 	_melee_hand_mesh.material_override = melee_mat
 	_visual_root.add_child(_melee_hand_mesh)
 
-	# Arma de fuego en la espalda cuando está guardada
 	_ranged_back_mesh = MeshInstance3D.new()
 	var gun_box := BoxMesh.new()
 	gun_box.size = Vector3(0.09, 0.14, 0.72)
@@ -148,7 +174,6 @@ func _build_visuals_and_collision() -> void:
 	_ranged_back_mesh.material_override = dark_mat
 	_visual_root.add_child(_ranged_back_mesh)
 
-	# Arma de fuego equipada/alzada en mano (solo al apuntar con clic derecho)
 	_ranged_hand_mesh = MeshInstance3D.new()
 	_ranged_hand_mesh.mesh = gun_box
 	_ranged_hand_mesh.position = Vector3(0.32, 1.24, -0.36)
@@ -173,17 +198,16 @@ func _physics_process(delta: float) -> void:
 
 
 func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
-	## Ejecuta movimiento, cambio de arma, melee o apuntado/disparo a partir de un PlayerInputFrame.
 	_handle_weapon_switch(frame)
 
 	var weapon: RangedWeaponLogic = _active_weapon()
-	melee_logic.step(delta)
-	weapon.step(delta)
+	var melee: MeleeWeaponLogic = _active_melee()
+	melee.step(delta)
+	weapon.step(delta, _reload_speed_mult)
 
 	if frame.reload_pressed and weapon.start_reload():
 		_emit_hud_snapshot()
 
-	# Clic derecho mantiene el arma equipada y apuntando; al soltar vuelve a exploración/melee.
 	var wants_aim: bool = frame.aim and not weapon.is_reloading
 	if wants_aim != _is_aiming:
 		_is_aiming = wants_aim
@@ -193,9 +217,6 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 
 	_camera_rig.update_rig(delta)
 
-	# Acción primaria (clic izquierdo):
-	# - Apuntando -> dispara el arma de fuego equipada.
-	# - Sin apuntar -> golpe cuerpo a cuerpo (melee).
 	if _is_aiming:
 		if frame.primary_pressed and weapon.current_ammo <= 0 and not weapon.is_reloading:
 			weapon.start_reload()
@@ -203,9 +224,8 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 			_execute_ranged_shot(weapon)
 	else:
 		if frame.primary_pressed:
-			_execute_melee_attack()
+			_execute_melee_attack(melee)
 
-	# Movimiento y stamina
 	var cam_fwd: Vector3 = _camera_rig.get_forward_flat()
 	var cam_right: Vector3 = _camera_rig.get_right_flat()
 	var wish_dir: Vector3 = cam_right * frame.move_axes.x - cam_fwd * frame.move_axes.y
@@ -215,11 +235,11 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 	var trying_sprint: bool = frame.sprint and not _is_aiming and wish_dir.length_squared() > 0.01
 	var can_sprint: bool = stamina.step(delta, trying_sprint)
 
-	var target_speed: float = walk_speed
+	var target_speed: float = base_walk_speed * _move_speed_mult
 	if _is_aiming:
-		target_speed = aim_walk_speed
+		target_speed = base_aim_walk_speed * _move_speed_mult
 	elif can_sprint:
-		target_speed = sprint_speed
+		target_speed = base_sprint_speed * _move_speed_mult
 
 	var target_vel: Vector3 = wish_dir * target_speed
 	velocity.x = MathUtils.damp_float(velocity.x, target_vel.x, acceleration, delta)
@@ -230,14 +250,12 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 		velocity.y = 0.0
 	move_and_slide()
 
-	# Orientación del personaje
 	if _is_aiming:
 		_visual_root.rotation.y = MathUtils.damp_angle(_visual_root.rotation.y, frame.look_yaw, 18.0, delta)
 	elif wish_dir.length_squared() > 0.02:
 		var move_yaw: float = atan2(-wish_dir.x, -wish_dir.z)
 		_visual_root.rotation.y = MathUtils.damp_angle(_visual_root.rotation.y, move_yaw, 12.0, delta)
 
-	# Animación procedural breve del golpe melee
 	if _melee_anim_timer > 0.0:
 		_melee_anim_timer = maxf(0.0, _melee_anim_timer - delta)
 		var t: float = _melee_anim_timer / 0.18
@@ -249,6 +267,10 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 
 
 func _handle_weapon_switch(frame: PlayerInputFrame) -> void:
+	if frame.melee_cycle_pressed and melee_slots.size() > 1:
+		active_melee_index = posmod(active_melee_index + 1, melee_slots.size())
+		_melee_shape.radius = _active_melee().data.attack_range
+
 	var new_index: int = active_slot_index
 	if frame.weapon_slot_requested >= 0 and frame.weapon_slot_requested < weapon_slots.size():
 		new_index = frame.weapon_slot_requested
@@ -266,16 +288,16 @@ func _handle_weapon_switch(frame: PlayerInputFrame) -> void:
 		EventBus.aim_state_changed.emit(entity_id, true, active.data.weapon_id, active.data.reticle_type)
 
 
-func _execute_melee_attack() -> void:
-	if not melee_logic.try_swing(stamina):
+func _execute_melee_attack(melee: MeleeWeaponLogic) -> void:
+	if not melee.try_swing(stamina):
 		return
 
 	_melee_anim_timer = 0.18
 	var atk_forward: Vector3 = -_visual_root.global_basis.z
 	var atk_origin: Vector3 = global_position + Vector3(0.0, 1.0, 0.0)
 
-	MeleeSlashVfx.spawn(get_tree().current_scene, global_position, _visual_root.rotation.y, melee_logic.data.attack_range)
-	EventBus.melee_attack_performed.emit(entity_id, atk_origin, atk_forward, melee_logic.data.weapon_id)
+	MeleeSlashVfx.spawn(get_tree().current_scene, global_position, _visual_root.rotation.y, melee.data.attack_range)
+	EventBus.melee_attack_performed.emit(entity_id, atk_origin, atk_forward, melee.data.weapon_id)
 
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var params := PhysicsShapeQueryParameters3D.new()
@@ -292,10 +314,22 @@ func _execute_melee_attack() -> void:
 		var target_node: Node3D = collider as Node3D
 		if target_node == null:
 			continue
-		if not melee_logic.is_target_in_arc(global_position, atk_forward, target_node.global_position):
+		if not melee.is_target_in_arc(global_position, atk_forward, target_node.global_position):
 			continue
+
 		var target_id: StringName = collider.get_meta(&"entity_id")
-		EventBus.damage_requested.emit(target_id, melee_logic.data.damage, entity_id, target_node.global_position + Vector3(0.0, 1.0, 0.0), true)
+		var outcomes: Dictionary = melee.roll_special_outcomes(_dismember_bonus, _knockdown_bonus, _instant_kill_bonus)
+		var hit_pos: Vector3 = target_node.global_position + Vector3(0.0, 1.0, 0.0)
+		var dmg: float = 99999.0 if outcomes["instant_kill"] else (melee.data.damage * _melee_damage_mult)
+
+		EventBus.melee_outcome_triggered.emit(
+			target_id,
+			outcomes["dismembered"],
+			outcomes["knocked_down"],
+			outcomes["instant_kill"],
+			hit_pos
+		)
+		EventBus.damage_requested.emit(target_id, dmg, entity_id, hit_pos, true)
 
 
 func _execute_ranged_shot(weapon: RangedWeaponLogic) -> void:
@@ -303,7 +337,8 @@ func _execute_ranged_shot(weapon: RangedWeaponLogic) -> void:
 
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var muzzle_pos: Vector3 = _muzzle_marker.global_position
-	var spread_rad: float = weapon.get_spread_rad()
+	var spread_rad: float = weapon.get_spread_rad(_spread_mult)
+	var shot_damage: float = weapon.data.damage * _ranged_damage_mult
 
 	for _p: int in weapon.data.pellets:
 		var ray_info: Dictionary = _camera_rig.get_aim_ray(spread_rad)
@@ -324,10 +359,64 @@ func _execute_ranged_shot(weapon: RangedWeaponLogic) -> void:
 			var collider: Object = hit["collider"]
 			if collider != null and collider.has_meta(&"entity_id"):
 				var target_id: StringName = collider.get_meta(&"entity_id")
-				EventBus.damage_requested.emit(target_id, weapon.data.damage, entity_id, impact_pos, false)
+				EventBus.damage_requested.emit(target_id, shot_damage, entity_id, impact_pos, false)
 
 		ShotTracer.spawn(get_tree().current_scene, muzzle_pos, impact_pos, hit_any)
-		EventBus.shot_fired.emit(entity_id, ray_origin, ray_dir, weapon.data.weapon_id, weapon.data.max_range, weapon.data.damage)
+		EventBus.shot_fired.emit(entity_id, ray_origin, ray_dir, weapon.data.weapon_id, weapon.data.max_range, shot_damage)
+
+
+func _on_character_switched(new_active_id: StringName, _previous_active_id: StringName) -> void:
+	entity_id = new_active_id
+	set_meta(&"entity_id", entity_id)
+	health_component.entity_id = entity_id
+
+
+func _on_character_stats_updated(char_id: StringName, stats: Dictionary) -> void:
+	if char_id != entity_id:
+		return
+
+	var new_max_hp: float = float(stats.get("max_hp", 100.0))
+	var hp_ratio: float = health_component.logic.current_hp / maxf(1.0, health_component.logic.max_hp)
+	health_component.logic.max_hp = new_max_hp
+	health_component.logic.current_hp = clampf(new_max_hp * hp_ratio, 1.0, new_max_hp)
+
+	var new_max_stam: float = float(stats.get("max_stamina", 100.0))
+	stamina.max_stamina = new_max_stam
+	stamina.current_stamina = minf(stamina.current_stamina, new_max_stam)
+	stamina.regen_rate = float(stats.get("stamina_regen", 22.0))
+
+	_move_speed_mult = float(stats.get("move_speed_mult", 1.0))
+	_melee_damage_mult = float(stats.get("melee_damage_mult", 1.0))
+	_ranged_damage_mult = float(stats.get("ranged_damage_mult", 1.0))
+	_reload_speed_mult = float(stats.get("reload_speed_mult", 1.0))
+	_spread_mult = float(stats.get("spread_mult", 1.0))
+	_dismember_bonus = float(stats.get("dismember_bonus", 0.0))
+	_knockdown_bonus = float(stats.get("knockdown_bonus", 0.0))
+	_instant_kill_bonus = float(stats.get("instant_kill_bonus", 0.0))
+
+	if stats.has("tint_color") and _body_mat != null:
+		_body_mat.albedo_color = stats["tint_color"]
+
+	if stats.has("preferred_weapon_id"):
+		_select_ranged_by_id(stats["preferred_weapon_id"])
+	if stats.has("starting_melee_id"):
+		_select_melee_by_id(stats["starting_melee_id"])
+
+
+func _select_ranged_by_id(w_id: StringName) -> void:
+	for i: int in weapon_slots.size():
+		if weapon_slots[i].data.weapon_id == w_id:
+			active_slot_index = i
+			_camera_rig.set_weapon_profile(weapon_slots[i].data)
+			return
+
+
+func _select_melee_by_id(m_id: StringName) -> void:
+	for i: int in melee_slots.size():
+		if melee_slots[i].data.weapon_id == m_id:
+			active_melee_index = i
+			_melee_shape.radius = melee_slots[i].data.attack_range
+			return
 
 
 func _sync_equipped_visuals() -> void:
@@ -340,8 +429,13 @@ func _active_weapon() -> RangedWeaponLogic:
 	return weapon_slots[active_slot_index]
 
 
+func _active_melee() -> MeleeWeaponLogic:
+	return melee_slots[active_melee_index]
+
+
 func _emit_hud_snapshot() -> void:
 	var weapon: RangedWeaponLogic = _active_weapon()
+	var melee: MeleeWeaponLogic = _active_melee()
 	EventBus.combat_hud_updated.emit(
 		entity_id,
 		health_component.logic.current_hp,
@@ -354,5 +448,5 @@ func _emit_hud_snapshot() -> void:
 		_is_aiming,
 		weapon.data.reticle_type,
 		weapon.data.display_name,
-		melee_logic.data.display_name
+		melee.data.display_name
 	)

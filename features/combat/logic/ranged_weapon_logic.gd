@@ -1,7 +1,8 @@
 class_name RangedWeaponLogic
 extends RefCounted
 
-## Lógica pura de arma de fuego: cadencia, modo automático/semiautomático, cargador y recarga.
+## Lógica pura de arma de fuego o arco/ballesta:
+## cadencia, modo automático/semiautomático, cargador, recarga y modificadores por stats/habilidades.
 
 var data: RangedWeaponData
 var current_ammo: int = 0
@@ -15,13 +16,13 @@ func _init(p_data: RangedWeaponData = null) -> void:
 	current_ammo = data.magazine_size
 
 
-func step(delta: float) -> bool:
+func step(delta: float, reload_speed_mult: float = 1.0) -> bool:
 	## Devuelve true en el frame en que finaliza la recarga.
 	var finished_reload: bool = false
 	if _cooldown_timer > 0.0:
 		_cooldown_timer = maxf(0.0, _cooldown_timer - delta)
 	if is_reloading:
-		_reload_timer -= delta
+		_reload_timer -= delta * maxf(0.25, reload_speed_mult)
 		if _reload_timer <= 0.0:
 			is_reloading = false
 			current_ammo = data.magazine_size
@@ -55,5 +56,5 @@ func start_reload() -> bool:
 	return true
 
 
-func get_spread_rad() -> float:
-	return deg_to_rad(data.spread_deg)
+func get_spread_rad(spread_mult: float = 1.0) -> float:
+	return deg_to_rad(maxf(0.02, data.spread_deg * maxf(0.15, spread_mult)))

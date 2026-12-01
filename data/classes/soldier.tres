@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="CharacterClassData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://data/resources/character_class_data.gd" id="1_cls"]
+[ext_resource type="Script" path="res://data/resources/skill_node_data.gd" id="2_skill"]
+
+[sub_resource type="Resource" id="Skill_1"]
+script = ExtResource("2_skill")
+skill_id = &"controlled_burst"
+display_name = "Ráfaga Controlada"
+description = "-12% dispersión en armas automáticas por rango."
+tier = 1
+max_rank = 3
+prerequisite_ids = Array[StringName]([])
+bonuses_per_rank = {
+"spread_reduction_mult": 0.12
+}
+
+[sub_resource type="Resource" id="Skill_2"]
+script = ExtResource("2_skill")
+skill_id = &"tactical_mags"
+display_name = "Cargadores Tácticos"
+description = "+10% velocidad de recarga y +8% daño a distancia por rango."
+tier = 2
+max_rank = 3
+prerequisite_ids = Array[StringName]([&"controlled_burst"])
+bonuses_per_rank = {
+"ranged_damage_mult": 0.08,
+"reload_speed_mult": 0.1
+}
+
+[sub_resource type="Resource" id="Skill_3"]
+script = ExtResource("2_skill")
+skill_id = &"combat_conditioning"
+display_name = "Acondicionamiento"
+description = "+8% vida máxima y +8% stamina máxima por rango."
+tier = 3
+max_rank = 3
+prerequisite_ids = Array[StringName]([&"tactical_mags"])
+bonuses_per_rank = {
+"max_hp_mult": 0.08,
+"max_stamina_mult": 0.08
+}
+
+[resource]
+script = ExtResource("1_cls")
+class_id = &"soldier"
+display_name = "Soldado"
+specialty_label = "Rifle de Asalto"
+description = "Combatiente versátil experto en rifles de asalto y aguante."
+preferred_weapon_id = &"assault_rifle"
+starting_melee_id = &"machete"
+skill_nodes = Array[ExtResource("2_skill")]([SubResource("Skill_1"), SubResource("Skill_2"), SubResource("Skill_3")])

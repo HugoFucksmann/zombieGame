@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="MeleeWeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/melee_weapon_data.gd" id="1_mw"]
+
+[resource]
+script = ExtResource("1_mw")
+weapon_id = &"combat_knife"
+display_name = "Cuchillo de Combate"
+damage = 28.0
+attack_range = 1.85
+arc_degrees = 75.0
+cooldown = 0.34
+stamina_cost = 9.0
+knockback = 2.0
+dismember_chance = 0.08
+knockdown_chance = 0.05
+instant_kill_chance = 0.22

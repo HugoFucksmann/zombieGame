@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="CharacterClassData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://data/resources/character_class_data.gd" id="1_cls"]
+[ext_resource type="Script" path="res://data/resources/skill_node_data.gd" id="2_skill"]
+
+[sub_resource type="Resource" id="Skill_1"]
+script = ExtResource("2_skill")
+skill_id = &"field_triage"
+display_name = "Triaje de Campo"
+description = "+12% vida máxima por rango."
+tier = 1
+max_rank = 3
+prerequisite_ids = Array[StringName]([])
+bonuses_per_rank = {
+"max_hp_mult": 0.12
+}
+
+[sub_resource type="Resource" id="Skill_2"]
+script = ExtResource("2_skill")
+skill_id = &"anatomy_knowledge"
+display_name = "Anatomía"
+description = "+7% probabilidad de muerte instantánea melee y +8% daño melee por rango."
+tier = 2
+max_rank = 3
+prerequisite_ids = Array[StringName]([&"field_triage"])
+bonuses_per_rank = {
+"instant_kill_bonus": 0.07,
+"melee_damage_mult": 0.08
+}
+
+[sub_resource type="Resource" id="Skill_3"]
+script = ExtResource("2_skill")
+skill_id = &"trauma_resilience"
+display_name = "Resistencia Médica"
+description = "+12% recuperación de stamina y +10% stamina máxima por rango."
+tier = 3
+max_rank = 3
+prerequisite_ids = Array[StringName]([&"anatomy_knowledge"])
+bonuses_per_rank = {
+"max_stamina_mult": 0.1,
+"stamina_regen_mult": 0.12
+}
+
+[resource]
+script = ExtResource("1_cls")
+class_id = &"medic"
+display_name = "Médico"
+specialty_label = "Soporte Médico"
+description = "Mantiene con vida a la comunidad y aprovecha anatomía en combate."
+preferred_weapon_id = &"pistol"
+starting_melee_id = &"combat_knife"
+skill_nodes = Array[ExtResource("2_skill")]([SubResource("Skill_1"), SubResource("Skill_2"), SubResource("Skill_3")])

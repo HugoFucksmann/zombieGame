@@ -1,19 +1,32 @@
 class_name RangedWeaponData
 extends Resource
 
-## Definición de arma de fuego editable en el Inspector.
-## Define tanto su comportamiento balístico como su mira y perfil de zoom al apuntar.
+## Definición de arma a distancia editable en el Inspector.
+## Cubre las 6 familias del juego: escopeta, sniper, pistola, arco/ballesta, rifle de asalto y subfusil.
+
+enum WeaponCategory {
+	SHOTGUN = 0,
+	SNIPER = 1,
+	PISTOL = 2,
+	BOW_CROSSBOW = 3,
+	ASSAULT_RIFLE = 4,
+	SMG = 5,
+}
 
 enum ReticleType {
 	CARBINE_CROSS = 0,
 	SHOTGUN_CIRCLE = 1,
 	PISTOL_COMPACT = 2,
 	SNIPER_SCOPE = 3,
+	BOW_CROSSHAIR = 4,
+	SMG_COMPACT_CROSS = 5,
 }
 
-@export var weapon_id: StringName = &"carbine"
-@export var display_name: String = "Carabina"
+@export var weapon_id: StringName = &"assault_rifle"
+@export var display_name: String = "Rifle de Asalto"
+@export var category: WeaponCategory = WeaponCategory.ASSAULT_RIFLE
 @export var reticle_type: ReticleType = ReticleType.CARBINE_CROSS
+@export var is_silent: bool = false
 
 @export_group("Balística")
 @export var damage: float = 34.0

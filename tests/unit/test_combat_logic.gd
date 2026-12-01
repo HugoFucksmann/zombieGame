@@ -4,7 +4,7 @@ extends TestCaseBase
 
 func run() -> void:
 	_test_health_and_stamina()
-	_test_melee_arc_and_stamina_cost()
+	_test_melee_arc_and_special_outcomes()
 	_test_ranged_auto_vs_semi_and_reload()
 	_test_camera_zoom_and_weapon_profile()
 
@@ -22,11 +22,14 @@ func _test_health_and_stamina() -> void:
 	assert_false(stam.try_spend(40.0), "rejects overspending stamina")
 
 
-func _test_melee_arc_and_stamina_cost() -> void:
+func _test_melee_arc_and_special_outcomes() -> void:
 	var mdata := MeleeWeaponData.new()
 	mdata.attack_range = 2.2
 	mdata.arc_degrees = 90.0
 	mdata.stamina_cost = 15.0
+	mdata.dismember_chance = 1.0
+	mdata.knockdown_chance = 0.0
+	mdata.instant_kill_chance = 0.0
 
 	var melee := MeleeWeaponLogic.new(mdata)
 	var stam := StaminaLogic.new(30.0)
@@ -34,6 +37,12 @@ func _test_melee_arc_and_stamina_cost() -> void:
 	assert_true(melee.is_target_in_arc(Vector3.ZERO, Vector3.FORWARD, Vector3(0.0, 0.0, -1.8)), "target straight ahead in arc")
 	assert_false(melee.is_target_in_arc(Vector3.ZERO, Vector3.FORWARD, Vector3(0.0, 0.0, 1.5)), "target behind excluded")
 	assert_false(melee.is_target_in_arc(Vector3.ZERO, Vector3.FORWARD, Vector3(0.0, 0.0, -3.5)), "target out of range excluded")
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 42
+	var outcomes: Dictionary = melee.roll_special_outcomes(0.0, 0.0, 0.0, rng)
+	assert_true(outcomes["dismembered"], "rolls guaranteed dismember")
+	assert_false(outcomes["instant_kill"], "zero instant kill chance does not trigger")
 
 	assert_true(melee.try_swing(stam), "executes melee swing")
 	assert_near(stam.current_stamina, 15.0, 0.01, "melee consumes stamina")

@@ -12,9 +12,15 @@ const AIM: StringName = &"aim"
 const PRIMARY_ATTACK: StringName = &"primary_attack"
 const RELOAD: StringName = &"reload"
 const WEAPON_NEXT: StringName = &"weapon_next"
+const MELEE_NEXT: StringName = &"melee_next"
 const WEAPON_SLOT_1: StringName = &"weapon_slot_1"
 const WEAPON_SLOT_2: StringName = &"weapon_slot_2"
 const WEAPON_SLOT_3: StringName = &"weapon_slot_3"
+const WEAPON_SLOT_4: StringName = &"weapon_slot_4"
+const WEAPON_SLOT_5: StringName = &"weapon_slot_5"
+const WEAPON_SLOT_6: StringName = &"weapon_slot_6"
+const SWITCH_COMPANION: StringName = &"switch_companion"
+const TOGGLE_COMMUNITY_UI: StringName = &"toggle_community_ui"
 const TOGGLE_MOUSE: StringName = &"toggle_mouse"
 
 
@@ -26,9 +32,15 @@ static func ensure_registered() -> void:
 	_ensure_key(SPRINT, [KEY_SHIFT])
 	_ensure_key(RELOAD, [KEY_R])
 	_ensure_key(WEAPON_NEXT, [KEY_TAB])
+	_ensure_key(MELEE_NEXT, [KEY_V])
 	_ensure_key(WEAPON_SLOT_1, [KEY_1])
 	_ensure_key(WEAPON_SLOT_2, [KEY_2])
 	_ensure_key(WEAPON_SLOT_3, [KEY_3])
+	_ensure_key(WEAPON_SLOT_4, [KEY_4])
+	_ensure_key(WEAPON_SLOT_5, [KEY_5])
+	_ensure_key(WEAPON_SLOT_6, [KEY_6])
+	_ensure_key(SWITCH_COMPANION, [KEY_F])
+	_ensure_key(TOGGLE_COMMUNITY_UI, [KEY_C])
 	_ensure_key(TOGGLE_MOUSE, [KEY_ESCAPE])
 
 	_ensure_mouse(PRIMARY_ATTACK, MOUSE_BUTTON_LEFT)
@@ -37,23 +49,33 @@ static func ensure_registered() -> void:
 
 static func read_local_frame(look_yaw: float, look_pitch: float, allow_combat_input: bool = true) -> PlayerInputFrame:
 	var frame := PlayerInputFrame.new()
-	frame.move_axes = Input.get_vector(MOVE_LEFT, MOVE_RIGHT, MOVE_FORWARD, MOVE_BACKWARD)
-	frame.look_yaw = look_yaw
-	frame.look_pitch = look_pitch
-	frame.sprint = Input.is_action_pressed(SPRINT)
 	if allow_combat_input:
+		frame.move_axes = Input.get_vector(MOVE_LEFT, MOVE_RIGHT, MOVE_FORWARD, MOVE_BACKWARD)
+		frame.look_yaw = look_yaw
+		frame.look_pitch = look_pitch
+		frame.sprint = Input.is_action_pressed(SPRINT)
 		frame.aim = Input.is_action_pressed(AIM)
 		frame.primary_pressed = Input.is_action_just_pressed(PRIMARY_ATTACK)
 		frame.primary_held = Input.is_action_pressed(PRIMARY_ATTACK)
 		frame.reload_pressed = Input.is_action_just_pressed(RELOAD)
-		if Input.is_action_just_pressed(WEAPON_SLOT_1):
-			frame.weapon_slot_requested = 0
-		elif Input.is_action_just_pressed(WEAPON_SLOT_2):
-			frame.weapon_slot_requested = 1
-		elif Input.is_action_just_pressed(WEAPON_SLOT_3):
-			frame.weapon_slot_requested = 2
-		elif Input.is_action_just_pressed(WEAPON_NEXT):
+		frame.melee_cycle_pressed = Input.is_action_just_pressed(MELEE_NEXT)
+		var slot_actions: Array[StringName] = [
+			WEAPON_SLOT_1,
+			WEAPON_SLOT_2,
+			WEAPON_SLOT_3,
+			WEAPON_SLOT_4,
+			WEAPON_SLOT_5,
+			WEAPON_SLOT_6,
+		]
+		for i: int in slot_actions.size():
+			if Input.is_action_just_pressed(slot_actions[i]):
+				frame.weapon_slot_requested = i
+				break
+		if frame.weapon_slot_requested == -1 and Input.is_action_just_pressed(WEAPON_NEXT):
 			frame.weapon_cycle_delta = 1
+	else:
+		frame.look_yaw = look_yaw
+		frame.look_pitch = look_pitch
 	return frame.sanitize()
 
 

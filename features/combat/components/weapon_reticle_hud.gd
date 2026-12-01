@@ -2,8 +2,9 @@ class_name WeaponReticleHud
 extends CanvasLayer
 
 ## HUD de combate:
-## - La mira aparece SOLO al apuntar/equipar el arma con clic derecho y cambia según el tipo de arma.
-## - Muestra salud, stamina, arma melee activa y arma de fuego equipada + munición.
+## - La mira aparece SOLO al apuntar/equipar el arma con clic derecho y cambia según las 6 familias de armas.
+## - Muestra feedback de golpes melee especiales (desmembrado, derribado, muerte instantánea).
+## - Muestra salud, stamina, arma melee y arma a distancia equipada.
 
 
 class ReticleCanvas extends Control:
@@ -17,14 +18,12 @@ class ReticleCanvas extends Control:
 			var col := Color(0.96, 0.98, 0.94, 0.94)
 			match reticle_type:
 				RangedWeaponData.ReticleType.CARBINE_CROSS:
-					# Cruz táctica de precisión + punto central
 					draw_circle(c, 2.0, col)
 					draw_line(c + Vector2(-15, 0), c + Vector2(-6, 0), col, 2.0)
 					draw_line(c + Vector2(6, 0), c + Vector2(15, 0), col, 2.0)
 					draw_line(c + Vector2(0, -15), c + Vector2(0, -6), col, 2.0)
 					draw_line(c + Vector2(0, 6), c + Vector2(0, 15), col, 2.0)
 				RangedWeaponData.ReticleType.SHOTGUN_CIRCLE:
-					# Anillo segmentado ancho de dispersión + punto central
 					draw_circle(c, 2.2, col)
 					var r: float = 28.0
 					for q: int in 4:
@@ -32,20 +31,31 @@ class ReticleCanvas extends Control:
 						var end_a: float = float(q + 1) * PI * 0.5 - 0.18
 						draw_arc(c, r, start_a, end_a, 14, col, 2.0, true)
 				RangedWeaponData.ReticleType.PISTOL_COMPACT:
-					# Mira compacta de 3 marcas + punto fino
 					draw_circle(c, 1.8, col)
 					draw_line(c + Vector2(-10, 0), c + Vector2(-4, 0), col, 2.0)
 					draw_line(c + Vector2(4, 0), c + Vector2(10, 0), col, 2.0)
 					draw_line(c + Vector2(0, 5), c + Vector2(0, 11), col, 2.0)
 				RangedWeaponData.ReticleType.SNIPER_SCOPE:
-					# Cruz larga de precisión con marcas de caída
-					draw_circle(c, 1.6, Color(1.0, 0.35, 0.3, 0.95))
-					draw_line(c + Vector2(-36, 0), c + Vector2(-5, 0), col, 1.5)
-					draw_line(c + Vector2(5, 0), c + Vector2(36, 0), col, 1.5)
-					draw_line(c + Vector2(0, -36), c + Vector2(0, -5), col, 1.5)
-					draw_line(c + Vector2(0, 5), c + Vector2(0, 36), col, 1.5)
-					draw_line(c + Vector2(-4, 14), c + Vector2(4, 14), col, 1.5)
-					draw_line(c + Vector2(-3, 24), c + Vector2(3, 24), col, 1.5)
+					draw_circle(c, 1.8, Color(1.0, 0.35, 0.3, 0.95))
+					draw_line(c + Vector2(-44, 0), c + Vector2(-5, 0), col, 1.5)
+					draw_line(c + Vector2(5, 0), c + Vector2(44, 0), col, 1.5)
+					draw_line(c + Vector2(0, -44), c + Vector2(0, -5), col, 1.5)
+					draw_line(c + Vector2(0, 5), c + Vector2(0, 44), col, 1.5)
+					draw_line(c + Vector2(-5, 14), c + Vector2(5, 14), col, 1.5)
+					draw_line(c + Vector2(-4, 26), c + Vector2(4, 26), col, 1.5)
+				RangedWeaponData.ReticleType.BOW_CROSSHAIR:
+					# Mira de arco/ballesta: triángulo/chevron + marcas de distancia vertical
+					draw_circle(c, 1.8, Color(0.75, 1.0, 0.72, 0.95))
+					draw_line(c + Vector2(-12, 8), c, col, 1.8)
+					draw_line(c + Vector2(12, 8), c, col, 1.8)
+					draw_line(c + Vector2(-7, 14), c + Vector2(7, 14), col, 1.5)
+					draw_line(c + Vector2(-5, 22), c + Vector2(5, 22), col, 1.5)
+				RangedWeaponData.ReticleType.SMG_COMPACT_CROSS:
+					# Mira de subfusil: paréntesis laterales dinámicos + punto
+					draw_circle(c, 2.0, col)
+					draw_arc(c, 16.0, -0.55, 0.55, 8, col, 2.0, true)
+					draw_arc(c, 16.0, PI - 0.55, PI + 0.55, 8, col, 2.0, true)
+					draw_line(c + Vector2(0, -13), c + Vector2(0, -6), col, 1.8)
 
 		if hit_flash > 0.0:
 			var hcol := Color(1.0, 0.32, 0.22, clampf(hit_flash, 0.0, 1.0))
@@ -59,17 +69,19 @@ var _hp_bar: ProgressBar
 var _stamina_bar: ProgressBar
 var _weapon_label: Label
 var _mode_label: Label
-var _capture_hint: Label
+var _melee_event_label: Label
+var _melee_event_timer: float = 0.0
 
 
 func _ready() -> void:
 	layer = 10
 	_build_reticle()
 	_build_status_panel()
-	_build_controls_panel()
+	_build_melee_feedback()
 
 	EventBus.aim_state_changed.connect(_on_aim_state_changed)
 	EventBus.hit_confirmed.connect(_on_hit_confirmed)
+	EventBus.melee_outcome_triggered.connect(_on_melee_outcome_triggered)
 	EventBus.combat_hud_updated.connect(_on_combat_hud_updated)
 
 
@@ -85,7 +97,7 @@ func _build_status_panel() -> void:
 	panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	panel.offset_left = 18
 	panel.offset_top = -124
-	panel.offset_right = 330
+	panel.offset_right = 430
 	panel.offset_bottom = -18
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(panel)
@@ -94,11 +106,11 @@ func _build_status_panel() -> void:
 	panel.add_child(vbox)
 
 	_mode_label = Label.new()
-	_mode_label.text = "MODO: MELEE"
+	_mode_label.text = "MODO: EXPLORACIÓN / MELEE"
 	vbox.add_child(_mode_label)
 
 	_weapon_label = Label.new()
-	_weapon_label.text = "Palanca | Carabina (30/30)"
+	_weapon_label.text = "Melee: Palanca | Arma: Rifle de Asalto (30/30)"
 	vbox.add_child(_weapon_label)
 
 	_hp_bar = ProgressBar.new()
@@ -106,7 +118,7 @@ func _build_status_panel() -> void:
 	_hp_bar.max_value = 100.0
 	_hp_bar.value = 100.0
 	_hp_bar.show_percentage = false
-	_hp_bar.custom_minimum_size = Vector2(280, 14)
+	_hp_bar.custom_minimum_size = Vector2(360, 14)
 	vbox.add_child(_hp_bar)
 
 	_stamina_bar = ProgressBar.new()
@@ -114,26 +126,32 @@ func _build_status_panel() -> void:
 	_stamina_bar.max_value = 100.0
 	_stamina_bar.value = 100.0
 	_stamina_bar.show_percentage = false
-	_stamina_bar.custom_minimum_size = Vector2(280, 10)
+	_stamina_bar.custom_minimum_size = Vector2(360, 10)
 	vbox.add_child(_stamina_bar)
 
 
-func _build_controls_panel() -> void:
-	_capture_hint = Label.new()
-	_capture_hint.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_capture_hint.offset_left = -430
-	_capture_hint.offset_top = 16
-	_capture_hint.offset_right = -16
-	_capture_hint.offset_bottom = 90
-	_capture_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_capture_hint.text = "Click izq: Melee | Mantener click der: Apuntar y equipar arma\n1/2/3 o Tab: Cambiar arma | R: Recargar | Esc: Ratón"
-	add_child(_capture_hint)
+func _build_melee_feedback() -> void:
+	_melee_event_label = Label.new()
+	_melee_event_label.set_anchors_preset(Control.PRESET_CENTER)
+	_melee_event_label.offset_left = -160
+	_melee_event_label.offset_top = 42
+	_melee_event_label.offset_right = 160
+	_melee_event_label.offset_bottom = 72
+	_melee_event_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_melee_event_label.modulate = Color(1.0, 0.82, 0.32, 1.0)
+	_melee_event_label.visible = false
+	_melee_event_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_melee_event_label)
 
 
 func _process(delta: float) -> void:
 	if _reticle_canvas.hit_flash > 0.0:
 		_reticle_canvas.hit_flash = maxf(0.0, _reticle_canvas.hit_flash - delta * 6.0)
 		_reticle_canvas.queue_redraw()
+	if _melee_event_timer > 0.0:
+		_melee_event_timer -= delta
+		if _melee_event_timer <= 0.0:
+			_melee_event_label.visible = false
 
 
 func _on_aim_state_changed(_entity_id: StringName, is_aiming: bool, _weapon_id: StringName, reticle_type: int) -> void:
@@ -145,6 +163,21 @@ func _on_aim_state_changed(_entity_id: StringName, is_aiming: bool, _weapon_id: 
 func _on_hit_confirmed(_target_id: StringName, _amount: float, _killed: bool, _hit_pos: Vector3) -> void:
 	_reticle_canvas.hit_flash = 1.0
 	_reticle_canvas.queue_redraw()
+
+
+func _on_melee_outcome_triggered(_target_id: StringName, dismembered: bool, knocked_down: bool, instant_kill: bool, _hit_pos: Vector3) -> void:
+	var tags: Array[String] = []
+	if instant_kill:
+		tags.append("¡MUERTE INSTANTÁNEA!")
+	if dismembered:
+		tags.append("¡DESMEMBRADO!")
+	if knocked_down:
+		tags.append("¡DERRIBADO!")
+	if tags.is_empty():
+		return
+	_melee_event_label.text = " ".join(tags)
+	_melee_event_label.visible = true
+	_melee_event_timer = 1.1
 
 
 func _on_combat_hud_updated(
@@ -170,6 +203,6 @@ func _on_combat_hud_updated(
 	_reticle_canvas.reticle_type = reticle_type
 	_reticle_canvas.queue_redraw()
 
-	_mode_label.text = "MODO: APUNTANDO (%s)" % ranged_name.to_upper() if is_aiming else "MODO: EXPLORACIÓN / MELEE"
+	_mode_label.text = ("MODO: APUNTANDO (%s)" % ranged_name.to_upper()) if is_aiming else "MODO: EXPLORACIÓN / MELEE"
 	var reload_txt: String = " [RECARGANDO]" if reloading else ""
-	_weapon_label.text = "Melee: %s  |  Arma: %s (%d/%d)%s" % [melee_name, ranged_name, ammo, max_ammo, reload_txt]
+	_weapon_label.text = "Melee [V]: %s  |  Arma [1-6/Tab]: %s (%d/%d)%s" % [melee_name, ranged_name, ammo, max_ammo, reload_txt]

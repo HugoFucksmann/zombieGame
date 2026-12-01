@@ -6,7 +6,9 @@
 script = ExtResource("1_rw")
 weapon_id = &"shotgun"
 display_name = "Escopeta"
+category = 0
 reticle_type = 1
+is_silent = false
 damage = 16.0
 fire_rate = 1.4
 is_automatic = false

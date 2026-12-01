@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="RangedWeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/ranged_weapon_data.gd" id="1_rw"]
+
+[resource]
+script = ExtResource("1_rw")
+weapon_id = &"sniper"
+display_name = "Rifle Francotirador"
+category = 1
+reticle_type = 3
+is_silent = false
+damage = 115.0
+fire_rate = 0.85
+is_automatic = false
+pellets = 1
+max_range = 240.0
+spread_deg = 0.1
+magazine_size = 5
+reload_time = 2.3
+recoil_kick = 2.4
+aim_fov = 26.0
+aim_distance = 1.85
+aim_lateral_offset = 0.82
+aim_height_offset = 1.56

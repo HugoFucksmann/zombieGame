@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="RangedWeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/ranged_weapon_data.gd" id="1_rw"]
+
+[resource]
+script = ExtResource("1_rw")
+weapon_id = &"smg"
+display_name = "Subfusil"
+category = 5
+reticle_type = 5
+is_silent = false
+damage = 21.0
+fire_rate = 12.5
+is_automatic = true
+pellets = 1
+max_range = 65.0
+spread_deg = 1.45
+magazine_size = 32
+reload_time = 1.35
+recoil_kick = 0.42
+aim_fov = 49.0
+aim_distance = 2.0
+aim_lateral_offset = 0.82
+aim_height_offset = 1.54

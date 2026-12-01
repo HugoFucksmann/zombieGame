@@ -3,11 +3,11 @@ extends Node
 ## Bus central de eventos entre módulos (Autoload: EventBus).
 ## Ningún módulo en features/ debe referenciar nodos o scripts de otro módulo;
 ## toda comunicación cruzada pasa por estas señales usando IDs (StringName).
-## Se agregan señales conforme se diseñan y completan los módulos.
 
 # --- Combate ---
 signal aim_state_changed(entity_id: StringName, is_aiming: bool, weapon_id: StringName, reticle_type: int)
 signal melee_attack_performed(attacker_id: StringName, origin: Vector3, direction: Vector3, weapon_id: StringName)
+signal melee_outcome_triggered(target_id: StringName, dismembered: bool, knocked_down: bool, instant_kill: bool, hit_position: Vector3)
 signal shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3, weapon_id: StringName, max_range: float, damage: float)
 signal damage_requested(target_id: StringName, amount: float, source_id: StringName, hit_position: Vector3, is_melee: bool)
 signal hit_confirmed(target_id: StringName, amount: float, killed: bool, hit_position: Vector3)
@@ -26,3 +26,18 @@ signal combat_hud_updated(
 	ranged_name: String,
 	melee_name: String
 )
+
+# --- Comunidad ---
+signal character_recruited(char_id: StringName, community_id: StringName, class_id: StringName)
+signal character_switched(new_active_id: StringName, previous_active_id: StringName)
+signal character_died_permanently(char_id: StringName, community_id: StringName)
+signal expedition_squad_changed(community_id: StringName, active_id: StringName, companion_ids: Array[StringName])
+signal character_switch_requested(target_char_id: StringName)
+signal quick_switch_companion_requested()
+
+# --- Progresión ---
+signal xp_awarded(char_id: StringName, amount: int)
+signal character_progressed(char_id: StringName, level: int, skill_points: int, stat_points: int)
+signal skill_unlocked(char_id: StringName, skill_id: StringName, new_rank: int)
+signal stat_upgraded(char_id: StringName, stat_id: StringName, new_level: int)
+signal character_effective_stats_updated(char_id: StringName, stats_snapshot: Dictionary)

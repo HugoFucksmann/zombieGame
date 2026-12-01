@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="RangedWeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/ranged_weapon_data.gd" id="1_rw"]
+
+[resource]
+script = ExtResource("1_rw")
+weapon_id = &"crossbow"
+display_name = "Ballesta"
+category = 3
+reticle_type = 4
+is_silent = true
+damage = 78.0
+fire_rate = 1.1
+is_automatic = false
+pellets = 1
+max_range = 90.0
+spread_deg = 0.25
+magazine_size = 1
+reload_time = 1.15
+recoil_kick = 0.35
+aim_fov = 40.0
+aim_distance = 2.0
+aim_lateral_offset = 0.84
+aim_height_offset = 1.55

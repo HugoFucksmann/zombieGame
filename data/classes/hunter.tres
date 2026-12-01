@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="CharacterClassData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://data/resources/character_class_data.gd" id="1_cls"]
+[ext_resource type="Script" path="res://data/resources/skill_node_data.gd" id="2_skill"]
+
+[sub_resource type="Resource" id="Skill_1"]
+script = ExtResource("2_skill")
+skill_id = &"silent_tension"
+display_name = "Tensión Firme"
+description = "+10% daño a distancia y -10% dispersión por rango."
+tier = 1
+max_rank = 3
+prerequisite_ids = Array[StringName]([])
+bonuses_per_rank = {
+"ranged_damage_mult": 0.1,
+"spread_reduction_mult": 0.1
+}
+
+[sub_resource type="Resource" id="Skill_2"]
+script = ExtResource("2_skill")
+skill_id = &"broadhead_tips"
+display_name = "Puntas Dentadas"
+description = "+8% desmembramiento melee y +8% daño melee por rango."
+tier = 2
+max_rank = 3
+prerequisite_ids = Array[StringName]([&"silent_tension"])
+bonuses_per_rank = {
+"dismember_bonus": 0.08,
+"melee_damage_mult": 0.08
+}
+
+[sub_resource type="Resource" id="Skill_3"]
+script = ExtResource("2_skill")
+skill_id = &"field_endurance"
+display_name = "Resistencia de Campo"
+description = "+10% stamina máxima y +10% recuperación por rango."
+tier = 3
+max_rank = 3
+prerequisite_ids = Array[StringName]([&"broadhead_tips"])
+bonuses_per_rank = {
+"max_stamina_mult": 0.1,
+"stamina_regen_mult": 0.1
+}
+
+[resource]
+script = ExtResource("1_cls")
+class_id = &"hunter"
+display_name = "Cazador"
+specialty_label = "Arco / Ballesta"
+description = "Especialista en arco/ballesta silenciosa y resistencia en campo."
+preferred_weapon_id = &"crossbow"
+starting_melee_id = &"machete"
+skill_nodes = Array[ExtResource("2_skill")]([SubResource("Skill_1"), SubResource("Skill_2"), SubResource("Skill_3")])

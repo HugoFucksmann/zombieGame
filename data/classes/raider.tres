@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="CharacterClassData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://data/resources/character_class_data.gd" id="1_cls"]
+[ext_resource type="Script" path="res://data/resources/skill_node_data.gd" id="2_skill"]
+
+[sub_resource type="Resource" id="Skill_1"]
+script = ExtResource("2_skill")
+skill_id = &"run_and_gun"
+display_name = "Fuego Móvil"
+description = "+7% velocidad de movimiento y +8% velocidad de recarga por rango."
+tier = 1
+max_rank = 3
+prerequisite_ids = Array[StringName]([])
+bonuses_per_rank = {
+"move_speed_mult": 0.07,
+"reload_speed_mult": 0.08
+}
+
+[sub_resource type="Resource" id="Skill_2"]
+script = ExtResource("2_skill")
+skill_id = &"spray_control"
+display_name = "Control de Cadencia"
+description = "-10% dispersión y +8% daño a distancia por rango."
+tier = 2
+max_rank = 3
+prerequisite_ids = Array[StringName]([&"run_and_gun"])
+bonuses_per_rank = {
+"ranged_damage_mult": 0.08,
+"spread_reduction_mult": 0.1
+}
+
+[sub_resource type="Resource" id="Skill_3"]
+script = ExtResource("2_skill")
+skill_id = &"adrenaline_rush"
+display_name = "Adrenalina"
+description = "+12% recuperación de stamina y +6% ejecución melee por rango."
+tier = 3
+max_rank = 3
+prerequisite_ids = Array[StringName]([&"spray_control"])
+bonuses_per_rank = {
+"instant_kill_bonus": 0.06,
+"stamina_regen_mult": 0.12
+}
+
+[resource]
+script = ExtResource("1_cls")
+class_id = &"raider"
+display_name = "Asaltante"
+specialty_label = "Subfusil"
+description = "Especialista en subfusiles, velocidad y presión constante."
+preferred_weapon_id = &"smg"
+starting_melee_id = &"spiked_bat"
+skill_nodes = Array[ExtResource("2_skill")]([SubResource("Skill_1"), SubResource("Skill_2"), SubResource("Skill_3")])

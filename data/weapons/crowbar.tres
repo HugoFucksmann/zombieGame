@@ -12,3 +12,6 @@ arc_degrees = 95.0
 cooldown = 0.52
 stamina_cost = 16.0
 knockback = 4.5
+dismember_chance = 0.05
+knockdown_chance = 0.35
+instant_kill_chance = 0.06

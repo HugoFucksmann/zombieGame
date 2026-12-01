@@ -2,8 +2,11 @@
 
 Definiciones basadas en `Resource` personalizados, editables en el Inspector sin tocar código.
 
-## Recursos actuales (combate)
+## Recursos y catálogos
 
-- `resources/ranged_weapon_data.gd` (`RangedWeaponData`): estadísticas de arma de fuego, mira (`ReticleType`), zoom y desplazamiento sobre el hombro.
-- `resources/melee_weapon_data.gd` (`MeleeWeaponData`): estadísticas de arma cuerpo a cuerpo (daño, alcance, arco, enfriamiento y gasto de stamina).
-- `weapons/`: instancias `.tres` listas para usar (`carbine.tres`, `shotgun.tres`, `pistol.tres`, `crowbar.tres`).
+- `resources/ranged_weapon_data.gd` (`RangedWeaponData`): las 6 familias de armas a distancia, sus miras y perfil de cámara.
+- `resources/melee_weapon_data.gd` (`MeleeWeaponData`): armas cuerpo a cuerpo con probabilidades de desmembrar, tirar/derribar y muerte instantánea.
+- `resources/character_class_data.gd` (`CharacterClassData`) y `skill_node_data.gd` (`SkillNodeData`): clases y árboles de habilidades estilo *Diablo 2*.
+- `resources/stat_definition_data.gd` (`StatDefinitionData`): los 6 stats básicos compartidos (Vida, Stamina, Recuperación, Velocidad, Fuerza, Manejo de armas; sin sigilo).
+- `weapons/`: 6 armas a distancia y 5 armas melee `.tres`.
+- `classes/`: las 8 clases `.tres` con sus árboles de habilidades propios.

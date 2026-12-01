@@ -4,15 +4,17 @@
 
 [resource]
 script = ExtResource("1_rw")
-weapon_id = &"carbine"
-display_name = "Carabina"
+weapon_id = &"assault_rifle"
+display_name = "Rifle de Asalto"
+category = 4
 reticle_type = 0
+is_silent = false
 damage = 34.0
-fire_rate = 8.0
+fire_rate = 8.2
 is_automatic = true
 pellets = 1
 max_range = 120.0
-spread_deg = 0.55
+spread_deg = 0.65
 magazine_size = 30
 reload_time = 1.5
 recoil_kick = 0.65

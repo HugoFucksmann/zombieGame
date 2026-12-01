@@ -1,7 +1,8 @@
 class_name MeleeWeaponLogic
 extends RefCounted
 
-## Lógica pura de combate cuerpo a cuerpo (ataque por defecto con clic izquierdo).
+## Lógica pura de combate cuerpo a cuerpo:
+## enfriamiento, gasto de stamina, arco frontal y tirada de desmembramiento, derribo y muerte instantánea.
 
 var data: MeleeWeaponData
 var _cooldown_timer: float = 0.0
@@ -48,3 +49,24 @@ func is_target_in_arc(attacker_pos: Vector3, attacker_forward: Vector3, target_p
 	var dir: Vector3 = to_target.normalized()
 	var cos_half_arc: float = cos(deg_to_rad(data.arc_degrees * 0.5))
 	return fwd.dot(dir) >= cos_half_arc
+
+
+func roll_special_outcomes(
+	dismember_bonus: float = 0.0,
+	knockdown_bonus: float = 0.0,
+	instant_kill_bonus: float = 0.0,
+	rng: RandomNumberGenerator = null
+) -> Dictionary:
+	var r_inst: float = rng.randf() if rng != null else randf()
+	var r_dism: float = rng.randf() if rng != null else randf()
+	var r_knock: float = rng.randf() if rng != null else randf()
+
+	var inst_chance: float = clampf(data.instant_kill_chance + instant_kill_bonus, 0.0, 0.95)
+	var dism_chance: float = clampf(data.dismember_chance + dismember_bonus, 0.0, 0.95)
+	var knock_chance: float = clampf(data.knockdown_chance + knockdown_bonus, 0.0, 0.95)
+
+	return {
+		"instant_kill": r_inst < inst_chance,
+		"dismembered": r_dism < dism_chance,
+		"knocked_down": r_knock < knock_chance,
+	}

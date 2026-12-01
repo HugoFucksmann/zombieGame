@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="CharacterClassData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://data/resources/character_class_data.gd" id="1_cls"]
+[ext_resource type="Script" path="res://data/resources/skill_node_data.gd" id="2_skill"]
+
+[sub_resource type="Resource" id="Skill_1"]
+script = ExtResource("2_skill")
+skill_id = &"heavy_tools"
+display_name = "Herramientas Pesadas"
+description = "+10% daño melee y +8% derribo melee por rango."
+tier = 1
+max_rank = 3
+prerequisite_ids = Array[StringName]([])
+bonuses_per_rank = {
+"knockdown_bonus": 0.08,
+"melee_damage_mult": 0.1
+}
+
+[sub_resource type="Resource" id="Skill_2"]
+script = ExtResource("2_skill")
+skill_id = &"weapon_tuning"
+display_name = "Ajuste de Armas"
+description = "+10% velocidad de recarga y -8% dispersión por rango."
+tier = 2
+max_rank = 3
+prerequisite_ids = Array[StringName]([&"heavy_tools"])
+bonuses_per_rank = {
+"reload_speed_mult": 0.1,
+"spread_reduction_mult": 0.08
+}
+
+[sub_resource type="Resource" id="Skill_3"]
+script = ExtResource("2_skill")
+skill_id = &"reinforced_gear"
+display_name = "Equipo Reforzado"
+description = "+10% vida máxima y +8% desmembramiento melee por rango."
+tier = 3
+max_rank = 3
+prerequisite_ids = Array[StringName]([&"weapon_tuning"])
+bonuses_per_rank = {
+"dismember_bonus": 0.08,
+"max_hp_mult": 0.1
+}
+
+[resource]
+script = ExtResource("1_cls")
+class_id = &"mechanic"
+display_name = "Mecánico"
+specialty_label = "Ingeniería"
+description = "Domina herramientas pesadas, ajuste de armas y futura defensa de base."
+preferred_weapon_id = &"shotgun"
+starting_melee_id = &"fire_axe"
+skill_nodes = Array[ExtResource("2_skill")]([SubResource("Skill_1"), SubResource("Skill_2"), SubResource("Skill_3")])

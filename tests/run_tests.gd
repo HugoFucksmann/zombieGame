@@ -8,6 +8,7 @@ func _init() -> void:
 	var suites: Array[TestCaseBase] = [
 		TestCore.new(),
 		TestCombatLogic.new(),
+		TestProgressionAndCommunity.new(),
 	]
 
 	var total_passed: int = 0
