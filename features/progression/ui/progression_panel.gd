@@ -15,6 +15,7 @@ class SkillTreeCanvas extends Control:
 
 	var prog: CharacterProgressionLogic
 	var selected_skill_id: StringName = &""
+	var hovered_skill_id: StringName = &""
 	var _node_centers: Dictionary = {} # skill_id -> Vector2
 	var _bg_tex: Texture2D
 
@@ -32,6 +33,11 @@ class SkillTreeCanvas extends Control:
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_RESIZED:
 			_recompute_positions()
+		elif what == NOTIFICATION_MOUSE_EXIT:
+			if hovered_skill_id != &"":
+				hovered_skill_id = &""
+				mouse_default_cursor_shape = Control.CURSOR_ARROW
+				queue_redraw()
 
 	func _recompute_positions() -> void:
 		_node_centers.clear()
@@ -39,9 +45,9 @@ class SkillTreeCanvas extends Control:
 			return
 		var w: float = maxf(320.0, size.x)
 		var h: float = maxf(260.0, size.y)
-		var pad_x: float = 38.0
-		var pad_top: float = 46.0
-		var pad_bottom: float = 34.0
+		var pad_x: float = 42.0
+		var pad_top: float = 48.0
+		var pad_bottom: float = 36.0
 		var col_step: float = (w - pad_x * 2.0) / 4.0
 		var row_step: float = (h - pad_top - pad_bottom) / 3.0
 
@@ -52,21 +58,38 @@ class SkillTreeCanvas extends Control:
 			var cy: float = pad_top + float(clampi(node.grid_pos.y, 0, 3)) * row_step
 			_node_centers[node.skill_id] = Vector2(cx, cy)
 
-	func _gui_input(event: InputEvent) -> void:
-		if event is InputEventMouseButton:
-			var mb := event as InputEventMouseButton
-			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and prog != null:
-				var click_pos: Vector2 = mb.position
-				for sid: StringName in _node_centers.keys():
-					var center: Vector2 = _node_centers[sid]
-					if center.distance_to(click_pos) <= 23.0:
-						selected_skill_id = sid
-						node_selected.emit(sid)
-						queue_redraw()
-						return
+	func _find_node_at(pos: Vector2) -> StringName:
+		for sid: StringName in _node_centers.keys():
+			var center: Vector2 = _node_centers[sid]
+			if center.distance_to(pos) <= 23.0:
+				return sid
+		return &""
 
-	func _resolve_lane_branches() -> Array[String]:
-		var lanes: Array[String] = ["", "", ""]
+	func _gui_input(event: InputEvent) -> void:
+		if prog == null:
+			return
+		if event is InputEventMouseMotion:
+			var mm := event as InputEventMouseMotion
+			var hit: StringName = _find_node_at(mm.position)
+			if hit != hovered_skill_id:
+				hovered_skill_id = hit
+				mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if hit != &"" else Control.CURSOR_ARROW
+				queue_redraw()
+		elif event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				var hit: StringName = _find_node_at(mb.position)
+				if hit != &"":
+					selected_skill_id = hit
+					node_selected.emit(hit)
+					queue_redraw()
+
+	func _resolve_lane_stats() -> Array[Dictionary]:
+		var lanes: Array[Dictionary] = [
+			{"name": "", "cur": 0, "max": 0},
+			{"name": "", "cur": 0, "max": 0},
+			{"name": "", "cur": 0, "max": 0},
+		]
 		if prog == null:
 			return lanes
 		for node: SkillNodeData in prog.class_data.skill_nodes:
@@ -77,8 +100,11 @@ class SkillTreeCanvas extends Control:
 				lane_idx = 0
 			elif node.grid_pos.x >= 3:
 				lane_idx = 2
-			if lanes[lane_idx].is_empty() and not node.branch_name.is_empty():
-				lanes[lane_idx] = node.branch_name.to_upper()
+			var st: Dictionary = lanes[lane_idx]
+			if str(st["name"]).is_empty() and not node.branch_name.is_empty():
+				st["name"] = node.branch_name.to_upper()
+			st["cur"] = int(st["cur"]) + int(prog.skill_ranks.get(node.skill_id, 0))
+			st["max"] = int(st["max"]) + node.max_rank
 		return lanes
 
 	func _draw() -> void:
@@ -101,19 +127,22 @@ class SkillTreeCanvas extends Control:
 		draw_line(Vector2(w_third * 2.0, 24.0), Vector2(w_third * 2.0, size.y - 8.0), Color(0.32, 0.28, 0.22, 0.35), 1.0)
 
 		var font: Font = ThemeDB.fallback_font
-		var lane_names: Array[String] = _resolve_lane_branches()
+		var lane_stats: Array[Dictionary] = _resolve_lane_stats()
 		for li: int in 3:
-			if not lane_names[li].is_empty():
+			var st: Dictionary = lane_stats[li]
+			var bname: String = str(st["name"])
+			if not bname.is_empty():
 				var lx: float = float(li) * w_third
-				draw_rect(Rect2(Vector2(lx + 6.0, 4.0), Vector2(w_third - 12.0, 18.0)), Color(0.04, 0.045, 0.055, 0.72), true)
+				draw_rect(Rect2(Vector2(lx + 6.0, 4.0), Vector2(w_third - 12.0, 19.0)), Color(0.04, 0.045, 0.055, 0.78), true)
+				var header_txt: String = "%s (%d/%d)" % [bname, int(st["cur"]), int(st["max"])]
 				draw_string(
 					font,
-					Vector2(lx + 6.0, 17.0),
-					lane_names[li],
+					Vector2(lx + 6.0, 17.5),
+					header_txt,
 					HORIZONTAL_ALIGNMENT_CENTER,
 					w_third - 12.0,
 					10,
-					Color(0.86, 0.75, 0.46, 0.95)
+					Color(0.88, 0.76, 0.46, 0.96)
 				)
 
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.36, 0.31, 0.22, 0.92), false, 1.5)
@@ -187,11 +216,27 @@ class SkillTreeCanvas extends Control:
 				if node.node_type == SkillNodeData.NodeType.NOTABLE:
 					draw_arc(c, radius - 3.2, 0.0, TAU, 24, Color(border.r, border.g, border.b, 0.45), 1.2, true)
 
+			if node.skill_id == hovered_skill_id and node.skill_id != selected_skill_id:
+				draw_arc(c, radius + 4.0, 0.0, TAU, 24, Color(0.95, 0.88, 0.65, 0.65), 1.6, true)
+
 			if node.skill_id == selected_skill_id:
 				draw_arc(c, radius + 4.5, 0.0, TAU, 28, Color(0.99, 0.95, 0.80, 0.95), 2.0, true)
 
 			var badge: String = "%d/%d" % [rank, node.max_rank]
 			draw_string(font, c + Vector2(-12, 4), badge, HORIZONTAL_ALIGNMENT_CENTER, 24, 11, Color(0.98, 0.97, 0.92, 1.0))
+
+			# Nombre legible debajo de Notables, Keystones, seleccionado o hovered
+			var show_caption: bool = (
+				node.node_type != SkillNodeData.NodeType.NORMAL
+				or node.skill_id == selected_skill_id
+				or node.skill_id == hovered_skill_id
+			)
+			if show_caption:
+				var cap_w: float = 104.0
+				var cap_pos := Vector2(clampf(c.x - cap_w * 0.5, 4.0, size.x - cap_w - 4.0), c.y + radius + 3.0)
+				draw_rect(Rect2(cap_pos, Vector2(cap_w, 14.0)), Color(0.03, 0.035, 0.045, 0.82), true)
+				var cap_col: Color = Color(0.94, 0.84, 0.50, 0.96) if node.node_type == SkillNodeData.NodeType.KEYSTONE else Color(0.88, 0.88, 0.84, 0.95)
+				draw_string(font, cap_pos + Vector2(2.0, 11.0), node.display_name, HORIZONTAL_ALIGNMENT_CENTER, cap_w - 4.0, 9, cap_col)
 
 
 var _header_label: Label

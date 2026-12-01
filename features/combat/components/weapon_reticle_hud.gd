@@ -5,6 +5,42 @@ extends CanvasLayer
 ## - Mira dinámica según las 6 familias de armas al apuntar con clic derecho.
 ## - Placa táctica inferior izquierda con textura metálica, barras HP/Stamina, contador de munición y botiquines.
 ## - Banner superior centrado para notificaciones tácticas y feedback melee.
+## - Brújula táctica superior vinculada a la cámara 3D activa.
+
+
+class CompassBar extends Control:
+	var yaw_deg: float = 0.0
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.035, 0.04, 0.048, 0.72), true)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.42, 0.36, 0.25, 0.85), false, 1.0)
+
+		var cx: float = size.x * 0.5
+		var marks: Array[Dictionary] = [
+			{"deg": 0.0, "lbl": "N", "major": true},
+			{"deg": 45.0, "lbl": "NE", "major": false},
+			{"deg": 90.0, "lbl": "E", "major": true},
+			{"deg": 135.0, "lbl": "SE", "major": false},
+			{"deg": 180.0, "lbl": "S", "major": true},
+			{"deg": 225.0, "lbl": "SO", "major": false},
+			{"deg": 270.0, "lbl": "O", "major": true},
+			{"deg": 315.0, "lbl": "NO", "major": false},
+		]
+		var font: Font = ThemeDB.fallback_font
+		var px_per_deg: float = size.x / 150.0
+		for m: Dictionary in marks:
+			var d: float = float(m["deg"])
+			var diff: float = fposmod(d - yaw_deg + 540.0, 360.0) - 180.0
+			if absf(diff) > 72.0:
+				continue
+			var x: float = cx + diff * px_per_deg
+			var is_major: bool = bool(m["major"])
+			var col: Color = Color(0.95, 0.80, 0.42, 0.96) if is_major else Color(0.72, 0.74, 0.72, 0.78)
+			draw_line(Vector2(x, 2.0), Vector2(x, 7.0 if is_major else 5.0), col, 1.5)
+			draw_string(font, Vector2(x - 12.0, 21.0), str(m["lbl"]), HORIZONTAL_ALIGNMENT_CENTER, 24.0, 11 if is_major else 9, col)
+
+		# Puntero central
+		draw_line(Vector2(cx, 0.0), Vector2(cx, size.y), Color(0.96, 0.78, 0.34, 0.65), 1.4)
 
 
 class ReticleCanvas extends Control:
@@ -77,6 +113,7 @@ class ReticleCanvas extends Control:
 
 
 var _reticle_canvas: ReticleCanvas
+var _compass_bar: CompassBar
 var _hp_bar: ProgressBar
 var _hp_num_label: Label
 var _stamina_bar: ProgressBar
@@ -98,6 +135,7 @@ var _last_entity_id: StringName = &""
 func _ready() -> void:
 	layer = 10
 	_build_reticle()
+	_build_compass()
 	_build_status_panel()
 	_build_melee_feedback()
 
@@ -113,6 +151,17 @@ func _build_reticle() -> void:
 	_reticle_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_reticle_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_reticle_canvas)
+
+
+func _build_compass() -> void:
+	_compass_bar = CompassBar.new()
+	_compass_bar.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_compass_bar.offset_left = -160
+	_compass_bar.offset_top = 12
+	_compass_bar.offset_right = 160
+	_compass_bar.offset_bottom = 38
+	_compass_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_compass_bar)
 
 
 func _build_status_panel() -> void:
@@ -288,6 +337,15 @@ func _build_melee_feedback() -> void:
 
 
 func _process(delta: float) -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam != null and _compass_bar != null:
+		var fwd: Vector3 = -cam.global_basis.z
+		fwd.y = 0.0
+		if fwd.length_squared() > 0.001:
+			var ang: float = rad_to_deg(atan2(fwd.x, -fwd.z))
+			_compass_bar.yaw_deg = fposmod(ang, 360.0)
+			_compass_bar.queue_redraw()
+
 	var needs_redraw: bool = false
 	if _reticle_canvas.hit_flash > 0.0:
 		_reticle_canvas.hit_flash = maxf(0.0, _reticle_canvas.hit_flash - delta * 6.0)

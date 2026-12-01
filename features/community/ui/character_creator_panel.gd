@@ -1,10 +1,9 @@
 class_name CharacterCreatorPanel
 extends PanelContainer
 
-## Pantalla inicial de creación del personaje principal:
-## - Fondo atmosférico a pantalla completa + tarjeta táctica oscura.
-## - Elección entre las 8 clases (6 de armas + Médico + Mecánico).
-## - Tirada aleatoria de los 6 stats básicos estilo Baldur's Gate con barras de calidad y reroll ilimitado.
+## Pantalla inicial definitiva de creación del personaje principal:
+## - Fondo atmosférico a pantalla completa con viñeta cinematográfica.
+## - Tarjeta táctica con emblema, ficha completa de clase/armas y barras de calidad Baldur's Gate.
 
 signal character_confirmed(display_name: String, class_id: StringName, rolled_stats: Dictionary)
 
@@ -26,6 +25,15 @@ const STAT_LABELS: Dictionary = {
 	&"weapon_handling": "Manejo de Armas",
 }
 
+
+class VignetteOverlay extends Control:
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.015, 0.02, 0.025, 0.34), true)
+		var bar_h: float = size.y * 0.14
+		draw_rect(Rect2(Vector2.ZERO, Vector2(size.x, bar_h)), Color(0.01, 0.012, 0.016, 0.42), true)
+		draw_rect(Rect2(Vector2(0.0, size.y - bar_h), Vector2(size.x, bar_h)), Color(0.01, 0.012, 0.016, 0.50), true)
+
+
 var _classes: Array[CharacterClassData] = []
 var _selected_class_idx: int = 0
 var _rolled_stats: Dictionary = {}
@@ -33,9 +41,13 @@ var _rolled_stats: Dictionary = {}
 var _name_input: LineEdit
 var _class_list: ItemList
 var _class_badge: Label
+var _class_role_pill: Label
 var _class_desc: Label
+var _class_kit_label: Label
 var _stats_box: VBoxContainer
 var _total_label: Label
+var _roll_count: int = 0
+var _roll_count_label: Label
 
 
 func setup(classes: Array[CharacterClassData]) -> void:
@@ -54,18 +66,23 @@ func _build_ui() -> void:
 	offset_bottom = 0
 	add_theme_stylebox_override(
 		"panel",
-		DarkThemeFactory.make_textured_style(DarkThemeFactory.TEX_CREATOR_BG, Color(0.76, 0.76, 0.80, 1.0), 0)
+		DarkThemeFactory.make_textured_style(DarkThemeFactory.TEX_CREATOR_BG, Color(0.80, 0.80, 0.84, 1.0), 0)
 	)
+
+	var vignette := VignetteOverlay.new()
+	vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(vignette)
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(920, 580)
+	card.custom_minimum_size = Vector2(960, 610)
 	card.add_theme_stylebox_override(
 		"panel",
-		DarkThemeFactory.make_dark_glass_style(0.86, Color(0.56, 0.45, 0.27, 0.95), 22)
+		DarkThemeFactory.make_dark_glass_style(0.87, Color(0.58, 0.46, 0.27, 0.96), 24)
 	)
 	center.add_child(card)
 
@@ -73,14 +90,14 @@ func _build_ui() -> void:
 	root_vbox.add_theme_constant_override("separation", 12)
 	card.add_child(root_vbox)
 
-	# Cabecera con emblema y título
+	# Cabecera
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 14)
 	root_vbox.add_child(header)
 
 	var crest := TextureRect.new()
 	crest.texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_SURVIVAL_CREST)
-	crest.custom_minimum_size = Vector2(54, 54)
+	crest.custom_minimum_size = Vector2(58, 58)
 	crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	header.add_child(crest)
@@ -91,27 +108,26 @@ func _build_ui() -> void:
 	header.add_child(title_box)
 
 	var title := Label.new()
-	title.text = "ZOMBIE GAME  //  SUPERVIVIENTE INICIAL"
-	title.add_theme_font_size_override("font_size", 22)
+	title.text = "DEADLINE SANCTUARY  //  SUPERVIVIENTE INICIAL"
+	title.add_theme_font_size_override("font_size", 23)
 	title.modulate = Color(0.95, 0.80, 0.44, 1.0)
 	title_box.add_child(title)
 
 	var subtitle := Label.new()
-	subtitle.text = "Define tu identidad, especialización de combate y tirada Baldur's Gate antes de salir a la zona."
+	subtitle.text = "Define tu clase táctica, arma principal y tirada 4d6 estilo Baldur's Gate antes de entrar en la zona."
 	subtitle.add_theme_font_size_override("font_size", 13)
-	subtitle.modulate = Color(0.70, 0.72, 0.72, 1.0)
+	subtitle.modulate = Color(0.72, 0.74, 0.73, 1.0)
 	title_box.add_child(subtitle)
 
-	var sep_top := HSeparator.new()
-	root_vbox.add_child(sep_top)
+	root_vbox.add_child(HSeparator.new())
 
-	# Fila de nombre + resumen rápido
+	# Identidad y clase elegida
 	var name_row := HBoxContainer.new()
 	name_row.add_theme_constant_override("separation", 10)
 	root_vbox.add_child(name_row)
 
 	var name_lbl := Label.new()
-	name_lbl.text = "Nombre del superviviente:"
+	name_lbl.text = "Nombre:"
 	name_lbl.modulate = Color(0.86, 0.84, 0.78, 1.0)
 	name_row.add_child(name_lbl)
 
@@ -119,26 +135,34 @@ func _build_ui() -> void:
 	_name_input.text = "Rick"
 	_name_input.custom_minimum_size = Vector2(260, 34)
 	_name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_name_input.text_submitted.connect(func(_t: String) -> void: _on_confirm_pressed())
 	name_row.add_child(_name_input)
 
+	_class_role_pill = Label.new()
+	_class_role_pill.text = "COMBATE"
+	_class_role_pill.add_theme_font_size_override("font_size", 12)
+	_class_role_pill.modulate = Color(0.72, 0.82, 0.88, 1.0)
+	name_row.add_child(_class_role_pill)
+
 	_class_badge = Label.new()
-	_class_badge.text = "ESPECIALIDAD"
-	_class_badge.modulate = Color(0.92, 0.78, 0.42, 1.0)
+	_class_badge.text = "[ESPECIALIDAD]"
+	_class_badge.add_theme_font_size_override("font_size", 14)
+	_class_badge.modulate = Color(0.94, 0.78, 0.40, 1.0)
 	name_row.add_child(_class_badge)
 
-	# Cuerpo en 2 columnas
+	# Dos columnas principales
 	var cols := HBoxContainer.new()
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	cols.add_theme_constant_override("separation", 18)
 	root_vbox.add_child(cols)
 
-	# Columna izquierda: 8 clases
+	# Izquierda: clases + ficha técnica
 	var left_panel := PanelContainer.new()
 	left_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_panel.size_flags_stretch_ratio = 1.05
+	left_panel.size_flags_stretch_ratio = 1.08
 	left_panel.add_theme_stylebox_override(
 		"panel",
-		DarkThemeFactory.make_dark_glass_style(0.68, Color(0.28, 0.30, 0.33, 0.90), 12)
+		DarkThemeFactory.make_dark_glass_style(0.70, Color(0.28, 0.30, 0.33, 0.92), 12)
 	)
 	cols.add_child(left_panel)
 
@@ -147,8 +171,8 @@ func _build_ui() -> void:
 	left_panel.add_child(left_v)
 
 	var cls_lbl := Label.new()
-	cls_lbl.text = "CLASE Y ARMAMENTO PERMITIDO (8)"
-	cls_lbl.add_theme_font_size_override("font_size", 13)
+	cls_lbl.text = "ESPECIALIZACIÓN DE CLASE (8)"
+	cls_lbl.add_theme_font_size_override("font_size", 12)
 	cls_lbl.modulate = Color(0.88, 0.76, 0.48, 1.0)
 	left_v.add_child(cls_lbl)
 
@@ -167,22 +191,32 @@ func _build_ui() -> void:
 	var desc_box := PanelContainer.new()
 	desc_box.add_theme_stylebox_override(
 		"panel",
-		DarkThemeFactory.make_dark_glass_style(0.82, Color(0.32, 0.30, 0.24, 0.85), 10)
+		DarkThemeFactory.make_dark_glass_style(0.84, Color(0.36, 0.33, 0.25, 0.90), 10)
 	)
 	left_v.add_child(desc_box)
 
+	var desc_v := VBoxContainer.new()
+	desc_v.add_theme_constant_override("separation", 5)
+	desc_box.add_child(desc_v)
+
 	_class_desc = Label.new()
 	_class_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_class_desc.custom_minimum_size = Vector2(0, 62)
+	_class_desc.custom_minimum_size = Vector2(0, 42)
 	_class_desc.add_theme_font_size_override("font_size", 13)
-	desc_box.add_child(_class_desc)
+	desc_v.add_child(_class_desc)
 
-	# Columna derecha: stats tirados + barras de calidad + reroll ilimitado
+	_class_kit_label = Label.new()
+	_class_kit_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_class_kit_label.add_theme_font_size_override("font_size", 12)
+	_class_kit_label.modulate = Color(0.80, 0.86, 0.78, 1.0)
+	desc_v.add_child(_class_kit_label)
+
+	# Derecha: atributos tirados + resumen de calidad
 	var right_panel := PanelContainer.new()
 	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_panel.add_theme_stylebox_override(
 		"panel",
-		DarkThemeFactory.make_dark_glass_style(0.68, Color(0.28, 0.30, 0.33, 0.90), 12)
+		DarkThemeFactory.make_dark_glass_style(0.70, Color(0.28, 0.30, 0.33, 0.92), 12)
 	)
 	cols.add_child(right_panel)
 
@@ -190,20 +224,37 @@ func _build_ui() -> void:
 	right_v.add_theme_constant_override("separation", 10)
 	right_panel.add_child(right_v)
 
+	var st_header := HBoxContainer.new()
+	right_v.add_child(st_header)
+
 	var st_lbl := Label.new()
 	st_lbl.text = "ATRIBUTOS INICIALES (4d6 descarta menor)"
-	st_lbl.add_theme_font_size_override("font_size", 13)
+	st_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	st_lbl.add_theme_font_size_override("font_size", 12)
 	st_lbl.modulate = Color(0.88, 0.76, 0.48, 1.0)
-	right_v.add_child(st_lbl)
+	st_header.add_child(st_lbl)
+
+	_roll_count_label = Label.new()
+	_roll_count_label.text = "Tirada #1"
+	_roll_count_label.add_theme_font_size_override("font_size", 12)
+	_roll_count_label.modulate = Color(0.68, 0.70, 0.70, 1.0)
+	st_header.add_child(_roll_count_label)
 
 	_stats_box = VBoxContainer.new()
 	_stats_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_stats_box.add_theme_constant_override("separation", 8)
+	_stats_box.add_theme_constant_override("separation", 9)
 	right_v.add_child(_stats_box)
+
+	var roll_card := PanelContainer.new()
+	roll_card.add_theme_stylebox_override(
+		"panel",
+		DarkThemeFactory.make_dark_glass_style(0.84, Color(0.36, 0.33, 0.25, 0.90), 10)
+	)
+	right_v.add_child(roll_card)
 
 	var roll_footer := HBoxContainer.new()
 	roll_footer.add_theme_constant_override("separation", 10)
-	right_v.add_child(roll_footer)
+	roll_card.add_child(roll_footer)
 
 	_total_label = Label.new()
 	_total_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -211,22 +262,25 @@ func _build_ui() -> void:
 	roll_footer.add_child(_total_label)
 
 	var reroll_btn := Button.new()
-	reroll_btn.text = "Volver a tirar dados"
-	reroll_btn.custom_minimum_size = Vector2(180, 36)
+	reroll_btn.text = "Tirar dados"
+	reroll_btn.custom_minimum_size = Vector2(150, 36)
 	reroll_btn.pressed.connect(_reroll_stats)
 	roll_footer.add_child(reroll_btn)
 
-	# Pie: botón principal
+	# CTA principal
 	var confirm_btn := Button.new()
 	confirm_btn.text = "ENTRAR A LA ZONA CON ESTE SUPERVIVIENTE"
-	confirm_btn.custom_minimum_size = Vector2(0, 44)
+	confirm_btn.custom_minimum_size = Vector2(0, 46)
 	confirm_btn.add_theme_font_size_override("font_size", 15)
-	DarkThemeFactory.style_accent_button(confirm_btn, Color(0.26, 0.19, 0.09, 0.96), Color(0.88, 0.68, 0.30, 1.0))
+	DarkThemeFactory.style_accent_button(confirm_btn, Color(0.28, 0.20, 0.09, 0.98), Color(0.90, 0.70, 0.30, 1.0))
 	confirm_btn.pressed.connect(_on_confirm_pressed)
 	root_vbox.add_child(confirm_btn)
 
 
 func _reroll_stats() -> void:
+	_roll_count += 1
+	if _roll_count_label != null:
+		_roll_count_label.text = "Tirada #%d" % _roll_count
 	_rolled_stats.clear()
 	var total: int = 0
 	for k: StringName in STAT_KEYS:
@@ -284,7 +338,7 @@ func _reroll_stats() -> void:
 	elif total >= 74:
 		tier_tag = "Veterano"
 		tier_col = Color(0.62, 0.88, 0.56, 1.0)
-	_total_label.text = "Total tirada: %d (%s)" % [total, tier_tag]
+	_total_label.text = "Total: %d (%s)" % [total, tier_tag]
 	_total_label.modulate = tier_col
 
 
@@ -293,14 +347,25 @@ func _refresh_class_info() -> void:
 		return
 	var cls: CharacterClassData = _classes[_selected_class_idx]
 	_class_badge.text = "[%s]" % cls.specialty_label.to_upper()
+	if cls.class_id == &"medic":
+		_class_role_pill.text = "ROL: SOPORTE MÉDICO"
+		_class_role_pill.modulate = Color(0.54, 0.88, 0.62, 1.0)
+	elif cls.class_id == &"mechanic":
+		_class_role_pill.text = "ROL: INGENIERÍA DE BASE"
+		_class_role_pill.modulate = Color(0.92, 0.72, 0.36, 1.0)
+	else:
+		_class_role_pill.text = "ROL: COMBATE TÁCTICO"
+		_class_role_pill.modulate = Color(0.72, 0.82, 0.88, 1.0)
+
 	var weapon_tags: Array[String] = []
 	for wid: StringName in cls.allowed_ranged_ids:
 		weapon_tags.append(String(wid))
-	_class_desc.text = "%s\nArmas permitidas: %s  |  Melee inicial: %s  |  Botiquines: %d" % [
-		cls.description,
+	_class_desc.text = cls.description
+	_class_kit_label.text = "Armas permitidas: %s   ·   Melee: %s   ·   Botiquines: %d   ·   Chatarra: %d" % [
 		", ".join(weapon_tags),
 		String(cls.starting_melee_id),
 		cls.starting_medkits,
+		cls.starting_scrap,
 	]
 
 

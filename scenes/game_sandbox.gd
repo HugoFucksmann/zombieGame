@@ -133,16 +133,20 @@ func _setup_lighting_and_arena() -> void:
 	ground.add_child(floor_mesh)
 
 	var concrete_mat := StandardMaterial3D.new()
-	concrete_mat.albedo_color = Color(0.22, 0.22, 0.21, 1.0)
+	concrete_mat.albedo_texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_ASPHALT_GROUND)
+	concrete_mat.albedo_color = Color(0.56, 0.56, 0.54, 1.0)
+	concrete_mat.uv1_scale = Vector3(2.0, 2.0, 1.0)
 	concrete_mat.roughness = 0.92
 
 	var rust_mat := StandardMaterial3D.new()
-	rust_mat.albedo_color = Color(0.24, 0.14, 0.11, 1.0)
-	rust_mat.roughness = 0.86
-	rust_mat.metallic = 0.35
+	rust_mat.albedo_texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_HUD_PLATE_BG)
+	rust_mat.albedo_color = Color(0.58, 0.36, 0.28, 1.0)
+	rust_mat.roughness = 0.82
+	rust_mat.metallic = 0.42
 
 	var crate_mat := StandardMaterial3D.new()
-	crate_mat.albedo_color = Color(0.20, 0.18, 0.13, 1.0)
+	crate_mat.albedo_texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_COMMUNITY_BG)
+	crate_mat.albedo_color = Color(0.52, 0.45, 0.34, 1.0)
 	crate_mat.roughness = 0.88
 
 	# Coberturas urbanas/industriales variadas
@@ -260,21 +264,22 @@ func _build_ui_overlay() -> void:
 	_status_bar.theme = DarkThemeFactory.get_survival_theme()
 	_status_bar.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_status_bar.offset_left = 18
-	_status_bar.offset_top = 14
-	_status_bar.offset_right = 760
-	_status_bar.offset_bottom = 46
+	_status_bar.offset_top = 12
+	_status_bar.offset_right = 18
+	_status_bar.offset_bottom = 44
+	_status_bar.grow_horizontal = Control.GROW_DIRECTION_END
 	_status_bar.visible = false
 	_status_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status_bar.add_theme_stylebox_override(
 		"panel",
-		DarkThemeFactory.make_textured_style(DarkThemeFactory.TEX_HUD_PLATE_BG, Color(0.46, 0.48, 0.52, 0.92), 6)
+		DarkThemeFactory.make_textured_style(DarkThemeFactory.TEX_HUD_PLATE_BG, Color(0.44, 0.46, 0.50, 0.90), 6)
 	)
 	_ui_layer.add_child(_status_bar)
 
 	_status_hint = Label.new()
 	_status_hint.add_theme_font_size_override("font_size", 12)
-	_status_hint.modulate = Color(0.90, 0.89, 0.82, 1.0)
-	_status_hint.text = "C: Comunidad y Árbol | F: Cambiar a acompañante | V: Arma melee | 1-6/Tab: Arma distancia"
+	_status_hint.modulate = Color(0.92, 0.90, 0.82, 1.0)
+	_status_hint.text = "SUPERVIVIENTE  ·  [C] Comunidad  [F] Relevo"
 	_status_bar.add_child(_status_hint)
 
 	_creator_panel = CharacterCreatorPanel.new()
@@ -488,9 +493,9 @@ func _refresh_community_ui() -> void:
 	var active_name: String = str(active_rec.get("name", ""))
 	var active_prog: CharacterProgressionLogic = _progression.get_profile(_community.roster.active_char_id)
 	var lvl_txt: String = "Nv.%d" % active_prog.level if active_prog != null else ""
-	var zone_txt: String = "En Base" if _community.is_player_in_base() else "Expedición"
-	_status_hint.text = "Controlando: %s (%s) | %s | Acompañantes: %d/2 | [C] Comunidad/Árbol | [F] Cambiar | [H] Botiquín | [V] Melee" % [
-		active_name,
+	var zone_txt: String = "CAMPAMENTO" if _community.is_player_in_base() else "EXPEDICIÓN"
+	_status_hint.text = "%s (%s) · %s · Escolta %d/2   |   [C] Comunidad   [F] Relevo" % [
+		active_name.to_upper(),
 		lvl_txt,
 		zone_txt,
 		_community.roster.companion_ids.size(),

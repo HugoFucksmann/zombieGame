@@ -214,10 +214,18 @@ func refresh(
 		var max_hp: float = float(rec.get("max_hp", 100.0))
 		var hp_ratio: float = hp / maxf(1.0, max_hp)
 		var is_sel: bool = (cid == _selected_char_id)
+		var cls_id: StringName = StringName(rec.get("class_id", &""))
+		var accent_col := Color(0.46, 0.56, 0.68, 0.90)
+		if cls_id == &"medic":
+			accent_col = Color(0.36, 0.78, 0.48, 0.94)
+		elif cls_id == &"mechanic":
+			accent_col = Color(0.86, 0.64, 0.26, 0.94)
+		elif cls_id == &"breacher" or cls_id == &"raider":
+			accent_col = Color(0.82, 0.36, 0.28, 0.92)
 
 		var card := PanelContainer.new()
-		var border_col: Color = Color(0.86, 0.68, 0.28, 0.96) if is_sel else Color(0.24, 0.26, 0.29, 0.90)
-		var bg_alpha: float = 0.88 if is_sel else 0.70
+		var border_col: Color = Color(0.92, 0.72, 0.28, 0.98) if is_sel else Color(accent_col.r * 0.65, accent_col.g * 0.65, accent_col.b * 0.65, 0.85)
+		var bg_alpha: float = 0.90 if is_sel else 0.72
 		card.add_theme_stylebox_override("panel", DarkThemeFactory.make_dark_glass_style(bg_alpha, border_col, 8))
 		_roster_box.add_child(card)
 
@@ -229,12 +237,17 @@ func refresh(
 		top_row.add_theme_constant_override("separation", 6)
 		card_v.add_child(top_row)
 
+		var badge_dot := ColorRect.new()
+		badge_dot.color = accent_col
+		badge_dot.custom_minimum_size = Vector2(5, 22)
+		top_row.add_child(badge_dot)
+
 		var target_id: StringName = cid
 		var inspect_btn := Button.new()
 		inspect_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		inspect_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var prefix: String = "▶ " if is_sel else ""
-		inspect_btn.text = "%s%s  —  %s" % [prefix, str(rec["name"]), cls_name]
+		inspect_btn.text = "%s%s  ·  %s" % [prefix, str(rec["name"]), cls_name]
 		inspect_btn.pressed.connect(func() -> void:
 			_selected_char_id = target_id
 			inspect_character_requested.emit(target_id)
@@ -243,7 +256,7 @@ func refresh(
 
 		var role_lbl := Label.new()
 		role_lbl.text = "[%s]" % role_tag
-		role_lbl.add_theme_font_size_override("font_size", 12)
+		role_lbl.add_theme_font_size_override("font_size", 11)
 		role_lbl.modulate = role_col
 		top_row.add_child(role_lbl)
 
