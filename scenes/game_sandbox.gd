@@ -77,21 +77,33 @@ func _ready() -> void:
 
 func _setup_lighting_and_arena() -> void:
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48.0, 34.0, 0.0)
-	sun.light_energy = 1.15
+	sun.rotation_degrees = Vector3(-28.0, 42.0, 0.0)
+	sun.light_color = Color(0.68, 0.72, 0.80, 1.0)
+	sun.light_energy = 0.65
 	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 75.0
 	add_child(sun)
 
 	var env_node := WorldEnvironment.new()
 	var env := Environment.new()
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.24, 0.34, 0.44, 1.0)
-	sky_mat.sky_horizon_color = Color(0.55, 0.59, 0.62, 1.0)
+	sky_mat.sky_top_color = Color(0.055, 0.072, 0.098, 1.0)
+	sky_mat.sky_horizon_color = Color(0.14, 0.16, 0.19, 1.0)
+	sky_mat.ground_bottom_color = Color(0.04, 0.04, 0.045, 1.0)
+	sky_mat.ground_horizon_color = Color(0.10, 0.11, 0.13, 1.0)
 	sky.sky_material = sky_mat
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.42
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	env.fog_light_color = Color(0.11, 0.13, 0.155, 1.0)
+	env.fog_density = 0.015
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.08
+	env.ssao_enabled = true
 	env_node.environment = env
 	add_child(env_node)
 
@@ -112,39 +124,39 @@ func _setup_lighting_and_arena() -> void:
 	plane.size = Vector2(320.0, 320.0)
 	floor_mesh.mesh = plane
 	var floor_mat := StandardMaterial3D.new()
-	floor_mat.albedo_color = Color(0.22, 0.25, 0.22, 1.0)
-	floor_mat.roughness = 0.95
+	floor_mat.albedo_texture = _generate_asphalt_texture()
+	floor_mat.albedo_color = Color(0.45, 0.47, 0.44, 1.0)
+	floor_mat.uv1_scale = Vector3(28.0, 28.0, 1.0)
+	floor_mat.roughness = 0.94
 	floor_mesh.material_override = floor_mat
 	ground.add_child(floor_mesh)
 
-	var cover_mat := StandardMaterial3D.new()
-	cover_mat.albedo_color = Color(0.38, 0.37, 0.35, 1.0)
-	var cover_positions: Array[Vector3] = [
-		Vector3(-4.5, 1.25, -6.0),
-		Vector3(5.0, 1.25, -10.0),
-		Vector3(-7.0, 1.25, -18.0),
-		Vector3(0.0, 1.25, -24.0),
-		Vector3(16.0, 1.25, -14.0),
-		Vector3(-18.0, 1.25, 12.0),
-		Vector3(14.0, 1.25, 18.0),
-		Vector3(-28.0, 1.25, -35.0),
+	var concrete_mat := StandardMaterial3D.new()
+	concrete_mat.albedo_color = Color(0.22, 0.22, 0.21, 1.0)
+	concrete_mat.roughness = 0.92
+
+	var rust_mat := StandardMaterial3D.new()
+	rust_mat.albedo_color = Color(0.24, 0.14, 0.11, 1.0)
+	rust_mat.roughness = 0.86
+	rust_mat.metallic = 0.35
+
+	var crate_mat := StandardMaterial3D.new()
+	crate_mat.albedo_color = Color(0.20, 0.18, 0.13, 1.0)
+	crate_mat.roughness = 0.88
+
+	# Coberturas urbanas/industriales variadas
+	var cover_specs: Array[Dictionary] = [
+		{"pos": Vector3(-5.0, 0.9, -6.5), "size": Vector3(3.4, 1.8, 0.7), "mat": concrete_mat, "rot": 0.12},
+		{"pos": Vector3(5.4, 0.9, -10.5), "size": Vector3(3.8, 1.8, 0.7), "mat": concrete_mat, "rot": -0.25},
+		{"pos": Vector3(-8.5, 1.35, -18.5), "size": Vector3(6.0, 2.7, 2.4), "mat": rust_mat, "rot": 0.35}, # Contenedor
+		{"pos": Vector3(0.5, 0.75, -24.0), "size": Vector3(4.2, 1.5, 1.9), "mat": rust_mat, "rot": 0.08}, # Vehículo abandonado
+		{"pos": Vector3(17.5, 1.35, -15.0), "size": Vector3(5.6, 2.7, 2.4), "mat": concrete_mat, "rot": -0.45},
+		{"pos": Vector3(-20.0, 0.9, 13.0), "size": Vector3(4.0, 1.8, 0.8), "mat": concrete_mat, "rot": 0.4},
+		{"pos": Vector3(15.5, 0.75, 19.0), "size": Vector3(4.2, 1.5, 1.9), "mat": rust_mat, "rot": -0.6},
+		{"pos": Vector3(-28.0, 1.35, -35.0), "size": Vector3(6.0, 2.7, 2.4), "mat": rust_mat, "rot": 0.2},
 	]
-	for pos: Vector3 in cover_positions:
-		var wall := StaticBody3D.new()
-		wall.collision_layer = 1
-		wall.position = pos
-		add_child(wall)
-		var w_col := CollisionShape3D.new()
-		var w_box := BoxShape3D.new()
-		w_box.size = Vector3(3.4, 2.5, 0.7)
-		w_col.shape = w_box
-		wall.add_child(w_col)
-		var w_mesh := MeshInstance3D.new()
-		var wm := BoxMesh.new()
-		wm.size = Vector3(3.4, 2.5, 0.7)
-		w_mesh.mesh = wm
-		w_mesh.material_override = cover_mat
-		wall.add_child(w_mesh)
+	for spec: Dictionary in cover_specs:
+		_spawn_static_box(spec["pos"], spec["size"], spec["mat"], float(spec["rot"]))
 
 	var dummy_positions: Array[Vector3] = [
 		Vector3(-6.0, 0.0, -3.5),
@@ -156,29 +168,103 @@ func _setup_lighting_and_arena() -> void:
 		dummy.position = dummy_positions[i]
 		add_child(dummy)
 
-	# Marcador visual del perímetro de la base (22m) para distinguir cuándo estás en base o fuera
-	var base_zone := MeshInstance3D.new()
-	var base_ring := CylinderMesh.new()
-	base_ring.top_radius = CommunityService.BASE_ZONE_RADIUS
-	base_ring.bottom_radius = CommunityService.BASE_ZONE_RADIUS
-	base_ring.height = 0.02
-	base_ring.radial_segments = 48
-	base_zone.mesh = base_ring
-	base_zone.position = Vector3(0.0, 0.012, 0.0)
-	var base_mat := StandardMaterial3D.new()
-	base_mat.albedo_color = Color(0.24, 0.42, 0.28, 0.26)
-	base_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	base_mat.roughness = 0.9
-	base_zone.material_override = base_mat
-	add_child(base_zone)
+	# Perímetro fortificado de la base (radio 22m): barricadas bajas, postes y reflectores cálidos
+	_build_base_perimeter(concrete_mat, crate_mat, rust_mat)
+
+
+func _build_base_perimeter(concrete_mat: Material, wood_mat: Material, rust_mat: Material) -> void:
+	var r: float = CommunityService.BASE_ZONE_RADIUS
+	var segments: int = 16
+	for i: int in segments:
+		var ang: float = float(i) * (TAU / float(segments))
+		var pos := Vector3(cos(ang) * r, 0.0, sin(ang) * r)
+		# Dejar 4 accesos abiertos (0, 4, 8, 12) con postes iluminados
+		if i % 4 == 0:
+			var post := MeshInstance3D.new()
+			var pm := BoxMesh.new()
+			pm.size = Vector3(0.24, 2.6, 0.24)
+			post.mesh = pm
+			post.position = pos + Vector3(0.0, 1.3, 0.0)
+			post.material_override = rust_mat
+			add_child(post)
+
+			var camp_light := OmniLight3D.new()
+			camp_light.position = pos + Vector3(0.0, 2.45, 0.0)
+			camp_light.light_color = Color(0.98, 0.72, 0.36, 1.0)
+			camp_light.light_energy = 1.35
+			camp_light.omni_range = 12.0
+			add_child(camp_light)
+		else:
+			var bar := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(3.2, 0.48, 0.45)
+			bar.mesh = bm
+			bar.position = pos + Vector3(0.0, 0.24, 0.0)
+			bar.rotation.y = -ang + PI * 0.5
+			bar.material_override = concrete_mat if (i % 2 == 0) else wood_mat
+			add_child(bar)
+
+	# Fogata/barril en campamento central y mesa de suministros
+	var barrel := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.36
+	cyl.bottom_radius = 0.38
+	cyl.height = 0.92
+	barrel.mesh = cyl
+	barrel.position = Vector3(3.0, 0.46, 3.2)
+	barrel.material_override = rust_mat
+	add_child(barrel)
+
+	var fire_light := OmniLight3D.new()
+	fire_light.position = Vector3(3.0, 1.25, 3.2)
+	fire_light.light_color = Color(1.0, 0.52, 0.18, 1.0)
+	fire_light.light_energy = 2.4
+	fire_light.omni_range = 14.0
+	add_child(fire_light)
 
 	var base_sign := Label3D.new()
-	base_sign.text = "BASE SEGURA (radio 22m)"
-	base_sign.position = Vector3(0.0, 2.5, 3.8)
+	base_sign.text = "CAMPAMENTO BASE"
+	base_sign.position = Vector3(3.0, 2.1, 3.2)
 	base_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	base_sign.font_size = 36
-	base_sign.modulate = Color(0.75, 0.94, 0.78, 1.0)
+	base_sign.font_size = 30
+	base_sign.modulate = Color(0.88, 0.78, 0.56, 1.0)
 	add_child(base_sign)
+
+
+func _spawn_static_box(pos: Vector3, size_vec: Vector3, mat: Material, yaw_rad: float) -> void:
+	var wall := StaticBody3D.new()
+	wall.collision_layer = 1
+	wall.position = pos
+	wall.rotation.y = yaw_rad
+	add_child(wall)
+	var w_col := CollisionShape3D.new()
+	var w_box := BoxShape3D.new()
+	w_box.size = size_vec
+	w_col.shape = w_box
+	wall.add_child(w_col)
+	var w_mesh := MeshInstance3D.new()
+	var wm := BoxMesh.new()
+	wm.size = size_vec
+	w_mesh.mesh = wm
+	w_mesh.material_override = mat
+	wall.add_child(w_mesh)
+
+
+func _generate_asphalt_texture() -> ImageTexture:
+	var sz: int = 128
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 98712
+	for y: int in sz:
+		for x: int in sz:
+			var n: float = rng.randf_range(-0.045, 0.045)
+			var patch: float = sin(float(x) * 0.06) * cos(float(y) * 0.06) * 0.04
+			var crack: float = 0.0
+			if (x + y * 2) % 97 == 0 or (x * 3 - y) % 131 == 0:
+				crack = -0.07
+			var base_v: float = clampf(0.24 + n + patch + crack, 0.08, 0.42)
+			img.set_pixel(x, y, Color(base_v, base_v * 1.02, base_v * 0.96, 1.0))
+	return ImageTexture.create_from_image(img)
 
 
 func _build_ui_overlay() -> void:
@@ -247,6 +333,7 @@ func _build_ui_overlay() -> void:
 	)
 
 	_game_over_panel = PanelContainer.new()
+	_game_over_panel.theme = DarkThemeFactory.get_survival_theme()
 	_game_over_panel.set_anchors_preset(Control.PRESET_CENTER)
 	_game_over_panel.offset_left = -220
 	_game_over_panel.offset_top = -80

@@ -28,12 +28,13 @@ func _ready() -> void:
 
 
 func _build_ui() -> void:
+	theme = DarkThemeFactory.get_survival_theme()
 	set_anchors_preset(Control.PRESET_CENTER)
-	custom_minimum_size = Vector2(1060, 610)
-	offset_left = -530
-	offset_top = -305
-	offset_right = 530
-	offset_bottom = 305
+	custom_minimum_size = Vector2(1080, 620)
+	offset_left = -540
+	offset_top = -310
+	offset_right = 540
+	offset_bottom = 310
 
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 16)
@@ -50,6 +51,7 @@ func _build_ui() -> void:
 	root_v.add_child(top_bar)
 	var title := Label.new()
 	title.text = "COMUNIDAD, ALMACÉN Y PROGRESIÓN (C cierra | F cambia al acompañante cercano)"
+	title.modulate = Color(0.92, 0.80, 0.48, 1.0)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_bar.add_child(title)
 
@@ -163,6 +165,11 @@ func refresh(
 		inspect_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var prefix: String = "> " if cid == _selected_char_id else ""
 		inspect_btn.text = "%s%s (%s)\n[%s] %.0f/%.0f HP" % [prefix, str(rec["name"]), cls_name, role_tag, hp, max_hp]
+		var hp_ratio: float = hp / maxf(1.0, max_hp)
+		if hp_ratio < 0.38:
+			inspect_btn.modulate = Color(0.98, 0.58, 0.55, 1.0)
+		elif hp_ratio < 0.75:
+			inspect_btn.modulate = Color(0.96, 0.86, 0.56, 1.0)
 		var target_id: StringName = cid
 		inspect_btn.pressed.connect(func() -> void:
 			_selected_char_id = target_id

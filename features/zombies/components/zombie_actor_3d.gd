@@ -22,16 +22,19 @@ var _acc_backpack: MeshInstance3D
 var _acc_cap: MeshInstance3D
 var _acc_vest: MeshInstance3D
 var _acc_shoulders: Node3D
+var _wound_patch: MeshInstance3D
 
 var _skin_mat: StandardMaterial3D
 var _torso_mat: StandardMaterial3D
 var _pants_mat: StandardMaterial3D
 var _acc_mat: StandardMaterial3D
+var _eye_mat: StandardMaterial3D
 
 var _base_skin: Color = Color(0.5, 0.56, 0.44, 1.0)
 var _base_torso: Color = Color(0.32, 0.36, 0.42, 1.0)
 var _flash_timer: float = 0.0
 var _anim_phase: float = 0.0
+var _head_tilt: float = 0.0
 var _gravity_strength: float = 24.0
 var _current_record: ZombieRecord
 var _current_arch: ZombieArchetypeData
@@ -62,24 +65,39 @@ func _build_visual_rig() -> void:
 	_visual_pivot.add_child(_body_root)
 
 	_skin_mat = StandardMaterial3D.new()
-	_skin_mat.roughness = 0.9
+	_skin_mat.roughness = 0.92
 	_torso_mat = StandardMaterial3D.new()
-	_torso_mat.roughness = 0.88
+	_torso_mat.roughness = 0.90
 	_pants_mat = StandardMaterial3D.new()
-	_pants_mat.roughness = 0.92
+	_pants_mat.roughness = 0.94
 	_acc_mat = StandardMaterial3D.new()
-	_acc_mat.roughness = 0.78
+	_acc_mat.roughness = 0.80
 
-	_left_leg = _make_box(Vector3(0.18, 0.72, 0.20), Vector3(-0.14, 0.36, 0.0), _pants_mat)
-	_right_leg = _make_box(Vector3(0.18, 0.72, 0.20), Vector3(0.14, 0.36, 0.0), _pants_mat)
-	_torso_mesh = _make_box(Vector3(0.48, 0.68, 0.28), Vector3(0.0, 1.06, 0.0), _torso_mat)
-	_head_mesh = _make_box(Vector3(0.32, 0.34, 0.32), Vector3(0.0, 1.58, -0.02), _skin_mat)
-	_left_arm = _make_box(Vector3(0.14, 0.58, 0.14), Vector3(-0.33, 1.12, -0.18), _skin_mat)
-	_right_arm = _make_box(Vector3(0.14, 0.58, 0.14), Vector3(0.33, 1.12, -0.18), _skin_mat)
+	var blood_mat := StandardMaterial3D.new()
+	blood_mat.albedo_color = Color(0.24, 0.03, 0.03, 1.0)
+	blood_mat.roughness = 0.55
 
-	_acc_backpack = _make_box(Vector3(0.36, 0.44, 0.20), Vector3(0.0, 1.08, 0.22), _acc_mat)
-	_acc_cap = _make_box(Vector3(0.35, 0.12, 0.40), Vector3(0.0, 1.76, -0.05), _acc_mat)
-	_acc_vest = _make_box(Vector3(0.52, 0.56, 0.32), Vector3(0.0, 1.08, 0.0), _acc_mat)
+	_eye_mat = StandardMaterial3D.new()
+	_eye_mat.albedo_color = Color(0.75, 0.62, 0.32, 1.0)
+	_eye_mat.emission_enabled = true
+	_eye_mat.emission = Color(0.55, 0.38, 0.14, 1.0)
+	_eye_mat.emission_energy_multiplier = 0.7
+
+	_left_leg = _make_box(Vector3(0.17, 0.72, 0.19), Vector3(-0.14, 0.36, 0.0), _pants_mat)
+	_right_leg = _make_box(Vector3(0.17, 0.72, 0.19), Vector3(0.14, 0.36, 0.0), _pants_mat)
+	_torso_mesh = _make_box(Vector3(0.46, 0.68, 0.27), Vector3(0.0, 1.06, 0.0), _torso_mat)
+	_wound_patch = _make_box(Vector3(0.24, 0.28, 0.29), Vector3(-0.06, 1.08, -0.01), blood_mat)
+	_head_mesh = _make_box(Vector3(0.29, 0.32, 0.29), Vector3(0.0, 1.56, -0.05), _skin_mat)
+	# Cuencas oculares oscuras y ojos infectados tenues
+	_make_box(Vector3(0.07, 0.035, 0.03), Vector3(-0.07, 1.59, -0.20), _eye_mat)
+	_make_box(Vector3(0.07, 0.035, 0.03), Vector3(0.07, 1.59, -0.20), _eye_mat)
+
+	_left_arm = _make_box(Vector3(0.13, 0.58, 0.13), Vector3(-0.32, 1.12, -0.18), _skin_mat)
+	_right_arm = _make_box(Vector3(0.13, 0.58, 0.13), Vector3(0.32, 1.12, -0.18), _skin_mat)
+
+	_acc_backpack = _make_box(Vector3(0.35, 0.44, 0.20), Vector3(0.0, 1.08, 0.22), _acc_mat)
+	_acc_cap = _make_box(Vector3(0.32, 0.10, 0.38), Vector3(0.0, 1.74, -0.07), _acc_mat)
+	_acc_vest = _make_box(Vector3(0.50, 0.54, 0.31), Vector3(0.0, 1.08, 0.0), _acc_mat)
 
 	_acc_shoulders = Node3D.new()
 	_body_root.add_child(_acc_shoulders)
@@ -118,10 +136,12 @@ func activate(rec: ZombieRecord, arch: ZombieArchetypeData, variant: ZombieVaria
 	global_position = rec.position
 	velocity = Vector3.ZERO
 	_anim_phase = randf() * TAU
+	_head_tilt = randf_range(-0.22, 0.22)
 	_flash_timer = 0.0
 
 	_visual_pivot.position = Vector3.ZERO
 	_visual_pivot.rotation = Vector3(0.0, rec.yaw, 0.0)
+	_head_mesh.rotation.z = _head_tilt
 	_left_arm.rotation = Vector3.ZERO
 	_right_arm.rotation = Vector3.ZERO
 	_left_leg.rotation = Vector3.ZERO
@@ -154,12 +174,14 @@ func _apply_appearance(arch: ZombieArchetypeData, variant: ZombieVariantData, di
 
 	_body_root.scale = Vector3(w_scale, h_scale, w_scale)
 
-	_base_skin = variant.skin_color
-	_base_torso = variant.torso_color
+	_base_skin = variant.skin_color.darkened(0.22)
+	_base_torso = variant.torso_color.darkened(0.24)
 	_skin_mat.albedo_color = _base_skin
 	_torso_mat.albedo_color = _base_torso
-	_pants_mat.albedo_color = variant.pants_color
-	_acc_mat.albedo_color = Color(0.55, 0.28, 0.16, 1.0) if variant.accessory == ZombieVariantData.AccessoryType.VEST else Color(0.24, 0.23, 0.22, 1.0)
+	_pants_mat.albedo_color = variant.pants_color.darkened(0.26)
+	_acc_mat.albedo_color = Color(0.42, 0.18, 0.10, 1.0) if variant.accessory == ZombieVariantData.AccessoryType.VEST else Color(0.18, 0.17, 0.16, 1.0)
+	if _eye_mat != null:
+		_eye_mat.emission = Color(0.75, 0.18, 0.12, 1.0) if is_tank else Color(0.55, 0.38, 0.14, 1.0)
 
 	_acc_backpack.visible = (variant.accessory == ZombieVariantData.AccessoryType.BACKPACK)
 	_acc_cap.visible = (variant.accessory == ZombieVariantData.AccessoryType.CAP)

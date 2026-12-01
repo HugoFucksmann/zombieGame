@@ -24,21 +24,21 @@ func _setup(start_pos: Vector3, end_pos: Vector3, hit: bool) -> void:
 
 	var mesh_inst := MeshInstance3D.new()
 	var box := BoxMesh.new()
-	box.size = Vector3(0.025, 0.025, dist)
+	box.size = Vector3(0.012, 0.012, dist)
 	mesh_inst.mesh = box
 
 	_material = StandardMaterial3D.new()
 	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_material.albedo_color = Color(1.0, 0.72, 0.25, 0.92) if hit else Color(1.0, 0.94, 0.72, 0.72)
+	_material.albedo_color = Color(0.95, 0.68, 0.34, 0.58) if hit else Color(0.78, 0.78, 0.72, 0.35)
 	mesh_inst.material_override = _material
 	add_child(mesh_inst)
 
 	if hit:
 		var spark := MeshInstance3D.new()
 		var spark_sphere := SphereMesh.new()
-		spark_sphere.radius = 0.08
-		spark_sphere.height = 0.16
+		spark_sphere.radius = 0.055
+		spark_sphere.height = 0.11
 		spark.mesh = spark_sphere
 		spark.material_override = _material
 		spark.position = Vector3(0.0, 0.0, -dist * 0.5)

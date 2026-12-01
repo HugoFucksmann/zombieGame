@@ -10,11 +10,25 @@ extends CanvasLayer
 class ReticleCanvas extends Control:
 	var reticle_type: int = RangedWeaponData.ReticleType.CARBINE_CROSS
 	var is_aiming: bool = false
+	var is_reloading: bool = false
+	var reload_spin: float = 0.0
 	var hit_flash: float = 0.0
+	var damage_vignette: float = 0.0
 
 	func _draw() -> void:
+		if damage_vignette > 0.01:
+			var vc := Color(0.55, 0.04, 0.04, clampf(damage_vignette * 0.45, 0.0, 0.5))
+			var border: float = 34.0
+			draw_rect(Rect2(Vector2.ZERO, Vector2(size.x, border)), vc)
+			draw_rect(Rect2(Vector2(0.0, size.y - border), Vector2(size.x, border)), vc)
+			draw_rect(Rect2(Vector2.ZERO, Vector2(border, size.y)), vc)
+			draw_rect(Rect2(Vector2(size.x - border, 0.0), Vector2(border, size.y)), vc)
+
 		var c: Vector2 = size * 0.5
-		if is_aiming:
+		if is_reloading:
+			var r_col := Color(0.88, 0.72, 0.36, 0.90)
+			draw_arc(c, 18.0, reload_spin, reload_spin + PI * 1.25, 16, r_col, 2.2, true)
+		elif is_aiming:
 			var col := Color(0.96, 0.98, 0.94, 0.94)
 			match reticle_type:
 				RangedWeaponData.ReticleType.CARBINE_CROSS:
@@ -73,6 +87,8 @@ var _melee_event_label: Label
 var _melee_event_timer: float = 0.0
 var _notify_label: Label
 var _notify_timer: float = 0.0
+var _last_hp: float = -1.0
+var _last_entity_id: StringName = &""
 
 
 func _ready() -> void:
@@ -97,19 +113,22 @@ func _build_reticle() -> void:
 
 func _build_status_panel() -> void:
 	var panel := PanelContainer.new()
+	panel.theme = DarkThemeFactory.get_survival_theme()
 	panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	panel.offset_left = 18
-	panel.offset_top = -124
-	panel.offset_right = 430
+	panel.offset_top = -126
+	panel.offset_right = 448
 	panel.offset_bottom = -18
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(panel)
 
 	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 4)
 	panel.add_child(vbox)
 
 	_mode_label = Label.new()
 	_mode_label.text = "MODO: EXPLORACIÓN / MELEE"
+	_mode_label.modulate = Color(0.86, 0.80, 0.62, 1.0)
 	vbox.add_child(_mode_label)
 
 	_weapon_label = Label.new()
@@ -121,7 +140,8 @@ func _build_status_panel() -> void:
 	_hp_bar.max_value = 100.0
 	_hp_bar.value = 100.0
 	_hp_bar.show_percentage = false
-	_hp_bar.custom_minimum_size = Vector2(360, 14)
+	_hp_bar.custom_minimum_size = Vector2(390, 14)
+	DarkThemeFactory.style_progress_bar(_hp_bar, Color(0.56, 0.14, 0.14, 0.96))
 	vbox.add_child(_hp_bar)
 
 	_stamina_bar = ProgressBar.new()
@@ -129,7 +149,8 @@ func _build_status_panel() -> void:
 	_stamina_bar.max_value = 100.0
 	_stamina_bar.value = 100.0
 	_stamina_bar.show_percentage = false
-	_stamina_bar.custom_minimum_size = Vector2(360, 10)
+	_stamina_bar.custom_minimum_size = Vector2(390, 9)
+	DarkThemeFactory.style_progress_bar(_stamina_bar, Color(0.68, 0.54, 0.22, 0.95))
 	vbox.add_child(_stamina_bar)
 
 
@@ -158,8 +179,17 @@ func _build_melee_feedback() -> void:
 
 
 func _process(delta: float) -> void:
+	var needs_redraw: bool = false
 	if _reticle_canvas.hit_flash > 0.0:
 		_reticle_canvas.hit_flash = maxf(0.0, _reticle_canvas.hit_flash - delta * 6.0)
+		needs_redraw = true
+	if _reticle_canvas.damage_vignette > 0.0:
+		_reticle_canvas.damage_vignette = maxf(0.0, _reticle_canvas.damage_vignette - delta * 2.2)
+		needs_redraw = true
+	if _reticle_canvas.is_reloading:
+		_reticle_canvas.reload_spin += delta * 6.8
+		needs_redraw = true
+	if needs_redraw:
 		_reticle_canvas.queue_redraw()
 	if _melee_event_timer > 0.0:
 		_melee_event_timer -= delta
@@ -204,7 +234,7 @@ func _on_melee_outcome_triggered(_target_id: StringName, dismembered: bool, knoc
 
 
 func _on_combat_hud_updated(
-	_entity_id: StringName,
+	p_entity_id: StringName,
 	hp: float,
 	max_hp: float,
 	stamina: float,
@@ -217,12 +247,20 @@ func _on_combat_hud_updated(
 	ranged_name: String,
 	melee_name: String
 ) -> void:
+	if p_entity_id != _last_entity_id:
+		_last_entity_id = p_entity_id
+		_last_hp = hp
+	elif _last_hp > hp + 0.5:
+		_reticle_canvas.damage_vignette = 1.0
+	_last_hp = hp
+
 	_hp_bar.max_value = max_hp
 	_hp_bar.value = hp
 	_stamina_bar.max_value = max_stamina
 	_stamina_bar.value = stamina
 
 	_reticle_canvas.is_aiming = is_aiming
+	_reticle_canvas.is_reloading = reloading
 	_reticle_canvas.reticle_type = reticle_type
 	_reticle_canvas.queue_redraw()
 

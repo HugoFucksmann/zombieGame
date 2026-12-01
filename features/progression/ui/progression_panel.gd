@@ -66,7 +66,14 @@ class SkillTreeCanvas extends Control:
 		if prog == null:
 			return
 		_recompute_positions()
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.09, 0.10, 0.12, 0.92), true)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.055, 0.062, 0.072, 0.96), true)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.22, 0.25, 0.28, 0.9), false, 1.0)
+
+		# Carriles sutiles para las 3 ramas del árbol
+		var w_third: float = size.x / 3.0
+		draw_rect(Rect2(Vector2(0.0, 0.0), Vector2(w_third, size.y)), Color(0.14, 0.10, 0.08, 0.14), true)
+		draw_rect(Rect2(Vector2(w_third, 0.0), Vector2(w_third, size.y)), Color(0.10, 0.14, 0.12, 0.14), true)
+		draw_rect(Rect2(Vector2(w_third * 2.0, 0.0), Vector2(w_third, size.y)), Color(0.10, 0.12, 0.16, 0.14), true)
 
 		# 1. Líneas de conexión entre prerequisitos
 		for node: SkillNodeData in prog.class_data.skill_nodes:
@@ -173,6 +180,8 @@ func _build_layout() -> void:
 
 	_xp_bar = ProgressBar.new()
 	_xp_bar.custom_minimum_size = Vector2(0, 12)
+	_xp_bar.show_percentage = false
+	DarkThemeFactory.style_progress_bar(_xp_bar, Color(0.68, 0.54, 0.22, 0.95))
 	add_child(_xp_bar)
 
 	_points_label = Label.new()

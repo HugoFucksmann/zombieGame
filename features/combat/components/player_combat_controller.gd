@@ -44,14 +44,18 @@ var _field_medic_aura_radius: float = 0.0
 
 var _camera_rig: CombatCameraRig
 var _visual_root: Node3D
-var _body_mat: StandardMaterial3D
-var _melee_hand_mesh: MeshInstance3D
-var _ranged_hand_mesh: MeshInstance3D
-var _ranged_back_mesh: MeshInstance3D
+var _rig: Dictionary = {}
+var _hand_mount: Node3D
+var _back_mount: Node3D
+var _melee_hand_mesh: Node3D
+var _ranged_hand_mesh: Node3D
+var _ranged_back_mesh: Node3D
 var _muzzle_marker: Marker3D
+var _flashlight: SpotLight3D
 
 var _is_aiming: bool = false
 var _melee_anim_timer: float = 0.0
+var _anim_phase: float = 0.0
 var _sprint_noise_timer: float = 0.0
 var _no_ammo_hint_cooldown: float = 0.0
 var _melee_shape: SphereShape3D
@@ -149,68 +153,23 @@ func _build_visuals_and_collision() -> void:
 	_visual_root.name = "VisualRoot"
 	add_child(_visual_root)
 
-	var body := MeshInstance3D.new()
-	var body_cap := CapsuleMesh.new()
-	body_cap.radius = 0.32
-	body_cap.height = 1.42
-	body.mesh = body_cap
-	body.position = Vector3(0.0, 0.80, 0.0)
-	_body_mat = StandardMaterial3D.new()
-	_body_mat.albedo_color = Color(0.24, 0.33, 0.42, 1.0)
-	_body_mat.roughness = 0.86
-	body.material_override = _body_mat
-	_visual_root.add_child(body)
+	_rig = HumanoidRigBuilder.build_survivor_rig(_visual_root, Color(0.24, 0.33, 0.42, 1.0))
+	_hand_mount = _rig["hand_mount"] as Node3D
+	_back_mount = _rig["back_mount"] as Node3D
+	_muzzle_marker = _rig["muzzle"] as Marker3D
 
-	var head := MeshInstance3D.new()
-	var head_box := BoxMesh.new()
-	head_box.size = Vector3(0.34, 0.34, 0.34)
-	head.mesh = head_box
-	head.position = Vector3(0.0, 1.62, 0.0)
-	var skin_mat := StandardMaterial3D.new()
-	skin_mat.albedo_color = Color(0.84, 0.72, 0.60, 1.0)
-	head.material_override = skin_mat
-	_visual_root.add_child(head)
+	var torso := _rig["torso"] as Node3D
+	_flashlight = SpotLight3D.new()
+	_flashlight.position = Vector3(-0.22, 0.46, -0.18)
+	_flashlight.light_color = Color(0.98, 0.94, 0.84, 1.0)
+	_flashlight.light_energy = 1.65
+	_flashlight.spot_range = 28.0
+	_flashlight.spot_angle = 34.0
+	_flashlight.spot_attenuation = 1.15
+	_flashlight.shadow_enabled = false
+	torso.add_child(_flashlight)
 
-	var visor := MeshInstance3D.new()
-	var visor_box := BoxMesh.new()
-	visor_box.size = Vector3(0.26, 0.09, 0.07)
-	visor.mesh = visor_box
-	visor.position = Vector3(0.0, 1.65, -0.17)
-	var dark_mat := StandardMaterial3D.new()
-	dark_mat.albedo_color = Color(0.14, 0.16, 0.20, 1.0)
-	visor.material_override = dark_mat
-	_visual_root.add_child(visor)
-
-	_melee_hand_mesh = MeshInstance3D.new()
-	var melee_box := BoxMesh.new()
-	melee_box.size = Vector3(0.08, 0.08, 0.76)
-	_melee_hand_mesh.mesh = melee_box
-	_melee_hand_mesh.position = Vector3(0.36, 1.02, -0.24)
-	_melee_hand_mesh.rotation_degrees = Vector3(-28.0, 0.0, 0.0)
-	var melee_mat := StandardMaterial3D.new()
-	melee_mat.albedo_color = Color(0.62, 0.22, 0.18, 1.0)
-	melee_mat.metallic = 0.65
-	_melee_hand_mesh.material_override = melee_mat
-	_visual_root.add_child(_melee_hand_mesh)
-
-	_ranged_back_mesh = MeshInstance3D.new()
-	var gun_box := BoxMesh.new()
-	gun_box.size = Vector3(0.09, 0.14, 0.72)
-	_ranged_back_mesh.mesh = gun_box
-	_ranged_back_mesh.position = Vector3(0.05, 1.12, 0.28)
-	_ranged_back_mesh.rotation_degrees = Vector3(0.0, 0.0, -32.0)
-	_ranged_back_mesh.material_override = dark_mat
-	_visual_root.add_child(_ranged_back_mesh)
-
-	_ranged_hand_mesh = MeshInstance3D.new()
-	_ranged_hand_mesh.mesh = gun_box
-	_ranged_hand_mesh.position = Vector3(0.32, 1.24, -0.36)
-	_ranged_hand_mesh.material_override = dark_mat
-	_visual_root.add_child(_ranged_hand_mesh)
-
-	_muzzle_marker = Marker3D.new()
-	_muzzle_marker.position = Vector3(0.32, 1.26, -0.74)
-	_visual_root.add_child(_muzzle_marker)
+	_rebuild_weapon_visuals()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -308,12 +267,14 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 		var move_yaw: float = atan2(-wish_dir.x, -wish_dir.z)
 		_visual_root.rotation.y = MathUtils.damp_angle(_visual_root.rotation.y, move_yaw, 12.0, delta)
 
+	var swing_t: float = 0.0
 	if _melee_anim_timer > 0.0:
 		_melee_anim_timer = maxf(0.0, _melee_anim_timer - delta)
-		var t: float = _melee_anim_timer / 0.18
-		_melee_hand_mesh.rotation_degrees.x = lerpf(-28.0, -105.0, sin(t * PI))
-	else:
-		_melee_hand_mesh.rotation_degrees.x = -28.0
+		swing_t = _melee_anim_timer / 0.18
+	var flat_spd: float = Vector2(velocity.x, velocity.z).length()
+	_anim_phase = HumanoidRigBuilder.animate_rig(_rig, delta, _anim_phase, flat_spd, _is_aiming, swing_t)
+	if _flashlight != null:
+		_flashlight.light_energy = 2.4 if _is_aiming else 1.45
 
 	_emit_hud_snapshot()
 
@@ -362,6 +323,7 @@ func _handle_weapon_switch(frame: PlayerInputFrame) -> void:
 		changed = true
 
 	if changed:
+		_rebuild_weapon_visuals()
 		EventBus.character_weapons_sync.emit(entity_id, _active_weapon().data.weapon_id, _active_melee().data.weapon_id)
 
 
@@ -435,6 +397,8 @@ func _execute_ranged_shot(weapon: RangedWeaponLogic) -> void:
 		)
 		EventBus.shot_fired.emit(entity_id, muzzle_pos, bolt_dir, weapon.data.weapon_id, weapon.data.max_range, shot_damage)
 		return
+
+	CombatImpactVfx.spawn_muzzle_flash(get_tree().current_scene, muzzle_pos, -_visual_root.global_basis.z)
 
 	for _p: int in weapon.data.pellets:
 		var ray_info: Dictionary = _camera_rig.get_aim_ray(spread_rad)
@@ -538,6 +502,7 @@ func _apply_loadout(loadout: Dictionary) -> void:
 		_select_ranged_by_id(loadout["equipped_ranged_id"])
 	if loadout.has("equipped_melee_id"):
 		_select_melee_by_id(loadout["equipped_melee_id"])
+	_rebuild_weapon_visuals()
 	_camera_rig.set_weapon_profile(_active_weapon().data)
 
 
@@ -590,8 +555,38 @@ func _on_character_stats_updated(char_id: StringName, stats: Dictionary) -> void
 	_healing_efficiency_mult = float(stats.get("healing_efficiency_mult", 1.0))
 	_field_medic_aura_radius = float(stats.get("field_medic_aura_radius", 0.0))
 
-	if stats.has("tint_color") and _body_mat != null:
-		_body_mat.albedo_color = stats["tint_color"]
+	if stats.has("tint_color"):
+		HumanoidRigBuilder.set_rig_tint(_rig, stats["tint_color"])
+
+
+func _rebuild_weapon_visuals() -> void:
+	if _hand_mount == null or _back_mount == null:
+		return
+	if _melee_hand_mesh != null:
+		_melee_hand_mesh.queue_free()
+	if _ranged_hand_mesh != null:
+		_ranged_hand_mesh.queue_free()
+	if _ranged_back_mesh != null:
+		_ranged_back_mesh.queue_free()
+
+	var r_id: StringName = _active_weapon().data.weapon_id
+	var m_id: StringName = _active_melee().data.weapon_id
+
+	_melee_hand_mesh = HumanoidRigBuilder.build_melee_weapon_mesh(m_id)
+	_melee_hand_mesh.rotation_degrees = Vector3(-16.0, 0.0, 0.0)
+	_hand_mount.add_child(_melee_hand_mesh)
+
+	var built_hand: Dictionary = HumanoidRigBuilder.build_ranged_weapon_mesh(r_id)
+	_ranged_hand_mesh = built_hand["root"] as Node3D
+	_ranged_hand_mesh.rotation_degrees = Vector3(-84.0, 0.0, 0.0)
+	_hand_mount.add_child(_ranged_hand_mesh)
+	_muzzle_marker.position = Vector3(0.0, float(built_hand["muzzle_z"]), -0.10)
+
+	var built_back: Dictionary = HumanoidRigBuilder.build_ranged_weapon_mesh(r_id)
+	_ranged_back_mesh = built_back["root"] as Node3D
+	_back_mount.add_child(_ranged_back_mesh)
+
+	_sync_equipped_visuals()
 
 
 func _select_ranged_by_id(w_id: StringName) -> void:
@@ -614,9 +609,12 @@ func _get_reserve(w_id: StringName) -> int:
 
 
 func _sync_equipped_visuals() -> void:
-	_ranged_hand_mesh.visible = _is_aiming
-	_ranged_back_mesh.visible = not _is_aiming
-	_melee_hand_mesh.visible = not _is_aiming
+	if _ranged_hand_mesh != null:
+		_ranged_hand_mesh.visible = _is_aiming
+	if _ranged_back_mesh != null:
+		_ranged_back_mesh.visible = not _is_aiming
+	if _melee_hand_mesh != null:
+		_melee_hand_mesh.visible = not _is_aiming
 
 
 func _active_weapon() -> RangedWeaponLogic:

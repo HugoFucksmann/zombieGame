@@ -22,15 +22,15 @@ func _setup(origin: Vector3, yaw: float, radius: float) -> void:
 
 	var mesh_inst := MeshInstance3D.new()
 	var box := BoxMesh.new()
-	box.size = Vector3(radius * 1.1, 0.08, 0.35)
+	box.size = Vector3(radius * 0.95, 0.025, 0.22)
 	mesh_inst.mesh = box
-	mesh_inst.position = Vector3(0.0, 1.1, -radius * 0.58)
+	mesh_inst.position = Vector3(0.0, 1.12, -radius * 0.54)
 	mesh_inst.rotation.z = -0.22
 
 	_material = StandardMaterial3D.new()
 	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_material.albedo_color = Color(0.95, 0.92, 0.82, 0.78)
+	_material.albedo_color = Color(0.72, 0.74, 0.76, 0.45)
 	mesh_inst.material_override = _material
 	add_child(mesh_inst)
 	_life = _max_life

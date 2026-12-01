@@ -44,12 +44,13 @@ func setup(classes: Array[CharacterClassData]) -> void:
 
 
 func _build_ui() -> void:
+	theme = DarkThemeFactory.get_survival_theme()
 	set_anchors_preset(Control.PRESET_CENTER)
-	custom_minimum_size = Vector2(720, 480)
-	offset_left = -360
-	offset_top = -240
-	offset_right = 360
-	offset_bottom = 240
+	custom_minimum_size = Vector2(740, 500)
+	offset_left = -370
+	offset_top = -250
+	offset_right = 370
+	offset_bottom = 250
 
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 18)
@@ -64,6 +65,7 @@ func _build_ui() -> void:
 
 	var title := Label.new()
 	title.text = "CREAR SUPERVIVIENTE INICIAL (Tirada estilo Baldur's Gate)"
+	title.modulate = Color(0.92, 0.80, 0.48, 1.0)
 	root_vbox.add_child(title)
 
 	var name_row := HBoxContainer.new()
