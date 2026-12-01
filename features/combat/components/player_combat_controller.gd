@@ -3,8 +3,8 @@ extends CharacterBody3D
 
 ## Controlador modular del superviviente activo:
 ## - Por defecto: exploración 3.ª persona cercana, clic izquierdo pega melee.
-## - Al mantener clic derecho: equipa/alza el arma de fuego, zoom sobre el hombro y mira según arma.
-## - Aplica los stats y bonificaciones del personaje activo recibidos vía EventBus.
+## - Al mantener clic derecho: equipa/alza el arma de fuego permitida por su clase, zoom sobre hombro y mira según arma.
+## - Respeta el almacén propio del personaje activo (munición, reserva, armas permitidas y botiquines con H).
 
 @export var ranged_weapons: Array[RangedWeaponData] = []
 @export var melee_weapons: Array[MeleeWeaponData] = []
@@ -22,14 +22,25 @@ var active_melee_index: int = 0
 var weapon_slots: Array[RangedWeaponLogic] = []
 var active_slot_index: int = 0
 
+var _ranged_catalog: Dictionary = {} # weapon_id -> RangedWeaponData
+var _reserve_ammo: Dictionary = {} # weapon_id -> int
+var _medkits: int = 2
+
 var _move_speed_mult: float = 1.0
 var _melee_damage_mult: float = 1.0
+var _melee_speed_mult: float = 1.0
+var _melee_stamina_cost_mult: float = 1.0
 var _ranged_damage_mult: float = 1.0
+var _pistol_damage_mult: float = 1.0
 var _reload_speed_mult: float = 1.0
 var _spread_mult: float = 1.0
+var _recoil_mult: float = 1.0
+var _noise_mult: float = 1.0
 var _dismember_bonus: float = 0.0
 var _knockdown_bonus: float = 0.0
 var _instant_kill_bonus: float = 0.0
+var _healing_efficiency_mult: float = 1.0
+var _field_medic_aura_radius: float = 0.0
 
 var _camera_rig: CombatCameraRig
 var _visual_root: Node3D
@@ -42,9 +53,12 @@ var _muzzle_marker: Marker3D
 var _is_aiming: bool = false
 var _melee_anim_timer: float = 0.0
 var _sprint_noise_timer: float = 0.0
+var _no_ammo_hint_cooldown: float = 0.0
 var _melee_shape: SphereShape3D
+
 var _char_vitals: Dictionary = {} # char_id -> {"hp": float, "stamina": float}
 var _stats_cache_by_char: Dictionary = {} # char_id -> Dictionary
+var _loadout_cache_by_char: Dictionary = {} # char_id -> Dictionary
 var _active_initialized_char_id: StringName = &""
 
 
@@ -61,6 +75,7 @@ func _ready() -> void:
 	health_component.max_hp = 100.0
 	health_component.entity_type = &"player"
 	add_child(health_component)
+	health_component.health_changed.connect(_on_health_changed)
 
 	_build_visuals_and_collision()
 
@@ -74,6 +89,9 @@ func _ready() -> void:
 
 	EventBus.character_switched.connect(_on_character_switched)
 	EventBus.character_effective_stats_updated.connect(_on_character_stats_updated)
+	EventBus.character_loadout_updated.connect(_on_character_loadout_updated)
+	EventBus.character_vitals_updated.connect(_on_character_vitals_updated)
+	EventBus.character_healed.connect(_on_character_healed)
 	EventBus.character_died_permanently.connect(_on_character_died_permanently)
 
 	_sync_equipped_visuals()
@@ -106,11 +124,16 @@ func _load_default_weapons() -> void:
 			load("res://data/weapons/smg.tres") as RangedWeaponData,
 		]
 	weapon_slots.clear()
+	_ranged_catalog.clear()
 	for wdata: RangedWeaponData in ranged_weapons:
 		if wdata != null:
+			_ranged_catalog[wdata.weapon_id] = wdata
 			weapon_slots.append(RangedWeaponLogic.new(wdata))
+			_reserve_ammo[wdata.weapon_id] = 999
 	if weapon_slots.is_empty():
-		weapon_slots.append(RangedWeaponLogic.new(RangedWeaponData.new()))
+		var fallback := RangedWeaponData.new()
+		_ranged_catalog[fallback.weapon_id] = fallback
+		weapon_slots.append(RangedWeaponLogic.new(fallback))
 
 
 func _build_visuals_and_collision() -> void:
@@ -203,15 +226,29 @@ func _physics_process(delta: float) -> void:
 
 
 func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
+	if _no_ammo_hint_cooldown > 0.0:
+		_no_ammo_hint_cooldown = maxf(0.0, _no_ammo_hint_cooldown - delta)
+
 	_handle_weapon_switch(frame)
+
+	if frame.use_medkit_pressed:
+		_try_use_medkit()
 
 	var weapon: RangedWeaponLogic = _active_weapon()
 	var melee: MeleeWeaponLogic = _active_melee()
 	melee.step(delta)
-	weapon.step(delta, _reload_speed_mult)
 
-	if frame.reload_pressed and weapon.start_reload():
-		_emit_hud_snapshot()
+	var res_ammo: int = _get_reserve(weapon.data.weapon_id)
+	var loaded: int = weapon.step_with_reserve(delta, _reload_speed_mult, res_ammo)
+	if loaded >= 0:
+		_reserve_ammo[weapon.data.weapon_id] = maxi(0, res_ammo - loaded)
+		EventBus.character_ammo_sync.emit(entity_id, weapon.data.weapon_id, weapon.current_ammo, _get_reserve(weapon.data.weapon_id))
+
+	if frame.reload_pressed:
+		if res_ammo <= 0 and weapon.current_ammo < weapon.data.magazine_size:
+			_notify_no_ammo()
+		else:
+			weapon.start_reload(res_ammo)
 
 	var wants_aim: bool = frame.aim and not weapon.is_reloading
 	if wants_aim != _is_aiming:
@@ -224,7 +261,10 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 
 	if _is_aiming:
 		if frame.primary_pressed and weapon.current_ammo <= 0 and not weapon.is_reloading:
-			weapon.start_reload()
+			if res_ammo > 0:
+				weapon.start_reload(res_ammo)
+			else:
+				_notify_no_ammo()
 		elif weapon.try_fire(frame.primary_pressed, frame.primary_held):
 			_execute_ranged_shot(weapon)
 	else:
@@ -243,7 +283,7 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 		_sprint_noise_timer -= delta
 		if _sprint_noise_timer <= 0.0:
 			_sprint_noise_timer = 0.45
-			EventBus.noise_emitted.emit(global_position, 11.0, entity_id, &"footstep")
+			EventBus.noise_emitted.emit(global_position, 11.0 * _noise_mult, entity_id, &"footstep")
 	else:
 		_sprint_noise_timer = 0.0
 
@@ -278,30 +318,55 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 	_emit_hud_snapshot()
 
 
+func _try_use_medkit() -> void:
+	if _medkits <= 0:
+		EventBus.system_notification.emit("Sin botiquines en el almacén de este personaje")
+		return
+	var needs_heal: bool = health_component.logic.current_hp < health_component.logic.max_hp
+	if not needs_heal and _field_medic_aura_radius <= 0.0:
+		EventBus.system_notification.emit("Salud ya al máximo")
+		return
+	var heal_amount: float = 35.0 * _healing_efficiency_mult
+	EventBus.medkit_use_requested.emit(entity_id, heal_amount, _field_medic_aura_radius)
+
+
+func _notify_no_ammo() -> void:
+	if _no_ammo_hint_cooldown <= 0.0:
+		_no_ammo_hint_cooldown = 1.5
+		EventBus.system_notification.emit("Sin munición de reserva para %s" % _active_weapon().data.display_name)
+
+
 func _handle_weapon_switch(frame: PlayerInputFrame) -> void:
+	var changed: bool = false
 	if frame.melee_cycle_pressed and melee_slots.size() > 1:
 		active_melee_index = posmod(active_melee_index + 1, melee_slots.size())
 		_melee_shape.radius = _active_melee().data.attack_range
+		changed = true
 
 	var new_index: int = active_slot_index
-	if frame.weapon_slot_requested >= 0 and frame.weapon_slot_requested < weapon_slots.size():
-		new_index = frame.weapon_slot_requested
+	if frame.weapon_slot_requested >= 0:
+		if frame.weapon_slot_requested < weapon_slots.size():
+			new_index = frame.weapon_slot_requested
+		else:
+			EventBus.system_notification.emit("Esta clase solo usa sus armas permitidas + pistola")
 	elif frame.weapon_cycle_delta != 0 and weapon_slots.size() > 1:
 		new_index = posmod(active_slot_index + frame.weapon_cycle_delta, weapon_slots.size())
 
-	if new_index == active_slot_index:
-		return
+	if new_index != active_slot_index:
+		_active_weapon().cancel_reload()
+		active_slot_index = new_index
+		var active: RangedWeaponLogic = _active_weapon()
+		_camera_rig.set_weapon_profile(active.data)
+		if _is_aiming:
+			EventBus.aim_state_changed.emit(entity_id, true, active.data.weapon_id, active.data.reticle_type)
+		changed = true
 
-	_active_weapon().cancel_reload()
-	active_slot_index = new_index
-	var active: RangedWeaponLogic = _active_weapon()
-	_camera_rig.set_weapon_profile(active.data)
-	if _is_aiming:
-		EventBus.aim_state_changed.emit(entity_id, true, active.data.weapon_id, active.data.reticle_type)
+	if changed:
+		EventBus.character_weapons_sync.emit(entity_id, _active_weapon().data.weapon_id, _active_melee().data.weapon_id)
 
 
 func _execute_melee_attack(melee: MeleeWeaponLogic) -> void:
-	if not melee.try_swing(stamina):
+	if not melee.try_swing(stamina, _melee_speed_mult, _melee_stamina_cost_mult):
 		return
 
 	_melee_anim_timer = 0.18
@@ -310,7 +375,7 @@ func _execute_melee_attack(melee: MeleeWeaponLogic) -> void:
 
 	MeleeSlashVfx.spawn(get_tree().current_scene, global_position, _visual_root.rotation.y, melee.data.attack_range)
 	EventBus.melee_attack_performed.emit(entity_id, atk_origin, atk_forward, melee.data.weapon_id)
-	EventBus.noise_emitted.emit(global_position, 5.5, entity_id, &"melee")
+	EventBus.noise_emitted.emit(global_position, 5.5 * _noise_mult, entity_id, &"melee")
 
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var params := PhysicsShapeQueryParameters3D.new()
@@ -346,13 +411,30 @@ func _execute_melee_attack(melee: MeleeWeaponLogic) -> void:
 
 
 func _execute_ranged_shot(weapon: RangedWeaponLogic) -> void:
-	_camera_rig.add_recoil(weapon.data.recoil_kick)
-	EventBus.noise_emitted.emit(global_position, weapon.data.noise_radius, entity_id, &"gunshot")
+	_camera_rig.add_recoil(weapon.data.recoil_kick * _recoil_mult)
+	EventBus.noise_emitted.emit(global_position, weapon.data.noise_radius * _noise_mult, entity_id, &"gunshot")
+	EventBus.character_ammo_sync.emit(entity_id, weapon.data.weapon_id, weapon.current_ammo, _get_reserve(weapon.data.weapon_id))
 
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var muzzle_pos: Vector3 = _muzzle_marker.global_position
 	var spread_rad: float = weapon.get_spread_rad(_spread_mult)
-	var shot_damage: float = weapon.data.damage * _ranged_damage_mult
+	var dmg_mult: float = _pistol_damage_mult if weapon.data.weapon_id == &"pistol" else _ranged_damage_mult
+	var shot_damage: float = weapon.data.damage * dmg_mult
+
+	if weapon.data.category == RangedWeaponData.WeaponCategory.BOW_CROSSBOW:
+		var bolt_ray: Dictionary = _camera_rig.get_aim_ray(spread_rad)
+		var bolt_dir: Vector3 = bolt_ray["direction"]
+		CrossbowBoltProjectile.spawn(
+			get_tree().current_scene,
+			muzzle_pos,
+			bolt_dir,
+			entity_id,
+			shot_damage,
+			weapon.data.max_range,
+			[get_rid()]
+		)
+		EventBus.shot_fired.emit(entity_id, muzzle_pos, bolt_dir, weapon.data.weapon_id, weapon.data.max_range, shot_damage)
+		return
 
 	for _p: int in weapon.data.pellets:
 		var ray_info: Dictionary = _camera_rig.get_aim_ray(spread_rad)
@@ -379,6 +461,23 @@ func _execute_ranged_shot(weapon: RangedWeaponLogic) -> void:
 		EventBus.shot_fired.emit(entity_id, ray_origin, ray_dir, weapon.data.weapon_id, weapon.data.max_range, shot_damage)
 
 
+func _on_health_changed(current_hp: float, p_max_hp: float) -> void:
+	EventBus.character_vitals_updated.emit(entity_id, current_hp, p_max_hp)
+
+
+func _on_character_vitals_updated(char_id: StringName, current_hp: float, _max_hp: float) -> void:
+	if char_id == entity_id:
+		return
+	var entry: Dictionary = _char_vitals.get(char_id, {})
+	entry["hp"] = current_hp
+	_char_vitals[char_id] = entry
+
+
+func _on_character_healed(target_id: StringName, heal_amount: float, _aura_radius: float) -> void:
+	if target_id == entity_id and not health_component.logic.is_dead:
+		health_component.logic.heal(heal_amount)
+
+
 func _on_character_switched(new_active_id: StringName, previous_active_id: StringName) -> void:
 	if previous_active_id != &"" and not health_component.logic.is_dead:
 		_char_vitals[previous_active_id] = {
@@ -390,6 +489,12 @@ func _on_character_switched(new_active_id: StringName, previous_active_id: Strin
 	set_meta(&"entity_id", entity_id)
 	health_component.entity_id = entity_id
 	health_component.logic.is_dead = false
+	_is_aiming = false
+	_camera_rig.set_aiming(false)
+	_sync_equipped_visuals()
+
+	if _loadout_cache_by_char.has(entity_id):
+		_apply_loadout(_loadout_cache_by_char[entity_id])
 	if _stats_cache_by_char.has(entity_id):
 		_on_character_stats_updated(entity_id, _stats_cache_by_char[entity_id])
 
@@ -397,6 +502,43 @@ func _on_character_switched(new_active_id: StringName, previous_active_id: Strin
 func _on_character_died_permanently(dead_id: StringName, _community_id: StringName) -> void:
 	_char_vitals.erase(dead_id)
 	_stats_cache_by_char.erase(dead_id)
+	_loadout_cache_by_char.erase(dead_id)
+
+
+func _on_character_loadout_updated(char_id: StringName, loadout: Dictionary) -> void:
+	_loadout_cache_by_char[char_id] = loadout
+	if char_id == entity_id:
+		_apply_loadout(loadout)
+
+
+func _apply_loadout(loadout: Dictionary) -> void:
+	var allowed: Array = loadout.get("allowed_ranged_ids", [])
+	if not allowed.is_empty():
+		weapon_slots.clear()
+		for w_id_var: Variant in allowed:
+			var wid := StringName(str(w_id_var))
+			var wdata: RangedWeaponData = _ranged_catalog.get(wid, null) as RangedWeaponData
+			if wdata != null:
+				var wl := RangedWeaponLogic.new(wdata)
+				var mags: Dictionary = loadout.get("mag_ammo", {})
+				if mags.has(wid):
+					wl.current_ammo = int(mags[wid])
+				weapon_slots.append(wl)
+		if weapon_slots.is_empty():
+			weapon_slots.append(RangedWeaponLogic.new(RangedWeaponData.new()))
+
+	_reserve_ammo.clear()
+	var res_dict: Dictionary = loadout.get("reserve_ammo", {})
+	for k: Variant in res_dict.keys():
+		_reserve_ammo[StringName(str(k))] = int(res_dict[k])
+
+	_medkits = int(loadout.get("medkits", _medkits))
+	active_slot_index = 0
+	if loadout.has("equipped_ranged_id"):
+		_select_ranged_by_id(loadout["equipped_ranged_id"])
+	if loadout.has("equipped_melee_id"):
+		_select_melee_by_id(loadout["equipped_melee_id"])
+	_camera_rig.set_weapon_profile(_active_weapon().data)
 
 
 func _on_character_stats_updated(char_id: StringName, stats: Dictionary) -> void:
@@ -430,30 +572,32 @@ func _on_character_stats_updated(char_id: StringName, stats: Dictionary) -> void
 		"hp": health_component.logic.current_hp,
 		"stamina": stamina.current_stamina,
 	}
+	EventBus.character_vitals_updated.emit(entity_id, health_component.logic.current_hp, health_component.logic.max_hp)
 
 	_move_speed_mult = float(stats.get("move_speed_mult", 1.0))
 	_melee_damage_mult = float(stats.get("melee_damage_mult", 1.0))
+	_melee_speed_mult = float(stats.get("melee_speed_mult", 1.0))
+	_melee_stamina_cost_mult = float(stats.get("melee_stamina_cost_mult", 1.0))
 	_ranged_damage_mult = float(stats.get("ranged_damage_mult", 1.0))
+	_pistol_damage_mult = float(stats.get("pistol_damage_mult", 1.0))
 	_reload_speed_mult = float(stats.get("reload_speed_mult", 1.0))
 	_spread_mult = float(stats.get("spread_mult", 1.0))
+	_recoil_mult = float(stats.get("recoil_mult", 1.0))
+	_noise_mult = float(stats.get("noise_mult", 1.0))
 	_dismember_bonus = float(stats.get("dismember_bonus", 0.0))
 	_knockdown_bonus = float(stats.get("knockdown_bonus", 0.0))
 	_instant_kill_bonus = float(stats.get("instant_kill_bonus", 0.0))
+	_healing_efficiency_mult = float(stats.get("healing_efficiency_mult", 1.0))
+	_field_medic_aura_radius = float(stats.get("field_medic_aura_radius", 0.0))
 
 	if stats.has("tint_color") and _body_mat != null:
 		_body_mat.albedo_color = stats["tint_color"]
-
-	if stats.has("preferred_weapon_id"):
-		_select_ranged_by_id(stats["preferred_weapon_id"])
-	if stats.has("starting_melee_id"):
-		_select_melee_by_id(stats["starting_melee_id"])
 
 
 func _select_ranged_by_id(w_id: StringName) -> void:
 	for i: int in weapon_slots.size():
 		if weapon_slots[i].data.weapon_id == w_id:
 			active_slot_index = i
-			_camera_rig.set_weapon_profile(weapon_slots[i].data)
 			return
 
 
@@ -463,6 +607,10 @@ func _select_melee_by_id(m_id: StringName) -> void:
 			active_melee_index = i
 			_melee_shape.radius = melee_slots[i].data.attack_range
 			return
+
+
+func _get_reserve(w_id: StringName) -> int:
+	return int(_reserve_ammo.get(w_id, 0))
 
 
 func _sync_equipped_visuals() -> void:
@@ -482,6 +630,8 @@ func _active_melee() -> MeleeWeaponLogic:
 func _emit_hud_snapshot() -> void:
 	var weapon: RangedWeaponLogic = _active_weapon()
 	var melee: MeleeWeaponLogic = _active_melee()
+	var res: int = _get_reserve(weapon.data.weapon_id)
+	var r_display: String = "%s [Res:%d | Botq[H]:%d]" % [weapon.data.display_name, res, _medkits]
 	EventBus.combat_hud_updated.emit(
 		entity_id,
 		health_component.logic.current_hp,
@@ -493,6 +643,6 @@ func _emit_hud_snapshot() -> void:
 		weapon.is_reloading,
 		_is_aiming,
 		weapon.data.reticle_type,
-		weapon.data.display_name,
+		r_display,
 		melee.data.display_name
 	)

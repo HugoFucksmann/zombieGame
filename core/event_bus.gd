@@ -43,3 +43,13 @@ signal character_progressed(char_id: StringName, level: int, skill_points: int, 
 signal skill_unlocked(char_id: StringName, skill_id: StringName, new_rank: int)
 signal stat_upgraded(char_id: StringName, stat_id: StringName, new_level: int)
 signal character_effective_stats_updated(char_id: StringName, stats_snapshot: Dictionary)
+
+# --- Almacén propio, armas y curación ---
+signal character_loadout_updated(char_id: StringName, loadout_snapshot: Dictionary)
+signal character_ammo_sync(char_id: StringName, weapon_id: StringName, mag_ammo: int, reserve_ammo: int)
+signal character_weapons_sync(char_id: StringName, ranged_id: StringName, melee_id: StringName)
+signal medkit_use_requested(char_id: StringName, heal_amount: float, aura_radius: float)
+signal character_healed(char_id: StringName, heal_amount: float, aura_radius: float)
+signal character_vitals_updated(char_id: StringName, current_hp: float, max_hp: float)
+signal loot_collected(char_id: StringName, pickup_type: StringName, amount: int)
+signal system_notification(message: String)

@@ -1,0 +1,78 @@
+class_name SupplyLootSpawner
+extends Node
+
+## Genera suministros físicos en el suelo al morir zombis para sostener munición, chatarra y botiquines propios.
+
+class PickupNode extends Node3D:
+	var pickup_type: StringName = &"ammo"
+	var amount: int = 8
+	var _spin: float = 0.0
+
+	func _ready() -> void:
+		var mesh := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(0.36, 0.24, 0.36)
+		mesh.mesh = box
+		var mat := StandardMaterial3D.new()
+		if pickup_type == &"medkit":
+			mat.albedo_color = Color(0.88, 0.24, 0.24, 1.0)
+		elif pickup_type == &"scrap":
+			mat.albedo_color = Color(0.74, 0.56, 0.24, 1.0)
+		else:
+			mat.albedo_color = Color(0.28, 0.72, 0.38, 1.0)
+		mat.emission_enabled = true
+		mat.emission = mat.albedo_color * 0.35
+		mesh.material_override = mat
+		mesh.position.y = 0.22
+		add_child(mesh)
+
+	func _physics_process(delta: float) -> void:
+		_spin += delta * 2.2
+		rotation.y = _spin
+		var players: Array[Node] = get_tree().get_nodes_in_group(&"player")
+		if players.is_empty():
+			return
+		var p := players[0] as Node3D
+		if p != null and p.has_meta(&"entity_id"):
+			if SimLod.flat_distance_sq(global_position, p.global_position) <= 4.0:
+				var pid: StringName = p.get_meta(&"entity_id")
+				EventBus.loot_collected.emit(pid, pickup_type, amount)
+				queue_free()
+
+
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	_rng.randomize()
+	EventBus.entity_died.connect(_on_entity_died)
+
+
+func _on_entity_died(_entity_id: StringName, entity_type: StringName, position: Vector3) -> void:
+	if entity_type != &"zombie_common" and entity_type != &"zombie_tank":
+		return
+	var is_tank: bool = (entity_type == &"zombie_tank")
+	if not is_tank and _rng.randf() > 0.38:
+		return
+
+	var roll: float = _rng.randf()
+	var p_type: StringName = &"ammo"
+	var amt: int = 10
+	if is_tank:
+		p_type = &"medkit" if roll < 0.45 else &"scrap"
+		amt = 1 if p_type == &"medkit" else 14
+	elif roll < 0.52:
+		p_type = &"ammo"
+		amt = _rng.randi_range(6, 14)
+	elif roll < 0.85:
+		p_type = &"scrap"
+		amt = _rng.randi_range(4, 9)
+	else:
+		p_type = &"medkit"
+		amt = 1
+
+	var node := PickupNode.new()
+	node.pickup_type = p_type
+	node.amount = amt
+	node.global_position = Vector3(position.x, 0.05, position.z)
+	get_parent().add_child(node)

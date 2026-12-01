@@ -21,9 +21,13 @@ func register_character(char_id: StringName, class_id: StringName, rolled_stats:
 	var cls: CharacterClassData = catalog.get_by_id(class_id)
 	var prog := CharacterProgressionLogic.new(char_id, cls, rolled_stats)
 	profiles[char_id] = prog
-	if char_id == active_char_id:
-		_broadcast_profile(char_id)
+	_broadcast_profile(char_id)
 	return prog
+
+
+func get_effective_stats(char_id: StringName) -> Dictionary:
+	var prog: CharacterProgressionLogic = get_profile(char_id)
+	return prog.compute_effective_stats() if prog != null else {}
 
 
 func remove_character(char_id: StringName) -> void:

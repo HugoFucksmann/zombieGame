@@ -37,6 +37,8 @@ func recruit_member(
 		"rolled_stats": rolled_stats.duplicate(),
 		"tint_color": tint_color,
 		"alive": true,
+		"hp": 100.0,
+		"max_hp": 100.0,
 	}
 	ordered_ids.append(char_id)
 	if active_char_id == &"":
@@ -145,6 +147,36 @@ func get_dead_ids() -> Array[StringName]:
 		if not bool(members[cid]["alive"]):
 			out.append(cid)
 	return out
+
+
+func set_member_vitals(char_id: StringName, hp: float, max_hp: float) -> void:
+	if not members.has(char_id):
+		return
+	var m_hp: float = maxf(1.0, max_hp)
+	members[char_id]["max_hp"] = m_hp
+	members[char_id]["hp"] = clampf(hp, 0.0, m_hp)
+
+
+func heal_member(char_id: StringName, amount: float) -> float:
+	if not is_alive(char_id) or amount <= 0.0:
+		return 0.0
+	var cur: float = float(members[char_id]["hp"])
+	var max_hp: float = float(members[char_id]["max_hp"])
+	var next_hp: float = minf(max_hp, cur + amount)
+	members[char_id]["hp"] = next_hp
+	return next_hp - cur
+
+
+func heal_base_members(amount: float) -> int:
+	## Cura a todos los miembros heridos que están descansando en la base. Devuelve cantidad curada.
+	if amount <= 0.0:
+		return 0
+	var healed_count: int = 0
+	for cid: StringName in ordered_ids:
+		if is_in_base(cid):
+			if heal_member(cid, amount) > 0.1:
+				healed_count += 1
+	return healed_count
 
 
 func _find_first_alive_id() -> StringName:

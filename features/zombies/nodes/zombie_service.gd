@@ -133,15 +133,18 @@ func _physics_process(delta: float) -> void:
 
 func _collect_targets() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	var nodes: Array[Node] = get_tree().get_nodes_in_group(&"player")
-	for node: Node in nodes:
-		var n3: Node3D = node as Node3D
-		if n3 == null or not n3.has_meta(&"entity_id"):
-			continue
-		result.append({
-			"id": n3.get_meta(&"entity_id") as StringName,
-			"pos": n3.global_position,
-		})
+	for group_name: StringName in [&"player", &"companion_actor"]:
+		var nodes: Array[Node] = get_tree().get_nodes_in_group(group_name)
+		for node: Node in nodes:
+			var n3: Node3D = node as Node3D
+			if n3 == null or not n3.has_meta(&"entity_id"):
+				continue
+			if bool(n3.get("is_dead")):
+				continue
+			result.append({
+				"id": n3.get_meta(&"entity_id") as StringName,
+				"pos": n3.global_position,
+			})
 	return result
 
 

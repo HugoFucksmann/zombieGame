@@ -71,6 +71,8 @@ var _weapon_label: Label
 var _mode_label: Label
 var _melee_event_label: Label
 var _melee_event_timer: float = 0.0
+var _notify_label: Label
+var _notify_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -83,6 +85,7 @@ func _ready() -> void:
 	EventBus.hit_confirmed.connect(_on_hit_confirmed)
 	EventBus.melee_outcome_triggered.connect(_on_melee_outcome_triggered)
 	EventBus.combat_hud_updated.connect(_on_combat_hud_updated)
+	EventBus.system_notification.connect(_on_system_notification)
 
 
 func _build_reticle() -> void:
@@ -143,6 +146,16 @@ func _build_melee_feedback() -> void:
 	_melee_event_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_melee_event_label)
 
+	_notify_label = Label.new()
+	_notify_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_notify_label.offset_top = 48
+	_notify_label.offset_bottom = 78
+	_notify_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_notify_label.modulate = Color(0.95, 0.92, 0.65, 1.0)
+	_notify_label.visible = false
+	_notify_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_notify_label)
+
 
 func _process(delta: float) -> void:
 	if _reticle_canvas.hit_flash > 0.0:
@@ -152,6 +165,16 @@ func _process(delta: float) -> void:
 		_melee_event_timer -= delta
 		if _melee_event_timer <= 0.0:
 			_melee_event_label.visible = false
+	if _notify_timer > 0.0:
+		_notify_timer -= delta
+		if _notify_timer <= 0.0:
+			_notify_label.visible = false
+
+
+func _on_system_notification(message: String) -> void:
+	_notify_label.text = message
+	_notify_label.visible = true
+	_notify_timer = 2.6
 
 
 func _on_aim_state_changed(_entity_id: StringName, is_aiming: bool, _weapon_id: StringName, reticle_type: int) -> void:

@@ -44,6 +44,14 @@ func _ready() -> void:
 
 	_community.bind_player_node(_player)
 
+	var vfx_service := CombatVfxService.new()
+	vfx_service.name = "CombatVfxService"
+	add_child(vfx_service)
+
+	var loot_spawner := SupplyLootSpawner.new()
+	loot_spawner.name = "SupplyLootSpawner"
+	add_child(loot_spawner)
+
 	_zombies = ZombieService.new()
 	_zombies.name = "ZombieService"
 	add_child(_zombies)
@@ -62,6 +70,8 @@ func _ready() -> void:
 
 	_community.roster_changed.connect(_refresh_community_ui)
 	EventBus.character_progressed.connect(_on_character_progressed)
+	EventBus.character_loadout_updated.connect(_on_character_data_live_updated)
+	EventBus.character_vitals_updated.connect(_on_character_vitals_live_updated)
 	EventBus.character_died_permanently.connect(_on_character_died_permanently)
 
 
@@ -146,6 +156,30 @@ func _setup_lighting_and_arena() -> void:
 		dummy.position = dummy_positions[i]
 		add_child(dummy)
 
+	# Marcador visual del perímetro de la base (22m) para distinguir cuándo estás en base o fuera
+	var base_zone := MeshInstance3D.new()
+	var base_ring := CylinderMesh.new()
+	base_ring.top_radius = CommunityService.BASE_ZONE_RADIUS
+	base_ring.bottom_radius = CommunityService.BASE_ZONE_RADIUS
+	base_ring.height = 0.02
+	base_ring.radial_segments = 48
+	base_zone.mesh = base_ring
+	base_zone.position = Vector3(0.0, 0.012, 0.0)
+	var base_mat := StandardMaterial3D.new()
+	base_mat.albedo_color = Color(0.24, 0.42, 0.28, 0.26)
+	base_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	base_mat.roughness = 0.9
+	base_zone.material_override = base_mat
+	add_child(base_zone)
+
+	var base_sign := Label3D.new()
+	base_sign.text = "BASE SEGURA (radio 22m)"
+	base_sign.position = Vector3(0.0, 2.5, 3.8)
+	base_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	base_sign.font_size = 36
+	base_sign.modulate = Color(0.75, 0.94, 0.78, 1.0)
+	add_child(base_sign)
+
 
 func _build_ui_overlay() -> void:
 	_ui_layer = CanvasLayer.new()
@@ -187,6 +221,14 @@ func _build_ui_overlay() -> void:
 	)
 	_community_panel.simulate_permadeath_requested.connect(func(id: StringName) -> void:
 		_community.kill_member_permanently(id)
+		_refresh_community_ui()
+	)
+	_community_panel.medic_heal_base_requested.connect(func() -> void:
+		_community.heal_base_with_medic()
+		_refresh_community_ui()
+	)
+	_community_panel.mechanic_craft_ammo_requested.connect(func(id: StringName) -> void:
+		_community.craft_ammo_for_member(id)
 		_refresh_community_ui()
 	)
 	_community_panel.close_requested.connect(_toggle_community_panel)
@@ -301,10 +343,33 @@ func _on_character_progressed(_char_id: StringName, _level: int, _sp: int, _stp:
 		_refresh_community_ui()
 
 
+func _on_character_data_live_updated(_char_id: StringName, _payload: Dictionary) -> void:
+	if _community_panel.visible:
+		_refresh_community_ui()
+
+
+func _on_character_vitals_live_updated(_char_id: StringName, _hp: float, _max_hp: float) -> void:
+	if _community_panel.visible:
+		_refresh_community_ui()
+
+
 func _refresh_community_ui() -> void:
 	if not _game_started:
 		return
-	_community_panel.refresh(_community.roster, _class_names)
+	var switch_checks: Dictionary = {}
+	for cid: StringName in _community.roster.get_alive_ids():
+		switch_checks[cid] = _community.can_switch_to(cid)
+	var has_medic: bool = (_community.get_best_medic_in_base_or_community(false) != &"")
+	var has_mechanic: bool = (_community.get_best_mechanic_id() != &"")
+
+	_community_panel.refresh(
+		_community.roster,
+		_class_names,
+		_community.inventories,
+		switch_checks,
+		has_medic,
+		has_mechanic
+	)
 	var selected_id: StringName = _community_panel.get_selected_char_id()
 	var rec: Dictionary = _community.roster.members.get(selected_id, {})
 	if not rec.is_empty():
@@ -316,8 +381,10 @@ func _refresh_community_ui() -> void:
 	var active_name: String = str(active_rec.get("name", ""))
 	var active_prog: CharacterProgressionLogic = _progression.get_profile(_community.roster.active_char_id)
 	var lvl_txt: String = "Nv.%d" % active_prog.level if active_prog != null else ""
-	_status_hint.text = "Controlando: %s (%s) | Acompañantes: %d/2 | [C] Comunidad/Árbol | [F] Cambiar | [V] Melee | [1-6] Arma" % [
+	var zone_txt: String = "En Base" if _community.is_player_in_base() else "Expedición"
+	_status_hint.text = "Controlando: %s (%s) | %s | Acompañantes: %d/2 | [C] Comunidad/Árbol | [F] Cambiar | [H] Botiquín | [V] Melee" % [
 		active_name,
 		lvl_txt,
+		zone_txt,
 		_community.roster.companion_ids.size(),
 	]

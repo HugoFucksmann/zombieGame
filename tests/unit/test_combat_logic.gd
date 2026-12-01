@@ -48,6 +48,11 @@ func _test_melee_arc_and_special_outcomes() -> void:
 	assert_near(stam.current_stamina, 15.0, 0.01, "melee consumes stamina")
 	assert_false(melee.try_swing(stam), "cooldown blocks immediate second swing")
 
+	# Modificadores de velocidad y costo de stamina en melee
+	melee.step(2.0)
+	assert_true(melee.try_swing(stam, 1.5, 0.5), "swings with reduced stamina cost")
+	assert_near(stam.current_stamina, 7.5, 0.01, "melee stamina_cost_mult applied")
+
 
 func _test_ranged_auto_vs_semi_and_reload() -> void:
 	var auto_data := RangedWeaponData.new()
@@ -62,6 +67,18 @@ func _test_ranged_auto_vs_semi_and_reload() -> void:
 	assert_true(rifle.start_reload(), "starts reload")
 	assert_true(rifle.step(0.6), "completes reload")
 	assert_eq(rifle.current_ammo, 2, "magazine refilled")
+
+	# Recarga parcial con reserva limitada y bloqueo con reserva 0
+	var res_data := RangedWeaponData.new()
+	res_data.magazine_size = 6
+	res_data.reload_time = 0.4
+	var shotgun := RangedWeaponLogic.new(res_data)
+	shotgun.current_ammo = 0
+	assert_false(shotgun.start_reload(0), "rejects reload when reserve is 0")
+	assert_true(shotgun.start_reload(3), "allows reload with partial reserve")
+	var loaded: int = shotgun.step_with_reserve(0.5, 1.0, 3)
+	assert_eq(loaded, 3, "loads exact available reserve rounds")
+	assert_eq(shotgun.current_ammo, 3, "magazine reflects partial reload")
 
 	var semi_data := RangedWeaponData.new()
 	semi_data.is_automatic = false

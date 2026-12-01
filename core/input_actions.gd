@@ -22,6 +22,7 @@ const WEAPON_SLOT_6: StringName = &"weapon_slot_6"
 const SWITCH_COMPANION: StringName = &"switch_companion"
 const TOGGLE_COMMUNITY_UI: StringName = &"toggle_community_ui"
 const TOGGLE_MOUSE: StringName = &"toggle_mouse"
+const USE_MEDKIT: StringName = &"use_medkit"
 
 
 static func ensure_registered() -> void:
@@ -42,6 +43,7 @@ static func ensure_registered() -> void:
 	_ensure_key(SWITCH_COMPANION, [KEY_F])
 	_ensure_key(TOGGLE_COMMUNITY_UI, [KEY_C])
 	_ensure_key(TOGGLE_MOUSE, [KEY_ESCAPE])
+	_ensure_key(USE_MEDKIT, [KEY_H])
 
 	_ensure_mouse(PRIMARY_ATTACK, MOUSE_BUTTON_LEFT)
 	_ensure_mouse(AIM, MOUSE_BUTTON_RIGHT)
@@ -59,6 +61,7 @@ static func read_local_frame(look_yaw: float, look_pitch: float, allow_combat_in
 		frame.primary_held = Input.is_action_pressed(PRIMARY_ATTACK)
 		frame.reload_pressed = Input.is_action_just_pressed(RELOAD)
 		frame.melee_cycle_pressed = Input.is_action_just_pressed(MELEE_NEXT)
+		frame.use_medkit_pressed = Input.is_action_just_pressed(USE_MEDKIT)
 		var slot_actions: Array[StringName] = [
 			WEAPON_SLOT_1,
 			WEAPON_SLOT_2,

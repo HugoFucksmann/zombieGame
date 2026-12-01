@@ -1,52 +1,241 @@
-[gd_resource type="Resource" script_class="CharacterClassData" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="CharacterClassData" load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://data/resources/character_class_data.gd" id="1_cls"]
 [ext_resource type="Script" path="res://data/resources/skill_node_data.gd" id="2_skill"]
 
 [sub_resource type="Resource" id="Skill_1"]
 script = ExtResource("2_skill")
-skill_id = &"controlled_burst"
-display_name = "Ráfaga Controlada"
-description = "-12% dispersión en armas automáticas por rango."
+skill_id = &"so_sustained"
+display_name = "Fuego Sostenido"
+branch_name = "Fusilero"
+description = "+9% daño a distancia por rango."
 tier = 1
 max_rank = 3
+node_type = 0
+grid_pos = Vector2i(0, 0)
 prerequisite_ids = Array[StringName]([])
 bonuses_per_rank = {
-"spread_reduction_mult": 0.12
+"ranged_damage_mult": 0.09
 }
+unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_2"]
 script = ExtResource("2_skill")
-skill_id = &"tactical_mags"
-display_name = "Cargadores Tácticos"
-description = "+10% velocidad de recarga y +8% daño a distancia por rango."
-tier = 2
+skill_id = &"so_pt"
+display_name = "Instrucción Física"
+branch_name = "Infantería"
+description = "+10% vida máx y +8% stamina máx por rango."
+tier = 1
 max_rank = 3
-prerequisite_ids = Array[StringName]([&"controlled_burst"])
+node_type = 0
+grid_pos = Vector2i(2, 0)
+prerequisite_ids = Array[StringName]([])
 bonuses_per_rank = {
-"ranged_damage_mult": 0.08,
-"reload_speed_mult": 0.1
+"max_hp_mult": 0.1,
+"max_stamina_mult": 0.08
 }
+unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_3"]
 script = ExtResource("2_skill")
-skill_id = &"combat_conditioning"
-display_name = "Acondicionamiento"
-description = "+8% vida máxima y +8% stamina máxima por rango."
-tier = 3
+skill_id = &"so_bayonet"
+display_name = "Combate Cercano"
+branch_name = "Cuerpo a Cuerpo"
+description = "+10% daño melee y +6% derribo por rango."
+tier = 1
 max_rank = 3
-prerequisite_ids = Array[StringName]([&"tactical_mags"])
+node_type = 0
+grid_pos = Vector2i(4, 0)
+prerequisite_ids = Array[StringName]([])
 bonuses_per_rank = {
-"max_hp_mult": 0.08,
-"max_stamina_mult": 0.08
+"knockdown_bonus": 0.06,
+"melee_damage_mult": 0.1
 }
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_4"]
+script = ExtResource("2_skill")
+skill_id = &"so_burst"
+display_name = "Control de Ráfaga"
+branch_name = "Fusilero"
+description = "-12% dispersión y -12% retroceso por rango."
+tier = 2
+max_rank = 3
+node_type = 1
+grid_pos = Vector2i(0, 1)
+prerequisite_ids = Array[StringName]([&"so_sustained"])
+bonuses_per_rank = {
+"recoil_reduction_mult": 0.12,
+"spread_reduction_mult": 0.12
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_5"]
+script = ExtResource("2_skill")
+skill_id = &"so_tac_mag"
+display_name = "Cargador Táctico"
+branch_name = "Fusilero"
+description = "+15% velocidad de recarga por rango."
+tier = 2
+max_rank = 3
+node_type = 0
+grid_pos = Vector2i(1, 1)
+prerequisite_ids = Array[StringName]([&"so_sustained", &"so_pt"])
+bonuses_per_rank = {
+"reload_speed_mult": 0.15
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_6"]
+script = ExtResource("2_skill")
+skill_id = &"so_march"
+display_name = "Marcha Forzada"
+branch_name = "Infantería"
+description = "+7% velocidad y +10% regen stamina por rango."
+tier = 2
+max_rank = 3
+node_type = 0
+grid_pos = Vector2i(3, 1)
+prerequisite_ids = Array[StringName]([&"so_pt", &"so_bayonet"])
+bonuses_per_rank = {
+"move_speed_mult": 0.07,
+"stamina_regen_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_7"]
+script = ExtResource("2_skill")
+skill_id = &"so_knife"
+display_name = "Cuchillo Militar"
+branch_name = "Cuerpo a Cuerpo"
+description = "+10% velocidad melee y +6% muerte instantánea por rango."
+tier = 2
+max_rank = 3
+node_type = 0
+grid_pos = Vector2i(4, 1)
+prerequisite_ids = Array[StringName]([&"so_bayonet"])
+bonuses_per_rank = {
+"instant_kill_bonus": 0.06,
+"melee_speed_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_8"]
+script = ExtResource("2_skill")
+skill_id = &"so_rig"
+display_name = "Chaleco de Munición"
+branch_name = "Fusilero"
+description = "+25% munición de reserva por rango."
+tier = 3
+max_rank = 2
+node_type = 0
+grid_pos = Vector2i(0, 2)
+prerequisite_ids = Array[StringName]([&"so_burst"])
+bonuses_per_rank = {
+"extra_ammo_mult": 0.25
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_9"]
+script = ExtResource("2_skill")
+skill_id = &"so_sidearm"
+display_name = "Transición Rápida"
+branch_name = "Fusilero"
+description = "+14% daño pistola y +10% recarga por rango."
+tier = 3
+max_rank = 2
+node_type = 1
+grid_pos = Vector2i(1, 2)
+prerequisite_ids = Array[StringName]([&"so_tac_mag"])
+bonuses_per_rank = {
+"pistol_damage_mult": 0.14,
+"reload_speed_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_10"]
+script = ExtResource("2_skill")
+skill_id = &"so_med_kit"
+display_name = "Primeros Auxilios"
+branch_name = "Infantería"
+description = "+15% eficiencia curación y +10% vida máx por rango."
+tier = 3
+max_rank = 2
+node_type = 0
+grid_pos = Vector2i(3, 2)
+prerequisite_ids = Array[StringName]([&"so_march"])
+bonuses_per_rank = {
+"healing_efficiency_mult": 0.15,
+"max_hp_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_11"]
+script = ExtResource("2_skill")
+skill_id = &"so_cqc"
+display_name = "Defensa Implacable"
+branch_name = "Cuerpo a Cuerpo"
+description = "+12% daño melee y -12% costo stamina melee por rango."
+tier = 3
+max_rank = 2
+node_type = 1
+grid_pos = Vector2i(4, 2)
+prerequisite_ids = Array[StringName]([&"so_knife"])
+bonuses_per_rank = {
+"melee_damage_mult": 0.12,
+"melee_stamina_cost_mult": 0.12
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_12"]
+script = ExtResource("2_skill")
+skill_id = &"so_key_supp"
+display_name = "Supresión Total"
+branch_name = "Fusilero"
+description = "Keystone: +24% daño rifle, +20% recarga y -22% retroceso."
+tier = 4
+max_rank = 1
+node_type = 2
+grid_pos = Vector2i(1, 3)
+prerequisite_ids = Array[StringName]([&"so_rig", &"so_sidearm"])
+bonuses_per_rank = {
+"ranged_damage_mult": 0.24,
+"recoil_reduction_mult": 0.22,
+"reload_speed_mult": 0.2
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_13"]
+script = ExtResource("2_skill")
+skill_id = &"so_key_vet"
+display_name = "Veterano de Guerra"
+branch_name = "Infantería"
+description = "Keystone: +22% vida máx, +12% velocidad y +20% daño melee."
+tier = 4
+max_rank = 1
+node_type = 2
+grid_pos = Vector2i(3, 3)
+prerequisite_ids = Array[StringName]([&"so_med_kit", &"so_cqc"])
+bonuses_per_rank = {
+"max_hp_mult": 0.22,
+"melee_damage_mult": 0.2,
+"move_speed_mult": 0.12
+}
+unlocked_blueprints = Array[StringName]([])
 
 [resource]
 script = ExtResource("1_cls")
 class_id = &"soldier"
 display_name = "Soldado"
 specialty_label = "Rifle de Asalto"
-description = "Combatiente versátil experto en rifles de asalto y aguante."
+description = "Combatiente versátil especializado en fuego automático controlado e infantería."
 preferred_weapon_id = &"assault_rifle"
-starting_melee_id = &"machete"
-skill_nodes = Array[ExtResource("2_skill")]([SubResource("Skill_1"), SubResource("Skill_2"), SubResource("Skill_3")])
+allowed_ranged_ids = Array[StringName]([&"assault_rifle", &"pistol"])
+starting_melee_id = &"combat_knife"
+starting_medkits = 2
+starting_scrap = 10
+starting_ammo_reserve = {
+"assault_rifle": 150,
+"pistol": 45
+}
+skill_nodes = Array[ExtResource("2_skill")]([SubResource("Skill_1"), SubResource("Skill_2"), SubResource("Skill_3"), SubResource("Skill_4"), SubResource("Skill_5"), SubResource("Skill_6"), SubResource("Skill_7"), SubResource("Skill_8"), SubResource("Skill_9"), SubResource("Skill_10"), SubResource("Skill_11"), SubResource("Skill_12"), SubResource("Skill_13")])

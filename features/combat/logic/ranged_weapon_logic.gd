@@ -17,17 +17,24 @@ func _init(p_data: RangedWeaponData = null) -> void:
 
 
 func step(delta: float, reload_speed_mult: float = 1.0) -> bool:
-	## Devuelve true en el frame en que finaliza la recarga.
-	var finished_reload: bool = false
+	## Devuelve true en el frame en que finaliza la recarga (recarga completa estándar).
+	return step_with_reserve(delta, reload_speed_mult, data.magazine_size) >= 0
+
+
+func step_with_reserve(delta: float, reload_speed_mult: float, reserve_available: int) -> int:
+	## Devuelve >= 0 (balas tomadas de la reserva) en el frame en que finaliza la recarga; -1 si no finalizó aún.
+	var loaded_from_reserve: int = -1
 	if _cooldown_timer > 0.0:
 		_cooldown_timer = maxf(0.0, _cooldown_timer - delta)
 	if is_reloading:
 		_reload_timer -= delta * maxf(0.25, reload_speed_mult)
 		if _reload_timer <= 0.0:
 			is_reloading = false
-			current_ammo = data.magazine_size
-			finished_reload = true
-	return finished_reload
+			var needed: int = maxi(0, data.magazine_size - current_ammo)
+			var loaded: int = mini(needed, maxi(0, reserve_available))
+			current_ammo += loaded
+			loaded_from_reserve = loaded
+	return loaded_from_reserve
 
 
 func cancel_reload() -> void:
@@ -48,8 +55,10 @@ func try_fire(pressed: bool, held: bool) -> bool:
 	return true
 
 
-func start_reload() -> bool:
+func start_reload(reserve_available: int = -1) -> bool:
 	if is_reloading or current_ammo >= data.magazine_size:
+		return false
+	if reserve_available == 0:
 		return false
 	is_reloading = true
 	_reload_timer = maxf(0.1, data.reload_time)

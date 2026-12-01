@@ -17,20 +17,22 @@ func step(delta: float) -> void:
 		_cooldown_timer = maxf(0.0, _cooldown_timer - delta)
 
 
-func can_swing(stamina: StaminaLogic) -> bool:
+func can_swing(stamina: StaminaLogic, stamina_cost_mult: float = 1.0) -> bool:
 	if _cooldown_timer > 0.0:
 		return false
-	if stamina != null and not stamina.can_spend(data.stamina_cost):
+	var cost: float = data.stamina_cost * clampf(stamina_cost_mult, 0.25, 1.5)
+	if stamina != null and not stamina.can_spend(cost):
 		return false
 	return true
 
 
-func try_swing(stamina: StaminaLogic) -> bool:
-	if not can_swing(stamina):
+func try_swing(stamina: StaminaLogic, speed_mult: float = 1.0, stamina_cost_mult: float = 1.0) -> bool:
+	if not can_swing(stamina, stamina_cost_mult):
 		return false
+	var cost: float = data.stamina_cost * clampf(stamina_cost_mult, 0.25, 1.5)
 	if stamina != null:
-		stamina.try_spend(data.stamina_cost)
-	_cooldown_timer = maxf(0.1, data.cooldown)
+		stamina.try_spend(cost)
+	_cooldown_timer = maxf(0.1, data.cooldown / maxf(0.4, speed_mult))
 	return true
 
 

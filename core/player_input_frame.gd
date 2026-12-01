@@ -15,6 +15,7 @@ var reload_pressed: bool = false
 var weapon_slot_requested: int = -1 # -1 sin cambio, 0..N ranura específica
 var weapon_cycle_delta: int = 0 # +1 siguiente arma a distancia
 var melee_cycle_pressed: bool = false
+var use_medkit_pressed: bool = false
 
 
 func sanitize() -> PlayerInputFrame:
@@ -45,6 +46,7 @@ func to_dict() -> Dictionary:
 		"w_slot": weapon_slot_requested,
 		"w_cycle": weapon_cycle_delta,
 		"m_cycle": melee_cycle_pressed,
+		"medkit": use_medkit_pressed,
 	}
 
 
@@ -61,4 +63,5 @@ static func from_dict(data: Dictionary) -> PlayerInputFrame:
 	frame.weapon_slot_requested = int(data.get("w_slot", -1))
 	frame.weapon_cycle_delta = int(data.get("w_cycle", 0))
 	frame.melee_cycle_pressed = bool(data.get("m_cycle", false))
+	frame.use_medkit_pressed = bool(data.get("medkit", false))
 	return frame.sanitize()
