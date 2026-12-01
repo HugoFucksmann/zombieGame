@@ -13,6 +13,7 @@ var _creator_panel: CharacterCreatorPanel
 var _community_panel: CommunityPanel
 var _progression_panel: ProgressionPanel
 var _game_over_panel: PanelContainer
+var _status_bar: PanelContainer
 var _status_hint: Label
 
 var _class_names: Dictionary = {}
@@ -124,9 +125,9 @@ func _setup_lighting_and_arena() -> void:
 	plane.size = Vector2(320.0, 320.0)
 	floor_mesh.mesh = plane
 	var floor_mat := StandardMaterial3D.new()
-	floor_mat.albedo_texture = _generate_asphalt_texture()
-	floor_mat.albedo_color = Color(0.45, 0.47, 0.44, 1.0)
-	floor_mat.uv1_scale = Vector3(28.0, 28.0, 1.0)
+	floor_mat.albedo_texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_ASPHALT_GROUND)
+	floor_mat.albedo_color = Color(0.56, 0.57, 0.55, 1.0)
+	floor_mat.uv1_scale = Vector3(36.0, 36.0, 1.0)
 	floor_mat.roughness = 0.94
 	floor_mesh.material_override = floor_mat
 	ground.add_child(floor_mesh)
@@ -250,37 +251,31 @@ func _spawn_static_box(pos: Vector3, size_vec: Vector3, mat: Material, yaw_rad: 
 	wall.add_child(w_mesh)
 
 
-func _generate_asphalt_texture() -> ImageTexture:
-	var sz: int = 128
-	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 98712
-	for y: int in sz:
-		for x: int in sz:
-			var n: float = rng.randf_range(-0.045, 0.045)
-			var patch: float = sin(float(x) * 0.06) * cos(float(y) * 0.06) * 0.04
-			var crack: float = 0.0
-			if (x + y * 2) % 97 == 0 or (x * 3 - y) % 131 == 0:
-				crack = -0.07
-			var base_v: float = clampf(0.24 + n + patch + crack, 0.08, 0.42)
-			img.set_pixel(x, y, Color(base_v, base_v * 1.02, base_v * 0.96, 1.0))
-	return ImageTexture.create_from_image(img)
-
-
 func _build_ui_overlay() -> void:
 	_ui_layer = CanvasLayer.new()
 	_ui_layer.layer = 20
 	add_child(_ui_layer)
 
+	_status_bar = PanelContainer.new()
+	_status_bar.theme = DarkThemeFactory.get_survival_theme()
+	_status_bar.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_status_bar.offset_left = 18
+	_status_bar.offset_top = 14
+	_status_bar.offset_right = 760
+	_status_bar.offset_bottom = 46
+	_status_bar.visible = false
+	_status_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_bar.add_theme_stylebox_override(
+		"panel",
+		DarkThemeFactory.make_textured_style(DarkThemeFactory.TEX_HUD_PLATE_BG, Color(0.46, 0.48, 0.52, 0.92), 6)
+	)
+	_ui_layer.add_child(_status_bar)
+
 	_status_hint = Label.new()
-	_status_hint.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	_status_hint.offset_left = 16
-	_status_hint.offset_top = 14
-	_status_hint.offset_right = 680
-	_status_hint.offset_bottom = 90
-	_status_hint.text = "C: Comunidad y Árbol de Habilidades | F: Cambiar a acompañante | V: Arma melee | 1-6/Tab: Arma distancia"
-	_status_hint.visible = false
-	_ui_layer.add_child(_status_hint)
+	_status_hint.add_theme_font_size_override("font_size", 12)
+	_status_hint.modulate = Color(0.90, 0.89, 0.82, 1.0)
+	_status_hint.text = "C: Comunidad y Árbol | F: Cambiar a acompañante | V: Arma melee | 1-6/Tab: Arma distancia"
+	_status_bar.add_child(_status_hint)
 
 	_creator_panel = CharacterCreatorPanel.new()
 	_ui_layer.add_child(_creator_panel)
@@ -334,29 +329,54 @@ func _build_ui_overlay() -> void:
 
 	_game_over_panel = PanelContainer.new()
 	_game_over_panel.theme = DarkThemeFactory.get_survival_theme()
-	_game_over_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_game_over_panel.offset_left = -220
-	_game_over_panel.offset_top = -80
-	_game_over_panel.offset_right = 220
-	_game_over_panel.offset_bottom = 80
+	_game_over_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_game_over_panel.visible = false
+	_game_over_panel.add_theme_stylebox_override(
+		"panel",
+		DarkThemeFactory.make_textured_style(DarkThemeFactory.TEX_CREATOR_BG, Color(0.45, 0.22, 0.22, 0.96), 0)
+	)
 	_ui_layer.add_child(_game_over_panel)
 
+	var go_center := CenterContainer.new()
+	go_center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_game_over_panel.add_child(go_center)
+
+	var go_card := PanelContainer.new()
+	go_card.custom_minimum_size = Vector2(460, 220)
+	go_card.add_theme_stylebox_override(
+		"panel",
+		DarkThemeFactory.make_dark_glass_style(0.90, Color(0.72, 0.24, 0.22, 0.96), 22)
+	)
+	go_center.add_child(go_card)
+
 	var go_vbox := VBoxContainer.new()
-	_game_over_panel.add_child(go_vbox)
+	go_vbox.add_theme_constant_override("separation", 14)
+	go_card.add_child(go_vbox)
+
+	var go_title := Label.new()
+	go_title.text = "COMUNIDAD EXTINTA"
+	go_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	go_title.add_theme_font_size_override("font_size", 22)
+	go_title.modulate = Color(0.92, 0.34, 0.30, 1.0)
+	go_vbox.add_child(go_title)
+
 	var go_lbl := Label.new()
-	go_lbl.text = "Toda la comunidad ha caído.\nMuerte permanente completada."
+	go_lbl.text = "Todos los supervivientes han caído.\nLa muerte permanente ha cerrado esta expedición."
 	go_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	go_lbl.modulate = Color(0.84, 0.84, 0.82, 1.0)
 	go_vbox.add_child(go_lbl)
+
 	var retry_btn := Button.new()
-	retry_btn.text = "Reiniciar partida"
+	retry_btn.text = "REINICIAR PARTIDA"
+	retry_btn.custom_minimum_size = Vector2(0, 40)
+	DarkThemeFactory.style_accent_button(retry_btn, Color(0.32, 0.10, 0.10, 0.96), Color(0.86, 0.34, 0.30, 0.98))
 	retry_btn.pressed.connect(func() -> void: get_tree().reload_current_scene())
 	go_vbox.add_child(retry_btn)
 
 
 func _on_main_character_confirmed(display_name: String, class_id: StringName, rolled_stats: Dictionary) -> void:
 	_creator_panel.visible = false
-	_status_hint.visible = true
+	_status_bar.visible = true
 	_game_started = true
 
 	var main_id: StringName = _community.recruit_survivor(display_name, class_id, rolled_stats, Color(0.24, 0.36, 0.52, 1.0))

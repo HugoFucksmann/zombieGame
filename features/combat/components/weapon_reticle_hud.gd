@@ -1,10 +1,10 @@
 class_name WeaponReticleHud
 extends CanvasLayer
 
-## HUD de combate:
-## - La mira aparece SOLO al apuntar/equipar el arma con clic derecho y cambia según las 6 familias de armas.
-## - Muestra feedback de golpes melee especiales (desmembrado, derribado, muerte instantánea).
-## - Muestra salud, stamina, arma melee y arma a distancia equipada.
+## HUD de combate realista oscuro:
+## - Mira dinámica según las 6 familias de armas al apuntar con clic derecho.
+## - Placa táctica inferior izquierda con textura metálica, barras HP/Stamina, contador de munición y botiquines.
+## - Banner superior centrado para notificaciones tácticas y feedback melee.
 
 
 class ReticleCanvas extends Control:
@@ -58,14 +58,12 @@ class ReticleCanvas extends Control:
 					draw_line(c + Vector2(-5, 14), c + Vector2(5, 14), col, 1.5)
 					draw_line(c + Vector2(-4, 26), c + Vector2(4, 26), col, 1.5)
 				RangedWeaponData.ReticleType.BOW_CROSSHAIR:
-					# Mira de arco/ballesta: triángulo/chevron + marcas de distancia vertical
 					draw_circle(c, 1.8, Color(0.75, 1.0, 0.72, 0.95))
 					draw_line(c + Vector2(-12, 8), c, col, 1.8)
 					draw_line(c + Vector2(12, 8), c, col, 1.8)
 					draw_line(c + Vector2(-7, 14), c + Vector2(7, 14), col, 1.5)
 					draw_line(c + Vector2(-5, 22), c + Vector2(5, 22), col, 1.5)
 				RangedWeaponData.ReticleType.SMG_COMPACT_CROSS:
-					# Mira de subfusil: paréntesis laterales dinámicos + punto
 					draw_circle(c, 2.0, col)
 					draw_arc(c, 16.0, -0.55, 0.55, 8, col, 2.0, true)
 					draw_arc(c, 16.0, PI - 0.55, PI + 0.55, 8, col, 2.0, true)
@@ -80,11 +78,17 @@ class ReticleCanvas extends Control:
 
 var _reticle_canvas: ReticleCanvas
 var _hp_bar: ProgressBar
+var _hp_num_label: Label
 var _stamina_bar: ProgressBar
+var _ammo_main_label: Label
+var _ammo_sub_label: Label
+var _medkit_label: Label
 var _weapon_label: Label
 var _mode_label: Label
+var _melee_event_panel: PanelContainer
 var _melee_event_label: Label
 var _melee_event_timer: float = 0.0
+var _notify_panel: PanelContainer
 var _notify_label: Label
 var _notify_timer: float = 0.0
 var _last_hp: float = -1.0
@@ -112,70 +116,175 @@ func _build_reticle() -> void:
 
 
 func _build_status_panel() -> void:
-	var panel := PanelContainer.new()
-	panel.theme = DarkThemeFactory.get_survival_theme()
-	panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	panel.offset_left = 18
-	panel.offset_top = -126
-	panel.offset_right = 448
-	panel.offset_bottom = -18
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(panel)
+	var outer_plate := PanelContainer.new()
+	outer_plate.theme = DarkThemeFactory.get_survival_theme()
+	outer_plate.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	outer_plate.offset_left = 18
+	outer_plate.offset_top = -148
+	outer_plate.offset_right = 504
+	outer_plate.offset_bottom = -18
+	outer_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	outer_plate.add_theme_stylebox_override(
+		"panel",
+		DarkThemeFactory.make_textured_style(DarkThemeFactory.TEX_HUD_PLATE_BG, Color(0.50, 0.51, 0.54, 0.95), 4)
+	)
+	add_child(outer_plate)
+
+	var inner := PanelContainer.new()
+	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inner.add_theme_stylebox_override(
+		"panel",
+		DarkThemeFactory.make_dark_glass_style(0.74, Color(0.46, 0.39, 0.27, 0.94), 10)
+	)
+	outer_plate.add_child(inner)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 4)
-	panel.add_child(vbox)
+	vbox.add_theme_constant_override("separation", 6)
+	inner.add_child(vbox)
+
+	# Fila superior: emblema + modo + botiquín
+	var top_row := HBoxContainer.new()
+	top_row.add_theme_constant_override("separation", 8)
+	vbox.add_child(top_row)
+
+	var crest := TextureRect.new()
+	crest.texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_SURVIVAL_CREST)
+	crest.custom_minimum_size = Vector2(24, 24)
+	crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_row.add_child(crest)
 
 	_mode_label = Label.new()
 	_mode_label.text = "MODO: EXPLORACIÓN / MELEE"
-	_mode_label.modulate = Color(0.86, 0.80, 0.62, 1.0)
-	vbox.add_child(_mode_label)
+	_mode_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_mode_label.add_theme_font_size_override("font_size", 12)
+	_mode_label.modulate = Color(0.92, 0.80, 0.46, 1.0)
+	top_row.add_child(_mode_label)
 
-	_weapon_label = Label.new()
-	_weapon_label.text = "Melee: Palanca | Arma: Rifle de Asalto (30/30)"
-	vbox.add_child(_weapon_label)
+	_medkit_label = Label.new()
+	_medkit_label.text = "BOTIQUÍN [H]: 0"
+	_medkit_label.add_theme_font_size_override("font_size", 12)
+	_medkit_label.modulate = Color(0.58, 0.88, 0.64, 1.0)
+	top_row.add_child(_medkit_label)
+
+	# Fila central: Barras HP/Stamina (izq) + Lectura de munición (der)
+	var mid_row := HBoxContainer.new()
+	mid_row.add_theme_constant_override("separation", 12)
+	vbox.add_child(mid_row)
+
+	var bars_col := VBoxContainer.new()
+	bars_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bars_col.add_theme_constant_override("separation", 5)
+	mid_row.add_child(bars_col)
+
+	var hp_line := HBoxContainer.new()
+	hp_line.add_theme_constant_override("separation", 6)
+	bars_col.add_child(hp_line)
 
 	_hp_bar = ProgressBar.new()
 	_hp_bar.min_value = 0.0
 	_hp_bar.max_value = 100.0
 	_hp_bar.value = 100.0
 	_hp_bar.show_percentage = false
-	_hp_bar.custom_minimum_size = Vector2(390, 14)
-	DarkThemeFactory.style_progress_bar(_hp_bar, Color(0.56, 0.14, 0.14, 0.96))
-	vbox.add_child(_hp_bar)
+	_hp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hp_bar.custom_minimum_size = Vector2(220, 15)
+	DarkThemeFactory.style_progress_bar(_hp_bar, Color(0.66, 0.16, 0.16, 0.96))
+	hp_line.add_child(_hp_bar)
+
+	_hp_num_label = Label.new()
+	_hp_num_label.text = "100/100"
+	_hp_num_label.custom_minimum_size = Vector2(64, 0)
+	_hp_num_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_hp_num_label.add_theme_font_size_override("font_size", 12)
+	hp_line.add_child(_hp_num_label)
 
 	_stamina_bar = ProgressBar.new()
 	_stamina_bar.min_value = 0.0
 	_stamina_bar.max_value = 100.0
 	_stamina_bar.value = 100.0
 	_stamina_bar.show_percentage = false
-	_stamina_bar.custom_minimum_size = Vector2(390, 9)
-	DarkThemeFactory.style_progress_bar(_stamina_bar, Color(0.68, 0.54, 0.22, 0.95))
-	vbox.add_child(_stamina_bar)
+	_stamina_bar.custom_minimum_size = Vector2(0, 9)
+	DarkThemeFactory.style_progress_bar(_stamina_bar, Color(0.76, 0.58, 0.22, 0.96))
+	bars_col.add_child(_stamina_bar)
+
+	var ammo_card := PanelContainer.new()
+	ammo_card.custom_minimum_size = Vector2(128, 0)
+	ammo_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ammo_card.add_theme_stylebox_override(
+		"panel",
+		DarkThemeFactory.make_dark_glass_style(0.86, Color(0.38, 0.34, 0.26, 0.90), 6)
+	)
+	mid_row.add_child(ammo_card)
+
+	var ammo_v := VBoxContainer.new()
+	ammo_v.add_theme_constant_override("separation", 0)
+	ammo_card.add_child(ammo_v)
+
+	_ammo_main_label = Label.new()
+	_ammo_main_label.text = "30 / 30"
+	_ammo_main_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ammo_main_label.add_theme_font_size_override("font_size", 19)
+	_ammo_main_label.modulate = Color(0.96, 0.92, 0.76, 1.0)
+	ammo_v.add_child(_ammo_main_label)
+
+	_ammo_sub_label = Label.new()
+	_ammo_sub_label.text = "RES: --"
+	_ammo_sub_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ammo_sub_label.add_theme_font_size_override("font_size", 11)
+	_ammo_sub_label.modulate = Color(0.72, 0.74, 0.72, 1.0)
+	ammo_v.add_child(_ammo_sub_label)
+
+	# Fila inferior: Armas equipadas
+	_weapon_label = Label.new()
+	_weapon_label.text = "Melee [V]: Palanca  |  Fuego [1-6/Tab]: Rifle de Asalto"
+	_weapon_label.add_theme_font_size_override("font_size", 12)
+	_weapon_label.modulate = Color(0.84, 0.85, 0.82, 1.0)
+	vbox.add_child(_weapon_label)
 
 
 func _build_melee_feedback() -> void:
+	_melee_event_panel = PanelContainer.new()
+	_melee_event_panel.theme = DarkThemeFactory.get_survival_theme()
+	_melee_event_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_melee_event_panel.offset_left = -165
+	_melee_event_panel.offset_top = 42
+	_melee_event_panel.offset_right = 165
+	_melee_event_panel.offset_bottom = 76
+	_melee_event_panel.visible = false
+	_melee_event_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_melee_event_panel.add_theme_stylebox_override(
+		"panel",
+		DarkThemeFactory.make_dark_glass_style(0.84, Color(0.82, 0.48, 0.18, 0.94), 6)
+	)
+	add_child(_melee_event_panel)
+
 	_melee_event_label = Label.new()
-	_melee_event_label.set_anchors_preset(Control.PRESET_CENTER)
-	_melee_event_label.offset_left = -160
-	_melee_event_label.offset_top = 42
-	_melee_event_label.offset_right = 160
-	_melee_event_label.offset_bottom = 72
 	_melee_event_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_melee_event_label.modulate = Color(1.0, 0.82, 0.32, 1.0)
-	_melee_event_label.visible = false
-	_melee_event_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_melee_event_label)
+	_melee_event_label.add_theme_font_size_override("font_size", 14)
+	_melee_event_label.modulate = Color(1.0, 0.84, 0.36, 1.0)
+	_melee_event_panel.add_child(_melee_event_label)
+
+	_notify_panel = PanelContainer.new()
+	_notify_panel.theme = DarkThemeFactory.get_survival_theme()
+	_notify_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_notify_panel.offset_left = -280
+	_notify_panel.offset_top = 56
+	_notify_panel.offset_right = 280
+	_notify_panel.offset_bottom = 92
+	_notify_panel.visible = false
+	_notify_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_notify_panel.add_theme_stylebox_override(
+		"panel",
+		DarkThemeFactory.make_dark_glass_style(0.88, Color(0.76, 0.62, 0.28, 0.95), 8)
+	)
+	add_child(_notify_panel)
 
 	_notify_label = Label.new()
-	_notify_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_notify_label.offset_top = 48
-	_notify_label.offset_bottom = 78
 	_notify_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_notify_label.modulate = Color(0.95, 0.92, 0.65, 1.0)
-	_notify_label.visible = false
-	_notify_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_notify_label)
+	_notify_label.add_theme_font_size_override("font_size", 13)
+	_notify_label.modulate = Color(0.96, 0.90, 0.66, 1.0)
+	_notify_panel.add_child(_notify_label)
 
 
 func _process(delta: float) -> void:
@@ -194,16 +303,16 @@ func _process(delta: float) -> void:
 	if _melee_event_timer > 0.0:
 		_melee_event_timer -= delta
 		if _melee_event_timer <= 0.0:
-			_melee_event_label.visible = false
+			_melee_event_panel.visible = false
 	if _notify_timer > 0.0:
 		_notify_timer -= delta
 		if _notify_timer <= 0.0:
-			_notify_label.visible = false
+			_notify_panel.visible = false
 
 
 func _on_system_notification(message: String) -> void:
 	_notify_label.text = message
-	_notify_label.visible = true
+	_notify_panel.visible = true
 	_notify_timer = 2.6
 
 
@@ -229,7 +338,7 @@ func _on_melee_outcome_triggered(_target_id: StringName, dismembered: bool, knoc
 	if tags.is_empty():
 		return
 	_melee_event_label.text = " ".join(tags)
-	_melee_event_label.visible = true
+	_melee_event_panel.visible = true
 	_melee_event_timer = 1.1
 
 
@@ -256,6 +365,7 @@ func _on_combat_hud_updated(
 
 	_hp_bar.max_value = max_hp
 	_hp_bar.value = hp
+	_hp_num_label.text = "%.0f/%.0f" % [hp, max_hp]
 	_stamina_bar.max_value = max_stamina
 	_stamina_bar.value = stamina
 
@@ -264,6 +374,25 @@ func _on_combat_hud_updated(
 	_reticle_canvas.reticle_type = reticle_type
 	_reticle_canvas.queue_redraw()
 
-	_mode_label.text = ("MODO: APUNTANDO (%s)" % ranged_name.to_upper()) if is_aiming else "MODO: EXPLORACIÓN / MELEE"
-	var reload_txt: String = " [RECARGANDO]" if reloading else ""
-	_weapon_label.text = "Melee [V]: %s  |  Arma [1-6/Tab]: %s (%d/%d)%s" % [melee_name, ranged_name, ammo, max_ammo, reload_txt]
+	# Extraer reserva y botiquines si vienen formateados en ranged_name
+	var clean_weapon: String = ranged_name
+	var res_txt: String = "--"
+	var med_txt: String = "--"
+	var bracket_idx: int = ranged_name.find(" [Res:")
+	if bracket_idx != -1:
+		clean_weapon = ranged_name.substr(0, bracket_idx)
+		var tail: String = ranged_name.substr(bracket_idx + 6).trim_suffix("]")
+		var parts: PackedStringArray = tail.split(" | Botq[H]:")
+		if parts.size() >= 1:
+			res_txt = parts[0].strip_edges()
+		if parts.size() >= 2:
+			med_txt = parts[1].strip_edges()
+
+	_mode_label.text = ("MODO: APUNTANDO (%s)" % clean_weapon.to_upper()) if is_aiming else "MODO: EXPLORACIÓN / MELEE"
+	_mode_label.modulate = Color(0.98, 0.84, 0.42, 1.0) if is_aiming else Color(0.76, 0.80, 0.74, 1.0)
+
+	_ammo_main_label.text = "RECARGA" if reloading else "%d / %d" % [ammo, max_ammo]
+	_ammo_main_label.modulate = Color(0.95, 0.70, 0.28, 1.0) if reloading else Color(0.96, 0.92, 0.78, 1.0)
+	_ammo_sub_label.text = "RESERVA: %s" % res_txt
+	_medkit_label.text = "BOTIQUÍN [H]: %s" % med_txt
+	_weapon_label.text = "Melee [V]: %s   |   Fuego [1-6/Tab]: %s" % [melee_name, clean_weapon]
