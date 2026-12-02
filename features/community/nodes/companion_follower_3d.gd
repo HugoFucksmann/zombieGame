@@ -32,6 +32,17 @@ var _instant_kill_bonus: float = 0.0
 
 var _ranged_data: RangedWeaponData
 var _melee_data: MeleeWeaponData
+var _ranged_catalog: Dictionary = {} # weapon_id -> RangedWeaponData
+var _melee_catalog: Dictionary = {} # weapon_id -> MeleeWeaponData
+var _active_mods: Dictionary = {}
+var _eff_damage: float = 20.0
+var _eff_fire_rate: float = 3.0
+var _eff_spread_deg: float = 2.0
+var _eff_noise_radius: float = 35.0
+var _eff_mag_size: int = 12
+var _eff_reload_time: float = 1.6
+var _eff_max_range: float = 45.0
+
 var _mag_ammo: int = 12
 var _reserve_ammo: int = 40
 var _medkits: int = 1
@@ -65,6 +76,8 @@ func _ready() -> void:
 	collision_layer = 2
 	collision_mask = 1 | 4
 	_rng.randomize()
+	_ranged_catalog = GameDataCatalog.load_ranged_weapon_map()
+	_melee_catalog = GameDataCatalog.load_melee_weapon_map()
 	_build_visuals()
 
 	EventBus.damage_requested.connect(_on_damage_requested)
@@ -128,10 +141,10 @@ func configure(
 	_update_label(display_name)
 
 
-func _rebuild_weapon_meshes() -> void:
+func _rebuild_weapon_meshes(force_rebuild: bool = false) -> void:
 	var r_id: StringName = _ranged_data.weapon_id if _ranged_data != null else &"pistol"
 	var m_id: StringName = _melee_data.weapon_id if _melee_data != null else &"combat_knife"
-	if r_id != _built_ranged_id or m_id != _built_melee_id or _weapon_meshes.is_empty():
+	if force_rebuild or r_id != _built_ranged_id or m_id != _built_melee_id or _weapon_meshes.is_empty():
 		_built_ranged_id = r_id
 		_built_melee_id = m_id
 		_weapon_meshes = HumanoidRigBuilder.attach_equipped_weapons(
@@ -140,7 +153,8 @@ func _rebuild_weapon_meshes() -> void:
 			_muzzle_marker,
 			r_id,
 			m_id,
-			_weapon_meshes
+			_weapon_meshes,
+			_active_mods
 		)
 	_sync_weapon_visibility()
 
@@ -182,7 +196,7 @@ func _physics_process(delta: float) -> void:
 		_reload_timer -= delta * _reload_speed_mult
 		if _reload_timer <= 0.0 and _ranged_data != null:
 			_is_reloading = false
-			var need: int = maxi(0, _ranged_data.magazine_size - _mag_ammo)
+			var need: int = maxi(0, _eff_mag_size - _mag_ammo)
 			var loaded: int = mini(need, _reserve_ammo)
 			_mag_ammo += loaded
 			_reserve_ammo -= loaded
@@ -221,7 +235,7 @@ func _physics_process(delta: float) -> void:
 			_visual_root.rotation.y = MathUtils.damp_angle(_visual_root.rotation.y, look_yaw, 14.0, delta)
 			if _melee_cooldown <= 0.0:
 				_perform_melee(threat, dir)
-		elif _ranged_data != null and dist <= minf(_ranged_data.max_range, 19.0) and _has_los(threat):
+		elif _ranged_data != null and dist <= minf(_eff_max_range, 19.0) and _has_los(threat):
 			engaged = true
 			_engaged_ranged = true
 			_visual_root.rotation.y = MathUtils.damp_angle(_visual_root.rotation.y, look_yaw, 14.0, delta)
@@ -229,7 +243,7 @@ func _physics_process(delta: float) -> void:
 				_perform_shot(threat)
 			elif _mag_ammo <= 0 and not _is_reloading and _reserve_ammo > 0:
 				_is_reloading = true
-				_reload_timer = _ranged_data.reload_time
+				_reload_timer = _eff_reload_time
 
 	if prev_engaged_ranged != _engaged_ranged or was_reloading != _is_reloading:
 		_sync_weapon_visibility()
@@ -313,31 +327,42 @@ func _perform_shot(target: Node3D) -> void:
 	if _ranged_data == null or _mag_ammo <= 0:
 		return
 	_mag_ammo -= 1
-	_fire_cooldown = maxf(0.18, 1.0 / maxf(0.5, _ranged_data.fire_rate))
+	_fire_cooldown = maxf(0.18, 1.0 / maxf(0.5, _eff_fire_rate))
 	EventBus.character_ammo_sync.emit(char_id, _ranged_data.weapon_id, _mag_ammo, _reserve_ammo)
-	EventBus.noise_emitted.emit(global_position, _ranged_data.noise_radius, char_id, &"gunshot")
+	EventBus.noise_emitted.emit(global_position, _eff_noise_radius, char_id, &"gunshot")
 
 	var origin: Vector3 = _muzzle_marker.global_position
 	var aim_pt: Vector3 = target.global_position + Vector3(0.0, 1.1, 0.0)
 	var dir: Vector3 = (aim_pt - origin).normalized()
 	var is_pistol: bool = (_ranged_data.category == RangedWeaponData.WeaponCategory.PISTOL)
-	var dmg: float = _ranged_data.damage * (_pistol_damage_mult if is_pistol else _ranged_damage_mult) * 0.85
+	var dmg: float = _eff_damage * (_pistol_damage_mult if is_pistol else _ranged_damage_mult) * 0.85
+
+	if _ranged_data.category == RangedWeaponData.WeaponCategory.BOW_CROSSBOW:
+		EventBus.shot_fired.emit(char_id, origin, dir, _ranged_data.weapon_id, _eff_max_range, dmg)
+		return
 
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var spread_jit: float = maxf(0.012, tan(deg_to_rad(_eff_spread_deg)) * 1.4)
 	for _p: int in _ranged_data.pellets:
-		var spread_dir: Vector3 = (dir + Vector3(_rng.randf_range(-0.04, 0.04), _rng.randf_range(-0.02, 0.02), _rng.randf_range(-0.04, 0.04))).normalized()
-		var q := PhysicsRayQueryParameters3D.create(origin, origin + spread_dir * _ranged_data.max_range)
+		var spread_dir: Vector3 = (dir + Vector3(
+			_rng.randf_range(-spread_jit, spread_jit),
+			_rng.randf_range(-spread_jit * 0.5, spread_jit * 0.5),
+			_rng.randf_range(-spread_jit, spread_jit)
+		)).normalized()
+		var q := PhysicsRayQueryParameters3D.create(origin, origin + spread_dir * _eff_max_range)
 		q.exclude = [get_rid()]
-		q.collision_mask = 1 | 4
+		q.collision_mask = 1 | 4 | 8
 		var hit: Dictionary = space_state.intersect_ray(q)
 		if not hit.is_empty():
+			var hit_pos: Vector3 = hit["position"]
 			var collider: Object = hit["collider"]
 			if collider != null and collider.has_meta(EntityTags.META_ENTITY_ID):
 				var tid: StringName = collider.get_meta(EntityTags.META_ENTITY_ID)
 				if tid != char_id:
-					EventBus.damage_requested.emit(tid, dmg, char_id, hit["position"], false)
+					EventBus.damage_requested.emit(tid, dmg, char_id, hit_pos, false)
+			EventBus.shot_visual_requested.emit(char_id, origin, hit_pos, true, _ranged_data.weapon_id, true)
 		else:
-			EventBus.shot_fired.emit(char_id, origin, spread_dir, _ranged_data.weapon_id, _ranged_data.max_range, dmg)
+			EventBus.shot_fired.emit(char_id, origin, spread_dir, _ranged_data.weapon_id, _eff_max_range, dmg)
 
 
 func _on_damage_requested(target_id: StringName, amount: float, _source_id: StringName, hit_pos: Vector3, _is_melee: bool) -> void:
@@ -398,14 +423,90 @@ func _apply_stats(stats: Dictionary) -> void:
 	_instant_kill_bonus = float(stats.get("instant_kill_bonus", 0.0))
 
 
+func _apply_effective_weapon_stats(eff: Dictionary) -> void:
+	if _ranged_data == null:
+		return
+	_eff_damage = float(eff.get("damage", _ranged_data.damage))
+	_eff_fire_rate = maxf(0.2, float(eff.get("fire_rate", _ranged_data.fire_rate)))
+	_eff_spread_deg = maxf(0.03, float(eff.get("spread_deg", _ranged_data.spread_deg)))
+	_eff_noise_radius = maxf(2.0, float(eff.get("noise_radius", _ranged_data.noise_radius)))
+	_eff_mag_size = maxi(1, int(eff.get("magazine_size", _ranged_data.magazine_size)))
+	_eff_reload_time = maxf(0.2, float(eff.get("reload_time", _ranged_data.reload_time)))
+	_eff_max_range = maxf(5.0, float(eff.get("max_range", _ranged_data.max_range)))
+
+
 func _apply_loadout(loadout: Dictionary) -> void:
 	if loadout.is_empty():
 		return
 	_medkits = int(loadout.get("total_medicines", loadout.get("medkits", _medkits)))
 	if loadout.has("equipped_armor_ids") and not _rig.is_empty():
 		HumanoidRigBuilder.apply_equipped_armor(_rig, loadout["equipped_armor_ids"] as Dictionary)
+
+	var prev_ranged_id: StringName = _ranged_data.weapon_id if _ranged_data != null else &""
+	var next_ranged_id: StringName = StringName(str(loadout.get("equipped_ranged_id", prev_ranged_id)))
+	if next_ranged_id != &"" and _ranged_catalog.has(next_ranged_id):
+		_ranged_data = _ranged_catalog[next_ranged_id] as RangedWeaponData
+	elif next_ranged_id == &"":
+		_ranged_data = null
+
+	var prev_melee_id: StringName = _melee_data.weapon_id if _melee_data != null else &""
+	var next_melee_id: StringName = StringName(str(loadout.get("equipped_melee_id", prev_melee_id)))
+	if next_melee_id != &"" and _melee_catalog.has(next_melee_id):
+		_melee_data = _melee_catalog[next_melee_id] as MeleeWeaponData
+	elif next_melee_id == &"":
+		_melee_data = null
+
+	if next_ranged_id != prev_ranged_id:
+		_is_reloading = false
+		_reload_timer = 0.0
+
+	var slot_weapons: Array = loadout.get("ranged_slot_weapon_ids", [])
+	var slot_indices: Array = loadout.get("ranged_slot_indices", [])
+	var slot_eff_stats: Array = loadout.get("slot_effective_stats", [])
+	var slot_mags: Array = loadout.get("slot_mag_ammo", [])
+	var active_inv_slot: int = int(loadout.get("active_ranged_slot", 0))
+
+	var list_idx: int = -1
+	for i: int in slot_indices.size():
+		if int(slot_indices[i]) == active_inv_slot:
+			list_idx = i
+			break
+	if list_idx < 0 and _ranged_data != null:
+		for i: int in slot_weapons.size():
+			if StringName(str(slot_weapons[i])) == _ranged_data.weapon_id:
+				list_idx = i
+				active_inv_slot = int(slot_indices[i]) if i < slot_indices.size() else i
+				break
+
+	var mods_by_slot: Dictionary = loadout.get("equipped_mod_ids_by_slot", {})
+	var next_mods: Dictionary = {}
+	if mods_by_slot.has(active_inv_slot):
+		next_mods = (mods_by_slot[active_inv_slot] as Dictionary).duplicate(true)
+	elif list_idx >= 0 and mods_by_slot.has(list_idx):
+		next_mods = (mods_by_slot[list_idx] as Dictionary).duplicate(true)
+	var mods_changed: bool = (next_mods != _active_mods)
+	_active_mods = next_mods
+
+	var eff: Dictionary = {}
+	if list_idx >= 0 and list_idx < slot_eff_stats.size() and slot_eff_stats[list_idx] is Dictionary:
+		eff = slot_eff_stats[list_idx] as Dictionary
+	_apply_effective_weapon_stats(eff)
+
 	if _ranged_data != null:
 		var mags: Dictionary = loadout.get("mag_ammo", {})
 		var res: Dictionary = loadout.get("reserve_ammo", {})
-		_mag_ammo = int(mags.get(_ranged_data.weapon_id, _mag_ammo))
+		if list_idx >= 0 and list_idx < slot_mags.size():
+			_mag_ammo = clampi(int(slot_mags[list_idx]), 0, _eff_mag_size)
+		elif mags.has(_ranged_data.weapon_id):
+			_mag_ammo = clampi(int(mags[_ranged_data.weapon_id]), 0, _eff_mag_size)
+		else:
+			_mag_ammo = clampi(_mag_ammo, 0, _eff_mag_size)
 		_reserve_ammo = int(res.get(_ranged_data.weapon_id, _reserve_ammo))
+	else:
+		_mag_ammo = 0
+		_reserve_ammo = 0
+
+	var cur_r_id: StringName = _ranged_data.weapon_id if _ranged_data != null else &""
+	var cur_m_id: StringName = _melee_data.weapon_id if _melee_data != null else &""
+	if mods_changed or cur_r_id != _built_ranged_id or cur_m_id != _built_melee_id:
+		_rebuild_weapon_meshes(mods_changed)

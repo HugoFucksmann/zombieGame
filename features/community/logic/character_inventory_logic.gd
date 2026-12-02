@@ -241,6 +241,8 @@ func equip_ranged_from_backpack(instance_id: StringName, slot_idx: int) -> bool:
 		primary_weapon = removed
 	else:
 		secondary_weapon = removed
+	if get_ranged_slot(active_ranged_slot) == null:
+		active_ranged_slot = slot_idx
 	return true
 
 
@@ -393,6 +395,7 @@ func attach_mod_to_ranged_slot(slot_idx: int, mod_instance_id: StringName) -> bo
 				weapon_inst.attach_mod(displaced, templates)
 				backpack.add_item(removed, templates, prev_pos)
 				return false
+	_reconcile_mag_after_mod_change(weapon_inst)
 	return true
 
 
@@ -404,10 +407,22 @@ func detach_mod_from_ranged_slot(slot_idx: int, mod_slot_type: int, preferred_po
 	if mod_inst == null:
 		return false
 	if backpack.add_item(mod_inst, templates, preferred_pos):
+		_reconcile_mag_after_mod_change(weapon_inst)
 		return true
 	# Sin espacio 1x1 en mochila: re-acoplar
 	weapon_inst.attach_mod(mod_inst, templates)
 	return false
+
+
+func _reconcile_mag_after_mod_change(weapon_inst: ItemInstanceLogic) -> void:
+	if weapon_inst == null:
+		return
+	var eff: Dictionary = weapon_inst.compute_effective_ranged_stats(templates, false)
+	var new_cap: int = maxi(1, int(eff.get("magazine_size", 1)))
+	if weapon_inst.mag_ammo > new_cap:
+		var overflow: int = weapon_inst.mag_ammo - new_cap
+		weapon_inst.mag_ammo = new_cap
+		add_ammo(weapon_inst.item_id, overflow)
 
 
 func get_effective_weapon_stats(slot_idx: int, is_stationary: bool = false) -> Dictionary:
@@ -440,7 +455,10 @@ func get_reserve(weapon_id: StringName) -> int:
 
 
 func sync_ammo(weapon_id: StringName, p_mag: int, p_reserve: int) -> void:
-	if primary_weapon != null and primary_weapon.item_id == weapon_id:
+	var active_inst: ItemInstanceLogic = get_active_ranged_instance()
+	if active_inst != null and active_inst.item_id == weapon_id:
+		active_inst.mag_ammo = maxi(0, p_mag)
+	elif primary_weapon != null and primary_weapon.item_id == weapon_id:
 		primary_weapon.mag_ammo = maxi(0, p_mag)
 	elif secondary_weapon != null and secondary_weapon.item_id == weapon_id:
 		secondary_weapon.mag_ammo = maxi(0, p_mag)
@@ -457,11 +475,13 @@ func sync_ammo(weapon_id: StringName, p_mag: int, p_reserve: int) -> void:
 
 
 func reload_from_reserve(weapon_id: StringName, mag_capacity: int) -> Dictionary:
-	var target_inst: ItemInstanceLogic = null
-	if primary_weapon != null and primary_weapon.item_id == weapon_id:
-		target_inst = primary_weapon
-	elif secondary_weapon != null and secondary_weapon.item_id == weapon_id:
-		target_inst = secondary_weapon
+	var target_inst: ItemInstanceLogic = get_active_ranged_instance()
+	if target_inst == null or target_inst.item_id != weapon_id:
+		target_inst = null
+		if primary_weapon != null and primary_weapon.item_id == weapon_id:
+			target_inst = primary_weapon
+		elif secondary_weapon != null and secondary_weapon.item_id == weapon_id:
+			target_inst = secondary_weapon
 	if target_inst == null:
 		return {"loaded": 0, "mag": 0, "reserve": get_reserve(weapon_id)}
 
@@ -550,6 +570,8 @@ func consume_medicine_instance(instance_id: StringName) -> MedicineData:
 
 func to_snapshot() -> Dictionary:
 	var ranged_slots_ids: Array[StringName] = []
+	var ranged_slot_indices: Array[int] = []
+	var slot_mag_ammo: Array[int] = []
 	var mags_by_weapon: Dictionary = {}
 	var reserve_by_weapon: Dictionary = {}
 	var slot_eff_stats: Array[Dictionary] = []
@@ -559,6 +581,8 @@ func to_snapshot() -> Dictionary:
 	for inst: ItemInstanceLogic in [primary_weapon, secondary_weapon]:
 		if inst != null:
 			ranged_slots_ids.append(inst.item_id)
+			ranged_slot_indices.append(slot_idx)
+			slot_mag_ammo.append(inst.mag_ammo)
 			mags_by_weapon[inst.item_id] = inst.mag_ammo
 			reserve_by_weapon[inst.item_id] = get_reserve(inst.item_id)
 			slot_eff_stats.append(inst.compute_effective_ranged_stats(templates, false))
@@ -581,6 +605,8 @@ func to_snapshot() -> Dictionary:
 		"equipped_melee_id": get_equipped_melee_id(),
 		"active_ranged_slot": active_ranged_slot,
 		"ranged_slot_weapon_ids": ranged_slots_ids,
+		"ranged_slot_indices": ranged_slot_indices,
+		"slot_mag_ammo": slot_mag_ammo,
 		"slot_effective_stats": slot_eff_stats,
 		"equipped_mod_ids_by_slot": mod_ids_by_slot,
 		"mag_ammo": mags_by_weapon,

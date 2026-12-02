@@ -28,6 +28,8 @@ var near_radius: float = DEFAULT_NEAR_RADIUS
 var mid_radius: float = DEFAULT_MID_RADIUS
 var max_near_active: int = DEFAULT_MAX_NEAR_ACTIVE
 var hostility_enabled: bool = true
+var safe_zone_center: Vector3 = Vector3.ZERO
+var safe_zone_radius: float = 0.0
 
 var archetypes: Dictionary = {} # archetype_id -> ZombieArchetypeData
 var records: Dictionary = {} # zombie_id -> ZombieRecord
@@ -482,10 +484,27 @@ func _step_zombie_ai(
 
 		ZombieStateMachine.AiState.WANDER:
 			rec.wander_timer -= dt
+			if safe_zone_radius > 0.0:
+				var from_safe: Vector3 = rec.position - safe_zone_center
+				from_safe.y = 0.0
+				var safe_dist_sq: float = from_safe.length_squared()
+				var min_safe: float = safe_zone_radius + 1.5
+				if safe_dist_sq < min_safe * min_safe:
+					var out_dir: Vector3 = from_safe.normalized() if safe_dist_sq > 0.01 else Vector3(cos(rec.yaw), 0.0, sin(rec.yaw))
+					rec.wander_target = safe_zone_center + out_dir * (min_safe + 4.0)
+					rec.wander_timer = maxf(rec.wander_timer, 1.5)
 			if rec.wander_timer <= 0.0:
 				var angle: float = _rng.randf_range(-PI, PI)
 				var rad: float = _rng.randf_range(4.0, 12.0)
-				rec.wander_target = rec.position + Vector3(cos(angle) * rad, 0.0, sin(angle) * rad)
+				var candidate: Vector3 = rec.position + Vector3(cos(angle) * rad, 0.0, sin(angle) * rad)
+				if safe_zone_radius > 0.0:
+					var to_cand: Vector3 = candidate - safe_zone_center
+					to_cand.y = 0.0
+					var min_safe: float = safe_zone_radius + 1.5
+					if to_cand.length_squared() < min_safe * min_safe:
+						var push_dir: Vector3 = to_cand.normalized() if to_cand.length_squared() > 0.01 else Vector3(cos(angle), 0.0, sin(angle))
+						candidate = safe_zone_center + push_dir * (min_safe + 2.5)
+				rec.wander_target = candidate
 				rec.wander_timer = _rng.randf_range(3.5, 7.5)
 			var to_w: Vector3 = rec.wander_target - rec.position
 			to_w.y = 0.0

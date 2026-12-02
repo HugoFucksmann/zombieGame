@@ -17,6 +17,7 @@ var equipped_mods_by_slot: Dictionary = {} # slot_idx -> {mod_slot_type -> mod_i
 var equipped_armor_ids: Dictionary = {}
 
 var _ranged_catalog: Dictionary = {} # weapon_id -> RangedWeaponData
+var _slot_inventory_indices: Array[int] = []
 var _loadout_char_id: StringName = &""
 
 
@@ -30,16 +31,19 @@ func setup(ranged_weapons: Array[RangedWeaponData], melee_weapons: Array[MeleeWe
 		melee_slots.append(MeleeWeaponLogic.new(MeleeWeaponData.new()))
 
 	ranged_slots.clear()
+	_slot_inventory_indices.clear()
 	_ranged_catalog.clear()
 	for wdata: RangedWeaponData in ranged_weapons:
 		if wdata != null:
 			_ranged_catalog[wdata.weapon_id] = wdata
+			_slot_inventory_indices.append(ranged_slots.size())
 			ranged_slots.append(RangedWeaponLogic.new(wdata))
 			reserve_ammo[wdata.weapon_id] = DEFAULT_RESERVE_AMMO
 	if ranged_slots.is_empty():
 		var fallback := RangedWeaponData.new()
 		_ranged_catalog[fallback.weapon_id] = fallback
 		ranged_slots.append(RangedWeaponLogic.new(fallback))
+		_slot_inventory_indices.append(0)
 
 
 func active_ranged() -> RangedWeaponLogic:
@@ -58,7 +62,16 @@ func set_reserve(weapon_id: StringName, amount: int) -> void:
 	reserve_ammo[weapon_id] = maxi(0, amount)
 
 
+func _get_active_inventory_slot() -> int:
+	if active_ranged_index >= 0 and active_ranged_index < _slot_inventory_indices.size():
+		return _slot_inventory_indices[active_ranged_index]
+	return active_ranged_index
+
+
 func get_active_mods() -> Dictionary:
+	var inv_slot: int = _get_active_inventory_slot()
+	if equipped_mods_by_slot.has(inv_slot):
+		return equipped_mods_by_slot[inv_slot] as Dictionary
 	return equipped_mods_by_slot.get(active_ranged_index, {}) as Dictionary
 
 
@@ -93,6 +106,15 @@ func resolve_ranged_switch(requested_slot: int, cycle_delta: int) -> int:
 func apply_loadout(loadout: Dictionary, char_id: StringName) -> Dictionary:
 	## Aplica el snapshot del inventario. Devuelve {"armor_changed": bool, "refresh_weapons": bool}.
 	var allowed: Array = loadout.get("ranged_slot_weapon_ids", loadout.get("allowed_ranged_ids", []))
+	var slot_indices_raw: Array = loadout.get("ranged_slot_indices", [])
+	var slot_indices: Array[int] = []
+	if slot_indices_raw.size() == allowed.size() and not allowed.is_empty():
+		for v: Variant in slot_indices_raw:
+			slot_indices.append(int(v))
+	else:
+		for i: int in allowed.size():
+			slot_indices.append(i)
+
 	var slot_eff_stats: Array = loadout.get("slot_effective_stats", [])
 	var new_mods_by_slot: Dictionary = loadout.get("equipped_mod_ids_by_slot", {})
 	var new_armor_ids: Dictionary = loadout.get("equipped_armor_ids", {})
@@ -101,7 +123,7 @@ func apply_loadout(loadout: Dictionary, char_id: StringName) -> Dictionary:
 	equipped_armor_ids = new_armor_ids.duplicate(true)
 	equipped_mods_by_slot = new_mods_by_slot.duplicate(true)
 
-	var is_incremental: bool = (_loadout_char_id == char_id) and _matches_current_slots(allowed)
+	var is_incremental: bool = (_loadout_char_id == char_id) and _matches_current_slots(allowed, slot_indices)
 
 	reserve_ammo.clear()
 	var res_dict: Dictionary = loadout.get("reserve_ammo", {})
@@ -122,15 +144,22 @@ func apply_loadout(loadout: Dictionary, char_id: StringName) -> Dictionary:
 
 	_loadout_char_id = char_id
 	if not allowed.is_empty():
-		_rebuild_slots(allowed, slot_eff_stats, loadout.get("mag_ammo", {}) as Dictionary)
+		_rebuild_slots(
+			allowed,
+			slot_indices,
+			slot_eff_stats,
+			loadout.get("mag_ammo", {}) as Dictionary,
+			loadout.get("slot_mag_ammo", []) as Array
+		)
 
 	active_ranged_index = 0
 	_select_from_loadout(loadout)
 	return {"armor_changed": armor_changed, "refresh_weapons": true}
 
 
-func _rebuild_slots(allowed: Array, slot_eff_stats: Array, mags: Dictionary) -> void:
+func _rebuild_slots(allowed: Array, slot_indices: Array[int], slot_eff_stats: Array, mags: Dictionary, slot_mags: Array) -> void:
 	ranged_slots.clear()
+	_slot_inventory_indices.clear()
 	for i: int in allowed.size():
 		var wid := StringName(str(allowed[i]))
 		var wdata: RangedWeaponData = _ranged_catalog.get(wid, null) as RangedWeaponData
@@ -139,24 +168,39 @@ func _rebuild_slots(allowed: Array, slot_eff_stats: Array, mags: Dictionary) -> 
 		var wl := RangedWeaponLogic.new(wdata)
 		if i < slot_eff_stats.size() and slot_eff_stats[i] is Dictionary:
 			wl.apply_mod_stats(slot_eff_stats[i] as Dictionary)
-		if mags.has(wid):
-			wl.current_ammo = int(mags[wid])
+		if i < slot_mags.size():
+			wl.current_ammo = clampi(int(slot_mags[i]), 0, wl.effective_magazine_size)
+		elif mags.has(wid):
+			wl.current_ammo = clampi(int(mags[wid]), 0, wl.effective_magazine_size)
 		ranged_slots.append(wl)
+		_slot_inventory_indices.append(slot_indices[i] if i < slot_indices.size() else i)
 	if ranged_slots.is_empty():
 		ranged_slots.append(RangedWeaponLogic.new(RangedWeaponData.new()))
+		_slot_inventory_indices.append(0)
 
 
-func _matches_current_slots(allowed: Array) -> bool:
+func _matches_current_slots(allowed: Array, slot_indices: Array[int]) -> bool:
 	if allowed.is_empty() or allowed.size() != ranged_slots.size():
+		return false
+	if slot_indices.size() != _slot_inventory_indices.size():
 		return false
 	for i: int in allowed.size():
 		if StringName(str(allowed[i])) != ranged_slots[i].data.weapon_id:
+			return false
+		if slot_indices[i] != _slot_inventory_indices[i]:
 			return false
 	return true
 
 
 func _select_from_loadout(loadout: Dictionary) -> void:
-	if loadout.has("equipped_ranged_id"):
+	if loadout.has("active_ranged_slot"):
+		var target_inv_slot: int = int(loadout["active_ranged_slot"])
+		var mapped_idx: int = _slot_inventory_indices.find(target_inv_slot)
+		if mapped_idx >= 0 and mapped_idx < ranged_slots.size():
+			active_ranged_index = mapped_idx
+		elif loadout.has("equipped_ranged_id"):
+			_select_ranged_by_id(StringName(str(loadout["equipped_ranged_id"])))
+	elif loadout.has("equipped_ranged_id"):
 		_select_ranged_by_id(StringName(str(loadout["equipped_ranged_id"])))
 	if loadout.has("equipped_melee_id"):
 		_select_melee_by_id(StringName(str(loadout["equipped_melee_id"])))

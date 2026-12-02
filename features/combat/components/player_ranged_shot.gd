@@ -66,9 +66,14 @@ static func fire(
 				var target_id: StringName = collider.get_meta(EntityTags.META_ENTITY_ID)
 				EventBus.damage_requested.emit(target_id, shot_damage, shooter_id, impact_pos, false)
 
-		ShotTracer.spawn(scene_root, muzzle_pos, impact_pos, hit_any)
+		var tracer: ShotTracer = ShotTracer.spawn(scene_root, muzzle_pos, impact_pos, hit_any)
 		if not hit_any:
+			var mid_cb := func(hit_shooter_id: StringName, mid_pos: Vector3) -> void:
+				if hit_shooter_id == shooter_id and tracer != null and is_instance_valid(tracer):
+					tracer.update_beam(muzzle_pos, mid_pos, true)
+			EventBus.mid_shot_hit.connect(mid_cb)
 			EventBus.shot_fired.emit(shooter_id, fire_origin, fire_dir, weapon.data.weapon_id, effective_mid_range, shot_damage)
+			EventBus.mid_shot_hit.disconnect(mid_cb)
 
 
 static func _raycast_point(space_state: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, body: CharacterBody3D, mask: int) -> Vector3:

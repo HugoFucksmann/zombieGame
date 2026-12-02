@@ -12,6 +12,7 @@ func run() -> void:
 	_test_medicines_ammo_reload_and_base_stash()
 	_test_community_roster_switching_and_permadeath()
 	_test_etapa2_drag_drop_merge_swap_and_locked_rows()
+	_test_phase1_mod_mag_refund_and_slot_selection()
 
 
 func _test_stat_roller_excludes_damage_reduction() -> void:
@@ -362,4 +363,46 @@ func _test_etapa2_drag_drop_merge_swap_and_locked_rows() -> void:
 	var mod_map: Dictionary = snap.get("equipped_mod_ids_by_slot", {}) as Dictionary
 	assert_true(mod_map.has(1), "snapshot includes equipped_mod_ids_by_slot for secondary slot")
 	assert_eq(StringName((mod_map[1] as Dictionary).get(int(WeaponModData.ModSlotType.OPTIC), &"")), &"mod_red_dot", "snapshot exposes attached optic id")
+
+
+func _test_phase1_mod_mag_refund_and_slot_selection() -> void:
+	var catalog := ClassCatalog.new()
+	catalog.load_defaults()
+	var templates: Dictionary = GameDataCatalog.load_all_item_templates()
+	var id_gen := IdGenerator.new()
+
+	# 1) Al desacoplar cargador extendido, las balas excedentes se reembolsan a la mochila
+	var inv := CharacterInventoryLogic.new(&"c_mag", catalog.get_by_id(&"soldier"), templates, id_gen)
+	var base_cap: int = int(inv.get_effective_weapon_stats(0)["magazine_size"])
+	var ext_mod := ItemInstanceLogic.new(id_gen.next_id(&"mod"), &"mod_mag_extended", 1)
+	assert_true(inv.backpack.add_item(ext_mod, templates), "adds extended mag to backpack")
+	assert_true(inv.attach_mod_to_ranged_slot(0, ext_mod.instance_id), "attaches extended mag")
+	var ext_cap: int = int(inv.get_effective_weapon_stats(0)["magazine_size"])
+	assert_true(ext_cap > base_cap, "extended mag raises magazine capacity")
+	var res_before: int = inv.get_reserve(&"assault_rifle")
+	inv.sync_ammo(&"assault_rifle", ext_cap, res_before)
+	assert_true(inv.detach_mod_from_ranged_slot(0, WeaponModData.ModSlotType.MAGAZINE), "detaches extended mag")
+	assert_eq(inv.primary_weapon.mag_ammo, base_cap, "clamps magazine ammo to base capacity after detach")
+	assert_eq(inv.get_reserve(&"assault_rifle"), res_before + (ext_cap - base_cap), "refunds overflow rounds back to backpack reserve")
+
+	# 2) Equipar en slot 1 cuando slot 0 está vacío actualiza active_ranged_slot y ranged_slot_indices
+	var gun_inv := CharacterInventoryLogic.new(&"c_slot", catalog.get_by_id(&"gunslinger"), templates, id_gen)
+	assert_true(gun_inv.unequip_ranged_slot(0), "unequips primary pistol to backpack")
+	gun_inv.active_ranged_slot = 0
+	var p_inst: ItemInstanceLogic = gun_inv.backpack.find_first_instance_by_id(&"pistol")
+	assert_true(p_inst != null and gun_inv.equip_ranged_from_backpack(p_inst.instance_id, 1), "equips pistol in secondary slot")
+	assert_eq(gun_inv.active_ranged_slot, 1, "active_ranged_slot switches to newly equipped slot when primary is empty")
+	var snap: Dictionary = gun_inv.to_snapshot()
+	var snap_indices: Array = snap.get("ranged_slot_indices", [])
+	assert_true(snap_indices.size() == 1 and int(snap_indices[0]) == 1, "snapshot exports physical ranged_slot_indices")
+
+	# 3) Curación directa de miembro en base en CommunityRosterLogic
+	var roster := CommunityRosterLogic.new()
+	var stats := StatRollerLogic.roll_all_stats()
+	roster.recruit_member(&"c0", "Leader", &"soldier", stats, Color.WHITE)
+	roster.recruit_member(&"c1", "BaseDoc", &"sniper", stats, Color.WHITE)
+	roster.set_member_vitals(&"c1", 40.0, 100.0)
+	assert_true(roster.is_in_base(&"c1"), "non-companion member rests in base")
+	assert_near(roster.heal_member(&"c1", 35.0), 35.0, 0.01, "heals resting base member directly")
+	assert_near(float(roster.members[&"c1"]["hp"]), 75.0, 0.01, "base member hp updated")
 

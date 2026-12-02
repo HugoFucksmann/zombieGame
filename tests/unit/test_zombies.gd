@@ -10,6 +10,7 @@ func run() -> void:
 	_test_tank_instant_kill_resistance_knockback_and_origin_target()
 	_test_zonal_damage_head_body_legs()
 	_test_stealth_visibility_reduces_detection()
+	_test_safe_zone_wander_avoidance()
 
 
 func _make_common_arch() -> ZombieArchetypeData:
@@ -248,3 +249,27 @@ func _test_stealth_visibility_reduces_detection() -> void:
 	var standing_targets: Array[Dictionary] = [{"id": &"p1", "pos": Vector3.ZERO, "visibility_mult": 1.0}]
 	sim.step_all(0.1, Vector3.ZERO, standing_targets)
 	assert_eq(z_far_cone.ai_state, ZombieStateMachine.AiState.CHASE, "standing player at 12m is detected inside 16m sight cone")
+
+
+func _test_safe_zone_wander_avoidance() -> void:
+	var sim := ZombieSimLogic.new(909)
+	sim.register_archetype(_make_common_arch())
+	sim.safe_zone_center = Vector3.ZERO
+	sim.safe_zone_radius = 22.0
+
+	var z_in := sim.spawn_zombie(&"z_inside", &"common", Vector3(0.0, 0.0, -10.0))
+	var empty_targets: Array[Dictionary] = []
+	sim.step_all(0.05, Vector3.ZERO, empty_targets)
+	var target_flat_dist: float = Vector2(z_in.wander_target.x, z_in.wander_target.z).length()
+	assert_true(target_flat_dist >= 23.0, "wandering zombie inside base safe zone picks exit target outside perimeter")
+
+	# Zombi en persecución sí puede seguir persiguiendo hacia la zona segura
+	var z_chase := sim.spawn_zombie(&"z_chaser", &"common", Vector3(0.0, 0.0, -25.0))
+	z_chase.ai_state = ZombieStateMachine.AiState.CHASE
+	z_chase.target_id = &"p1"
+	z_chase.target_pos = Vector3.ZERO
+	z_chase.alert_timer = 5.0
+	var targets: Array[Dictionary] = [{"id": &"p1", "pos": Vector3.ZERO}]
+	sim.step_all(0.05, Vector3.ZERO, targets)
+	assert_eq(z_chase.ai_state, ZombieStateMachine.AiState.CHASE, "chasing zombie is not blocked by base wander safe zone")
+	assert_true(z_chase.desired_velocity.z > 0.5, "chasing zombie advances toward target inside base")

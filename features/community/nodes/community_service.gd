@@ -44,7 +44,7 @@ func _ready() -> void:
 	EventBus.character_ammo_sync.connect(_on_character_ammo_sync)
 	EventBus.character_weapons_sync.connect(_on_character_weapons_sync)
 	EventBus.medkit_use_requested.connect(_on_medkit_use_requested)
-	EventBus.loot_collected.connect(_on_loot_collected)
+	EventBus.loot_pickup_requested.connect(_on_loot_pickup_requested)
 
 
 func _load_data_catalogs() -> void:
@@ -268,22 +268,42 @@ func detach_weapon_mod(char_id: StringName, slot_idx: int, mod_slot_type: int, p
 
 func use_medicine_item(char_id: StringName, med_instance_id: StringName) -> bool:
 	var inv: CharacterInventoryLogic = get_inventory(char_id)
-	if inv == null:
+	if inv == null or not roster.is_alive(char_id):
 		return false
+	var med_inst: ItemInstanceLogic = inv.backpack.items.get(med_instance_id, null) as ItemInstanceLogic
+	if med_inst == null:
+		return false
+	var med_preview: MedicineData = med_inst.get_template(inv.templates) as MedicineData
+	if med_preview == null:
+		return false
+	var rec: Dictionary = roster.members.get(char_id, {})
+	var cur_hp: float = float(rec.get("hp", 100.0))
+	var max_hp: float = float(rec.get("max_hp", 100.0))
+	var aura_radius: float = float(_stats_cache.get(char_id, {}).get("field_medic_aura_radius", 0.0))
+	var can_aura_heal: bool = med_preview.supports_medic_aura and aura_radius > 0.0 and char_id == roster.active_char_id
+	if cur_hp >= max_hp - 0.05 and not can_aura_heal:
+		EventBus.system_notification.emit("Salud ya al máximo")
+		return false
+
 	var med: MedicineData = inv.consume_medicine_instance(med_instance_id)
 	if med == null:
 		return false
-	_apply_medicine(char_id, inv, med, float(_stats_cache.get(char_id, {}).get("field_medic_aura_radius", 0.0)))
+	_apply_medicine(char_id, inv, med, aura_radius)
 	roster_changed.emit()
 	return true
 
 
 func _apply_medicine(char_id: StringName, inv: CharacterInventoryLogic, med: MedicineData, aura_radius: float) -> void:
-	## Aplica una medicina ya consumida: cura escalada por eficiencia, aura solo si la medicina la soporta.
+	## Aplica una medicina ya consumida: cura escalada por eficiencia, aura solo si la medicina la soporta y el usuario es el activo.
 	var heal_eff: float = float(_stats_cache.get(char_id, {}).get("healing_efficiency_mult", 1.0))
 	var final_heal: float = med.heal_amount * heal_eff
-	var final_aura: float = aura_radius if med.supports_medic_aura else 0.0
+	var final_aura: float = aura_radius if (med.supports_medic_aura and char_id == roster.active_char_id) else 0.0
 	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
+	if roster.is_in_base(char_id):
+		roster.heal_member(char_id, final_heal)
+		var rec: Dictionary = roster.members.get(char_id, {})
+		if not rec.is_empty():
+			EventBus.character_vitals_updated.emit(char_id, float(rec["hp"]), float(rec["max_hp"]))
 	EventBus.character_healed.emit(char_id, final_heal, final_aura)
 	EventBus.system_notification.emit("%s usado (+%.0f HP)" % [med.display_name, final_heal])
 
@@ -435,37 +455,47 @@ func _on_medkit_use_requested(char_id: StringName, aura_radius: float) -> void:
 	_apply_medicine(char_id, inv, med, aura_radius)
 
 
-func _on_loot_collected(char_id: StringName, pickup_type: StringName, amount: int) -> void:
+func _on_loot_pickup_requested(pickup_id: StringName, char_id: StringName, pickup_type: StringName, amount: int) -> void:
 	var inv: CharacterInventoryLogic = get_inventory(char_id)
 	if inv == null:
+		EventBus.loot_pickup_resolved.emit(pickup_id, amount)
 		return
+
+	var added: int = 0
+	var remaining: int = amount
 
 	if pickup_type == &"medkit" or pickup_type == &"med_medkit" or pickup_type == &"med_bandage" or pickup_type == &"med_painkiller":
 		var med_id: StringName = &"med_medkit" if pickup_type == &"medkit" else pickup_type
-		var added_meds: int = inv.add_item_to_backpack(med_id, amount)
+		added = inv.add_item_to_backpack(med_id, amount)
+		remaining = maxi(0, amount - added)
 		var med_name: String = GameDataCatalog.get_item_display_name(med_id, _item_templates)
-		if added_meds > 0:
-			EventBus.system_notification.emit("+%d %s guardado en mochila" % [added_meds, med_name])
+		if added > 0:
+			EventBus.system_notification.emit("+%d %s guardado en mochila" % [added, med_name])
 		else:
 			EventBus.system_notification.emit("Mochila sin espacio para %s" % med_name)
 	elif pickup_type == &"ammo":
 		var ammo_mult: float = float(_stats_cache.get(char_id, {}).get("extra_ammo_mult", 1.0))
 		var final_amt: int = maxi(1, int(roundf(float(amount) * ammo_mult)))
 		var w_id: StringName = inv.get_equipped_ranged_id()
-		var added_ammo: int = inv.add_ammo(w_id, final_amt)
-		if added_ammo > 0:
-			EventBus.system_notification.emit("+%d Munición (%s)" % [added_ammo, GameDataCatalog.get_weapon_display_name(w_id)])
+		added = inv.add_ammo(w_id, final_amt)
+		remaining = maxi(0, amount - added)
+		if added > 0:
+			EventBus.system_notification.emit("+%d Munición (%s)" % [added, GameDataCatalog.get_weapon_display_name(w_id)])
 		else:
 			EventBus.system_notification.emit("Mochila sin espacio para munición")
 	elif _item_templates.has(pickup_type):
-		var added_item: int = inv.add_item_to_backpack(pickup_type, amount)
+		added = inv.add_item_to_backpack(pickup_type, amount)
+		remaining = maxi(0, amount - added)
 		var item_name: String = GameDataCatalog.get_item_display_name(pickup_type, _item_templates)
-		if added_item > 0:
-			EventBus.system_notification.emit("+%d %s recogido" % [added_item, item_name])
+		if added > 0:
+			EventBus.system_notification.emit("+%d %s recogido" % [added, item_name])
 		else:
 			EventBus.system_notification.emit("Mochila sin espacio para %s" % item_name)
 
-	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
+	if added > 0:
+		EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
+		EventBus.loot_collected.emit(char_id, pickup_type, added)
+	EventBus.loot_pickup_resolved.emit(pickup_id, remaining)
 
 
 func _on_entity_died(entity_id: StringName, _entity_type: StringName, _position: Vector3) -> void:

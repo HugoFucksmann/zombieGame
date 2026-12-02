@@ -412,6 +412,7 @@ func _on_character_switched(new_active_id: StringName, previous_active_id: Strin
 		}
 
 	entity_id = new_active_id
+	_active_weapon().cancel_reload()
 	_arsenal.invalidate_loadout()
 	set_meta(EntityTags.META_ENTITY_ID, entity_id)
 	health_component.entity_id = entity_id
@@ -425,6 +426,8 @@ func _on_character_switched(new_active_id: StringName, previous_active_id: Strin
 		_apply_loadout(_loadout_cache_by_char[entity_id])
 	if _stats_cache_by_char.has(entity_id):
 		_on_character_stats_updated(entity_id, _stats_cache_by_char[entity_id])
+	else:
+		health_component.logic.reset_full()
 	_prev_hp = health_component.logic.current_hp
 
 
@@ -446,6 +449,7 @@ func _apply_loadout(loadout: Dictionary) -> void:
 		HumanoidRigBuilder.apply_equipped_armor(_rig, _arsenal.equipped_armor_ids)
 	_sync_melee_shape()
 	if bool(result["refresh_weapons"]):
+		_active_weapon().cancel_reload()
 		_rebuild_weapon_visuals()
 		_camera_rig.set_weapon_profile(_active_weapon().data)
 

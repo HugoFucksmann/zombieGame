@@ -58,10 +58,12 @@ func _ready() -> void:
 	_zombies = ZombieService.new()
 	_zombies.name = "ZombieService"
 	add_child(_zombies)
+	_zombies.sim.safe_zone_center = _community.base_position
+	_zombies.sim.safe_zone_radius = CommunityService.BASE_ZONE_RADIUS
 	_zombies.set_hostility_enabled(false)
 	_zombies.spawn_test_population(196, Vector3.ZERO, 22.0, 140.0, 0.07)
 	# Zombis visibles al frente para probar rápido común, tanque, ruido y desmembramiento
-	_zombies.spawn_zombie(&"common", Vector3(-2.5, 0.05, -20.0))
+	_zombies.spawn_zombie(&"common", Vector3(-2.5, 0.05, -23.5))
 	_zombies.spawn_zombie(&"common", Vector3(2.8, 0.05, -22.0))
 	_zombies.spawn_zombie(&"common", Vector3(0.0, 0.05, -26.0))
 	_zombies.spawn_zombie(&"tank", Vector3(4.5, 0.05, -30.0))
@@ -188,13 +190,7 @@ func _build_base_perimeter(concrete_mat: Material, wood_mat: Material, rust_mat:
 		var pos := Vector3(cos(ang) * r, 0.0, sin(ang) * r)
 		# Dejar 4 accesos abiertos (0, 4, 8, 12) con postes iluminados
 		if i % 4 == 0:
-			var post := MeshInstance3D.new()
-			var pm := BoxMesh.new()
-			pm.size = Vector3(0.24, 2.6, 0.24)
-			post.mesh = pm
-			post.position = pos + Vector3(0.0, 1.3, 0.0)
-			post.material_override = rust_mat
-			add_child(post)
+			_spawn_static_box(pos + Vector3(0.0, 1.3, 0.0), Vector3(0.24, 2.6, 0.24), rust_mat, 0.0)
 
 			var camp_light := OmniLight3D.new()
 			camp_light.position = pos + Vector3(0.0, 2.45, 0.0)
@@ -203,25 +199,32 @@ func _build_base_perimeter(concrete_mat: Material, wood_mat: Material, rust_mat:
 			camp_light.omni_range = 12.0
 			add_child(camp_light)
 		else:
-			var bar := MeshInstance3D.new()
-			var bm := BoxMesh.new()
-			bm.size = Vector3(3.2, 0.48, 0.45)
-			bar.mesh = bm
-			bar.position = pos + Vector3(0.0, 0.24, 0.0)
-			bar.rotation.y = -ang + PI * 0.5
-			bar.material_override = concrete_mat if (i % 2 == 0) else wood_mat
-			add_child(bar)
+			_spawn_static_box(
+				pos + Vector3(0.0, 0.24, 0.0),
+				Vector3(3.2, 0.48, 0.45),
+				concrete_mat if (i % 2 == 0) else wood_mat,
+				-ang + PI * 0.5
+			)
 
 	# Fogata/barril en campamento central y mesa de suministros
+	var barrel_body := StaticBody3D.new()
+	barrel_body.collision_layer = 1
+	barrel_body.position = Vector3(3.0, 0.46, 3.2)
+	add_child(barrel_body)
+	var barrel_col := CollisionShape3D.new()
+	var barrel_shape := CylinderShape3D.new()
+	barrel_shape.radius = 0.38
+	barrel_shape.height = 0.92
+	barrel_col.shape = barrel_shape
+	barrel_body.add_child(barrel_col)
 	var barrel := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = 0.36
 	cyl.bottom_radius = 0.38
 	cyl.height = 0.92
 	barrel.mesh = cyl
-	barrel.position = Vector3(3.0, 0.46, 3.2)
 	barrel.material_override = rust_mat
-	add_child(barrel)
+	barrel_body.add_child(barrel)
 
 	var fire_light := OmniLight3D.new()
 	fire_light.position = Vector3(3.0, 1.25, 3.2)

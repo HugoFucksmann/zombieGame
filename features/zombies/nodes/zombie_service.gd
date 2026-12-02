@@ -302,6 +302,7 @@ func _on_shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3,
 	var killed: bool = bool(z_res["killed"])
 	if bool(z_res["dismembered"]) or bool(z_res["knocked_down"]):
 		EventBus.zombie_state_changed.emit(z_id, rec.ai_state, rec.is_dismembered)
+	EventBus.mid_shot_hit.emit(shooter_id, hit_pos)
 	EventBus.hit_confirmed.emit(z_id, applied_dmg, killed, hit_pos)
 	if killed:
 		EventBus.entity_died.emit(z_id, arch.entity_type, rec.position)

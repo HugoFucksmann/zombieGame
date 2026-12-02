@@ -13,6 +13,7 @@ func run() -> void:
 	_test_camera_crouch_sprint_and_bob_attenuation()
 	_test_player_combat_stats_defaults_and_apply()
 	_test_player_arsenal_setup_switch_and_loadout()
+	_test_arsenal_secondary_slot_mods_and_slot_indices()
 
 
 func _test_health_and_stamina() -> void:
@@ -248,3 +249,42 @@ func _test_player_arsenal_setup_switch_and_loadout() -> void:
 	arsenal.invalidate_loadout()
 	assert_true(bool(arsenal.apply_loadout(loadout, &"c_2")["refresh_weapons"]), "new character forces weapon refresh")
 	assert_eq(arsenal.active_ranged().current_ammo, 7, "new character restores its own magazine")
+
+
+func _test_arsenal_secondary_slot_mods_and_slot_indices() -> void:
+	var ranged_map: Dictionary = GameDataCatalog.load_ranged_weapon_map()
+	var pistol: RangedWeaponData = ranged_map.get(&"pistol", null) as RangedWeaponData
+	assert_true(pistol != null, "pistol loaded")
+
+	var arsenal := PlayerArsenalLogic.new()
+	arsenal.setup([pistol], GameDataCatalog.load_melee_weapons())
+
+	# Caso 1: slot primario vacío, pistola en slot 1 con mod_red_dot en key 1
+	var secondary_only_loadout: Dictionary = {
+		"ranged_slot_weapon_ids": [&"pistol"],
+		"ranged_slot_indices": [1],
+		"slot_mag_ammo": [9],
+		"active_ranged_slot": 1,
+		"equipped_ranged_id": &"pistol",
+		"equipped_mod_ids_by_slot": {1: {0: &"mod_red_dot"}},
+		"reserve_ammo": {&"pistol": 15},
+	}
+	arsenal.apply_loadout(secondary_only_loadout, &"c_sec")
+	assert_eq(arsenal.active_ranged_index, 0, "compressed ranged_slots maps secondary slot 1 to index 0")
+	assert_eq(arsenal.active_ranged().current_ammo, 9, "restores slot_mag_ammo for secondary-only loadout")
+	assert_true(arsenal.active_slot_has_mod(&"mod_red_dot"), "resolves mod on secondary inventory slot 1")
+
+	# Caso 2: dos armas idénticas en slot 0 y slot 1 con distinto cargador y activo slot 1
+	var dual_pistol_loadout: Dictionary = {
+		"ranged_slot_weapon_ids": [&"pistol", &"pistol"],
+		"ranged_slot_indices": [0, 1],
+		"slot_mag_ammo": [12, 4],
+		"active_ranged_slot": 1,
+		"equipped_ranged_id": &"pistol",
+		"equipped_mod_ids_by_slot": {0: {}, 1: {0: &"mod_red_dot"}},
+		"reserve_ammo": {&"pistol": 20},
+	}
+	arsenal.apply_loadout(dual_pistol_loadout, &"c_dual")
+	assert_eq(arsenal.active_ranged_index, 1, "selects active_ranged_slot 1 even with duplicate weapon_id")
+	assert_eq(arsenal.active_ranged().current_ammo, 4, "restores per-slot mag ammo for slot 1")
+	assert_true(arsenal.active_slot_has_mod(&"mod_red_dot"), "reads mods from active slot 1")
