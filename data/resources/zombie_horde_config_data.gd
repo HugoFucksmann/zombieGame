@@ -41,9 +41,12 @@ extends Resource
 @export_range(1, 12, 1) var vault_crowd_threshold: int = 3
 @export var vault_crowd_radius: float = 2.35
 @export var vault_pressure_hold_sec: float = 0.35
-@export var vault_duration: float = 0.58
-@export var vault_arc_height: float = 0.55
-@export_range(0.0, 1.0, 0.05) var vault_stumble_knockdown_chance: float = 0.40
+## Duración total del vuelco sobre un obstáculo: choque, remonte, vuelco y caída.
+@export var vault_duration: float = 1.05
+@export var vault_arc_height: float = 0.55 # Legado: el vuelco de zombis ya no usa arco balístico
+## Espera pegado al obstáculo antes de volcarse solo (obstáculos medios); baja con la multitud detrás.
+@export var hop_hesitation_sec: float = 0.30
+@export_range(0.0, 1.0, 0.05) var vault_stumble_knockdown_chance: float = 0.85
 @export var vault_stumble_duration: float = 1.15
 @export var vault_cooldown_sec: float = 1.60
 

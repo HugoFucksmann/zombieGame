@@ -275,12 +275,28 @@ func _update_visual_pose(delta: float) -> void:
 
 	var state: ZombieStateMachine.AiState = _current_record.ai_state
 	if state == ZombieStateMachine.AiState.VAULTING:
-		_visual_pivot.rotation.x = MathUtils.damp_float(_visual_pivot.rotation.x, -0.58, 12.0, delta)
-		_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, 0.05, 12.0, delta)
-		_left_arm.rotation.x = -1.75
-		_right_arm.rotation.x = -1.55
-		_left_leg.rotation.x = 0.65
-		_right_leg.rotation.x = -0.55
+		# Vuelco: choque (rebote hacia atrás) -> remonte inclinándose sobre el borde -> cae de bruces
+		var p: float = _current_record.vault_progress
+		var pitch: float
+		var lift: float
+		if p < SteeringNavUtils.TUMBLE_IMPACT_END:
+			pitch = lerpf(-0.14, 0.20, p / SteeringNavUtils.TUMBLE_IMPACT_END)
+			lift = 0.0
+		elif p < SteeringNavUtils.TUMBLE_TOP_END:
+			var u: float = (p - SteeringNavUtils.TUMBLE_IMPACT_END) / (SteeringNavUtils.TUMBLE_TOP_END - SteeringNavUtils.TUMBLE_IMPACT_END)
+			pitch = lerpf(0.20, -1.15, u * u * (3.0 - 2.0 * u))
+			lift = 0.10 * u
+		else:
+			var u2: float = (p - SteeringNavUtils.TUMBLE_TOP_END) / (1.0 - SteeringNavUtils.TUMBLE_TOP_END)
+			pitch = lerpf(-1.15, -1.48, u2)
+			lift = lerpf(0.10, 0.24, u2) # coincide con la pose de KNOCKED_DOWN
+		_visual_pivot.rotation.x = MathUtils.damp_float(_visual_pivot.rotation.x, pitch, 18.0, delta)
+		_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, lift, 18.0, delta)
+		var flail: float = sin(p * 22.0) * 0.35
+		_left_arm.rotation.x = -1.9 + flail
+		_right_arm.rotation.x = -1.7 - flail
+		_left_leg.rotation.x = 0.5 - flail * 0.5
+		_right_leg.rotation.x = -0.4 + flail * 0.5
 		return
 	elif state == ZombieStateMachine.AiState.KNOCKED_DOWN:
 		_visual_pivot.rotation.x = MathUtils.damp_float(_visual_pivot.rotation.x, -1.48, 14.0, delta)

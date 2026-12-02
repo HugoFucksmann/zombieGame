@@ -197,7 +197,9 @@ static func _spawn_vaultable_fence(
 	var wall := StaticBody3D.new()
 	wall.collision_layer = 1
 	wall.position = center_pos + Vector3(0.0, fence_height * 0.5, 0.0)
-	wall.add_to_group(EntityTags.GROUP_VAULTABLE_OBSTACLE)
+	# Contrato de obstáculo escalable (ver core/README.md): grupo + tipo; la altura la mide la sonda.
+	wall.add_to_group(EntityTags.GROUP_CLIMBABLE_OBSTACLE)
+	wall.set_meta(EntityTags.META_OBSTACLE_KIND, EntityTags.OBSTACLE_KIND_FENCE)
 	parent.add_child(wall)
 
 	var col := CollisionShape3D.new()

@@ -9,11 +9,23 @@ extends RefCounted
 const GROUP_PLAYER: StringName = &"player"
 const GROUP_ZOMBIE: StringName = &"zombie"
 const GROUP_COMPANION: StringName = &"companion_actor"
+## Obstáculo que los zombis/compañeros pueden superar (vallas, barricadas, vehículos).
+## La ALTURA no se declara: la sonda (`ObstacleProbeUtils`) la mide. Ver `core/README.md`.
+const GROUP_CLIMBABLE_OBSTACLE: StringName = &"climbable_obstacle"
+## Legado: equivale a `GROUP_CLIMBABLE_OBSTACLE`. Se mantiene para no romper escenas existentes.
 const GROUP_VAULTABLE_OBSTACLE: StringName = &"vaultable_obstacle"
 const GROUP_HIGH_OBSTACLE: StringName = &"high_obstacle"
 
 # Metadato con el ID de la entidad (set_meta / get_meta / has_meta)
 const META_ENTITY_ID: StringName = &"entity_id"
+# Metadato opcional de un obstáculo (StaticBody3D): su tipo, para sonido y reacciones al chocar.
+const META_OBSTACLE_KIND: StringName = &"obstacle_kind"
+
+# Tipos de obstáculo (valor de META_OBSTACLE_KIND)
+const OBSTACLE_KIND_FENCE: StringName = &"fence"
+const OBSTACLE_KIND_BARRICADE: StringName = &"barricade"
+const OBSTACLE_KIND_VEHICLE: StringName = &"vehicle"
+const OBSTACLE_KIND_WALL: StringName = &"wall"
 
 # Tipos de entidad (entity_died)
 const TYPE_PLAYER: StringName = &"player"

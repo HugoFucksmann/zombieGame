@@ -25,6 +25,12 @@ static func should_trigger_vault(
 		rec.barrier_pressure_timer = maxf(0.0, rec.barrier_pressure_timer - dt * 2.0)
 		return false
 
+	# Obstáculo medio: se vuelca solo tras una breve espera; la multitud detrás acorta la espera.
+	if is_hoppable_alone(arch, sensor):
+		var hold: float = maxf(0.08, config.hop_hesitation_sec * (1.0 - 0.15 * float(crowd_behind)))
+		rec.barrier_pressure_timer += dt
+		return rec.barrier_pressure_timer >= hold
+
 	# Presión total en el frente = este zombi (1) + compañeros empujando detrás
 	var total_pressure: int = 1 + crowd_behind
 	if total_pressure >= config.vault_crowd_threshold:
@@ -37,6 +43,13 @@ static func should_trigger_vault(
 	return false
 
 
+## True si el obstáculo escalable medido es lo bastante bajo para cruzarlo sin ayuda de la horda.
+## Sin `barrier_height` en la sonda (-1) se conserva la regla antigua de presión por multitud.
+static func is_hoppable_alone(arch: ZombieArchetypeData, sensor: Dictionary) -> bool:
+	var h: float = float(sensor.get("barrier_height", -1.0))
+	return h > 0.0 and h <= arch.max_hop_height
+
+
 static func start_vault(
 	rec: ZombieRecord,
 	landing_pos: Vector3,
@@ -46,7 +59,8 @@ static func start_vault(
 	rec.ai_state = ZombieStateMachine.AiState.VAULTING
 	rec.vault_start = rec.position
 	rec.vault_end = landing_pos
-	rec.vault_peak_y = SteeringNavUtils.compute_vault_peak_y(rec.position.y, landing_pos.y, barrier_top_y, config.vault_arc_height)
+	# Para el vuelco, `vault_peak_y` guarda la altura del borde del obstáculo.
+	rec.vault_peak_y = barrier_top_y
 	rec.vault_progress = 0.0
 	rec.vault_duration = maxf(0.25, config.vault_duration)
 	rec.barrier_pressure_timer = 0.0
@@ -65,7 +79,7 @@ static func step_vault(
 ) -> bool:
 	var dur: float = maxf(0.20, rec.vault_duration)
 	rec.vault_progress = minf(1.0, rec.vault_progress + dt / dur)
-	rec.position = SteeringNavUtils.compute_vault_arc_position(rec.vault_start, rec.vault_end, rec.vault_peak_y, rec.vault_progress)
+	rec.position = SteeringNavUtils.compute_tumble_position(rec.vault_start, rec.vault_end, rec.vault_peak_y, rec.vault_progress)
 	rec.desired_velocity = Vector3.ZERO
 
 	if rec.vault_progress < 1.0:

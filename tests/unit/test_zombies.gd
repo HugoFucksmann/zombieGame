@@ -19,6 +19,72 @@ func run() -> void:
 	_test_200_plus_zombie_ai_budget()
 	_test_lost_sight_uses_last_seen_pos_and_gives_up()
 	_test_group_alert_on_sighting()
+	_test_tumble_trajectory_and_medium_obstacle_crossing()
+
+
+func _test_tumble_trajectory_and_medium_obstacle_crossing() -> void:
+	# Trayectoria pura: choque (rebote) -> remonte hasta el borde -> vuelco y caída
+	var a := Vector3(0.0, 0.05, 0.0)
+	var b := Vector3(0.0, 0.05, -2.6)
+	var top: float = 0.96
+	assert_true(SteeringNavUtils.compute_tumble_position(a, b, top, 0.0).is_equal_approx(a), "tumble starts at start position")
+	assert_true(SteeringNavUtils.compute_tumble_position(a, b, top, 1.0).is_equal_approx(b), "tumble ends at landing position")
+	var impact: Vector3 = SteeringNavUtils.compute_tumble_position(a, b, top, 0.10)
+	assert_near(impact.y, a.y, 0.001, "no vertical movement during impact")
+	assert_true(impact.z > a.z, "impact recoils backwards, away from the obstacle")
+	var peak_y: float = 0.0
+	var peak_t: float = 0.0
+	var prev: Vector3 = a
+	var max_step: float = 0.0
+	var falling_monotonic: bool = true
+	var prev_fall_y: float = INF
+	for i: int in 51:
+		var t: float = float(i) / 50.0
+		var pos: Vector3 = SteeringNavUtils.compute_tumble_position(a, b, top, t)
+		if pos.y > peak_y:
+			peak_y = pos.y
+			peak_t = t
+		max_step = maxf(max_step, pos.distance_to(prev))
+		prev = pos
+		if t >= SteeringNavUtils.TUMBLE_TOP_END:
+			if pos.y > prev_fall_y + 0.0001:
+				falling_monotonic = false
+			prev_fall_y = pos.y
+	assert_near(peak_y, top + 0.12, 0.02, "body rises just above the barrier edge")
+	assert_near(peak_t, SteeringNavUtils.TUMBLE_TOP_END, 0.04, "highest point is when crossing the edge")
+	assert_true(falling_monotonic, "after the edge the body only falls")
+	assert_true(max_step < 0.45, "trajectory is continuous (no teleports)")
+
+	# Un obstáculo medio (<= max_hop_height) lo cruza un zombi solo, tras una breve espera
+	var sim := ZombieSimLogic.new(606)
+	var arch := _make_common_arch()
+	sim.register_archetype(arch)
+	sim.config.vault_stumble_knockdown_chance = 1.0
+	var targets: Array[Dictionary] = [{"id": &"p1", "pos": Vector3.ZERO}]
+	var sensors: Dictionary = {}
+	var zs: Array[ZombieRecord] = []
+	var heights: Array[float] = [0.96, 1.30]
+	for i: int in heights.size():
+		var zid := StringName("z_hop_%d" % i)
+		var z := sim.spawn_zombie(zid, &"common", Vector3(float(i) * 6.0, 0.05, -2.5))
+		z.tactical_role = ZombieRecord.TacticalRole.FLANK_LEFT # un flanqueador tampoco lo esquiva
+		z.ai_state = ZombieStateMachine.AiState.CHASE
+		z.target_id = &"p1"
+		z.alert_timer = 6.0
+		zs.append(z)
+		sensors[zid] = {
+			"center_blocked": true, "left_blocked": false, "right_blocked": false,
+			"is_vaultable": true, "vault_landing_ok": true, "landing_free": true,
+			"landing_pos": Vector3(float(i) * 6.0, 0.05, -1.0),
+			"barrier_top_y": heights[i], "barrier_height": heights[i], "climbable": true,
+		}
+	for _i: int in 4:
+		sim.step_all(0.1, Vector3.ZERO, targets, Callable(), sensors)
+	assert_eq(zs[0].ai_state, ZombieStateMachine.AiState.VAULTING, "lone zombie crosses a medium obstacle without a crowd")
+	assert_eq(zs[1].ai_state, ZombieStateMachine.AiState.CHASE, "obstacle above max_hop_height still needs crowd pressure")
+	sim.step_all(sim.config.vault_duration + 0.05, Vector3.ZERO, targets)
+	assert_eq(zs[0].ai_state, ZombieStateMachine.AiState.KNOCKED_DOWN, "zombie falls on the far side after the tumble")
+	assert_near(zs[0].position.z, -1.0, 0.05, "tumble lands on far side")
 
 
 func _test_group_alert_on_sighting() -> void:

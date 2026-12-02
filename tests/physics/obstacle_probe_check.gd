@@ -1,0 +1,87 @@
+extends SceneTree
+
+## Verificación con física real de `ObstacleProbeUtils` (no entra en run_tests.gd porque necesita frames de física):
+##   godot --headless --script res://tests/physics/obstacle_probe_check.gd
+
+var _fails: int = 0
+
+
+func _init() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var root_node := Node3D.new()
+	root.add_child(root_node)
+
+	_add_box(root_node, Vector3(0.0, -0.5, 0.0), Vector3(60.0, 1.0, 60.0), &"", &"") # suelo
+	# Cada obstáculo a lo largo de X, sondeado desde z=+2 mirando hacia -Z
+	_add_box(root_node, Vector3(0.0, 0.48, 0.0), Vector3(3.0, 0.96, 0.28), EntityTags.GROUP_CLIMBABLE_OBSTACLE, EntityTags.OBSTACLE_KIND_FENCE)
+	_add_box(root_node, Vector3(6.0, 0.9, 0.0), Vector3(3.0, 1.8, 0.28), EntityTags.GROUP_CLIMBABLE_OBSTACLE, EntityTags.OBSTACLE_KIND_BARRICADE)
+	_add_box(root_node, Vector3(12.0, 1.5, 0.0), Vector3(3.0, 3.0, 0.28), EntityTags.GROUP_CLIMBABLE_OBSTACLE, EntityTags.OBSTACLE_KIND_FENCE)
+	_add_box(root_node, Vector3(18.0, 0.9, 0.0), Vector3(3.0, 1.8, 0.3), &"", EntityTags.OBSTACLE_KIND_WALL)
+	_add_box(root_node, Vector3(24.0, 0.48, 0.0), Vector3(3.0, 0.96, 0.28), EntityTags.GROUP_VAULTABLE_OBSTACLE, &"") # legado
+
+	await physics_frame
+	await physics_frame
+
+	var space: PhysicsDirectSpaceState3D = root_node.get_world_3d().direct_space_state
+	var fwd := Vector3(0.0, 0.0, -1.0)
+
+	var low: Dictionary = _probe(space, 0.0, fwd)
+	_check(bool(low["center_blocked"]) and bool(low["climbable"]), "valla baja: bloqueada y climbable")
+	_check(absf(float(low["barrier_height"]) - 0.96) < 0.05, "valla baja: altura medida ~0.96 (got %.3f)" % float(low["barrier_height"]))
+	_check(bool(low["is_vaultable"]), "valla baja: is_vaultable (compatibilidad)")
+	_check(bool(low["vault_landing_ok"]) and bool(low["landing_free"]), "valla baja: aterrizaje válido y libre")
+	_check(low["obstacle_kind"] == EntityTags.OBSTACLE_KIND_FENCE, "valla baja: tipo fence")
+
+	var high: Dictionary = _probe(space, 6.0, fwd)
+	_check(bool(high["climbable"]) and absf(float(high["barrier_height"]) - 1.8) < 0.05, "barricada alta: altura medida ~1.8 (got %.3f)" % float(high["barrier_height"]))
+	_check(not bool(high["is_vaultable"]), "barricada alta: is_vaultable es false (borde sobre el pecho)")
+	_check(bool(high["vault_landing_ok"]), "barricada alta: aterrizaje medido desde el borde real")
+	_check(high["obstacle_kind"] == EntityTags.OBSTACLE_KIND_BARRICADE, "barricada alta: tipo barricade")
+
+	var tall: Dictionary = _probe(space, 12.0, fwd)
+	_check(bool(tall["climbable"]) and float(tall["barrier_height"]) >= ObstacleProbeUtils.TOO_TALL_HEIGHT, "obstáculo de 3 m: demasiado alto")
+	_check(not bool(tall["is_vaultable"]) and not bool(tall["vault_landing_ok"]), "obstáculo de 3 m: no superable")
+
+	var wall: Dictionary = _probe(space, 18.0, fwd)
+	_check(bool(wall["center_blocked"]) and not bool(wall["climbable"]), "muro liso: bloquea y no es climbable")
+	_check(float(wall["barrier_height"]) < 0.0 and wall["obstacle_kind"] == EntityTags.OBSTACLE_KIND_WALL, "muro liso: sin altura de escalada, tipo wall")
+
+	var legacy: Dictionary = _probe(space, 24.0, fwd)
+	_check(bool(legacy["climbable"]) and bool(legacy["is_vaultable"]), "grupo legado vaultable se trata como climbable")
+
+	var open: Dictionary = _probe(space, -10.0, fwd)
+	_check(not bool(open["center_blocked"]) and not bool(open["climbable"]), "sin obstáculo: nada bloqueado")
+
+	print("=== obstacle_probe_check: %s ===" % ("OK" if _fails == 0 else "%d FALLOS" % _fails))
+	quit(0 if _fails == 0 else 1)
+
+
+func _probe(space: PhysicsDirectSpaceState3D, x: float, fwd: Vector3) -> Dictionary:
+	return ObstacleProbeUtils.probe_forward_and_vault(space, Vector3(x, 0.0, 1.0), fwd)
+
+
+func _add_box(parent: Node3D, pos: Vector3, size_vec: Vector3, group_name: StringName, kind: StringName) -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.position = pos
+	if group_name != &"":
+		body.add_to_group(group_name)
+	if kind != &"":
+		body.set_meta(EntityTags.META_OBSTACLE_KIND, kind)
+	var col := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size_vec
+	col.shape = box
+	body.add_child(col)
+	parent.add_child(body)
+
+
+func _check(cond: bool, msg: String) -> void:
+	if cond:
+		print("  ok   %s" % msg)
+	else:
+		_fails += 1
+		print("  FAIL %s" % msg)

@@ -32,6 +32,8 @@ extends Resource
 @export var can_flank: bool = true
 @export var can_sidestep: bool = true
 @export var can_vault: bool = true
+## Altura máxima (m) de obstáculo escalable que cruza SOLO, sin ayuda de la horda (obstáculos medios).
+@export var max_hop_height: float = 1.15
 
 @export_group("Física y Recompensa")
 @export var body_radius: float = 0.36

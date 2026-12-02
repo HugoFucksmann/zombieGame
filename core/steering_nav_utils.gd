@@ -104,6 +104,41 @@ static func compute_vault_peak_y(
 	return maxf(start_y, maxf(end_y, barrier_top_y)) + arc_height
 
 
+## Fracciones del progreso (0..1) del vuelco: choque -> remonte hasta el borde -> vuelco y caída.
+const TUMBLE_IMPACT_END: float = 0.20
+const TUMBLE_TOP_END: float = 0.50
+## Fracción del recorrido horizontal recorrida al estar sobre el borde.
+const TUMBLE_TOP_REACH: float = 0.52
+
+
+## Trayectoria de "chocar, pasar y caer" sobre un obstáculo (sin salto balístico):
+## 1) choque: se frena y rebota un poco hacia atrás, 2) remonte: sube lento hasta el borde,
+## 3) vuelco: cruza el borde y 4) cae con aceleración de gravedad hasta el aterrizaje.
+static func compute_tumble_position(
+	start_pos: Vector3,
+	end_pos: Vector3,
+	barrier_top_y: float,
+	progress: float
+) -> Vector3:
+	var t: float = clampf(progress, 0.0, 1.0)
+	var top_y: float = maxf(barrier_top_y + 0.12, maxf(start_pos.y, end_pos.y))
+	var h: float
+	var y: float
+	if t < TUMBLE_IMPACT_END:
+		h = -0.05 * sin(t / TUMBLE_IMPACT_END * PI)
+		y = start_pos.y
+	elif t < TUMBLE_TOP_END:
+		var u: float = (t - TUMBLE_IMPACT_END) / (TUMBLE_TOP_END - TUMBLE_IMPACT_END)
+		h = TUMBLE_TOP_REACH * (u * u * (3.0 - 2.0 * u))
+		y = lerpf(start_pos.y, top_y, 1.0 - pow(1.0 - u, 2.0))
+	else:
+		var u2: float = (t - TUMBLE_TOP_END) / (1.0 - TUMBLE_TOP_END)
+		h = lerpf(TUMBLE_TOP_REACH, 1.0, 1.0 - pow(1.0 - u2, 1.5))
+		y = lerpf(top_y, end_pos.y, u2 * u2)
+	var xz: Vector3 = start_pos.lerp(end_pos, h)
+	return Vector3(xz.x, y, xz.z)
+
+
 static func compute_vault_arc_position(
 	start_pos: Vector3,
 	end_pos: Vector3,
