@@ -14,4 +14,4 @@ Sistema de comunidad del jugador (6 a 8 supervivientes), expediciones (1–2 aco
 
 - `logic/`: `CommunityRosterLogic`, `CharacterInventoryLogic`.
 - `nodes/`: `CommunityService`, `CompanionFollower3D`.
-- `ui/`: `CharacterCreatorPanel` (tirada aleatoria *Baldur's Gate* con reroll ilimitado), `CommunityPanel`.
+- `ui/`: `CharacterCreatorPanel` (tirada aleatoria *Baldur's Gate* con reroll ilimitado), `CommunityPanel` (carcasa con pestañas y reenvío de señales), `InventoryTab` (paper doll, grilla, inspector y baúl), `CommunityRosterTab` (roster, relevo y acompañantes).

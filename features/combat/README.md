@@ -13,6 +13,6 @@ Sistema completo de combate y cámara en 3.ª persona estilo *State of Decay 2/3
 
 ## Capas
 
-- `logic/`: `HealthLogic`, `StaminaLogic`, `RangedWeaponLogic`, `MeleeWeaponLogic`, `CombatCameraLogic`.
-- `components/`: `HealthComponent`, `CombatCameraRig`, `WeaponReticleHud`, `PlayerCombatController`, `ShotTracer`, `MeleeSlashVfx`, `CrossbowBoltProjectile`, `CombatVfxService`, `SupplyLootSpawner`, `CombatTargetDummy`.
+- `logic/`: `HealthLogic`, `StaminaLogic`, `RangedWeaponLogic`, `MeleeWeaponLogic`, `CombatCameraLogic`, `PlayerCombatStatsLogic`.
+- `components/`: `HealthComponent`, `CombatCameraRig`, `WeaponReticleHud` (con `HudReticleCanvas`, `HudCompassBar`, `SquadPortraitRow`), `PlayerCombatController`, `PlayerMeleeStrike`, `PlayerRangedShot`, `ShotTracer`, `MeleeSlashVfx`, `CrossbowBoltProjectile`, `CombatVfxService`, `SupplyLootSpawner`, `CombatTargetDummy`.
 - `scenes/`: `combat_test_range.tscn` / `combat_test_range.gd`.

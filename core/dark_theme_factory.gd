@@ -337,3 +337,9 @@ static func style_progress_bar(bar: ProgressBar, fill_color: Color, _bg_color: C
 
 	bar.add_theme_stylebox_override("background", bg)
 	bar.add_theme_stylebox_override("fill", fill)
+
+
+static func apply_text_outline(lbl: Label, outline_size: int) -> void:
+	## Contorno oscuro para legibilidad de texto superpuesto al mundo 3D (HUD).
+	lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.025, 0.92))
+	lbl.add_theme_constant_override("outline_size", outline_size)

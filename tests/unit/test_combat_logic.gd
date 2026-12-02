@@ -11,6 +11,7 @@ func run() -> void:
 	_test_camera_zoom_and_weapon_profile()
 	_test_input_frame_crouch_and_flashlight_roundtrip()
 	_test_camera_crouch_sprint_and_bob_attenuation()
+	_test_player_combat_stats_defaults_and_apply()
 
 
 func _test_health_and_stamina() -> void:
@@ -181,3 +182,19 @@ func _test_camera_crouch_sprint_and_bob_attenuation() -> void:
 		cam_sprint.step(0.05, true, false, 3.2, false)
 	var aim_bob: float = cam_sprint.get_bob_offset().length()
 	assert_true(free_bob > aim_bob * 3.0, "aiming strongly attenuates camera bob")
+
+
+func _test_player_combat_stats_defaults_and_apply() -> void:
+	var mods := PlayerCombatStatsLogic.new()
+	assert_near(mods.walk_speed_mult, 1.0, 0.001, "default walk multiplier is 1")
+	assert_near(mods.dodge_cooldown, 2.4, 0.001, "default dodge cooldown is 2.4")
+
+	mods.apply({"move_speed_mult": 1.2, "noise_mult": 0.5, "melee_damage_mult": 1.5})
+	assert_near(mods.walk_speed_mult, 1.2, 0.001, "falls back to legacy move_speed_mult for walk")
+	assert_near(mods.sprint_speed_mult, 1.2, 0.001, "sprint falls back to walk multiplier")
+	assert_near(mods.noise_mult, 0.5, 0.001, "applies noise multiplier")
+	assert_near(mods.melee_damage_mult, 1.5, 0.001, "applies melee damage multiplier")
+
+	mods.apply({"walk_speed_mult": 1.1, "sprint_speed_mult": 1.4})
+	assert_near(mods.sprint_speed_mult, 1.4, 0.001, "explicit sprint multiplier wins")
+	assert_near(mods.noise_mult, 1.0, 0.001, "missing keys reset to defaults")

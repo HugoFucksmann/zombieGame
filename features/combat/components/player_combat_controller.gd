@@ -28,22 +28,7 @@ var _ranged_catalog: Dictionary = {} # weapon_id -> RangedWeaponData
 var _reserve_ammo: Dictionary = {} # weapon_id -> int
 var _medkits: int = 2
 
-var _walk_speed_mult: float = 1.0
-var _sprint_speed_mult: float = 1.0
-var _dodge_cooldown: float = 2.4
-var _melee_damage_mult: float = 1.0
-var _melee_speed_mult: float = 1.0
-var _melee_stamina_cost_mult: float = 1.0
-var _ranged_damage_mult: float = 1.0
-var _pistol_damage_mult: float = 1.0
-var _reload_speed_mult: float = 1.0
-var _spread_mult: float = 1.0
-var _recoil_mult: float = 1.0
-var _noise_mult: float = 1.0
-var _dismember_bonus: float = 0.0
-var _knockdown_bonus: float = 0.0
-var _instant_kill_bonus: float = 0.0
-var _field_medic_aura_radius: float = 0.0
+var _mods: PlayerCombatStatsLogic = PlayerCombatStatsLogic.new()
 
 var _camera_rig: CombatCameraRig
 var _visual_root: Node3D
@@ -216,7 +201,7 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 
 	var was_reloading: bool = weapon.is_reloading
 	var res_ammo: int = _get_reserve(weapon.data.weapon_id)
-	var loaded: int = weapon.step_with_reserve(delta, _reload_speed_mult, res_ammo)
+	var loaded: int = weapon.step_with_reserve(delta, _mods.reload_speed_mult, res_ammo)
 	if loaded >= 0:
 		_reserve_ammo[weapon.data.weapon_id] = maxi(0, res_ammo - loaded)
 		EventBus.character_ammo_sync.emit(entity_id, weapon.data.weapon_id, weapon.current_ammo, _get_reserve(weapon.data.weapon_id))
@@ -263,7 +248,7 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 		wish_dir = wish_dir.normalized()
 
 	if frame.dodge_pressed:
-		if dodge.try_start_dodge(wish_dir, -_visual_root.global_basis.z, _dodge_cooldown):
+		if dodge.try_start_dodge(wish_dir, -_visual_root.global_basis.z, _mods.dodge_cooldown):
 			is_crouching = false
 			EventBus.dodge_performed.emit(entity_id, dodge.dodge_direction)
 			health_component.logic.invulnerable = true
@@ -283,13 +268,13 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 		velocity.x = dodge.dodge_direction.x * dodge.dodge_speed
 		velocity.z = dodge.dodge_direction.z * dodge.dodge_speed
 	else:
-		var target_speed: float = base_walk_speed * _walk_speed_mult
+		var target_speed: float = base_walk_speed * _mods.walk_speed_mult
 		if is_crouching:
-			target_speed = base_crouch_speed * _walk_speed_mult
+			target_speed = base_crouch_speed * _mods.walk_speed_mult
 		elif _is_aiming:
-			target_speed = base_aim_walk_speed * _walk_speed_mult
+			target_speed = base_aim_walk_speed * _mods.walk_speed_mult
 		elif can_sprint:
-			target_speed = base_sprint_speed * _sprint_speed_mult
+			target_speed = base_sprint_speed * _mods.sprint_speed_mult
 
 		var target_vel: Vector3 = wish_dir * target_speed
 		velocity.x = MathUtils.damp_float(velocity.x, target_vel.x, acceleration, delta)
@@ -310,13 +295,13 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 		_sprint_noise_timer -= delta
 		if _sprint_noise_timer <= 0.0:
 			_sprint_noise_timer = 0.42
-			EventBus.noise_emitted.emit(global_position, 11.0 * _noise_mult, entity_id, &"footstep")
+			EventBus.noise_emitted.emit(global_position, 11.0 * _mods.noise_mult, entity_id, &"footstep")
 	elif flat_spd > 0.8 and not dodge.is_dodging():
 		_sprint_noise_timer = 0.0
 		_walk_noise_timer -= delta
 		if _walk_noise_timer <= 0.0:
 			_walk_noise_timer = 0.78 if is_crouching else 0.58
-			var walk_noise: float = (1.4 if is_crouching else 4.2) * _noise_mult
+			var walk_noise: float = (1.4 if is_crouching else 4.2) * _mods.noise_mult
 			EventBus.noise_emitted.emit(global_position, walk_noise, entity_id, &"footstep")
 	else:
 		_sprint_noise_timer = 0.0
@@ -367,10 +352,10 @@ func _try_use_medkit() -> void:
 		EventBus.system_notification.emit("Sin medicinas en la mochila de este personaje")
 		return
 	var needs_heal: bool = health_component.logic.current_hp < health_component.logic.max_hp
-	if not needs_heal and _field_medic_aura_radius <= 0.0:
+	if not needs_heal and _mods.field_medic_aura_radius <= 0.0:
 		EventBus.system_notification.emit("Salud ya al máximo")
 		return
-	EventBus.medkit_use_requested.emit(entity_id, _field_medic_aura_radius)
+	EventBus.medkit_use_requested.emit(entity_id, _mods.field_medic_aura_radius)
 
 
 func _notify_no_ammo() -> void:
@@ -410,7 +395,7 @@ func _handle_weapon_switch(frame: PlayerInputFrame) -> void:
 
 
 func _execute_melee_attack(melee: MeleeWeaponLogic) -> void:
-	if not melee.try_swing(stamina, _melee_speed_mult, _melee_stamina_cost_mult):
+	if not melee.try_swing(stamina, _mods.melee_speed_mult, _mods.melee_stamina_cost_mult):
 		return
 
 	_melee_anim_timer = 0.18
@@ -419,122 +404,18 @@ func _execute_melee_attack(melee: MeleeWeaponLogic) -> void:
 
 	MeleeSlashVfx.spawn(get_tree().current_scene, global_position, _visual_root.rotation.y, melee.data.attack_range)
 	EventBus.melee_attack_performed.emit(entity_id, atk_origin, atk_forward, melee.data.weapon_id)
-	EventBus.noise_emitted.emit(global_position, 5.5 * _noise_mult, entity_id, &"melee")
+	EventBus.noise_emitted.emit(global_position, 5.5 * _mods.noise_mult, entity_id, &"melee")
 
-	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var params := PhysicsShapeQueryParameters3D.new()
-	params.shape = _melee_shape
-	params.transform = Transform3D(Basis.IDENTITY, atk_origin)
-	params.exclude = [get_rid()]
-	params.collision_mask = 4 | 8
-
-	var hits: Array[Dictionary] = space_state.intersect_shape(params, 12)
-	for hit_entry: Dictionary in hits:
-		var collider: Object = hit_entry["collider"]
-		if collider == null or not collider.has_meta(&"entity_id"):
-			continue
-		var target_node: Node3D = collider as Node3D
-		if target_node == null:
-			continue
-		if not melee.is_target_in_arc(global_position, atk_forward, target_node.global_position):
-			continue
-
-		var hit_pos: Vector3 = target_node.global_position + Vector3(0.0, 1.0, 0.0)
-		var wall_q := PhysicsRayQueryParameters3D.create(atk_origin, hit_pos)
-		wall_q.exclude = [get_rid()]
-		wall_q.collision_mask = 1
-		if not space_state.intersect_ray(wall_q).is_empty():
-			continue
-
-		var target_id: StringName = collider.get_meta(&"entity_id")
-		var outcomes: Dictionary = melee.roll_special_outcomes(_dismember_bonus, _knockdown_bonus, _instant_kill_bonus)
-		var dmg: float = melee.data.damage * _melee_damage_mult
-
-		EventBus.melee_outcome_triggered.emit(
-			target_id,
-			outcomes["dismembered"],
-			outcomes["knocked_down"],
-			outcomes["instant_kill"],
-			hit_pos
-		)
-		EventBus.damage_requested.emit(target_id, dmg, entity_id, hit_pos, true)
+	PlayerMeleeStrike.resolve_hits(self, melee, _melee_shape, entity_id, atk_forward, atk_origin, _mods)
 
 
 func _execute_ranged_shot(weapon: RangedWeaponLogic) -> void:
-	_camera_rig.add_recoil(weapon.effective_recoil_kick * _recoil_mult)
+	_camera_rig.add_recoil(weapon.effective_recoil_kick * _mods.recoil_mult)
 	_motion_driver.trigger_shot_recoil(clampf(weapon.effective_recoil_kick * 0.45, 0.4, 1.8))
-	EventBus.noise_emitted.emit(global_position, weapon.effective_noise_radius * _noise_mult, entity_id, &"gunshot")
+	EventBus.noise_emitted.emit(global_position, weapon.effective_noise_radius * _mods.noise_mult, entity_id, &"gunshot")
 	EventBus.character_ammo_sync.emit(entity_id, weapon.data.weapon_id, weapon.current_ammo, _get_reserve(weapon.data.weapon_id))
 
-	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var muzzle_pos: Vector3 = _muzzle_marker.global_position
-	var chest_pos: Vector3 = global_position + Vector3(0.0, 1.35, 0.0)
-	var spread_rad: float = weapon.get_spread_rad(_spread_mult)
-	var is_pistol: bool = (weapon.data.category == RangedWeaponData.WeaponCategory.PISTOL)
-	var dmg_mult: float = _pistol_damage_mult if is_pistol else _ranged_damage_mult
-	var shot_damage: float = weapon.effective_damage * dmg_mult
-
-	if weapon.data.category == RangedWeaponData.WeaponCategory.BOW_CROSSBOW:
-		var bolt_cam_ray: Dictionary = _camera_rig.get_aim_ray(spread_rad, chest_pos)
-		var bolt_cam_origin: Vector3 = bolt_cam_ray["origin"]
-		var bolt_cam_dir: Vector3 = bolt_cam_ray["direction"]
-		var bolt_cam_end: Vector3 = bolt_cam_origin + bolt_cam_dir * weapon.effective_max_range
-		var bolt_q := PhysicsRayQueryParameters3D.create(bolt_cam_origin, bolt_cam_end)
-		bolt_q.exclude = [get_rid()]
-		bolt_q.collision_mask = 1 | 4 | 8
-		var bolt_hit: Dictionary = space_state.intersect_ray(bolt_q)
-		var aim_target: Vector3 = bolt_hit["position"] if not bolt_hit.is_empty() else bolt_cam_end
-		var spawn_pos: Vector3 = muzzle_pos if (aim_target - muzzle_pos).dot(bolt_cam_dir) > 0.1 else chest_pos
-		var bolt_dir: Vector3 = (aim_target - spawn_pos).normalized()
-		CrossbowBoltProjectile.spawn(
-			get_tree().current_scene,
-			spawn_pos,
-			bolt_dir,
-			entity_id,
-			shot_damage,
-			weapon.effective_max_range,
-			[get_rid()]
-		)
-		return
-
-	CombatImpactVfx.spawn_muzzle_flash(get_tree().current_scene, muzzle_pos, -_visual_root.global_basis.z)
-
-	for _p: int in weapon.data.pellets:
-		var ray_info: Dictionary = _camera_rig.get_aim_ray(spread_rad, chest_pos)
-		var cam_origin: Vector3 = ray_info["origin"]
-		var cam_dir: Vector3 = ray_info["direction"]
-		var cam_end: Vector3 = cam_origin + cam_dir * weapon.effective_max_range
-
-		var cam_query := PhysicsRayQueryParameters3D.create(cam_origin, cam_end)
-		cam_query.exclude = [get_rid()]
-		cam_query.collision_mask = 1 | 4 | 8
-		var cam_hit: Dictionary = space_state.intersect_ray(cam_query)
-		var aim_target: Vector3 = cam_hit["position"] if not cam_hit.is_empty() else cam_end
-
-		var fire_origin: Vector3 = muzzle_pos if (aim_target - muzzle_pos).dot(cam_dir) > 0.1 else chest_pos
-		var fire_dir: Vector3 = (aim_target - fire_origin).normalized()
-		var fire_end: Vector3 = fire_origin + fire_dir * weapon.effective_max_range
-
-		var muzzle_query := PhysicsRayQueryParameters3D.create(fire_origin, fire_end)
-		muzzle_query.exclude = [get_rid()]
-		muzzle_query.collision_mask = 1 | 4 | 8
-		var hit: Dictionary = space_state.intersect_ray(muzzle_query)
-
-		var impact_pos: Vector3 = fire_end
-		var hit_any: bool = false
-		var effective_mid_range: float = weapon.effective_max_range
-		if not hit.is_empty():
-			impact_pos = hit["position"]
-			hit_any = true
-			effective_mid_range = fire_origin.distance_to(impact_pos)
-			var collider: Object = hit["collider"]
-			if collider != null and collider.has_meta(&"entity_id"):
-				var target_id: StringName = collider.get_meta(&"entity_id")
-				EventBus.damage_requested.emit(target_id, shot_damage, entity_id, impact_pos, false)
-
-		ShotTracer.spawn(get_tree().current_scene, muzzle_pos, impact_pos, hit_any)
-		if not hit_any:
-			EventBus.shot_fired.emit(entity_id, fire_origin, fire_dir, weapon.data.weapon_id, effective_mid_range, shot_damage)
+	PlayerRangedShot.fire(self, _camera_rig, _muzzle_marker, -_visual_root.global_basis.z, weapon, entity_id, _mods)
 
 
 func _on_health_changed(current_hp: float, p_max_hp: float) -> void:
@@ -699,23 +580,8 @@ func _on_character_stats_updated(char_id: StringName, stats: Dictionary) -> void
 	}
 	EventBus.character_vitals_updated.emit(entity_id, health_component.logic.current_hp, health_component.logic.max_hp)
 
-	_walk_speed_mult = float(stats.get("walk_speed_mult", stats.get("move_speed_mult", 1.0)))
-	_sprint_speed_mult = float(stats.get("sprint_speed_mult", _walk_speed_mult))
-	_dodge_cooldown = float(stats.get("dodge_cooldown", 2.4))
-	dodge.cooldown_duration = _dodge_cooldown
-	_melee_damage_mult = float(stats.get("melee_damage_mult", 1.0))
-	_melee_speed_mult = float(stats.get("melee_speed_mult", 1.0))
-	_melee_stamina_cost_mult = float(stats.get("melee_stamina_cost_mult", 1.0))
-	_ranged_damage_mult = float(stats.get("ranged_damage_mult", 1.0))
-	_pistol_damage_mult = float(stats.get("pistol_damage_mult", 1.0))
-	_reload_speed_mult = float(stats.get("reload_speed_mult", 1.0))
-	_spread_mult = float(stats.get("spread_mult", 1.0))
-	_recoil_mult = float(stats.get("recoil_mult", 1.0))
-	_noise_mult = float(stats.get("noise_mult", 1.0))
-	_dismember_bonus = float(stats.get("dismember_bonus", 0.0))
-	_knockdown_bonus = float(stats.get("knockdown_bonus", 0.0))
-	_instant_kill_bonus = float(stats.get("instant_kill_bonus", 0.0))
-	_field_medic_aura_radius = float(stats.get("field_medic_aura_radius", 0.0))
+	_mods.apply(stats)
+	dodge.cooldown_duration = _mods.dodge_cooldown
 
 	if stats.has("tint_color"):
 		var tint_col: Color = stats["tint_color"] as Color
