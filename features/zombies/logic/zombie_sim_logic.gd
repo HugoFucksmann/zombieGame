@@ -12,6 +12,13 @@ const DEFAULT_MAX_NEAR_ACTIVE: int = 72
 const MID_TICK_INTERVAL: float = 0.20
 const FAR_TICK_INTERVAL: float = 1.50
 
+## Detección gradual: segundos para confirmar un avistamiento (cerca / en el límite de visión).
+const REACTION_TIME_CLOSE: float = 0.35
+const REACTION_TIME_FAR: float = 1.2
+const AWARENESS_DECAY_PER_SEC: float = 0.6
+## Radio en el que un zombi que avista alerta a los demás.
+const SHOUT_RADIUS: float = 14.0
+
 const HEADSHOT_DAMAGE_MULT: float = 2.20
 const HEADSHOT_INSTANT_KILL_CHANCE: float = 0.25
 const LEGS_DAMAGE_MULT: float = 0.65
@@ -332,13 +339,13 @@ func step_all(
 				if rec.mid_accum >= MID_TICK_INTERVAL:
 					var step_dt: float = rec.mid_accum
 					rec.mid_accum = 0.0
-					_step_zombie_ai(rec, step_dt, targets, true, Callable())
+					_step_zombie_ai(rec, step_dt, targets, true, los_checker)
 			SimLod.Tier.FAR:
 				rec.far_accum += delta
 				if rec.far_accum >= FAR_TICK_INTERVAL:
 					var far_dt: float = rec.far_accum
 					rec.far_accum = 0.0
-					_step_zombie_ai(rec, far_dt, targets, true, Callable())
+					_step_zombie_ai(rec, far_dt, targets, true, los_checker)
 
 	last_step_ai_usec = Time.get_ticks_usec() - t_start_usec
 	return completed_attacks
@@ -437,20 +444,45 @@ func _step_zombie_ai(
 		return {}
 
 	# Detección visual y de proximidad contra objetivos vivos (jugador + acompañantes)
-	if hostility_enabled and not targets.is_empty():
-		var best_target: Dictionary = _find_detected_target(rec, arch, targets, los_checker)
+	if hostility_enabled:
+		var best_target: Dictionary = {}
+		if not targets.is_empty():
+			best_target = _find_detected_target(rec, arch, targets, los_checker)
+		var engaged: bool = (
+			rec.ai_state == ZombieStateMachine.AiState.CHASE
+			or rec.ai_state == ZombieStateMachine.AiState.ATTACK
+		)
+		if not engaged:
+			rec.alert_timer = maxf(0.0, rec.alert_timer - dt)
 		if not best_target.is_empty():
-			rec.target_id = best_target["id"]
-			rec.target_pos = best_target["pos"]
-			rec.alert_timer = 7.0
-			ZombieTacticsLogic.ensure_role_for_target(rec, arch, rec.target_id, records, config)
-			if rec.ai_state != ZombieStateMachine.AiState.ATTACK:
-				rec.ai_state = ZombieStateMachine.AiState.CHASE
+			# Un avistamiento nuevo requiere acumular conciencia; si ya está en combate o fue
+			# alertado (ruido, daño) por ese mismo objetivo, reacciona al instante.
+			var pre_alerted: bool = rec.alert_timer > 0.0 and rec.target_id == best_target["id"]
+			var aware: bool = engaged or pre_alerted or _accumulate_awareness(rec, arch, best_target, dt)
+			if aware:
+				rec.awareness = 1.0
+				rec.target_id = best_target["id"]
+				rec.target_pos = best_target["pos"]
+				rec.alert_timer = 7.0
+				ZombieTacticsLogic.ensure_role_for_target(rec, arch, rec.target_id, records, config)
+				if rec.ai_state != ZombieStateMachine.AiState.ATTACK:
+					rec.ai_state = ZombieStateMachine.AiState.CHASE
+				if not engaged:
+					_alert_nearby(rec, best_target["pos"])
+			else:
+				# Sospecha: se acerca con cautela hacia lo que cree haber visto
+				rec.investigate_pos = best_target["pos"]
+				rec.investigate_timer = 3.0
+				if rec.ai_state == ZombieStateMachine.AiState.IDLE or rec.ai_state == ZombieStateMachine.AiState.WANDER:
+					rec.ai_state = ZombieStateMachine.AiState.INVESTIGATE
 		elif rec.ai_state == ZombieStateMachine.AiState.CHASE or rec.ai_state == ZombieStateMachine.AiState.ATTACK:
-			var live_info: Dictionary = _find_target_info(rec.target_id, targets)
-			if bool(live_info["found"]) and rec.alert_timer > 0.0:
-				rec.target_pos = live_info["pos"]
-				rec.alert_timer -= dt
+			# Sin contacto visual NO se actualiza target_pos con la posición real: el zombi
+			# va a la última posición vista y, si no ve a nadie, pasa a investigar.
+			rec.alert_timer -= dt
+			var to_last_seen: Vector3 = rec.target_pos - rec.position
+			to_last_seen.y = 0.0
+			var reached_last_seen: bool = to_last_seen.length_squared() <= 1.2 * 1.2
+			if rec.alert_timer > 0.0 and not reached_last_seen and rec.target_id != &"":
 				ZombieTacticsLogic.ensure_role_for_target(rec, arch, rec.target_id, records, config)
 			else:
 				rec.investigate_pos = rec.target_pos
@@ -458,7 +490,9 @@ func _step_zombie_ai(
 				rec.target_id = &""
 				rec.last_assigned_target_id = &""
 				rec.ai_state = ZombieStateMachine.AiState.INVESTIGATE
-	elif not hostility_enabled:
+		else:
+			rec.awareness = maxf(0.0, rec.awareness - AWARENESS_DECAY_PER_SEC * dt)
+	else:
 		rec.target_id = &""
 		rec.last_assigned_target_id = &""
 		if rec.ai_state == ZombieStateMachine.AiState.CHASE or rec.ai_state == ZombieStateMachine.AiState.ATTACK:
@@ -713,11 +747,37 @@ func _find_detected_target(
 	return best
 
 
-func _find_target_info(target_id: StringName, targets: Array[Dictionary]) -> Dictionary:
-	for t: Dictionary in targets:
-		if t["id"] == target_id:
-			return {"found": true, "pos": t["pos"]}
-	return {"found": false, "pos": Vector3.ZERO}
+## Sube la conciencia del zombi sobre un objetivo avistado. Devuelve true al alcanzar 1.0.
+## Dentro del rango de proximidad es instantáneo; más lejos tarda más (y más aún si el objetivo es sigiloso).
+func _accumulate_awareness(rec: ZombieRecord, arch: ZombieArchetypeData, target: Dictionary, dt: float) -> bool:
+	var vis_mult: float = clampf(float(target.get("visibility_mult", 1.0)), 0.35, 1.5)
+	var eff_prox: float = arch.proximity_sense_range * lerpf(1.0, vis_mult, 0.5)
+	var t_pos: Vector3 = target["pos"]
+	var dist: float = sqrt(SimLod.flat_distance_sq(rec.position, t_pos))
+	if dist <= eff_prox:
+		rec.awareness = 1.0
+		return true
+	var eff_sight: float = maxf(0.1, arch.sight_range * vis_mult)
+	var reaction: float = lerpf(REACTION_TIME_CLOSE, REACTION_TIME_FAR, clampf(dist / eff_sight, 0.0, 1.0)) / vis_mult
+	rec.awareness = minf(1.0, rec.awareness + dt / maxf(0.05, reaction))
+	return rec.awareness >= 1.0
+
+
+## Grito de la horda: al avistar un zombi a un objetivo, los cercanos desocupados van a investigar.
+func _alert_nearby(source: ZombieRecord, pos: Vector3) -> void:
+	var r_sq: float = SHOUT_RADIUS * SHOUT_RADIUS
+	for other: ZombieRecord in records.values():
+		if other == source or other.is_dead or not ZombieStateMachine.can_detect(other.ai_state):
+			continue
+		if other.ai_state == ZombieStateMachine.AiState.CHASE or other.ai_state == ZombieStateMachine.AiState.ATTACK:
+			continue
+		if SimLod.flat_distance_sq(other.position, source.position) > r_sq:
+			continue
+		other.investigate_pos = pos
+		other.investigate_timer = 7.0
+		other.awareness = maxf(other.awareness, 0.6)
+		if other.ai_state == ZombieStateMachine.AiState.IDLE or other.ai_state == ZombieStateMachine.AiState.WANDER:
+			other.ai_state = ZombieStateMachine.AiState.INVESTIGATE
 
 
 func _mark_dead(rec: ZombieRecord) -> void:

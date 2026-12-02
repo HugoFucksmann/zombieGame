@@ -434,4 +434,3 @@ func _on_load_game_completed(_slot_name: String, success: bool, _message: String
 	_zombies.set_hostility_enabled(true)
 	_refresh_community_ui()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-

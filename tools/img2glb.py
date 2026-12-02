@@ -6,7 +6,15 @@ Uso:
   python tools/img2glb.py assets/3d_refs/props --faces 20000      # carpeta entera
   python tools/img2glb.py assets/3d_refs --out assets/models      # todo, espeja subcarpetas
 
-Motores: --engine trellis (por defecto, con textura PBR) | hunyuan (solo forma).
+Motores (--engine):
+  trellis        Trellis.2 int8, 1 imagen (por defecto, textura PBR)
+  trellis-bf16   Trellis.2 sin cuantizar (más pesado, usa más RAM)
+  pixal          Pixal3D int8, 1 imagen (alineado a píxel con la imagen)
+  pixal-mv       Pixal3D multivista: usa frente + espalda/laterales si existen
+  pixal-mv-bf16  igual, sin cuantizar (límite de VRAM: puede ser lento)
+  hunyuan        Hunyuan 2.1, solo forma (sin textura)
+Vistas extra (pixal-mv): junto a medic_front_apose.jpg se buscan medic_back_apose.jpg,
+medic_left_apose.jpg y medic_right_apose.jpg (también medic_back.jpg, etc.).
 Salida: <out>/<subcarpeta>/<nombre_sin_sufijo>.glb  (ej. ammo_crate.jpg -> ammo_crate.glb).
 Sufijos como _front_apose / _side / _turnaround se quitan del nombre.
 Solo usa la stdlib. ComfyUI debe estar corriendo (por defecto 127.0.0.1:8188).
@@ -27,6 +35,8 @@ from pathlib import Path
 IMG_EXT = {".jpg", ".jpeg", ".png", ".webp"}
 FACES_BY_DIR = {"characters": 12000, "zombies": 8000, "weapons_melee": 8000,
                 "weapons_ranged": 8000, "props": 6000}
+FACES_BY_PREFIX = {"eq_head_": 3000, "eq_feet_": 3500, "eq_body_": 7000, "eq_legs_": 6000}
+VIEW_RE = re.compile(r"_(back|left|right)$")
 SUFFIX_RE = re.compile(r"_(front_apose|turnaround|side|front)$")
 
 
@@ -101,8 +111,17 @@ def build_graph(image_name: str, prefix: str, seed: int, steps: int, faces: int,
 
 
 def build_graph_trellis(image_name: str, prefix: str, seed: int, faces: int, tex: int,
-                        upres: int, preview_prefix: str, remesh_res: int = 768) -> dict:
+                        upres: int, preview_prefix: str, remesh_res: int = 768,
+                        unet: str = "trellis_2_int8_convrot.safetensors",
+                        remesh_mode: str = "solid", ao: bool = True) -> dict:
     """Trellis.2 nativo: forma + textura PBR, malla baja con normal map y AO horneados."""
+    if remesh_mode == "udf":  # tolera cáscaras abiertas/huecas (armaduras, cascos finos)
+        remesh_extra = {"sign_mode": "udf", "sign_mode.qef": True,
+                        "sign_mode.drop_inverted_components": False,
+                        "sign_mode.drop_enclosed_components": False}
+    else:
+        remesh_extra = {"sign_mode": "solid", "sign_mode.fill": 20.0, "sign_mode.qef": False}
+
     def ks(seed_, steps, cfg, sched, model, pos, neg, lat):
         return {"class_type": "KSampler",
                 "inputs": {"seed": seed_, "steps": steps, "cfg": cfg, "sampler_name": "euler",
@@ -121,7 +140,7 @@ def build_graph_trellis(image_name: str, prefix: str, seed: int, faces: int, tex
               "inputs": {"images": ["4", 0], "filename_prefix": preview_prefix}},
         # modelos
         "10": {"class_type": "UNETLoader",
-               "inputs": {"unet_name": "trellis_2_int8_convrot.safetensors", "weight_dtype": "default"}},
+               "inputs": {"unet_name": unet, "weight_dtype": "default"}},
         "11": {"class_type": "VAELoader", "inputs": {"vae_name": "trellis_2_shape_vae_bf16.safetensors"}},
         "12": {"class_type": "VAELoader", "inputs": {"vae_name": "trellis_2_texture_vae_bf16.safetensors"}},
         "13": {"class_type": "CLIPVisionLoader", "inputs": {"clip_name": "dino_v3_vit_l.safetensors"}},
@@ -159,8 +178,7 @@ def build_graph_trellis(image_name: str, prefix: str, seed: int, faces: int, tex
         "70": {"class_type": "RemeshMesh",
                "inputs": {"mesh": ["54", 0], "resolution": remesh_res, "band": 1.0, "project_back": 0.0,
                           "fix_poles": False, "smooth_iters": 0, "drop_small_components": 0.01,
-                          "precluster_max_verts": 20000000,
-                          "sign_mode": "solid", "sign_mode.fill": 20.0, "sign_mode.qef": False}},
+                          "precluster_max_verts": 20000000, **remesh_extra}},
         "71": {"class_type": "DecimateMesh",
                "inputs": {"mesh": ["70", 0], "target_face_count": faces, "placement_mode": "midpoint"}},
         "72": {"class_type": "MeshSmoothNormals", "inputs": {"mesh": ["71", 0], "crease_angle": 180}},
@@ -183,7 +201,73 @@ def build_graph_trellis(image_name: str, prefix: str, seed: int, faces: int, tex
         "79": {"class_type": "MeshToFile3D", "inputs": {"mesh": ["78", 0]}},
         "80": {"class_type": "SaveGLB", "inputs": {"mesh": ["79", 0], "filename_prefix": prefix}},
     }
+    if not ao:
+        del g["76"]
+        del g["77"]["inputs"]["occlusion"]
     return g
+
+
+PIXAL_UNETS = {
+    "pixal": "pixal3d_int8_convrot.safetensors",
+    "pixal-mv": "pixal3d_multiview_int8_convrot.safetensors",
+    "pixal-mv-bf16": "pixal3d_multiview_bf16.safetensors",
+}
+
+
+def build_graph_pixal(engine: str, image_name: str, view_names: dict[str, str], prefix: str,
+                      seed: int, faces: int, tex: int, upres: int, preview_prefix: str,
+                      remesh_res: int = 768, fov: float = 20.0,
+                      remesh_mode: str = "solid", ao: bool = True) -> dict:
+    """Pixal3D (1 imagen o multivista). Reusa el grafo de Trellis y cambia modelo y condicionado."""
+    g = build_graph_trellis(image_name, prefix, seed, faces, tex, upres, preview_prefix, remesh_res,
+                            remesh_mode=remesh_mode, ao=ao)
+    g["10"]["inputs"]["unet_name"] = PIXAL_UNETS[engine]
+    g["13"]["inputs"]["clip_name"] = "dino_v3_L_naf_fp32.safetensors"
+    if engine == "pixal":
+        # campo de visión estimado de la propia imagen (igual que la plantilla oficial)
+        g["90"] = {"class_type": "LoadMoGeModel",
+                   "inputs": {"model_name": "moge_2_vitl_normal_fp16.safetensors"}}
+        g["91"] = {"class_type": "MoGeInference",
+                   "inputs": {"moge_model": ["90", 0], "image": ["4", 0], "resolution_level": 9,
+                              "fov_x_degrees": 0, "batch_size": 4, "force_projection": True,
+                              "apply_mask": True, "refine_steps": 3}}
+        g["92"] = {"class_type": "MoGeGeometryToFOV",
+                   "inputs": {"moge_geometry": ["91", 0], "axis": "horizontal", "unit": "degrees"}}
+        g["30"] = {"class_type": "Pixal3DConditioning",
+                   "inputs": {"clip_vision_model": ["13", 0], "image": ["4", 0],
+                              "camera_angle_x": ["92", 0]}}
+    else:
+        cond = {"clip_vision_model": ["13", 0], "fov": fov, "front": ["4", 0]}
+        for i, (view, uploaded) in enumerate(view_names.items()):
+            b = 100 + i * 10
+            g[str(b)] = {"class_type": "LoadImage", "inputs": {"image": uploaded}}
+            g[str(b + 1)] = {"class_type": "RemoveBackground",
+                             "inputs": {"bg_removal_model": ["2", 0], "image": [str(b), 0]}}
+            g[str(b + 2)] = {"class_type": "ImageCropToMask",
+                             "inputs": {"images": [str(b), 0], "masks": [str(b + 1), 0],
+                                        "width": 1024, "height": 1024, "pad_factor": 1.1,
+                                        "grow_mask": 0, "background": "#000000"}}
+            g[str(b + 3)] = {"class_type": "SaveImage",
+                             "inputs": {"images": [str(b + 2), 0],
+                                        "filename_prefix": f"{preview_prefix}_{view}"}}
+            cond[view] = [str(b + 2), 0]
+        g["30"] = {"class_type": "Pixal3DMultiViewConditioning", "inputs": cond}
+    return g
+
+
+def find_views(img: Path) -> dict[str, Path]:
+    """Busca imágenes hermanas back/left/right de una imagen frontal."""
+    asset = SUFFIX_RE.sub("", img.stem)
+    found: dict[str, Path] = {}
+    for v in ("back", "left", "right"):
+        for stem in (img.stem.replace("front", v), f"{asset}_{v}", f"{asset}_{v}_apose"):
+            if stem == img.stem:
+                continue
+            hit = next((img.with_name(stem + e) for e in IMG_EXT if img.with_name(stem + e).exists()), None)
+            if hit:
+                found[v] = hit
+                break
+    return found
 
 
 def run_prompt(host: str, graph: dict) -> dict:
@@ -264,8 +348,16 @@ def main() -> int:
     ap.add_argument("input", type=Path, help="imagen o carpeta de imágenes")
     ap.add_argument("--out", type=Path, default=Path("assets/models"))
     ap.add_argument("--host", default="http://127.0.0.1:8188")
-    ap.add_argument("--engine", choices=["trellis", "hunyuan"], default="trellis",
-                    help="trellis = forma+textura PBR; hunyuan = solo forma (sin textura)")
+    ap.add_argument("--engine", default="trellis",
+                    choices=["trellis", "trellis-bf16", "pixal", "pixal-mv", "pixal-mv-bf16", "hunyuan"],
+                    help="ver la lista de motores en la cabecera del archivo")
+    ap.add_argument("--fov", type=float, default=20.0, help="campo de visión (pixal-mv)")
+    ap.add_argument("--remesh-mode", choices=["solid", "udf"], default="solid",
+                    help="udf = tolera piezas huecas/abiertas (armaduras, cascos finos)")
+    ap.add_argument("--no-ao", action="store_true", help="no hornear oclusión ambiental")
+    ap.add_argument("--back", type=Path, help="imagen trasera (solo con una imagen de entrada)")
+    ap.add_argument("--left", type=Path)
+    ap.add_argument("--right", type=Path)
     ap.add_argument("--faces", type=int, default=None,
                     help="caras objetivo (0 = sin simplificar). Por defecto según carpeta: "
                          "characters 12000, zombies 8000, weapons 8000, props 6000, otro 10000")
@@ -284,6 +376,8 @@ def main() -> int:
     else:
         root = a.input.parent
         files = [a.input]
+    if a.input.is_dir():  # en una carpeta, back/left/right son vistas de otro modelo, no modelos propios
+        files = [f for f in files if not VIEW_RE.search(f.stem)]
     if a.only:
         files = [f for f in files if a.only.lower() in f.stem.lower()]
     if not files:
@@ -293,7 +387,7 @@ def main() -> int:
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "_prep").mkdir(parents=True, exist_ok=True)
     (a.out / "_prep" / ".gdignore").touch()  # que Godot no importe las previews
-    textured = a.engine == "trellis"
+    textured = a.engine != "hunyuan"
     results: list[str] = []
     ok = fails = 0
     t_all = time.time()
@@ -305,7 +399,11 @@ def main() -> int:
         if dest.exists() and not a.force:
             print(f"{tag}: ya existe, salto", flush=True)
             continue
-        faces = a.faces if a.faces is not None else FACES_BY_DIR.get(img.parent.name, 10000)
+        faces = a.faces
+        if faces is None:
+            faces = next((v for k, v in FACES_BY_PREFIX.items() if img.stem.startswith(k)), None)
+        if faces is None:
+            faces = FACES_BY_DIR.get(img.parent.name.removesuffix("_v2"), 10000)
         attempts = [(a.seed, 768)]  # un solo intento: si falla, se salta
         done = False
         last_err = ""
@@ -315,9 +413,25 @@ def main() -> int:
             try:
                 free_memory(a.host)
                 name = upload_image(a.host, img)
-                if textured:
+                if a.engine in ("trellis", "trellis-bf16"):
+                    unet = ("trellis_2_bf16.safetensors" if a.engine == "trellis-bf16"
+                            else "trellis_2_int8_convrot.safetensors")
                     graph = build_graph_trellis(name, f"3d/{asset}", seed, faces, a.tex, a.upres,
-                                                f"3d/_prep_{asset}", remesh)
+                                                f"3d/_prep_{asset}", remesh, unet,
+                                                a.remesh_mode, not a.no_ao)
+                elif a.engine.startswith("pixal"):
+                    views = find_views(img)
+                    if not a.input.is_dir():
+                        for k in ("back", "left", "right"):
+                            if getattr(a, k):
+                                views[k] = getattr(a, k)
+                    if a.engine == "pixal":
+                        views = {}
+                    print(f"    vistas: front" + "".join(f", {k}" for k in views), flush=True)
+                    vnames = {k: upload_image(a.host, pth) for k, pth in views.items()}
+                    graph = build_graph_pixal(a.engine, name, vnames, f"3d/{asset}", seed, faces,
+                                              a.tex, a.upres, f"3d/_prep_{asset}", remesh, a.fov,
+                                              a.remesh_mode, not a.no_ao)
                 else:
                     graph = build_graph(name, f"3d/{asset}", seed, a.steps, faces, a.octree,
                                         f"3d/_prep_{asset}")

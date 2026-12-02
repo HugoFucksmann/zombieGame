@@ -1,0 +1,1 @@
+OK   eq_body_heavy  5679 caras, 3702 KB, 102s

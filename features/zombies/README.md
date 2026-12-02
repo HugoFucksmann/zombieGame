@@ -12,6 +12,9 @@ Módulo de zombis y hordas con simulación escalable en 3 niveles (`SimLod.Tier`
   - `ZombieSteeringLogic`: dirección táctica, rodeo de muros con ventana de compromiso, detector de atasco y preservación estricta de zona segura en `WANDER`.
   - `ZombieVaultLogic`: arco cinemático de salto/desborde sobre rejas salteables (`GROUP_VAULTABLE_OBSTACLE`) y caída breve aleatoria al aterrizar.
   - `ZombieSimLogic`: coordinador puro de LODs, detección, daño zonal, ruido y paso táctico de la horda.
+    - Detección gradual: un avistamiento nuevo sube `awareness` (0.35–1.2 s según distancia y sigilo; instantáneo dentro del rango de proximidad). Mientras tanto el zombi investiga con cautela. Ruido o daño lo alertan al instante.
+    - Grito de horda: al confirmar un avistamiento, los zombis a menos de `SHOUT_RADIUS` (14 m) que no están en combate van a investigar esa posición.
+    - Sin contacto visual el zombi va a la última posición vista (no sigue la posición real); si caduca la alerta o llega, investiga y se rinde. NEAR, MID y FAR respetan la línea de visión.
 - `components/`:
   - `ZombieObstacleSensor`: sondas escalonadas con presupuesto configurable por frame en rango `NEAR` para distinguir muros altos vs rejas salteables y validar aterrizaje libre.
   - `ZombieActor3D`: `CharacterBody3D` pooled para nivel `NEAR` con variantes visuales, poses de arrastre/derribo/salto y caída al suelo si muere en el aire.

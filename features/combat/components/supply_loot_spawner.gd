@@ -93,9 +93,19 @@ func _ready() -> void:
 	EventBus.loot_pickup_resolved.connect(_on_loot_pickup_resolved)
 
 
+## Devuelve el pickup o null. Un pickup se libera solo al vencer su vida útil, así que el
+## diccionario puede guardar un objeto ya liberado: hay que validarlo ANTES del cast
+## (castear un objeto liberado lanza "Trying to cast a freed object").
+func _get_pickup(pickup_id: StringName) -> PickupNode:
+	var raw: Variant = _pickups_by_id.get(pickup_id, null)
+	if not is_instance_valid(raw):
+		return null
+	return raw as PickupNode
+
+
 func _on_loot_pickup_resolved(pickup_id: StringName, remaining_amount: int) -> void:
-	var node: PickupNode = _pickups_by_id.get(pickup_id, null) as PickupNode
-	if node == null or not is_instance_valid(node):
+	var node: PickupNode = _get_pickup(pickup_id)
+	if node == null:
 		_pickups_by_id.erase(pickup_id)
 		_pickup_order.erase(pickup_id)
 		return
@@ -110,8 +120,8 @@ func _on_loot_pickup_resolved(pickup_id: StringName, remaining_amount: int) -> v
 func _prune_expired_pickups() -> void:
 	var clean_order: Array[StringName] = []
 	for pid: StringName in _pickup_order:
-		var node: PickupNode = _pickups_by_id.get(pid, null) as PickupNode
-		if node != null and is_instance_valid(node) and not node.is_queued_for_deletion():
+		var node: PickupNode = _get_pickup(pid)
+		if node != null and not node.is_queued_for_deletion():
 			clean_order.append(pid)
 		else:
 			_pickups_by_id.erase(pid)
@@ -119,9 +129,9 @@ func _prune_expired_pickups() -> void:
 
 	while _pickup_order.size() >= MAX_ACTIVE_PICKUPS:
 		var oldest_id: StringName = _pickup_order.pop_front()
-		var old_node: PickupNode = _pickups_by_id.get(oldest_id, null) as PickupNode
+		var old_node: PickupNode = _get_pickup(oldest_id)
 		_pickups_by_id.erase(oldest_id)
-		if old_node != null and is_instance_valid(old_node):
+		if old_node != null:
 			old_node.queue_free()
 
 

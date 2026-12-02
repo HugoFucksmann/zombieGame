@@ -32,6 +32,7 @@ var attack_cooldown_timer: float = 0.0
 var attack_windup_timer: float = 0.0
 var attack_pending: bool = false
 var alert_timer: float = 0.0
+var awareness: float = 0.0 # 0..1: confirmación gradual de un avistamiento
 
 var wander_target: Vector3 = Vector3.ZERO
 var wander_timer: float = 0.0
@@ -94,6 +95,7 @@ func to_dict() -> Dictionary:
 		"attack_windup_timer": attack_windup_timer,
 		"attack_pending": attack_pending,
 		"alert_timer": alert_timer,
+		"awareness": awareness,
 		"wander_target": _vec3_to_array(wander_target),
 		"wander_timer": wander_timer,
 		"investigate_pos": _vec3_to_array(investigate_pos),
@@ -157,6 +159,7 @@ static func from_dict(data: Dictionary) -> ZombieRecord:
 	rec.attack_windup_timer = maxf(0.0, float(data.get("attack_windup_timer", 0.0)))
 	rec.attack_pending = bool(data.get("attack_pending", false)) and not rec.is_dead
 	rec.alert_timer = maxf(0.0, float(data.get("alert_timer", 0.0)))
+	rec.awareness = clampf(float(data.get("awareness", 0.0)), 0.0, 1.0)
 
 	rec.wander_target = _array_to_vec3(data.get("wander_target", []))
 	rec.wander_timer = maxf(0.0, float(data.get("wander_timer", 0.0)))

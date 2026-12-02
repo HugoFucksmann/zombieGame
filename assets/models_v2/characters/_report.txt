@@ -1,0 +1,5 @@
+OK   breacher  11998 caras, 2919 KB, 48s
+OK   gunslinger  11992 caras, 2945 KB, 45s
+OK   hunter  11988 caras, 3260 KB, 48s
+OK   raider  11998 caras, 2937 KB, 45s
+OK   sniper  12000 caras, 3006 KB, 48s

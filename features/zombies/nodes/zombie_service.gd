@@ -10,6 +10,7 @@ const MAX_POOL_SIZE: int = 72
 
 var sim: ZombieSimLogic = ZombieSimLogic.new()
 var id_gen: IdGenerator = IdGenerator.new()
+var _last_observer_pos: Vector3 = Vector3.ZERO
 
 var _common_variants: Array[ZombieVariantData] = []
 var _tank_variant: ZombieVariantData
@@ -128,7 +129,10 @@ func get_last_ai_step_usec() -> int:
 
 func _physics_process(delta: float) -> void:
 	var targets: Array[Dictionary] = _collect_targets()
-	var observer_pos: Vector3 = targets[0]["pos"] if not targets.is_empty() else Vector3.ZERO
+	# Sin objetivos vivos se conserva la última posición del observador (no el origen del mundo)
+	if not targets.is_empty():
+		_last_observer_pos = targets[0]["pos"]
+	var observer_pos: Vector3 = _last_observer_pos
 	_refresh_aim_focuses()
 
 	var space_state: PhysicsDirectSpaceState3D = _actor_container.get_world_3d().direct_space_state
@@ -393,4 +397,3 @@ func import_state(data: Dictionary) -> void:
 
 	if _multimesh_renderer != null:
 		_multimesh_renderer.update_batches(sim.records, _all_variants)
-

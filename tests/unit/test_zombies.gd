@@ -17,6 +17,63 @@ func run() -> void:
 	_test_agile_sidestep_dodge()
 	_test_vault_pressure_edge_cases_and_save_recovery()
 	_test_200_plus_zombie_ai_budget()
+	_test_lost_sight_uses_last_seen_pos_and_gives_up()
+	_test_group_alert_on_sighting()
+
+
+func _test_group_alert_on_sighting() -> void:
+	var sim := ZombieSimLogic.new(41)
+	sim.register_archetype(_make_common_arch())
+	var spotter := sim.spawn_zombie(&"z_spot", &"common", Vector3(0.0, 0.0, -3.0))
+	spotter.yaw = PI
+	var behind := sim.spawn_zombie(&"z_behind", &"common", Vector3(0.0, 0.0, -12.0))
+	behind.yaw = 0.0 # de espaldas al objetivo: no lo ve por sí mismo
+	var far_one := sim.spawn_zombie(&"z_far_quiet", &"common", Vector3(0.0, 0.0, -30.0))
+	far_one.ai_state = ZombieStateMachine.AiState.WANDER
+	var targets: Array[Dictionary] = [{"id": &"p1", "pos": Vector3.ZERO}]
+	sim.step_all(0.05, Vector3.ZERO, targets)
+	assert_eq(spotter.ai_state, ZombieStateMachine.AiState.CHASE, "close zombie confirms sighting instantly")
+	assert_eq(behind.ai_state, ZombieStateMachine.AiState.INVESTIGATE, "nearby zombie is alerted by the spotter")
+	assert_true(behind.investigate_pos.distance_to(Vector3.ZERO) < 0.01, "alerted zombie investigates the spotted position")
+	assert_true(far_one.ai_state != ZombieStateMachine.AiState.INVESTIGATE, "zombie outside shout radius is not alerted")
+
+
+func _test_lost_sight_uses_last_seen_pos_and_gives_up() -> void:
+	var sim := ZombieSimLogic.new(31)
+	sim.register_archetype(_make_common_arch())
+	var blocked := func(_a: Vector3, _b: Vector3) -> bool: return false
+
+	# Sin visión: no debe seguir la posición real del objetivo, sino la última vista
+	var z := sim.spawn_zombie(&"z_lost", &"common", Vector3(0.0, 0.0, -10.0))
+	z.ai_state = ZombieStateMachine.AiState.CHASE
+	z.target_id = &"p1"
+	z.target_pos = Vector3(0.0, 0.0, -2.0)
+	z.alert_timer = 7.0
+	var hidden: Array[Dictionary] = [{"id": &"p1", "pos": Vector3(0.0, 0.0, 0.0)}]
+	sim.step_all(0.1, Vector3.ZERO, hidden, blocked)
+	assert_eq(z.target_pos, Vector3(0.0, 0.0, -2.0), "target_pos stays at last seen position without line of sight")
+	assert_eq(z.ai_state, ZombieStateMachine.AiState.CHASE, "still heads to last seen position")
+
+	# Sin objetivos vivos: la alerta caduca y pasa a investigar (no CHASE eterno)
+	z.alert_timer = 0.05
+	var none: Array[Dictionary] = []
+	sim.step_all(0.1, Vector3.ZERO, none, blocked)
+	assert_eq(z.ai_state, ZombieStateMachine.AiState.INVESTIGATE, "gives up chase when no targets remain")
+	assert_eq(z.target_id, &"", "target cleared after giving up")
+
+	# Un zombi MID tampoco debe detectar a través de paredes
+	var mid := sim.spawn_zombie(&"z_mid", &"common", Vector3(0.0, 0.0, -60.0))
+	mid.ai_state = ZombieStateMachine.AiState.WANDER
+	mid.mid_accum = 1.0
+	var near_target: Array[Dictionary] = [{"id": &"p1", "pos": Vector3(0.0, 0.0, -55.0)}]
+	sim.step_all(0.05, Vector3.ZERO, near_target, blocked)
+	assert_true(mid.ai_state != ZombieStateMachine.AiState.CHASE, "MID zombie respects line of sight")
+
+
+## Avanza la simulación n pasos de 0.1 s (la detección ahora es gradual, no instantánea).
+func _step_n(sim: ZombieSimLogic, targets: Array[Dictionary], n: int) -> void:
+	for _i: int in n:
+		sim.step_all(0.1, Vector3.ZERO, targets)
 
 
 func _make_common_arch() -> ZombieArchetypeData:
@@ -102,6 +159,8 @@ func _test_detection_by_sight_and_noise() -> void:
 	z_sight.yaw = PI # mirando hacia +Z (donde está el jugador en 0,0,0)
 	var targets: Array[Dictionary] = [{"id": &"p1", "pos": Vector3.ZERO}]
 	sim.step_all(0.1, Vector3.ZERO, targets)
+	assert_true(z_sight.awareness > 0.0 and z_sight.ai_state != ZombieStateMachine.AiState.CHASE, "sighting at 8m builds awareness gradually instead of instant chase")
+	_step_n(sim, targets, 15)
 	assert_eq(z_sight.ai_state, ZombieStateMachine.AiState.CHASE, "zombie chases target within sight cone")
 
 
@@ -111,7 +170,7 @@ func _test_dismemberment_and_knockdown_lifecycle() -> void:
 
 	var rec := sim.spawn_zombie(&"z_melee", &"common", Vector3(0.0, 0.0, -5.0))
 	var targets: Array[Dictionary] = [{"id": &"p1", "pos": Vector3.ZERO}]
-	sim.step_all(0.05, Vector3.ZERO, targets)
+	_step_n(sim, targets, 12)
 	var normal_speed: float = rec.desired_velocity.length()
 
 	# Desmembrar -> queda lento arrastrándose
@@ -248,12 +307,12 @@ func _test_stealth_visibility_reduces_detection() -> void:
 	z_close_cone.yaw = PI
 
 	var crouched_targets: Array[Dictionary] = [{"id": &"p1", "pos": Vector3.ZERO, "visibility_mult": 0.55}]
-	sim.step_all(0.1, Vector3.ZERO, crouched_targets)
-	assert_eq(z_far_cone.ai_state, ZombieStateMachine.AiState.WANDER, "crouched dark player at 12m avoids zombie sight detection")
+	_step_n(sim, crouched_targets, 20)
+	assert_true(z_far_cone.ai_state != ZombieStateMachine.AiState.CHASE, "crouched dark player at 12m avoids zombie sight detection")
 	assert_eq(z_close_cone.ai_state, ZombieStateMachine.AiState.CHASE, "crouched dark player at 7.5m still detected within reduced 8.8m cone")
 
 	var standing_targets: Array[Dictionary] = [{"id": &"p1", "pos": Vector3.ZERO, "visibility_mult": 1.0}]
-	sim.step_all(0.1, Vector3.ZERO, standing_targets)
+	_step_n(sim, standing_targets, 20)
 	assert_eq(z_far_cone.ai_state, ZombieStateMachine.AiState.CHASE, "standing player at 12m is detected inside 16m sight cone")
 
 
@@ -330,7 +389,15 @@ func _test_tactical_roles_multi_target_and_reassignment() -> void:
 	for i: int in 8:
 		var z := sim.spawn_zombie(StringName("zc_%d" % i), &"common", Vector3(float(i) * 0.8 - 3.0, 0.0, -10.0))
 		z.yaw = PI
-	sim.step_all(0.05, Vector3.ZERO, targets)
+	# Se evalúa justo al empezar la persecución (después el detector de atasco rota roles legítimamente)
+	for _i: int in 20:
+		sim.step_all(0.1, Vector3.ZERO, targets)
+		var all_chasing: bool = true
+		for j: int in 8:
+			if (sim.records[StringName("zc_%d" % j)] as ZombieRecord).ai_state != ZombieStateMachine.AiState.CHASE:
+				all_chasing = false
+		if all_chasing:
+			break
 	for i: int in 8:
 		var z: ZombieRecord = sim.records[StringName("zc_%d" % i)] as ZombieRecord
 		roles_seen[int(z.tactical_role)] = true
