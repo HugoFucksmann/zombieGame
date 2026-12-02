@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="WeaponModData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/weapon_mod_data.gd" id="1_mod"]
+
+[resource]
+script = ExtResource("1_mod")
+item_id = &"mod_string_reinforced"
+display_name = "Cuerda y Poleas Reforzadas"
+description = "Mejora potencia, alcance y velocidad de tensado en arcos y ballestas."
+slot_type = 2
+grid_size = Vector2i(1, 1)
+compatible_categories = Array[int]([3])
+damage_mult_bonus = 0.18
+reload_time_mult_bonus = -0.15
+max_range_bonus = 18.0

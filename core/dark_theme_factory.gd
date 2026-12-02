@@ -29,6 +29,7 @@ const TEX_NODE_KEYSTONE: String = "res://assets/textures/ui/nodes/node_keystone.
 
 const DIR_PORTRAITS: String = "res://assets/textures/ui/portraits/"
 const DIR_ICONS: String = "res://assets/textures/ui/icons/"
+const DIR_ITEM_ICONS: String = "res://assets/textures/ui/icons/items/"
 const DIR_WEAPON_ICONS: String = "res://assets/textures/ui/icons/weapons/"
 
 static var _cached_theme: Theme
@@ -76,6 +77,9 @@ static func get_item_icon(icon_id: StringName) -> Texture2D:
 	var iid: String = str(icon_id).strip_edges().to_lower()
 	if iid.is_empty():
 		return null
+	var item_tex: Texture2D = load_texture("%s%s.png" % [DIR_ITEM_ICONS, iid])
+	if item_tex != null:
+		return item_tex
 	return load_texture("%s%s.png" % [DIR_ICONS, iid])
 
 

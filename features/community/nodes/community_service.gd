@@ -3,17 +3,17 @@ extends Node
 
 ## Servicio de comunidad en escena:
 ## - Administra la comunidad (6–8 miembros, clases repetibles, muerte permanente).
-## - Administra el almacén propio (CharacterInventoryLogic) de cada personaje.
+## - Administra la mochila en grilla y equipamiento (CharacterInventoryLogic) de cada personaje.
+## - Administra el baúl compartido en base (BaseStashLogic).
 ## - Restringe el cambio de control a personajes cercanos al jugador activo (<= 25m o juntos en base).
-## - Gestiona curación en base por Médico y fabricación de munición por Mecánico.
 
 signal roster_changed()
 
 const MAX_SWITCH_DISTANCE: float = 25.0
 const BASE_ZONE_RADIUS: float = 22.0
-const BASE_HEAL_TICK_INTERVAL: float = 5.0
 
 var roster: CommunityRosterLogic = CommunityRosterLogic.new()
+var base_stash: BaseStashLogic = BaseStashLogic.new()
 var id_gen: IdGenerator = IdGenerator.new()
 var base_position: Vector3 = Vector3.ZERO
 
@@ -21,12 +21,12 @@ var inventories: Dictionary = {} # char_id -> CharacterInventoryLogic
 var _class_catalog: Dictionary = {} # class_id -> CharacterClassData
 var _ranged_catalog: Dictionary = {} # weapon_id -> RangedWeaponData
 var _melee_catalog: Dictionary = {} # weapon_id -> MeleeWeaponData
+var _item_templates: Dictionary = {} # item_id -> Resource
 var _stats_cache: Dictionary = {} # char_id -> Dictionary
 
 var _companion_nodes: Dictionary = {} # char_id -> CompanionFollower3D
 var _companion_container: Node3D
 var _player_node: Node3D
-var _base_heal_timer: float = BASE_HEAL_TICK_INTERVAL
 
 
 func _ready() -> void:
@@ -51,13 +51,7 @@ func _load_data_catalogs() -> void:
 	_class_catalog = GameDataCatalog.load_class_map()
 	_ranged_catalog = GameDataCatalog.load_ranged_weapon_map()
 	_melee_catalog = GameDataCatalog.load_melee_weapon_map()
-
-
-func _physics_process(delta: float) -> void:
-	_base_heal_timer -= delta
-	if _base_heal_timer <= 0.0:
-		_base_heal_timer = BASE_HEAL_TICK_INTERVAL
-		_tick_passive_medic_base_heal()
+	_item_templates = GameDataCatalog.load_all_item_templates()
 
 
 func bind_player_node(player_node: Node3D) -> void:
@@ -71,7 +65,7 @@ func recruit_survivor(display_name: String, class_id: StringName, rolled_stats: 
 		return &""
 
 	var cls: CharacterClassData = _class_catalog.get(class_id, null) as CharacterClassData
-	var inv := CharacterInventoryLogic.new(char_id, cls, _ranged_catalog)
+	var inv := CharacterInventoryLogic.new(char_id, cls, _item_templates, id_gen)
 	inventories[char_id] = inv
 
 	EventBus.character_recruited.emit(char_id, roster.community_id, class_id)
@@ -87,6 +81,18 @@ func recruit_survivor(display_name: String, class_id: StringName, rolled_stats: 
 
 func get_inventory(char_id: StringName) -> CharacterInventoryLogic:
 	return inventories.get(char_id, null) as CharacterInventoryLogic
+
+
+func get_stats_snapshot(char_id: StringName) -> Dictionary:
+	return _stats_cache.get(char_id, {}) as Dictionary
+
+
+func get_stats_cache() -> Dictionary:
+	return _stats_cache
+
+
+func get_item_templates() -> Dictionary:
+	return _item_templates
 
 
 func is_player_in_base() -> bool:
@@ -109,7 +115,6 @@ func can_switch_to(target_char_id: StringName) -> Dictionary:
 			return {"allowed": true, "reason": ""}
 		return {"allowed": false, "reason": "Demasiado lejos (%.0fm)" % dist}
 
-	# El personaje está en la base: solo se puede tomar su control si el jugador también está en la base
 	if is_player_in_base():
 		return {"allowed": true, "reason": ""}
 	return {"allowed": false, "reason": "Volvé a la base para cambiar"}
@@ -186,93 +191,153 @@ func quick_switch_companion() -> void:
 		EventBus.system_notification.emit("Ningún acompañante cerca (máx. %.0fm)" % MAX_SWITCH_DISTANCE)
 
 
-func get_best_medic_in_base_or_community(prefer_base: bool = true) -> StringName:
-	var best_id: StringName = &""
-	var best_power: float = -1.0
-	for cid: StringName in roster.get_alive_ids():
-		var rec: Dictionary = roster.members[cid]
-		if rec.get("class_id", &"") != &"medic":
-			continue
-		if prefer_base and not roster.is_in_base(cid):
-			continue
-		var power: float = float(_stats_cache.get(cid, {}).get("base_heal_power", 28.0))
-		if power > best_power:
-			best_power = power
-			best_id = cid
-	if best_id == &"" and prefer_base:
-		return get_best_medic_in_base_or_community(false)
-	return best_id
-
-
-func get_best_mechanic_id() -> StringName:
-	var best_id: StringName = &""
-	var best_bonus: float = -1.0
-	for cid: StringName in roster.get_alive_ids():
-		var rec: Dictionary = roster.members[cid]
-		if rec.get("class_id", &"") != &"mechanic":
-			continue
-		var bonus: float = float(_stats_cache.get(cid, {}).get("craft_ammo_bonus", 0.2))
-		if bonus > best_bonus:
-			best_bonus = bonus
-			best_id = cid
-	return best_id
-
-
-func heal_base_with_medic() -> int:
-	var medic_id: StringName = get_best_medic_in_base_or_community(true)
-	if medic_id == &"":
-		EventBus.system_notification.emit("No hay ningún Médico vivo en la comunidad")
-		return 0
-	var power: float = float(_stats_cache.get(medic_id, {}).get("base_heal_power", 28.0))
-	var healed: int = roster.heal_base_members(power)
-	if healed > 0:
-		for cid: StringName in roster.get_alive_ids():
-			if roster.is_in_base(cid):
-				var rec: Dictionary = roster.members[cid]
-				EventBus.character_vitals_updated.emit(cid, float(rec["hp"]), float(rec["max_hp"]))
-		EventBus.system_notification.emit("Médico asistió la base: %d heridos curados (+%.0f HP)" % [healed, power])
-	else:
-		EventBus.system_notification.emit("No hay heridos descansando en la base")
+func move_backpack_item(char_id: StringName, instance_id: StringName, target_pos: Vector2i) -> bool:
+	var inv: CharacterInventoryLogic = get_inventory(char_id)
+	if inv == null or not inv.backpack.merge_or_move_item(instance_id, target_pos, inv.templates):
+		return false
+	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
 	roster_changed.emit()
-	return healed
+	return true
 
 
-func craft_ammo_for_member(target_char_id: StringName) -> int:
-	var mech_id: StringName = get_best_mechanic_id()
-	if mech_id == &"":
-		EventBus.system_notification.emit("Necesitás un Mecánico vivo para fabricar munición")
-		return 0
-	var inv: CharacterInventoryLogic = get_inventory(target_char_id)
+func equip_armor_item(char_id: StringName, instance_id: StringName) -> bool:
+	var inv: CharacterInventoryLogic = get_inventory(char_id)
+	if inv == null or not inv.equip_armor_from_backpack(instance_id):
+		EventBus.system_notification.emit("No se pudo equipar la pieza en esa ranura")
+		return false
+	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
+	roster_changed.emit()
+	return true
+
+
+func unequip_armor_item(char_id: StringName, slot_key: int, preferred_pos: Vector2i = Vector2i(-1, -1)) -> bool:
+	var inv: CharacterInventoryLogic = get_inventory(char_id)
+	if inv == null or not inv.unequip_armor(slot_key, preferred_pos):
+		EventBus.system_notification.emit("Sin espacio o filas inferiores ocupadas para quitar este equipo")
+		return false
+	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
+	roster_changed.emit()
+	return true
+
+
+func equip_ranged_item(char_id: StringName, instance_id: StringName, slot_idx: int) -> bool:
+	var inv: CharacterInventoryLogic = get_inventory(char_id)
+	if inv == null or not inv.equip_ranged_from_backpack(instance_id, slot_idx):
+		EventBus.system_notification.emit("Arma incompatible con la clase o sin espacio para intercambio")
+		return false
+	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
+	roster_changed.emit()
+	return true
+
+
+func unequip_ranged_item(char_id: StringName, slot_idx: int, preferred_pos: Vector2i = Vector2i(-1, -1)) -> bool:
+	var inv: CharacterInventoryLogic = get_inventory(char_id)
+	if inv == null or not inv.unequip_ranged_slot(slot_idx, preferred_pos):
+		EventBus.system_notification.emit("No hay espacio suficiente en la mochila")
+		return false
+	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
+	roster_changed.emit()
+	return true
+
+
+func select_ranged_slot(char_id: StringName, slot_idx: int) -> bool:
+	var inv: CharacterInventoryLogic = get_inventory(char_id)
+	if inv == null or not inv.select_ranged_slot(slot_idx):
+		return false
+	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
+	roster_changed.emit()
+	return true
+
+
+func swap_ranged_slots(char_id: StringName) -> bool:
+	var inv: CharacterInventoryLogic = get_inventory(char_id)
+	if inv == null or not inv.swap_ranged_slots():
+		EventBus.system_notification.emit("Tu clase no permite intercambiar esas ranuras de arma")
+		return false
+	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
+	roster_changed.emit()
+	return true
+
+
+func equip_melee_item(char_id: StringName, instance_id: StringName) -> bool:
+	var inv: CharacterInventoryLogic = get_inventory(char_id)
+	if inv == null or not inv.equip_melee_from_backpack(instance_id):
+		return false
+	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
+	roster_changed.emit()
+	return true
+
+
+func attach_weapon_mod(char_id: StringName, slot_idx: int, mod_instance_id: StringName) -> bool:
+	var inv: CharacterInventoryLogic = get_inventory(char_id)
+	if inv == null or not inv.attach_mod_to_ranged_slot(slot_idx, mod_instance_id):
+		EventBus.system_notification.emit("Mod incompatible con este arma o ranura")
+		return false
+	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
+	roster_changed.emit()
+	return true
+
+
+func detach_weapon_mod(char_id: StringName, slot_idx: int, mod_slot_type: int, preferred_pos: Vector2i = Vector2i(-1, -1)) -> bool:
+	var inv: CharacterInventoryLogic = get_inventory(char_id)
+	if inv == null or not inv.detach_mod_from_ranged_slot(slot_idx, mod_slot_type, preferred_pos):
+		EventBus.system_notification.emit("No hay espacio libre en la mochila para guardar el mod")
+		return false
+	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
+	roster_changed.emit()
+	return true
+
+
+func use_medicine_item(char_id: StringName, med_instance_id: StringName) -> bool:
+	var inv: CharacterInventoryLogic = get_inventory(char_id)
 	if inv == null:
-		return 0
-	var w_id: StringName = inv.equipped_ranged_id
-	var base_rounds: int = 12
-	if w_id == &"shotgun" or w_id == &"crossbow":
-		base_rounds = 6
-	elif w_id == &"sniper":
-		base_rounds = 5
-	var bonus: float = float(_stats_cache.get(mech_id, {}).get("craft_ammo_bonus", 0.2))
-	var crafted: int = inv.craft_ammo_from_scrap(w_id, 5, base_rounds, bonus)
-	if crafted <= 0:
-		EventBus.system_notification.emit("Chatarra insuficiente (requiere 5 chatarra)")
-		return 0
-	EventBus.character_loadout_updated.emit(target_char_id, inv.to_snapshot())
-	EventBus.system_notification.emit("Mecánico fabricó +%d munición de %s" % [crafted, GameDataCatalog.get_weapon_display_name(w_id)])
+		return false
+	var med: MedicineData = inv.consume_medicine_instance(med_instance_id)
+	if med == null:
+		return false
+	var heal_eff: float = float(_stats_cache.get(char_id, {}).get("healing_efficiency_mult", 1.0))
+	var aura_r: float = float(_stats_cache.get(char_id, {}).get("field_medic_aura_radius", 0.0)) if med.supports_medic_aura else 0.0
+	var final_heal: float = med.heal_amount * heal_eff
+	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
+	EventBus.character_healed.emit(char_id, final_heal, aura_r)
+	EventBus.system_notification.emit("%s usado (+%.0f HP)" % [med.display_name, final_heal])
 	roster_changed.emit()
-	return crafted
+	return true
 
 
-func _tick_passive_medic_base_heal() -> void:
-	var medic_id: StringName = get_best_medic_in_base_or_community(true)
-	if medic_id == &"" or not roster.is_in_base(medic_id):
-		return
-	var power: float = float(_stats_cache.get(medic_id, {}).get("base_heal_power", 28.0)) * 0.25
-	if roster.heal_base_members(power) > 0:
-		for cid: StringName in roster.get_alive_ids():
-			if roster.is_in_base(cid):
-				var rec: Dictionary = roster.members[cid]
-				EventBus.character_vitals_updated.emit(cid, float(rec["hp"]), float(rec["max_hp"]))
-		roster_changed.emit()
+func deposit_item_to_stash(char_id: StringName, instance_id: StringName, preferred_pos: Vector2i = Vector2i(-1, -1)) -> bool:
+	if not is_player_in_base():
+		EventBus.system_notification.emit("Volvé al campamento base para usar el baúl")
+		return false
+	var inv: CharacterInventoryLogic = get_inventory(char_id)
+	if inv == null or not base_stash.deposit_from_character(inv, instance_id, preferred_pos):
+		EventBus.system_notification.emit("El baúl no tiene espacio libre en esa posición")
+		return false
+	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
+	roster_changed.emit()
+	return true
+
+
+func withdraw_item_from_stash(char_id: StringName, instance_id: StringName, preferred_pos: Vector2i = Vector2i(-1, -1)) -> bool:
+	if not is_player_in_base():
+		EventBus.system_notification.emit("Volvé al campamento base para retirar del baúl")
+		return false
+	var inv: CharacterInventoryLogic = get_inventory(char_id)
+	if inv == null or not base_stash.withdraw_to_character(inv, instance_id, preferred_pos):
+		EventBus.system_notification.emit("La mochila no tiene espacio libre para ese ítem")
+		return false
+	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
+	roster_changed.emit()
+	return true
+
+
+func move_stash_item(instance_id: StringName, target_pos: Vector2i) -> bool:
+	if not is_player_in_base():
+		return false
+	if not base_stash.grid.merge_or_move_item(instance_id, target_pos, _item_templates):
+		return false
+	roster_changed.emit()
+	return true
 
 
 func kill_member_permanently(char_id: StringName) -> void:
@@ -315,8 +380,8 @@ func _sync_companions_3d(swapped_prev_id: StringName = &"", swapped_prev_pos: Ve
 		var rec: Dictionary = roster.members[cid]
 		var inv: CharacterInventoryLogic = get_inventory(cid)
 		var loadout: Dictionary = inv.to_snapshot() if inv != null else {}
-		var r_id: StringName = inv.equipped_ranged_id if inv != null else &"pistol"
-		var m_id: StringName = inv.equipped_melee_id if inv != null else &"combat_knife"
+		var r_id: StringName = inv.get_equipped_ranged_id() if inv != null else &"pistol"
+		var m_id: StringName = inv.get_equipped_melee_id() if inv != null else &"combat_knife"
 		var r_data: RangedWeaponData = _ranged_catalog.get(r_id, null) as RangedWeaponData
 		var m_data: MeleeWeaponData = _melee_catalog.get(m_id, null) as MeleeWeaponData
 
@@ -358,6 +423,14 @@ func _on_character_stats_updated(char_id: StringName, stats: Dictionary) -> void
 	var next_hp: float = new_max if old_max == 100.0 and old_hp == 100.0 else clampf(old_hp + maxf(0.0, new_max - old_max), 1.0, new_max)
 	roster.set_member_vitals(char_id, next_hp, new_max)
 
+	var inv: CharacterInventoryLogic = get_inventory(char_id)
+	if inv != null:
+		var prev_rows: int = inv.backpack.unlocked_rows
+		var new_rows: int = inv.update_grid_capacity(int(stats.get("carry_stat_rows_bonus", 0)))
+		if new_rows != prev_rows:
+			EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
+	roster_changed.emit()
+
 
 func _on_character_vitals_updated(char_id: StringName, current_hp: float, max_hp: float) -> void:
 	roster.set_member_vitals(char_id, current_hp, max_hp)
@@ -376,31 +449,52 @@ func _on_character_weapons_sync(char_id: StringName, ranged_id: StringName, mele
 		inv.equip_melee(melee_id)
 
 
-func _on_medkit_use_requested(char_id: StringName, heal_amount: float, aura_radius: float) -> void:
+func _on_medkit_use_requested(char_id: StringName, _heal_amount: float, aura_radius: float) -> void:
 	var inv: CharacterInventoryLogic = get_inventory(char_id)
-	if inv == null or not inv.use_medkit():
-		EventBus.system_notification.emit("Sin botiquines en el almacén de este personaje")
+	if inv == null:
 		return
+	var med: MedicineData = inv.consume_medicine()
+	if med == null:
+		EventBus.system_notification.emit("Sin medicinas en la mochila de este personaje")
+		return
+	var heal_eff: float = float(_stats_cache.get(char_id, {}).get("healing_efficiency_mult", 1.0))
+	var final_heal: float = med.heal_amount * heal_eff
+	var final_aura: float = aura_radius if med.supports_medic_aura else 0.0
 	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
-	EventBus.character_healed.emit(char_id, heal_amount, aura_radius)
-	EventBus.system_notification.emit("Botiquín usado (+%.0f HP)" % heal_amount)
+	EventBus.character_healed.emit(char_id, final_heal, final_aura)
+	EventBus.system_notification.emit("%s usado (+%.0f HP)" % [med.display_name, final_heal])
 
 
 func _on_loot_collected(char_id: StringName, pickup_type: StringName, amount: int) -> void:
 	var inv: CharacterInventoryLogic = get_inventory(char_id)
 	if inv == null:
 		return
-	if pickup_type == &"medkit":
-		inv.add_medkit(amount)
-		EventBus.system_notification.emit("+%d Botiquín al almacén personal" % amount)
-	elif pickup_type == &"scrap":
-		inv.add_scrap(amount)
-		EventBus.system_notification.emit("+%d Chatarra al almacén personal" % amount)
+
+	if pickup_type == &"medkit" or pickup_type == &"med_medkit" or pickup_type == &"med_bandage" or pickup_type == &"med_painkiller":
+		var med_id: StringName = &"med_medkit" if pickup_type == &"medkit" else pickup_type
+		var added_meds: int = inv.add_item_to_backpack(med_id, amount)
+		var med_name: String = GameDataCatalog.get_item_display_name(med_id, _item_templates)
+		if added_meds > 0:
+			EventBus.system_notification.emit("+%d %s guardado en mochila" % [added_meds, med_name])
+		else:
+			EventBus.system_notification.emit("Mochila sin espacio para %s" % med_name)
 	elif pickup_type == &"ammo":
 		var ammo_mult: float = float(_stats_cache.get(char_id, {}).get("extra_ammo_mult", 1.0))
 		var final_amt: int = maxi(1, int(roundf(float(amount) * ammo_mult)))
-		inv.add_ammo(inv.equipped_ranged_id, final_amt)
-		EventBus.system_notification.emit("+%d Munición (%s)" % [final_amt, GameDataCatalog.get_weapon_display_name(inv.equipped_ranged_id)])
+		var w_id: StringName = inv.get_equipped_ranged_id()
+		var added_ammo: int = inv.add_ammo(w_id, final_amt)
+		if added_ammo > 0:
+			EventBus.system_notification.emit("+%d Munición (%s)" % [added_ammo, GameDataCatalog.get_weapon_display_name(w_id)])
+		else:
+			EventBus.system_notification.emit("Mochila sin espacio para munición")
+	elif _item_templates.has(pickup_type):
+		var added_item: int = inv.add_item_to_backpack(pickup_type, amount)
+		var item_name: String = GameDataCatalog.get_item_display_name(pickup_type, _item_templates)
+		if added_item > 0:
+			EventBus.system_notification.emit("+%d %s recogido" % [added_item, item_name])
+		else:
+			EventBus.system_notification.emit("Mochila sin espacio para %s" % item_name)
+
 	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
 
 

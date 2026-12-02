@@ -1,7 +1,19 @@
 class_name SupplyLootSpawner
 extends Node
 
-## Genera suministros físicos en el suelo al morir zombis para sostener munición, chatarra y botiquines propios.
+## Genera suministros físicos en el suelo al morir zombis:
+## munición, 3 tipos de medicina (venda, analgésico, botiquín) y equipo/mods ocasionales (sin chatarra).
+
+const RARE_LOOT_POOL: Array[StringName] = [
+	&"mod_red_dot",
+	&"mod_suppressor",
+	&"mod_grip_vertical",
+	&"mod_mag_extended",
+	&"eq_body_vest",
+	&"eq_head_riot",
+	&"eq_feet_boots",
+]
+
 
 class PickupNode extends Node3D:
 	var pickup_type: StringName = &"ammo"
@@ -14,10 +26,11 @@ class PickupNode extends Node3D:
 		box.size = Vector3(0.36, 0.24, 0.36)
 		mesh.mesh = box
 		var mat := StandardMaterial3D.new()
-		if pickup_type == &"medkit":
+		var p_str: String = String(pickup_type)
+		if p_str.begins_with("med_"):
 			mat.albedo_color = Color(0.88, 0.24, 0.24, 1.0)
-		elif pickup_type == &"scrap":
-			mat.albedo_color = Color(0.74, 0.56, 0.24, 1.0)
+		elif p_str.begins_with("mod_") or p_str.begins_with("eq_"):
+			mat.albedo_color = Color(0.86, 0.68, 0.24, 1.0)
 		else:
 			mat.albedo_color = Color(0.28, 0.72, 0.38, 1.0)
 		mat.emission_enabled = true
@@ -59,16 +72,23 @@ func _on_entity_died(_entity_id: StringName, entity_type: StringName, position: 
 	var p_type: StringName = &"ammo"
 	var amt: int = 10
 	if is_tank:
-		p_type = &"medkit" if roll < 0.45 else &"scrap"
-		amt = 1 if p_type == &"medkit" else 14
-	elif roll < 0.52:
+		if roll < 0.45:
+			p_type = &"med_medkit"
+			amt = 1
+		else:
+			p_type = RARE_LOOT_POOL[_rng.randi_range(0, RARE_LOOT_POOL.size() - 1)]
+			amt = 1
+	elif roll < 0.56:
 		p_type = &"ammo"
 		amt = _rng.randi_range(6, 14)
-	elif roll < 0.85:
-		p_type = &"scrap"
-		amt = _rng.randi_range(4, 9)
+	elif roll < 0.78:
+		p_type = &"med_bandage"
+		amt = 1
+	elif roll < 0.92:
+		p_type = &"med_painkiller"
+		amt = 1
 	else:
-		p_type = &"medkit"
+		p_type = &"med_medkit"
 		amt = 1
 
 	var node := PickupNode.new()

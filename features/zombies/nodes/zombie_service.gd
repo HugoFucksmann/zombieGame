@@ -241,13 +241,29 @@ func _on_damage_requested(target_id: StringName, amount: float, source_id: Strin
 	if rec == null or rec.is_dead or amount <= 0.0:
 		return
 	var arch: ZombieArchetypeData = sim.get_archetype(rec.archetype_id)
-	var killed: bool = sim.apply_damage(target_id, amount, source_id, hit_position)
-	if not killed and is_melee and _recent_melee_attacks.has(source_id):
-		var atk: Dictionary = _recent_melee_attacks[source_id]
-		sim.apply_knockback(target_id, atk["dir"], float(atk["knockback"]))
+	var applied_dmg: float = amount
+	var killed: bool = false
+	if is_melee:
+		killed = sim.apply_damage(target_id, amount, source_id, hit_position)
+		if not killed and _recent_melee_attacks.has(source_id):
+			var atk: Dictionary = _recent_melee_attacks[source_id]
+			sim.apply_knockback(target_id, atk["dir"], float(atk["knockback"]))
+	else:
+		var hit_zone: ZombieSimLogic.HitZone = ZombieSimLogic.resolve_hit_zone_from_height(
+			hit_position,
+			rec.position,
+			arch.body_height,
+			rec.is_dismembered
+		)
+		var z_res: Dictionary = sim.apply_zonal_damage(target_id, amount, hit_zone, source_id, hit_position)
+		applied_dmg = float(z_res["damage_applied"])
+		killed = bool(z_res["killed"])
+		if bool(z_res["dismembered"]) or bool(z_res["knocked_down"]):
+			EventBus.zombie_state_changed.emit(target_id, rec.ai_state, rec.is_dismembered)
+
 	if _active_actors.has(target_id):
 		(_active_actors[target_id] as ZombieActor3D).trigger_hit_flash()
-	EventBus.hit_confirmed.emit(target_id, amount, killed, hit_position)
+	EventBus.hit_confirmed.emit(target_id, applied_dmg, killed, hit_position)
 	if killed:
 		EventBus.entity_died.emit(target_id, arch.entity_type, rec.position)
 
@@ -272,7 +288,17 @@ func _on_shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3,
 	if rec == null or rec.is_dead:
 		return
 	var arch: ZombieArchetypeData = sim.get_archetype(rec.archetype_id)
-	var killed: bool = sim.apply_damage(z_id, damage, shooter_id, hit_pos)
-	EventBus.hit_confirmed.emit(z_id, damage, killed, hit_pos)
+	var hit_zone: ZombieSimLogic.HitZone = ZombieSimLogic.resolve_hit_zone_from_height(
+		hit_pos,
+		rec.position,
+		arch.body_height,
+		rec.is_dismembered
+	)
+	var z_res: Dictionary = sim.apply_zonal_damage(z_id, damage, hit_zone, shooter_id, hit_pos)
+	var applied_dmg: float = float(z_res["damage_applied"])
+	var killed: bool = bool(z_res["killed"])
+	if bool(z_res["dismembered"]) or bool(z_res["knocked_down"]):
+		EventBus.zombie_state_changed.emit(z_id, rec.ai_state, rec.is_dismembered)
+	EventBus.hit_confirmed.emit(z_id, applied_dmg, killed, hit_pos)
 	if killed:
 		EventBus.entity_died.emit(z_id, arch.entity_type, rec.position)

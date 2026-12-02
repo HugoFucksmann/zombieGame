@@ -230,12 +230,17 @@ display_name = "Brechero"
 specialty_label = "Escopeta"
 description = "Especialista en combate cercano, escopetas pesadas y derribo brutal."
 preferred_weapon_id = &"shotgun"
-allowed_ranged_ids = Array[StringName]([&"shotgun", &"pistol"])
+starting_secondary_id = &"pistol"
+allowed_primary_categories = Array[int]([0])
+allowed_secondary_categories = Array[int]([2])
 starting_melee_id = &"crowbar"
-starting_medkits = 2
-starting_scrap = 10
-starting_ammo_reserve = {
-"pistol": 45,
-"shotgun": 48
+starting_equipment_ids = Array[StringName]([&"eq_body_vest", &"eq_legs_jeans"])
+starting_medicines = {
+"med_bandage": 2,
+"med_medkit": 1
+}
+starting_ammo = {
+"ammo_pistol": 30,
+"ammo_shotgun": 32
 }
 skill_nodes = Array[ExtResource("2_skill")]([SubResource("Skill_1"), SubResource("Skill_2"), SubResource("Skill_3"), SubResource("Skill_4"), SubResource("Skill_5"), SubResource("Skill_6"), SubResource("Skill_7"), SubResource("Skill_8"), SubResource("Skill_9"), SubResource("Skill_10"), SubResource("Skill_11"), SubResource("Skill_12"), SubResource("Skill_13")])

@@ -1,43 +1,64 @@
 class_name StatDefinitionData
 extends Resource
 
-## Definición de los 6 stats básicos compartidos entre todas las clases (sin sigilo).
-## Incluye rangos para tirada aleatoria estilo Baldur's Gate y mejora porcentual por punto.
+## Definición de los 8 stats del personaje:
+## - 7 stats base tirados con 4d6 descartando el menor (3..18).
+## - Reducción de daño % arranca en 0 (no se tira en 4d6; sube por equipo, puntos y habilidades).
 
 const STAT_MAX_HP: StringName = &"max_hp"
 const STAT_MAX_STAMINA: StringName = &"max_stamina"
 const STAT_STAMINA_REGEN: StringName = &"stamina_regen"
-const STAT_MOVE_SPEED: StringName = &"move_speed"
-const STAT_MELEE_POWER: StringName = &"melee_power"
-const STAT_WEAPON_HANDLING: StringName = &"weapon_handling"
+const STAT_WALK_SPEED: StringName = &"walk_speed"
+const STAT_SPRINT_SPEED: StringName = &"sprint_speed"
+const STAT_CARRY_CAPACITY: StringName = &"carry_capacity"
+const STAT_DODGE_COOLDOWN: StringName = &"dodge_cooldown"
+const STAT_DAMAGE_REDUCTION: StringName = &"damage_reduction"
+
+const ROLLED_STAT_ORDER: Array[StringName] = [
+	STAT_MAX_HP,
+	STAT_MAX_STAMINA,
+	STAT_STAMINA_REGEN,
+	STAT_WALK_SPEED,
+	STAT_SPRINT_SPEED,
+	STAT_CARRY_CAPACITY,
+	STAT_DODGE_COOLDOWN,
+]
 
 const STAT_ORDER: Array[StringName] = [
 	STAT_MAX_HP,
 	STAT_MAX_STAMINA,
 	STAT_STAMINA_REGEN,
-	STAT_MOVE_SPEED,
-	STAT_MELEE_POWER,
-	STAT_WEAPON_HANDLING,
+	STAT_WALK_SPEED,
+	STAT_SPRINT_SPEED,
+	STAT_CARRY_CAPACITY,
+	STAT_DODGE_COOLDOWN,
+	STAT_DAMAGE_REDUCTION,
 ]
 
 const STAT_LABELS: Dictionary = {
 	&"max_hp": "Vida",
 	&"max_stamina": "Stamina",
 	&"stamina_regen": "Recuperación",
-	&"move_speed": "Velocidad",
-	&"melee_power": "Fuerza (Melee)",
-	&"weapon_handling": "Manejo de Armas",
+	&"walk_speed": "Velocidad caminar",
+	&"sprint_speed": "Velocidad correr",
+	&"carry_capacity": "Capacidad de carga",
+	&"dodge_cooldown": "Cooldown esquive",
+	&"damage_reduction": "Reducción de daño %",
 }
 
 @export var stat_id: StringName = STAT_MAX_HP
 @export var display_name: String = "Vida"
-@export var roll_min: int = 8
+@export var roll_min: int = 3
 @export var roll_max: int = 18
 @export var pct_bonus_per_stat_point: float = 0.05
 
 
 static func get_stat_label(p_stat_id: StringName) -> String:
 	return str(STAT_LABELS.get(p_stat_id, String(p_stat_id)))
+
+
+static func is_rolled_stat(p_stat_id: StringName) -> bool:
+	return ROLLED_STAT_ORDER.has(p_stat_id)
 
 
 static func roll_4d6_drop_lowest(rng: RandomNumberGenerator = null) -> int:
@@ -50,6 +71,6 @@ static func roll_4d6_drop_lowest(rng: RandomNumberGenerator = null) -> int:
 
 static func roll_all_4d6(rng: RandomNumberGenerator = null) -> Dictionary:
 	var rolled: Dictionary = {}
-	for sid: StringName in STAT_ORDER:
+	for sid: StringName in ROLLED_STAT_ORDER:
 		rolled[sid] = roll_4d6_drop_lowest(rng)
 	return rolled

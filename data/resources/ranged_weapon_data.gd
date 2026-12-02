@@ -40,6 +40,11 @@ enum ReticleType {
 @export var reload_time: float = 1.5
 @export var recoil_kick: float = 0.65
 
+@export_group("Inventario y Modificadores")
+@export var grid_size: Vector2i = Vector2i(4, 2)
+@export var ammo_item_id: StringName = &"ammo_rifle"
+@export var supported_mod_slots: Array[int] = [0, 1, 2, 3]
+
 @export_group("Cámara al apuntar")
 @export var aim_fov: float = 44.0
 @export var aim_distance: float = 2.05

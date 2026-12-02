@@ -47,6 +47,7 @@ func _test_player_input_frame_serialization() -> void:
 	frame.move_axes = Vector2(3.0, 4.0)
 	frame.aim = true
 	frame.primary_pressed = true
+	frame.dodge_pressed = true
 	frame.weapon_slot_requested = 1
 	frame.sanitize()
 	assert_near(frame.move_axes.length(), 1.0, 0.001, "move axes clamped to unit vector")
@@ -54,6 +55,7 @@ func _test_player_input_frame_serialization() -> void:
 	var restored: PlayerInputFrame = PlayerInputFrame.from_dict(frame.to_dict())
 	assert_true(restored.aim, "preserves aim flag")
 	assert_true(restored.primary_pressed, "preserves primary attack press")
+	assert_true(restored.dodge_pressed, "preserves dodge press")
 	assert_eq(restored.weapon_slot_requested, 1, "preserves weapon slot")
 
 

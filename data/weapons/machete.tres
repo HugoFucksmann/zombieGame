@@ -6,6 +6,7 @@
 script = ExtResource("1_mw")
 weapon_id = &"machete"
 display_name = "Machete"
+grid_size = Vector2i(1, 3)
 damage = 52.0
 attack_range = 2.25
 arc_degrees = 100.0

@@ -4,8 +4,10 @@ extends TestCaseBase
 
 func run() -> void:
 	_test_health_and_stamina()
+	_test_dodge_cooldown_and_zero_stamina()
 	_test_melee_arc_and_special_outcomes()
 	_test_ranged_auto_vs_semi_and_reload()
+	_test_ranged_mod_stats_without_mutating_template()
 	_test_camera_zoom_and_weapon_profile()
 
 
@@ -14,12 +16,38 @@ func _test_health_and_stamina() -> void:
 	assert_near(hp.apply_damage(35.0, &"attacker"), 35.0, 0.01, "applies partial damage")
 	assert_near(hp.current_hp, 65.0, 0.01, "remaining hp")
 	assert_near(hp.heal(20.0), 20.0, 0.01, "heals partially")
-	hp.apply_damage(200.0, &"attacker")
+
+	# Reducción de daño general (cap 70%) e invulnerabilidad temporal
+	hp.set_damage_reduction(0.50)
+	assert_near(hp.apply_damage(40.0, &"attacker"), 20.0, 0.01, "50% damage reduction mitigates damage in half")
+	hp.set_damage_reduction(0.95)
+	assert_near(hp.damage_reduction, HealthLogic.MAX_DAMAGE_REDUCTION, 0.001, "clamps damage reduction at 70%")
+	hp.invulnerable = true
+	assert_near(hp.apply_damage(50.0, &"attacker"), 0.0, 0.01, "invulnerable blocks damage completely")
+	hp.invulnerable = false
+
+	hp.apply_damage(500.0, &"attacker")
 	assert_true(hp.is_dead, "dies when hp reaches zero")
 
 	var stam := StaminaLogic.new(50.0)
 	assert_true(stam.try_spend(20.0), "spends stamina")
 	assert_false(stam.try_spend(40.0), "rejects overspending stamina")
+
+
+func _test_dodge_cooldown_and_zero_stamina() -> void:
+	var dodge := DodgeLogic.new()
+	assert_true(dodge.can_dodge(), "starts ready to dodge")
+	assert_true(dodge.try_start_dodge(Vector3(1.0, 0.0, 0.0), Vector3.FORWARD, 1.8), "starts dodge with custom cooldown")
+	assert_true(dodge.is_dodging(), "is_dodging active right after start")
+	assert_true(dodge.is_evading_damage(), "grants evasion frames during dodge")
+	assert_false(dodge.try_start_dodge(Vector3.LEFT, Vector3.FORWARD), "blocks dodge while active or on cooldown")
+
+	dodge.step(0.30)
+	assert_false(dodge.is_dodging(), "ends active dodge window after dodge_duration")
+	assert_false(dodge.can_dodge(), "remains on cooldown until timer expires")
+
+	dodge.step(1.60)
+	assert_true(dodge.can_dodge(), "dodge ready again after cooldown expires")
 
 
 func _test_melee_arc_and_special_outcomes() -> void:
@@ -85,6 +113,25 @@ func _test_ranged_auto_vs_semi_and_reload() -> void:
 	var pistol := RangedWeaponLogic.new(semi_data)
 	assert_false(pistol.try_fire(false, true), "semi-auto ignores hold without fresh press")
 	assert_true(pistol.try_fire(true, true), "semi-auto fires on press")
+
+
+func _test_ranged_mod_stats_without_mutating_template() -> void:
+	var tmpl := RangedWeaponData.new()
+	tmpl.damage = 28.0
+	tmpl.magazine_size = 30
+	tmpl.noise_radius = 45.0
+	var weapon := RangedWeaponLogic.new(tmpl)
+	weapon.apply_mod_stats({
+		"damage": 33.6,
+		"magazine_size": 42,
+		"noise_radius": 18.0,
+	})
+	assert_near(weapon.effective_damage, 33.6, 0.01, "applies modified instance damage")
+	assert_eq(weapon.effective_magazine_size, 42, "applies modified instance magazine size")
+	assert_near(weapon.effective_noise_radius, 18.0, 0.01, "applies modified instance noise radius")
+	assert_near(tmpl.damage, 28.0, 0.01, "template damage remains untouched")
+	assert_eq(tmpl.magazine_size, 30, "template magazine_size remains untouched")
+	assert_near(tmpl.noise_radius, 45.0, 0.01, "template noise_radius remains untouched")
 
 
 func _test_camera_zoom_and_weapon_profile() -> void:

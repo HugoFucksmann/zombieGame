@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EquipmentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/equipment_data.gd" id="1_eq"]
+
+[resource]
+script = ExtResource("1_eq")
+item_id = &"eq_body_heavy"
+display_name = "Armadura Pesada"
+description = "Blindaje corporal pesado; gran resistencia a costa de agilidad."
+slot = 1
+grid_size = Vector2i(3, 3)
+tier = 3
+damage_reduction_pct = 0.28
+max_hp_bonus = 35.0
+carry_grid_rows_bonus = 2
+sprint_speed_mult_bonus = -0.08
+dodge_cooldown_mult_bonus = 0.12

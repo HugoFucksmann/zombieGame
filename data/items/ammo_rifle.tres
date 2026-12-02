@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AmmoTypeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/ammo_type_data.gd" id="1_ammo"]
+
+[resource]
+script = ExtResource("1_ammo")
+item_id = &"ammo_rifle"
+display_name = "Munición 5.56mm"
+weapon_category = 4
+grid_size = Vector2i(1, 1)
+max_stack = 45

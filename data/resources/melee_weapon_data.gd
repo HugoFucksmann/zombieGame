@@ -6,6 +6,7 @@ extends Resource
 
 @export var weapon_id: StringName = &"crowbar"
 @export var display_name: String = "Palanca"
+@export var grid_size: Vector2i = Vector2i(1, 2)
 
 @export_group("Combate")
 @export var damage: float = 42.0

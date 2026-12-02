@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EquipmentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/equipment_data.gd" id="1_eq"]
+
+[resource]
+script = ExtResource("1_eq")
+item_id = &"eq_feet_boots"
+display_name = "Botas de Combate"
+description = "Botas con puntera reforzada y suela estable."
+slot = 3
+grid_size = Vector2i(2, 2)
+tier = 2
+damage_reduction_pct = 0.07
+walk_speed_mult_bonus = 0.03
+sprint_speed_mult_bonus = 0.04

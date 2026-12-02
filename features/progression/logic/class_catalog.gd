@@ -1,7 +1,7 @@
 class_name ClassCatalog
 extends RefCounted
 
-## Catálogo de las 8 clases jugables cargadas desde Resource .tres.
+## Catálogo de las 6 clases jugables cargadas desde Resource .tres.
 
 var _by_id: Dictionary = {}
 var _ordered: Array[CharacterClassData] = []

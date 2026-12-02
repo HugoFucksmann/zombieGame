@@ -2,18 +2,23 @@ class_name CharacterProgressionLogic
 extends RefCounted
 
 ## Progresión pura de un superviviente:
-## - Tirada inicial Baldur's Gate en los 6 stats básicos.
-## - Árbol de habilidades estilo Path of Exile / Diablo 2 (ramas densas, puntos fijos no reasignables).
-## - Puntos de stats compartidos entre todas las clases (+5% por punto).
-## - Tope de nivel para que siempre existan más nodos/ramas que puntos disponibles.
-## - Solo gana XP cuando el usuario lo está controlando.
+## - Tirada inicial 4d6 en 7 stats base (Reducción de daño % arranca en 0).
+## - Árbol de habilidades estilo Path of Exile / Diablo 2 (puntos fijos no reasignables).
+## - Puntos de stats compartidos entre todas las clases (+5% por punto; DR +4% multiplicativo).
+## - Combina tirada + puntos + árbol + bonos de equipamiento por zona corporal.
 
 const STAT_POINT_PCT: float = 0.05
+const DR_POINT_MULT: float = 0.04
+const MAX_DAMAGE_REDUCTION: float = 0.70
+const BASE_DODGE_COOLDOWN: float = 2.40
+const BASE_GRID_ROWS: int = 4
+const MAX_GRID_ROWS: int = 8
 const MAX_LEVEL: int = 15
 
 var char_id: StringName
 var class_data: CharacterClassData
-var rolled_base_stats: Dictionary = {} # StringName -> int (3..18)
+var rolled_base_stats: Dictionary = {} # StringName -> int (3..18 para los 7 tirados)
+var equipment_bonuses: Dictionary = {} # StringName -> float (de CharacterInventoryLogic.get_equipment_modifiers)
 
 var level: int = 1
 var xp: int = 0
@@ -30,6 +35,10 @@ func _init(p_char_id: StringName, p_class_data: CharacterClassData, p_rolled_sta
 	char_id = p_char_id
 	class_data = p_class_data if p_class_data != null else CharacterClassData.new()
 	rolled_base_stats = p_rolled_stats.duplicate() if not p_rolled_stats.is_empty() else StatRollerLogic.roll_all_stats()
+
+
+func set_equipment_bonuses(bonuses: Dictionary) -> void:
+	equipment_bonuses = bonuses.duplicate()
 
 
 func add_xp(amount: int) -> bool:
@@ -102,18 +111,24 @@ func get_stat_upgrade_multiplier(stat_id: StringName) -> float:
 
 
 func compute_effective_stats() -> Dictionary:
-	## Combina tirada Baldur's Gate + mejoras % de stats + bonos del árbol de clase.
+	## Combina tirada 4d6 + mejoras de stats + árbol de clase + equipo equipado por zona.
 	var hp_roll: int = int(rolled_base_stats.get(StatDefinitionData.STAT_MAX_HP, 12))
 	var stam_roll: int = int(rolled_base_stats.get(StatDefinitionData.STAT_MAX_STAMINA, 12))
 	var regen_roll: int = int(rolled_base_stats.get(StatDefinitionData.STAT_STAMINA_REGEN, 12))
-	var spd_roll: int = int(rolled_base_stats.get(StatDefinitionData.STAT_MOVE_SPEED, 12))
-	var melee_roll: int = int(rolled_base_stats.get(StatDefinitionData.STAT_MELEE_POWER, 12))
-	var handling_roll: int = int(rolled_base_stats.get(StatDefinitionData.STAT_WEAPON_HANDLING, 12))
+	var walk_roll: int = int(rolled_base_stats.get(StatDefinitionData.STAT_WALK_SPEED, 12))
+	var sprint_roll: int = int(rolled_base_stats.get(StatDefinitionData.STAT_SPRINT_SPEED, 12))
+	var carry_roll: int = int(rolled_base_stats.get(StatDefinitionData.STAT_CARRY_CAPACITY, 12))
+	var dodge_roll: int = int(rolled_base_stats.get(StatDefinitionData.STAT_DODGE_COOLDOWN, 12))
 
 	var skill_max_hp_mult: float = 0.0
 	var skill_max_stam_mult: float = 0.0
 	var skill_regen_mult: float = 0.0
-	var skill_speed_mult: float = 0.0
+	var skill_walk_mult: float = 0.0
+	var skill_sprint_mult: float = 0.0
+	var skill_legacy_move_mult: float = 0.0
+	var skill_dodge_cd_red: float = 0.0
+	var skill_damage_red: float = 0.0
+	var skill_carry_rows: int = 0
 	var skill_melee_mult: float = 0.0
 	var skill_melee_speed_mult: float = 0.0
 	var skill_melee_stam_red: float = 0.0
@@ -132,7 +147,6 @@ func compute_effective_stats() -> Dictionary:
 	var skill_aura_radius: float = 0.0
 	var skill_build_speed: float = 0.0
 	var skill_repair_eff: float = 0.0
-	var skill_craft_ammo: float = 0.0
 	var blueprints: Array[StringName] = []
 
 	for node: SkillNodeData in class_data.skill_nodes:
@@ -145,7 +159,12 @@ func compute_effective_stats() -> Dictionary:
 		skill_max_hp_mult += float(b.get("max_hp_mult", 0.0)) * float(rank)
 		skill_max_stam_mult += float(b.get("max_stamina_mult", 0.0)) * float(rank)
 		skill_regen_mult += float(b.get("stamina_regen_mult", 0.0)) * float(rank)
-		skill_speed_mult += float(b.get("move_speed_mult", 0.0)) * float(rank)
+		skill_walk_mult += float(b.get("walk_speed_mult", 0.0)) * float(rank)
+		skill_sprint_mult += float(b.get("sprint_speed_mult", 0.0)) * float(rank)
+		skill_legacy_move_mult += float(b.get("move_speed_mult", 0.0)) * float(rank)
+		skill_dodge_cd_red += float(b.get("dodge_cooldown_reduction", 0.0)) * float(rank)
+		skill_damage_red += float(b.get("damage_reduction_pct", 0.0)) * float(rank)
+		skill_carry_rows += int(b.get("carry_grid_rows", 0)) * rank
 		skill_melee_mult += float(b.get("melee_damage_mult", 0.0)) * float(rank)
 		skill_melee_speed_mult += float(b.get("melee_speed_mult", 0.0)) * float(rank)
 		skill_melee_stam_red += float(b.get("melee_stamina_cost_mult", 0.0)) * float(rank)
@@ -164,39 +183,74 @@ func compute_effective_stats() -> Dictionary:
 		skill_aura_radius += float(b.get("field_medic_aura_radius", 0.0)) * float(rank)
 		skill_build_speed += float(b.get("build_speed_mult", 0.0)) * float(rank)
 		skill_repair_eff += float(b.get("repair_efficiency_mult", 0.0)) * float(rank)
-		skill_craft_ammo += float(b.get("craft_ammo_bonus", 0.0)) * float(rank)
 		for bp: StringName in node.unlocked_blueprints:
 			if not blueprints.has(bp):
 				blueprints.append(bp)
 
-	var max_hp: float = (85.0 + float(hp_roll) * 2.5) * get_stat_upgrade_multiplier(StatDefinitionData.STAT_MAX_HP) * (1.0 + skill_max_hp_mult)
-	var max_stamina: float = (80.0 + float(stam_roll) * 2.5) * get_stat_upgrade_multiplier(StatDefinitionData.STAT_MAX_STAMINA) * (1.0 + skill_max_stam_mult)
-	var stamina_regen: float = (18.0 + float(regen_roll) * 0.6) * get_stat_upgrade_multiplier(StatDefinitionData.STAT_STAMINA_REGEN) * (1.0 + skill_regen_mult)
+	var eq_hp_bonus: float = float(equipment_bonuses.get(&"max_hp_bonus", 0.0))
+	var eq_stam_bonus: float = float(equipment_bonuses.get(&"max_stamina_bonus", 0.0))
+	var eq_regen_bonus: float = float(equipment_bonuses.get(&"stamina_regen_bonus", 0.0))
+	var eq_walk_bonus: float = float(equipment_bonuses.get(&"walk_speed_mult_bonus", 0.0))
+	var eq_sprint_bonus: float = float(equipment_bonuses.get(&"sprint_speed_mult_bonus", 0.0))
+	var eq_dodge_mult_bonus: float = float(equipment_bonuses.get(&"dodge_cooldown_mult_bonus", 0.0))
+	var eq_carry_rows: int = int(roundf(float(equipment_bonuses.get(&"carry_grid_rows_bonus", 0.0))))
+	var eq_noise_bonus: float = float(equipment_bonuses.get(&"noise_mult_bonus", 0.0))
+	var eq_dr: float = clampf(float(equipment_bonuses.get(&"damage_reduction_pct", 0.0)), 0.0, MAX_DAMAGE_REDUCTION)
 
-	var move_speed_mult: float = (1.0 + float(spd_roll - 10) * 0.02) * get_stat_upgrade_multiplier(StatDefinitionData.STAT_MOVE_SPEED) * (1.0 + skill_speed_mult)
-	var melee_damage_mult: float = (1.0 + float(melee_roll - 10) * 0.03) * get_stat_upgrade_multiplier(StatDefinitionData.STAT_MELEE_POWER) * (1.0 + skill_melee_mult)
+	var max_hp: float = (85.0 + float(hp_roll) * 2.5 + eq_hp_bonus) * get_stat_upgrade_multiplier(StatDefinitionData.STAT_MAX_HP) * (1.0 + skill_max_hp_mult)
+	var max_stamina: float = (80.0 + float(stam_roll) * 2.5 + eq_stam_bonus) * get_stat_upgrade_multiplier(StatDefinitionData.STAT_MAX_STAMINA) * (1.0 + skill_max_stam_mult)
+	var stamina_regen: float = (18.0 + float(regen_roll) * 0.6 + eq_regen_bonus) * get_stat_upgrade_multiplier(StatDefinitionData.STAT_STAMINA_REGEN) * (1.0 + skill_regen_mult)
 
-	var handling_factor: float = (1.0 + float(handling_roll - 10) * 0.025) * get_stat_upgrade_multiplier(StatDefinitionData.STAT_WEAPON_HANDLING)
-	var reload_speed_mult: float = handling_factor * (1.0 + skill_reload_mult)
-	var spread_mult: float = clampf((1.0 / maxf(0.5, handling_factor)) * (1.0 - skill_spread_red), 0.20, 1.4)
+	var walk_speed_mult: float = clampf(
+		(1.0 + float(walk_roll - 10) * 0.02) * get_stat_upgrade_multiplier(StatDefinitionData.STAT_WALK_SPEED) * maxf(0.55, 1.0 + skill_walk_mult + skill_legacy_move_mult + eq_walk_bonus),
+		0.55,
+		1.85
+	)
+	var sprint_speed_mult: float = clampf(
+		(1.0 + float(sprint_roll - 10) * 0.02) * get_stat_upgrade_multiplier(StatDefinitionData.STAT_SPRINT_SPEED) * maxf(0.55, 1.0 + skill_sprint_mult + skill_legacy_move_mult + eq_sprint_bonus),
+		0.55,
+		1.95
+	)
+
+	var carry_score: float = float(carry_roll) * get_stat_upgrade_multiplier(StatDefinitionData.STAT_CARRY_CAPACITY)
+	var carry_stat_rows_bonus: int = clampi(int(floor((carry_score - 8.0) / 5.0)), 0, 3) + skill_carry_rows
+	var carry_grid_rows: int = clampi(
+		BASE_GRID_ROWS + carry_stat_rows_bonus + eq_carry_rows,
+		BASE_GRID_ROWS,
+		MAX_GRID_ROWS
+	)
+
+	var dodge_factor: float = (1.0 + float(dodge_roll - 10) * 0.025) * get_stat_upgrade_multiplier(StatDefinitionData.STAT_DODGE_COOLDOWN)
+	var dodge_cooldown: float = clampf(
+		(BASE_DODGE_COOLDOWN / maxf(0.5, dodge_factor)) * maxf(0.55, 1.0 + eq_dodge_mult_bonus) * maxf(0.45, 1.0 - skill_dodge_cd_red),
+		0.65,
+		4.0
+	)
+
+	# Reducción de daño % multiplicativa entre equipo, puntos de stat y habilidades (arranca en 0%)
+	var dr_lvl: int = int(stat_upgrade_levels.get(StatDefinitionData.STAT_DAMAGE_REDUCTION, 0))
+	var stat_dr: float = 1.0 - pow(1.0 - DR_POINT_MULT, float(dr_lvl))
+	var clamped_skill_dr: float = clampf(skill_damage_red, 0.0, 0.40)
+	var total_dr: float = clampf(1.0 - (1.0 - eq_dr) * (1.0 - stat_dr) * (1.0 - clamped_skill_dr), 0.0, MAX_DAMAGE_REDUCTION)
+
+	var melee_damage_mult: float = 1.0 + skill_melee_mult
+	var reload_speed_mult: float = 1.0 + skill_reload_mult
+	var spread_mult: float = clampf(1.0 - skill_spread_red, 0.25, 1.4)
 	var recoil_mult: float = clampf(1.0 - skill_recoil_red, 0.25, 1.0)
-	var noise_mult: float = clampf(1.0 - skill_noise_red, 0.30, 1.0)
-
-	var is_medic: bool = (class_data.class_id == &"medic")
-	var is_mechanic: bool = (class_data.class_id == &"mechanic")
-
-	var healing_efficiency_mult: float = (1.25 if is_medic else 1.0) + skill_heal_eff
-	var base_heal_power: float = (28.0 if is_medic else 0.0) + skill_base_heal
-	var build_speed_mult: float = (1.25 if is_mechanic else 1.0) + skill_build_speed
-	var repair_efficiency_mult: float = (1.20 if is_mechanic else 1.0) + skill_repair_eff
-	var craft_ammo_bonus: float = (0.20 if is_mechanic else 0.0) + skill_craft_ammo
+	var noise_mult: float = clampf((1.0 - skill_noise_red) * maxf(0.40, 1.0 + eq_noise_bonus), 0.25, 1.2)
 
 	return {
 		"class_id": class_data.class_id,
 		"max_hp": max_hp,
 		"max_stamina": max_stamina,
 		"stamina_regen": stamina_regen,
-		"move_speed_mult": move_speed_mult,
+		"damage_reduction": total_dr,
+		"walk_speed_mult": walk_speed_mult,
+		"sprint_speed_mult": sprint_speed_mult,
+		"move_speed_mult": walk_speed_mult,
+		"carry_stat_rows_bonus": carry_stat_rows_bonus,
+		"carry_grid_rows": carry_grid_rows,
+		"dodge_cooldown": dodge_cooldown,
 		"melee_damage_mult": melee_damage_mult,
 		"melee_speed_mult": 1.0 + skill_melee_speed_mult,
 		"melee_stamina_cost_mult": clampf(1.0 - skill_melee_stam_red, 0.35, 1.0),
@@ -210,14 +264,14 @@ func compute_effective_stats() -> Dictionary:
 		"dismember_bonus": dismember_bonus,
 		"knockdown_bonus": knockdown_bonus,
 		"instant_kill_bonus": instant_kill_bonus,
-		"healing_efficiency_mult": healing_efficiency_mult,
-		"base_heal_power": base_heal_power,
+		"healing_efficiency_mult": 1.0 + skill_heal_eff,
+		"base_heal_power": skill_base_heal,
 		"field_medic_aura_radius": skill_aura_radius,
-		"build_speed_mult": build_speed_mult,
-		"repair_efficiency_mult": repair_efficiency_mult,
-		"craft_ammo_bonus": craft_ammo_bonus,
+		"build_speed_mult": 1.0 + skill_build_speed,
+		"repair_efficiency_mult": 1.0 + skill_repair_eff,
 		"unlocked_blueprints": blueprints,
 		"preferred_weapon_id": class_data.preferred_weapon_id,
-		"allowed_ranged_ids": class_data.allowed_ranged_ids.duplicate(),
+		"allowed_primary_categories": class_data.allowed_primary_categories.duplicate(),
+		"allowed_secondary_categories": class_data.allowed_secondary_categories.duplicate(),
 		"starting_melee_id": class_data.starting_melee_id,
 	}

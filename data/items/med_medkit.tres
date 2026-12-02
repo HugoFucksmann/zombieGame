@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="MedicineData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/medicine_data.gd" id="1_med"]
+
+[resource]
+script = ExtResource("1_med")
+item_id = &"med_medkit"
+display_name = "Botiquín Completo"
+description = "Equipo médico completo de alta curación; permite aura médica grupal (ocupa 2x2)."
+grid_size = Vector2i(2, 2)
+max_stack = 2
+heal_amount = 85.0
+supports_medic_aura = true

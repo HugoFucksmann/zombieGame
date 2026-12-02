@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="MedicineData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/medicine_data.gd" id="1_med"]
+
+[resource]
+script = ExtResource("1_med")
+item_id = &"med_painkiller"
+display_name = "Analgésico"
+description = "Mitiga el trauma y restaura una cantidad media de salud (ocupa 1x2)."
+grid_size = Vector2i(1, 2)
+max_stack = 3
+heal_amount = 40.0
+supports_medic_aura = false

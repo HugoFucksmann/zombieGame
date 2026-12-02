@@ -12,6 +12,18 @@ const DEFAULT_MAX_NEAR_ACTIVE: int = 72
 const MID_TICK_INTERVAL: float = 0.20
 const FAR_TICK_INTERVAL: float = 1.50
 
+const HEADSHOT_DAMAGE_MULT: float = 2.20
+const HEADSHOT_INSTANT_KILL_CHANCE: float = 0.25
+const LEGS_DAMAGE_MULT: float = 0.65
+const LEGS_KNOCKDOWN_CHANCE: float = 0.45
+const LEGS_DISMEMBER_CHANCE: float = 0.35
+
+enum HitZone {
+	BODY = 0,
+	HEAD = 1,
+	LEGS = 2,
+}
+
 var near_radius: float = DEFAULT_NEAR_RADIUS
 var mid_radius: float = DEFAULT_MID_RADIUS
 var max_near_active: int = DEFAULT_MAX_NEAR_ACTIVE
@@ -64,6 +76,74 @@ func spawn_zombie(
 
 func remove_zombie(zombie_id: StringName) -> void:
 	records.erase(zombie_id)
+
+
+static func resolve_hit_zone_from_height(
+	hit_pos: Vector3,
+	zombie_pos: Vector3,
+	body_height: float,
+	is_dismembered: bool = false
+) -> HitZone:
+	var h: float = maxf(0.5, body_height)
+	var rel_y: float = (hit_pos.y - zombie_pos.y) / h
+	if is_dismembered:
+		return HitZone.HEAD if rel_y >= 0.42 else HitZone.BODY
+	if rel_y >= 0.76:
+		return HitZone.HEAD
+	if rel_y <= 0.36:
+		return HitZone.LEGS
+	return HitZone.BODY
+
+
+func apply_zonal_damage(
+	zombie_id: StringName,
+	base_amount: float,
+	hit_zone: HitZone,
+	source_id: StringName = &"",
+	hit_pos: Vector3 = Vector3.ZERO
+) -> Dictionary:
+	var rec: ZombieRecord = records.get(zombie_id, null) as ZombieRecord
+	if rec == null or rec.is_dead or base_amount <= 0.0:
+		return {
+			"damage_applied": 0.0,
+			"killed": false,
+			"hit_zone": hit_zone,
+			"dismembered": false,
+			"knocked_down": false,
+			"headshot": false,
+		}
+
+	var dmg_mult: float = 1.0
+	if hit_zone == HitZone.HEAD:
+		dmg_mult = HEADSHOT_DAMAGE_MULT
+	elif hit_zone == HitZone.LEGS:
+		dmg_mult = LEGS_DAMAGE_MULT
+
+	var final_damage: float = base_amount * dmg_mult
+	var killed: bool = apply_damage(zombie_id, final_damage, source_id, hit_pos)
+	var dismembered: bool = false
+	var knocked_down: bool = false
+
+	if not killed:
+		if hit_zone == HitZone.HEAD and _rng.randf() < HEADSHOT_INSTANT_KILL_CHANCE:
+			var ik_res: Dictionary = apply_melee_outcome(zombie_id, false, false, true)
+			killed = bool(ik_res["killed"])
+		elif hit_zone == HitZone.LEGS:
+			var want_dism: bool = _rng.randf() < LEGS_DISMEMBER_CHANCE
+			var want_kd: bool = _rng.randf() < LEGS_KNOCKDOWN_CHANCE
+			if want_dism or want_kd:
+				var leg_res: Dictionary = apply_melee_outcome(zombie_id, want_dism, want_kd, false)
+				dismembered = bool(leg_res["dismembered"])
+				knocked_down = bool(leg_res["knocked_down"])
+
+	return {
+		"damage_applied": final_damage,
+		"killed": killed,
+		"hit_zone": hit_zone,
+		"dismembered": dismembered,
+		"knocked_down": knocked_down,
+		"headshot": hit_zone == HitZone.HEAD,
+	}
 
 
 func apply_damage(zombie_id: StringName, amount: float, source_id: StringName, hit_pos: Vector3 = Vector3.ZERO) -> bool:

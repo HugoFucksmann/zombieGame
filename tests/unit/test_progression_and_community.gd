@@ -3,34 +3,57 @@ extends TestCaseBase
 
 
 func run() -> void:
-	_test_baldurs_gate_stat_roller()
-	_test_poe_skill_tree_and_shared_stats()
-	_test_medic_and_mechanic_roles_and_blueprints()
-	_test_character_inventory_and_weapon_locks()
-	_test_community_roster_switching_base_heal_and_permadeath()
-	_test_all_8_classes_and_dense_trees()
+	_test_stat_roller_excludes_damage_reduction()
+	_test_progression_8_stats_dr_and_skill_tree()
+	_test_catalog_6_classes_equipment_mods_medicines_ammo()
+	_test_d2_grid_capacity_and_stacking()
+	_test_equipment_slot_restrictions_and_dr()
+	_test_weapon_category_locks_and_mods()
+	_test_medicines_ammo_reload_and_base_stash()
+	_test_community_roster_switching_and_permadeath()
+	_test_etapa2_drag_drop_merge_swap_and_locked_rows()
 
 
-func _test_baldurs_gate_stat_roller() -> void:
+func _test_stat_roller_excludes_damage_reduction() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 12345
 	var stats: Dictionary = StatRollerLogic.roll_all_stats(rng)
-	assert_eq(stats.size(), 6, "rolls exactly 6 basic stats without stealth")
-	assert_false(stats.has(&"stealth"), "no stealth stat present")
+	assert_eq(stats.size(), 7, "rolls exactly 7 base stats with 4d6")
+	assert_false(stats.has(StatDefinitionData.STAT_DAMAGE_REDUCTION), "damage_reduction excluded from 4d6 roll")
+	assert_false(stats.has(&"melee_power"), "removed melee_power stat")
+	assert_false(stats.has(&"weapon_handling"), "removed weapon_handling stat")
 	for stat_id: StringName in StatRollerLogic.STAT_ORDER:
 		var v: int = int(stats[stat_id])
 		assert_true(v >= 3 and v <= 18, "4d6 drop lowest within 3..18 range")
 
 
-func _test_poe_skill_tree_and_shared_stats() -> void:
+func _test_progression_8_stats_dr_and_skill_tree() -> void:
 	var catalog := ClassCatalog.new()
 	catalog.load_defaults()
 	var breacher: CharacterClassData = catalog.get_by_id(&"breacher")
 	assert_true(breacher != null, "breacher class loaded")
 
-	var prog := CharacterProgressionLogic.new(&"char_000001", breacher, StatRollerLogic.roll_all_stats())
+	assert_eq(StatDefinitionData.STAT_ORDER.size(), 8, "8 total character stats defined")
+
+	var base_stats: Dictionary = {
+		StatDefinitionData.STAT_MAX_HP: 12,
+		StatDefinitionData.STAT_MAX_STAMINA: 12,
+		StatDefinitionData.STAT_STAMINA_REGEN: 12,
+		StatDefinitionData.STAT_WALK_SPEED: 12,
+		StatDefinitionData.STAT_SPRINT_SPEED: 12,
+		StatDefinitionData.STAT_CARRY_CAPACITY: 12,
+		StatDefinitionData.STAT_DODGE_COOLDOWN: 12,
+	}
+	var prog := CharacterProgressionLogic.new(&"char_000001", breacher, base_stats)
 	assert_eq(prog.available_skill_points, 1, "starts with 1 skill point")
 	assert_eq(prog.available_stat_points, 2, "starts with 2 stat points")
+
+	var initial_eff: Dictionary = prog.compute_effective_stats()
+	assert_near(float(initial_eff["damage_reduction"]), 0.0, 0.0001, "damage_reduction starts at 0 without armor or points")
+	assert_true(float(initial_eff["walk_speed_mult"]) > 1.0, "computes walk_speed_mult")
+	assert_true(float(initial_eff["sprint_speed_mult"]) > 1.0, "computes sprint_speed_mult")
+	assert_true(float(initial_eff["dodge_cooldown"]) > 0.65, "computes dodge_cooldown")
+	assert_eq(int(initial_eff["carry_grid_rows"]), CharacterInventoryLogic.BASE_GRID_ROWS, "starts with base 4 backpack rows at roll 12")
 
 	# No puede desbloquear Tier 2 sin Tier 1
 	assert_false(prog.invest_skill(&"b_fast_shells"), "blocks tier 2 without tier 1 prerequisite")
@@ -46,90 +69,210 @@ func _test_poe_skill_tree_and_shared_stats() -> void:
 	# Grafo PoE: nodo puente b_buckshot acepta cualquiera de sus padres (b_choke o b_grit)
 	assert_true(prog.invest_skill(&"b_buckshot"), "unlocks bridge node via OR prerequisite")
 
-	# Puntos de stats compartidos funcionan separados del árbol de clase
-	assert_true(prog.invest_stat(StatDefinitionData.STAT_MAX_HP), "upgrades shared hp stat")
+	# Puntos de stat compartidos: Reducción de daño (+4% multiplicativo) + equipo capado a 70%
+	assert_true(prog.invest_stat(StatDefinitionData.STAT_DAMAGE_REDUCTION), "upgrades damage_reduction stat")
+	assert_true(prog.invest_stat(StatDefinitionData.STAT_CARRY_CAPACITY), "upgrades carry_capacity stat")
+	prog.set_equipment_bonuses({&"damage_reduction_pct": 0.50, &"carry_grid_rows_bonus": 2.0})
 	var eff: Dictionary = prog.compute_effective_stats()
-	assert_true(float(eff["ranged_damage_mult"]) > 1.15, "skill tree bonus applied to effective stats")
+	var expected_dr: float = 1.0 - (1.0 - 0.50) * (1.0 - 0.04)
+	assert_near(float(eff["damage_reduction"]), expected_dr, 0.001, "combines armor DR and stat DR multiplicatively")
+	assert_true(int(eff["carry_grid_rows"]) >= 6, "equipment and carry capacity expand grid rows")
 
-	# Respeta tope de nivel para mantener decisiones de build
+	# Cap estricto de reducción de daño en 70%
+	prog.set_equipment_bonuses({&"damage_reduction_pct": 0.70})
+	var capped_eff: Dictionary = prog.compute_effective_stats()
+	assert_true(float(capped_eff["damage_reduction"]) <= 0.7001, "damage reduction capped at 70%")
+	assert_true(float(capped_eff["ranged_damage_mult"]) > 1.15, "skill tree bonus applied to effective stats")
+
+	# Respeta tope de nivel
 	for _i: int in 40:
 		prog.add_xp(5000)
 	assert_eq(prog.level, CharacterProgressionLogic.MAX_LEVEL, "caps at MAX_LEVEL")
 
 
-func _test_medic_and_mechanic_roles_and_blueprints() -> void:
+func _test_catalog_6_classes_equipment_mods_medicines_ammo() -> void:
 	var catalog := ClassCatalog.new()
 	catalog.load_defaults()
+	var all_classes: Array[CharacterClassData] = catalog.get_all()
+	assert_eq(all_classes.size(), 6, "exactly 6 playable classes loaded without medic/mechanic")
+	assert_true(catalog.get_by_id(&"medic") == null, "medic class removed")
+	assert_true(catalog.get_by_id(&"mechanic") == null, "mechanic class removed")
 
-	var medic_cls: CharacterClassData = catalog.get_by_id(&"medic")
-	var medic_prog := CharacterProgressionLogic.new(&"char_med", medic_cls, StatRollerLogic.roll_all_stats())
-	var medic_eff: Dictionary = medic_prog.compute_effective_stats()
-	assert_true(float(medic_eff["healing_efficiency_mult"]) > 1.2, "medic has superior healing efficiency")
-	assert_true(float(medic_eff["base_heal_power"]) >= 25.0, "medic provides base healing power")
+	var templates: Dictionary = GameDataCatalog.load_all_item_templates()
+	assert_eq(GameDataCatalog.load_ranged_weapon_map().size(), 6, "6 ranged weapons loaded")
+	assert_eq(GameDataCatalog.load_melee_weapon_map().size(), 5, "5 melee weapons loaded")
+	assert_eq(GameDataCatalog.load_equipment_map().size(), 12, "12 equipment pieces loaded")
+	assert_eq(GameDataCatalog.load_weapon_mod_map().size(), 11, "11 weapon mods loaded")
+	assert_eq(GameDataCatalog.load_medicine_map().size(), 3, "3 medicine types loaded")
+	assert_eq(GameDataCatalog.load_ammo_map().size(), 6, "6 category ammo types loaded")
 
-	var mech_cls: CharacterClassData = catalog.get_by_id(&"mechanic")
-	var mech_prog := CharacterProgressionLogic.new(&"char_mech", mech_cls, StatRollerLogic.roll_all_stats())
-	mech_prog.invest_skill(&"mc_hands")
-	mech_prog.add_xp(100)
-	mech_prog.invest_skill(&"mc_fortify")
-	var mech_eff: Dictionary = mech_prog.compute_effective_stats()
-	assert_true(float(mech_eff["build_speed_mult"]) > 1.5, "mechanic builds faster")
-	var bps: Array = mech_eff["unlocked_blueprints"]
-	assert_true(bps.has(&"reinforced_wall"), "mechanic unlocks exclusive reinforced_wall blueprint")
+	var bandage := templates.get(&"med_bandage", null) as MedicineData
+	var painkiller := templates.get(&"med_painkiller", null) as MedicineData
+	var medkit := templates.get(&"med_medkit", null) as MedicineData
+	assert_eq(bandage.grid_size, Vector2i(2, 1), "bandage occupies 2x1")
+	assert_eq(painkiller.grid_size, Vector2i(1, 2), "painkiller occupies 1x2")
+	assert_eq(medkit.grid_size, Vector2i(2, 2), "medkit occupies 2x2")
+	assert_true(medkit.supports_medic_aura and not bandage.supports_medic_aura, "only medkit supports medic aura")
+
+	for am: AmmoTypeData in GameDataCatalog.load_ammo_types():
+		assert_eq(am.grid_size, Vector2i(1, 1), "ammo %s occupies 1x1" % String(am.item_id))
+
+	for cls: CharacterClassData in all_classes:
+		assert_true(not cls.allowed_primary_categories.is_empty(), "%s has primary weapon categories" % String(cls.class_id))
+		assert_true(not cls.allowed_secondary_categories.is_empty(), "%s has secondary weapon categories" % String(cls.class_id))
+		assert_true(templates.has(cls.starting_melee_id), "%s starting melee exists in catalog" % String(cls.class_id))
+		var total_ranks: int = 0
+		for node: SkillNodeData in cls.skill_nodes:
+			total_ranks += node.max_rank
+		assert_true(
+			total_ranks > CharacterProgressionLogic.MAX_LEVEL,
+			"%s tree ranks (%d) exceed max points (%d)" % [String(cls.class_id), total_ranks, CharacterProgressionLogic.MAX_LEVEL]
+		)
 
 
-func _test_character_inventory_and_weapon_locks() -> void:
+func _test_d2_grid_capacity_and_stacking() -> void:
+	var templates: Dictionary = GameDataCatalog.load_all_item_templates()
+	var id_gen := IdGenerator.new()
+	var grid := GridInventoryLogic.new(8, 4, 8)
+
+	# Ítems de forma fija sin rotación: med_painkiller ocupa 1x2
+	var pk := ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"med_painkiller", 1)
+	assert_false(grid.add_item(pk, templates, Vector2i(0, 3)), "rejects 1x2 item overflowing row 3 when only 4 rows unlocked")
+	assert_true(grid.add_item(pk, templates, Vector2i(0, 2)), "places 1x2 item at row 2..3 inside 4 unlocked rows")
+
+	# Al desbloquear la fila 5 por Capacidad de Carga/Equipo, ahora entra en la fila 4
+	grid.set_unlocked_rows(5)
+	var pk2 := ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"med_painkiller", 1)
+	assert_true(grid.add_item(pk2, templates, Vector2i(1, 3)), "unlocked row 5 permits 1x2 placement at y=3")
+
+	# Apilamiento de munición y división en múltiples celdas 1x1
+	var added_ammo: int = grid.add_stackable(&"ammo_pistol", 45, templates, id_gen)
+	assert_eq(added_ammo, 45, "adds 45 pistol rounds into stackable 1x1 cells")
+	assert_eq(grid.get_total_count(&"ammo_pistol"), 45, "tracks total stacked pistol ammo")
+	assert_true(grid.move_item(pk.instance_id, Vector2i(5, 0), templates), "moves fixed-shape item to free cells")
+
+
+func _test_equipment_slot_restrictions_and_dr() -> void:
+	var eq := EquipmentData.new()
+	eq.slot = EquipmentData.EquipSlot.HEAD
+	eq.damage_reduction_pct = 0.15
+	eq.noise_mult_bonus = -0.05
+	eq.max_hp_bonus = 999.0 # Prohibido en cabeza
+	eq.walk_speed_mult_bonus = 0.50 # Prohibido en cabeza
+
+	var clean: Dictionary = eq.get_sanitized_modifiers()
+	assert_near(float(clean[&"damage_reduction_pct"]), 0.15, 0.001, "HEAD preserves DR")
+	assert_near(float(clean[&"noise_mult_bonus"]), -0.05, 0.001, "HEAD preserves noise modifier")
+	assert_near(float(clean[&"max_hp_bonus"]), 0.0, 0.001, "HEAD zeroes forbidden max_hp_bonus")
+	assert_near(float(clean[&"walk_speed_mult_bonus"]), 0.0, 0.001, "HEAD zeroes forbidden walk_speed_mult_bonus")
+
 	var catalog := ClassCatalog.new()
 	catalog.load_defaults()
-	var shotgun := load("res://data/weapons/shotgun.tres") as RangedWeaponData
-	var pistol := load("res://data/weapons/pistol.tres") as RangedWeaponData
-	var wmap: Dictionary = {&"shotgun": shotgun, &"pistol": pistol}
-
-	var breacher_inv := CharacterInventoryLogic.new(&"c_b", catalog.get_by_id(&"breacher"), wmap)
-	assert_true(breacher_inv.can_use_ranged(&"shotgun"), "breacher can use shotgun")
-	assert_true(breacher_inv.can_use_ranged(&"pistol"), "breacher can use pistol")
-	assert_false(breacher_inv.can_use_ranged(&"sniper"), "breacher cannot use sniper")
-	assert_false(breacher_inv.equip_ranged(&"assault_rifle"), "equip_ranged rejects forbidden weapon")
-
-	var medic_inv := CharacterInventoryLogic.new(&"c_m", catalog.get_by_id(&"medic"), wmap)
-	assert_true(medic_inv.can_use_ranged(&"pistol"), "medic can use pistol")
-	assert_false(medic_inv.can_use_ranged(&"shotgun"), "medic cannot use shotgun")
-
-	# Consumo y recarga desde reserva propia
-	breacher_inv.sync_ammo(&"shotgun", 2, 5)
-	var reload_res: Dictionary = breacher_inv.reload_from_reserve(&"shotgun", 8)
-	assert_eq(int(reload_res["loaded"]), 5, "loads only available reserve rounds")
-	assert_eq(int(reload_res["mag"]), 7, "updates magazine count")
-	assert_eq(int(reload_res["reserve"]), 0, "depletes reserve count")
-
-	# Botiquín y fabricación de munición con chatarra
-	assert_true(breacher_inv.use_medkit(), "consumes personal medkit")
-	var crafted: int = breacher_inv.craft_ammo_from_scrap(&"shotgun", 5, 6, 0.5)
-	assert_eq(crafted, 9, "crafts ammo from scrap with mechanic bonus")
+	var templates: Dictionary = GameDataCatalog.load_all_item_templates()
+	var inv := CharacterInventoryLogic.new(&"c_eq", catalog.get_by_id(&"soldier"), templates)
+	var before_dr: float = float(inv.get_equipment_modifiers()[&"damage_reduction_pct"])
+	assert_eq(inv.add_item_to_backpack(&"eq_head_riot", 1), 1, "stores riot helmet (2x2) in backpack")
+	var helmet_inst: ItemInstanceLogic = inv.backpack.find_first_instance_by_id(&"eq_head_riot")
+	assert_true(inv.equip_armor_from_backpack(helmet_inst.instance_id), "equips riot helmet from backpack")
+	var after_dr: float = float(inv.get_equipment_modifiers()[&"damage_reduction_pct"])
+	assert_true(after_dr > before_dr, "equipping armor increases character damage reduction")
 
 
-func _test_community_roster_switching_base_heal_and_permadeath() -> void:
+func _test_weapon_category_locks_and_mods() -> void:
+	var catalog := ClassCatalog.new()
+	catalog.load_defaults()
+	var templates: Dictionary = GameDataCatalog.load_all_item_templates()
+
+	var breacher_inv := CharacterInventoryLogic.new(&"c_b", catalog.get_by_id(&"breacher"), templates)
+	assert_true(breacher_inv.can_use_ranged(&"shotgun"), "breacher can use shotgun category")
+	assert_true(breacher_inv.can_use_ranged(&"pistol"), "breacher can use pistol category")
+	assert_false(breacher_inv.can_use_ranged(&"sniper"), "breacher cannot use sniper category")
+	assert_false(breacher_inv.can_use_ranged(&"assault_rifle"), "breacher cannot use rifle category")
+
+	# Soldier usa rifle como primaria y soporta mods acoplables desde la mochila
+	var soldier_inv := CharacterInventoryLogic.new(&"c_s", catalog.get_by_id(&"soldier"), templates)
+	var base_stats: Dictionary = soldier_inv.get_effective_weapon_stats(0, false)
+
+	assert_eq(soldier_inv.add_item_to_backpack(&"mod_suppressor", 1), 1, "adds suppressor 1x1 to backpack")
+	assert_eq(soldier_inv.add_item_to_backpack(&"mod_mag_extended", 1), 1, "adds extended mag 1x1 to backpack")
+	assert_eq(soldier_inv.add_item_to_backpack(&"mod_bipod", 1), 1, "adds bipod 1x1 to backpack")
+	assert_eq(soldier_inv.add_item_to_backpack(&"mod_choke", 1), 1, "adds shotgun choke 1x1 to backpack")
+
+	var sup_inst: ItemInstanceLogic = soldier_inv.backpack.find_first_instance_by_id(&"mod_suppressor")
+	var mag_inst: ItemInstanceLogic = soldier_inv.backpack.find_first_instance_by_id(&"mod_mag_extended")
+	var bipod_inst: ItemInstanceLogic = soldier_inv.backpack.find_first_instance_by_id(&"mod_bipod")
+	var choke_inst: ItemInstanceLogic = soldier_inv.backpack.find_first_instance_by_id(&"mod_choke")
+
+	assert_true(soldier_inv.attach_mod_to_ranged_slot(0, sup_inst.instance_id), "attaches suppressor to assault rifle")
+	assert_true(soldier_inv.attach_mod_to_ranged_slot(0, mag_inst.instance_id), "attaches extended mag to assault rifle")
+	assert_true(soldier_inv.attach_mod_to_ranged_slot(0, bipod_inst.instance_id), "attaches bipod to assault rifle")
+	assert_false(soldier_inv.attach_mod_to_ranged_slot(0, choke_inst.instance_id), "rejects shotgun choke on assault rifle")
+	assert_false(soldier_inv.melee_weapon.can_attach_mod(sup_inst, templates), "melee weapon strictly rejects mods")
+
+	var modded_moving: Dictionary = soldier_inv.get_effective_weapon_stats(0, false)
+	var modded_stationary: Dictionary = soldier_inv.get_effective_weapon_stats(0, true)
+	assert_true(float(modded_moving["noise_radius"]) < float(base_stats["noise_radius"]), "suppressor reduces noise radius")
+	assert_true(int(modded_moving["magazine_size"]) > int(base_stats["magazine_size"]), "extended mag increases magazine size")
+	assert_true(float(modded_stationary["spread_deg"]) < float(modded_moving["spread_deg"]), "bipod improves spread when stationary")
+
+	# Desacoplar libremente devuelve el mod a la mochila
+	assert_true(soldier_inv.detach_mod_from_ranged_slot(0, WeaponModData.ModSlotType.MUZZLE), "detaches suppressor back to backpack")
+	assert_eq(soldier_inv.backpack.get_total_count(&"mod_suppressor"), 1, "detached mod returns to backpack grid")
+
+
+func _test_medicines_ammo_reload_and_base_stash() -> void:
+	var catalog := ClassCatalog.new()
+	catalog.load_defaults()
+	var templates: Dictionary = GameDataCatalog.load_all_item_templates()
+	var inv := CharacterInventoryLogic.new(&"c_m", catalog.get_by_id(&"soldier"), templates)
+
+	# Recarga desde munición por categoría en grilla
+	inv.sync_ammo(&"assault_rifle", 5, 12)
+	var reload_res: Dictionary = inv.reload_from_reserve(&"assault_rifle", 30)
+	assert_eq(int(reload_res["loaded"]), 12, "loads exact ammo rounds available in grid")
+	assert_eq(int(reload_res["mag"]), 17, "updates magazine count")
+	assert_eq(int(reload_res["reserve"]), 0, "depletes ammo stacks in grid")
+
+	# Consumo de 3 tipos de medicina
+	inv.add_item_to_backpack(&"med_painkiller", 1)
+	inv.add_item_to_backpack(&"med_medkit", 1)
+	var used_pk: MedicineData = inv.consume_medicine(&"med_painkiller")
+	assert_true(used_pk != null and used_pk.item_id == &"med_painkiller", "consumes preferred painkiller")
+	assert_near(used_pk.heal_amount, 40.0, 0.01, "painkiller heals 40")
+	var used_mk: MedicineData = inv.consume_medicine(&"med_medkit")
+	assert_true(used_mk != null and used_mk.supports_medic_aura, "medkit heals 85 and supports medic aura")
+
+	# Baúl compartido preserva mods instalados y munición en cargador
+	var id_gen := IdGenerator.new()
+	var rifle_inst := ItemInstanceLogic.new(id_gen.next_id(&"wpn"), &"assault_rifle", 1, 19)
+	var mod_inst := ItemInstanceLogic.new(id_gen.next_id(&"mod"), &"mod_red_dot", 1)
+	assert_true(bool(rifle_inst.attach_mod(mod_inst, templates)["attached"]), "installs optic on rifle instance")
+	assert_true(inv.backpack.add_item(rifle_inst, templates), "places rifle into soldier backpack")
+
+	var stash := BaseStashLogic.new()
+	assert_true(stash.deposit_from_character(inv, rifle_inst.instance_id), "deposits rifle into shared base stash")
+	assert_eq(inv.backpack.get_total_count(&"assault_rifle"), 0, "removed from soldier backpack")
+
+	var sniper_inv := CharacterInventoryLogic.new(&"c_sn", catalog.get_by_id(&"sniper"), templates)
+	assert_true(stash.withdraw_to_character(sniper_inv, rifle_inst.instance_id), "withdraws rifle to sniper backpack")
+	var withdrawn: ItemInstanceLogic = sniper_inv.backpack.items.get(rifle_inst.instance_id, null) as ItemInstanceLogic
+	assert_true(withdrawn != null and withdrawn.mag_ammo == 19, "preserves mag_ammo across stash transfer")
+	assert_true(withdrawn.installed_mods.has(int(WeaponModData.ModSlotType.OPTIC)), "preserves installed mods across stash transfer")
+
+
+func _test_community_roster_switching_and_permadeath() -> void:
 	var roster := CommunityRosterLogic.new()
 	var stats := StatRollerLogic.roll_all_stats()
 
-	# Soporta hasta 8 miembros incluyendo clases repetidas
+	# Soporta hasta 8 miembros incluyendo clases repetidas entre las 6 clases válidas
 	for i: int in 8:
 		var cid := StringName("c_%d" % i)
-		assert_true(roster.recruit_member(cid, "S%d" % i, &"medic", stats, Color.WHITE), "recruits repeatable class up to 8")
-	assert_false(roster.recruit_member(&"c_9", "Extra", &"soldier", stats, Color.WHITE), "blocks 9th alive member")
+		assert_true(roster.recruit_member(cid, "S%d" % i, &"soldier", stats, Color.WHITE), "recruits repeatable class up to 8")
+	assert_false(roster.recruit_member(&"c_9", "Extra", &"raider", stats, Color.WHITE), "blocks 9th alive member")
 
 	assert_true(roster.toggle_companion(&"c_1"), "adds 1st companion")
 	assert_true(roster.toggle_companion(&"c_2"), "adds 2nd companion")
 	assert_false(roster.toggle_companion(&"c_3"), "blocks 3rd companion")
-
-	# Curación en base solo afecta a quienes descansan en base (no al activo ni acompañantes)
-	roster.set_member_vitals(&"c_0", 40.0, 100.0) # activo
-	roster.set_member_vitals(&"c_1", 40.0, 100.0) # acompañante
-	roster.set_member_vitals(&"c_3", 40.0, 100.0) # en base
-	var healed_count: int = roster.heal_base_members(30.0)
-	assert_eq(healed_count, 1, "only heals wounded member resting in base")
-	assert_near(float(roster.members[&"c_0"]["hp"]), 40.0, 0.01, "active member untouched by base heal")
-	assert_near(float(roster.members[&"c_3"]["hp"]), 70.0, 0.01, "base member healed")
 
 	# Cambiar al acompañante c_1 intercambia puestos con c_0
 	var sw: Dictionary = roster.switch_active(&"c_1")
@@ -145,26 +288,78 @@ func _test_community_roster_switching_base_heal_and_permadeath() -> void:
 	assert_true(roster.active_char_id != &"c_1", "control passes to another alive member")
 
 
-func _test_all_8_classes_and_dense_trees() -> void:
+func _test_etapa2_drag_drop_merge_swap_and_locked_rows() -> void:
+	var templates: Dictionary = GameDataCatalog.load_all_item_templates()
+	var id_gen := IdGenerator.new()
+
+	# 1) GridInventoryLogic.merge_or_move_item y get_highest_occupied_row
+	var grid := GridInventoryLogic.new(8, 5, 8)
+	var b1 := ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"med_bandage", 2)
+	var b2 := ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"med_bandage", 3)
+	assert_true(grid.add_item(b1, templates, Vector2i(0, 0)), "places first bandage stack")
+	assert_true(grid.add_item(b2, templates, Vector2i(4, 4)), "places second bandage stack on row 4")
+	assert_eq(grid.get_highest_occupied_row(templates), 4, "tracks highest occupied row index 4")
+	assert_true(grid.merge_or_move_item(b2.instance_id, Vector2i(0, 0), templates), "merges compatible stackable onto target item")
+	assert_eq(b1.stack_count, 5, "merged bandage stack reaches max_stack 5")
+	assert_false(grid.items.has(b2.instance_id), "emptied source stack is removed after full merge")
+	assert_eq(grid.get_highest_occupied_row(templates), 0, "highest occupied row updates after merge")
+
+	# Fusión parcial cuando excede max_stack y movimiento normal de ítem único
+	var a1 := ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"ammo_pistol", 40)
+	var a2 := ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"ammo_pistol", 25)
+	assert_true(grid.add_item(a1, templates, Vector2i(3, 0)), "places ammo stack 40")
+	assert_true(grid.add_item(a2, templates, Vector2i(4, 0)), "places ammo stack 25")
+	assert_true(grid.merge_or_move_item(a2.instance_id, Vector2i(3, 0), templates), "partially merges ammo stack up to 60")
+	assert_eq(a1.stack_count, 60, "target ammo stack caps at 60")
+	assert_eq(a2.stack_count, 5, "source ammo stack keeps remainder 5")
+	assert_true(grid.merge_or_move_item(a2.instance_id, Vector2i(6, 1), templates), "moves remainder stack to free cell")
+	assert_eq(a2.grid_pos, Vector2i(6, 1), "remainder stack moved to (6,1)")
+
+	# 2) Protección de filas bloqueadas al desequipar armadura con carry_grid_rows_bonus
 	var catalog := ClassCatalog.new()
 	catalog.load_defaults()
-	var all_classes: Array[CharacterClassData] = catalog.get_all()
-	assert_eq(all_classes.size(), 8, "all 8 classes loaded")
+	var soldier_inv := CharacterInventoryLogic.new(&"c_lock", catalog.get_by_id(&"soldier"), templates)
+	assert_eq(soldier_inv.backpack.unlocked_rows, 4, "soldier starts with 4 unlocked rows")
+	assert_eq(soldier_inv.add_item_to_backpack(&"eq_legs_cargo", 1), 1, "adds cargo pants to backpack")
+	var cargo_inst: ItemInstanceLogic = soldier_inv.backpack.find_first_instance_by_id(&"eq_legs_cargo")
+	assert_true(soldier_inv.equip_armor_from_backpack(cargo_inst.instance_id), "equips cargo pants")
+	assert_eq(soldier_inv.backpack.unlocked_rows, 5, "cargo pants unlock row 5")
 
-	var ranged_map: Dictionary = GameDataCatalog.load_ranged_weapon_map()
-	var melee_map: Dictionary = GameDataCatalog.load_melee_weapon_map()
-	assert_eq(ranged_map.size(), 6, "GameDataCatalog loads all 6 ranged weapons")
-	assert_eq(melee_map.size(), 5, "GameDataCatalog loads all 5 melee weapons")
+	var row5_item := ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"mod_red_dot", 1)
+	assert_true(soldier_inv.backpack.add_item(row5_item, templates, Vector2i(0, 4)), "places 1x1 mod on unlocked row 5")
+	assert_false(
+		soldier_inv.unequip_armor(EquipmentData.EquipSlot.LEGS),
+		"blocks unequipping cargo pants while row 5 is occupied"
+	)
+	assert_true(soldier_inv.backpack.move_item(row5_item.instance_id, Vector2i(7, 0), templates), "moves mod out of row 5")
+	assert_true(
+		soldier_inv.unequip_armor(EquipmentData.EquipSlot.LEGS),
+		"allows unequipping cargo pants after clearing row 5"
+	)
+	assert_eq(soldier_inv.backpack.unlocked_rows, 4, "backpack shrinks back to 4 rows")
 
-	for cls: CharacterClassData in all_classes:
-		assert_true(cls.allowed_ranged_ids.has(&"pistol"), "%s allows pistol" % String(cls.class_id))
-		for w_id: StringName in cls.allowed_ranged_ids:
-			assert_true(ranged_map.has(w_id), "%s ranged weapon %s exists in catalog" % [String(cls.class_id), String(w_id)])
-		assert_true(melee_map.has(cls.starting_melee_id), "%s starting melee exists in catalog" % String(cls.class_id))
-		var total_ranks: int = 0
-		for node: SkillNodeData in cls.skill_nodes:
-			total_ranks += node.max_rank
-		assert_true(
-			total_ranks > CharacterProgressionLogic.MAX_LEVEL,
-			"%s tree ranks (%d) exceed max points (%d)" % [String(cls.class_id), total_ranks, CharacterProgressionLogic.MAX_LEVEL]
-		)
+	# 3) Intercambio de slots a distancia respetando restricciones de categoría + snapshot de mods
+	var breacher_inv := CharacterInventoryLogic.new(&"c_br_sw", catalog.get_by_id(&"breacher"), templates)
+	assert_false(breacher_inv.swap_ranged_slots(), "blocks swapping shotgun/pistol across incompatible class slots")
+
+	var gun_inv := CharacterInventoryLogic.new(&"c_gun_sw", catalog.get_by_id(&"gunslinger"), templates)
+	assert_true(gun_inv.primary_weapon != null and gun_inv.secondary_weapon == null, "gunslinger starts with primary pistol only")
+	assert_true(gun_inv.swap_ranged_slots(), "gunslinger can swap pistol into secondary slot")
+	assert_true(gun_inv.primary_weapon == null and gun_inv.secondary_weapon != null, "pistol moved to secondary slot")
+	assert_eq(gun_inv.active_ranged_slot, 1, "active_ranged_slot follows non-empty slot after swap")
+
+	# 4) Consumo por instancia de medicina y serialización de mods en to_snapshot()
+	var pk_inst := ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"med_painkiller", 2)
+	assert_true(gun_inv.backpack.add_item(pk_inst, templates), "adds 2x painkiller stack")
+	var used_med: MedicineData = gun_inv.consume_medicine_instance(pk_inst.instance_id)
+	assert_true(used_med != null and used_med.item_id == &"med_painkiller", "consumes specific medicine instance")
+	assert_eq(pk_inst.stack_count, 1, "decrements stack count to 1")
+
+	var rdot_inst := ItemInstanceLogic.new(id_gen.next_id(&"mod"), &"mod_red_dot", 1)
+	assert_true(gun_inv.backpack.add_item(rdot_inst, templates), "adds red dot mod to backpack")
+	assert_true(gun_inv.attach_mod_to_ranged_slot(1, rdot_inst.instance_id), "attaches red dot to secondary pistol")
+	var snap: Dictionary = gun_inv.to_snapshot()
+	var mod_map: Dictionary = snap.get("equipped_mod_ids_by_slot", {}) as Dictionary
+	assert_true(mod_map.has(1), "snapshot includes equipped_mod_ids_by_slot for secondary slot")
+	assert_eq(StringName((mod_map[1] as Dictionary).get(int(WeaponModData.ModSlotType.OPTIC), &"")), &"mod_red_dot", "snapshot exposes attached optic id")
+

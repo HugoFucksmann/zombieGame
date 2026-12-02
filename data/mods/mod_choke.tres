@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="WeaponModData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/weapon_mod_data.gd" id="1_mod"]
+
+[resource]
+script = ExtResource("1_mod")
+item_id = &"mod_choke"
+display_name = "Choke Estrecho"
+description = "Concentra los perdigones de escopeta y aumenta el alcance efectivo."
+slot_type = 0
+grid_size = Vector2i(1, 1)
+compatible_categories = Array[int]([0])
+spread_mult_bonus = -0.32
+max_range_bonus = 8.0

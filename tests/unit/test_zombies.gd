@@ -8,6 +8,7 @@ func run() -> void:
 	_test_dismemberment_and_knockdown_lifecycle()
 	_test_tank_archetype_and_mid_ray_hit()
 	_test_tank_instant_kill_resistance_knockback_and_origin_target()
+	_test_zonal_damage_head_body_legs()
 
 
 func _make_common_arch() -> ZombieArchetypeData:
@@ -181,3 +182,48 @@ func _test_tank_instant_kill_resistance_knockback_and_origin_target() -> void:
 	# Ruido de otra fuente no roba el foco de un zombi que ya persigue activamente
 	sim.apply_noise(Vector3(12.0, 0.0, 0.0), 40.0, &"p2")
 	assert_eq(z_c.target_id, &"p1", "noise does not hijack active chase target")
+
+
+func _test_zonal_damage_head_body_legs() -> void:
+	var z_pos := Vector3(0.0, 0.0, -5.0)
+	assert_eq(
+		ZombieSimLogic.resolve_hit_zone_from_height(Vector3(0.0, 1.55, -5.0), z_pos, 1.80, false),
+		ZombieSimLogic.HitZone.HEAD,
+		"upper hit resolves to HEAD"
+	)
+	assert_eq(
+		ZombieSimLogic.resolve_hit_zone_from_height(Vector3(0.0, 1.00, -5.0), z_pos, 1.80, false),
+		ZombieSimLogic.HitZone.BODY,
+		"mid torso hit resolves to BODY"
+	)
+	assert_eq(
+		ZombieSimLogic.resolve_hit_zone_from_height(Vector3(0.0, 0.35, -5.0), z_pos, 1.80, false),
+		ZombieSimLogic.HitZone.LEGS,
+		"lower hit resolves to LEGS"
+	)
+	assert_eq(
+		ZombieSimLogic.resolve_hit_zone_from_height(Vector3(0.0, 0.25, -5.0), z_pos, 1.80, true),
+		ZombieSimLogic.HitZone.BODY,
+		"dismembered crawler cannot take LEGS zone hits"
+	)
+
+	var sim := ZombieSimLogic.new(2026)
+	var sturdy := _make_common_arch()
+	sturdy.max_hp = 300.0
+	sim.register_archetype(sturdy)
+
+	var z_head := sim.spawn_zombie(&"zh", &"common", z_pos)
+	var head_res: Dictionary = sim.apply_zonal_damage(&"zh", 50.0, ZombieSimLogic.HitZone.HEAD, &"p1", z_pos)
+	assert_near(float(head_res["damage_applied"]), 50.0 * ZombieSimLogic.HEADSHOT_DAMAGE_MULT, 0.01, "HEAD applies 2.2x damage")
+	if not bool(head_res["killed"]):
+		assert_near(z_head.hp, 300.0 - 50.0 * ZombieSimLogic.HEADSHOT_DAMAGE_MULT, 0.01, "HEAD damage deducted from HP")
+
+	var z_body := sim.spawn_zombie(&"zb", &"common", z_pos)
+	var body_res: Dictionary = sim.apply_zonal_damage(&"zb", 50.0, ZombieSimLogic.HitZone.BODY, &"p1", z_pos)
+	assert_near(float(body_res["damage_applied"]), 50.0, 0.01, "BODY applies 1.0x damage")
+	assert_near(z_body.hp, 250.0, 0.01, "BODY damage deducted cleanly")
+
+	var z_legs := sim.spawn_zombie(&"zl", &"common", z_pos)
+	var legs_res: Dictionary = sim.apply_zonal_damage(&"zl", 50.0, ZombieSimLogic.HitZone.LEGS, &"p1", z_pos)
+	assert_near(float(legs_res["damage_applied"]), 50.0 * ZombieSimLogic.LEGS_DAMAGE_MULT, 0.01, "LEGS applies 0.65x damage")
+	assert_near(z_legs.hp, 300.0 - 50.0 * ZombieSimLogic.LEGS_DAMAGE_MULT, 0.01, "LEGS reduced damage deducted")

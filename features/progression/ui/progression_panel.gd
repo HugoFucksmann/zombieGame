@@ -378,7 +378,7 @@ func _build_layout() -> void:
 	attr_cols.add_child(stats_col)
 
 	var stat_title := Label.new()
-	stat_title.text = "ATRIBUTOS BASE (+5% por punto)"
+	stat_title.text = "ATRIBUTOS DEL PERSONAJE (+5% o +4% DR)"
 	stat_title.add_theme_font_size_override("font_size", 13)
 	stat_title.modulate = Color(0.90, 0.78, 0.46, 1.0)
 	stats_col.add_child(stat_title)
@@ -489,10 +489,10 @@ func _rebuild_stats(prog: CharacterProgressionLogic) -> void:
 	for c: Node in _stats_box.get_children():
 		c.queue_free()
 
+	var eff: Dictionary = prog.compute_effective_stats()
 	for stat_id: StringName in StatDefinitionData.STAT_ORDER:
-		var base_roll: int = int(prog.rolled_base_stats.get(stat_id, 10))
 		var lvl: int = int(prog.stat_upgrade_levels.get(stat_id, 0))
-		var pct: int = lvl * 5
+		var is_dr: bool = (stat_id == StatDefinitionData.STAT_DAMAGE_REDUCTION)
 
 		var card := PanelContainer.new()
 		card.add_theme_stylebox_override("panel", DarkThemeFactory.make_sub_panel_style(8, Color(0.84, 0.85, 0.88, 0.94)))
@@ -503,23 +503,17 @@ func _rebuild_stats(prog: CharacterProgressionLogic) -> void:
 		card.add_child(row)
 
 		var lbl := Label.new()
-		lbl.custom_minimum_size = Vector2(160, 0)
-		lbl.add_theme_font_size_override("font_size", 13)
-		lbl.text = "%s: %d (+%d%%)" % [StatDefinitionData.get_stat_label(stat_id), base_roll, pct]
+		lbl.custom_minimum_size = Vector2(185, 0)
+		lbl.add_theme_font_size_override("font_size", 12)
 		row.add_child(lbl)
 
 		var bar := ProgressBar.new()
-		bar.min_value = 3.0
-		bar.max_value = 26.0
-		bar.value = float(base_roll + lvl)
 		bar.show_percentage = false
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.custom_minimum_size = Vector2(0, 12)
-		DarkThemeFactory.style_progress_bar(bar, Color(0.46, 0.68, 0.42, 0.96))
 		row.add_child(bar)
 
 		var btn := Button.new()
-		btn.text = "+5%"
 		btn.custom_minimum_size = Vector2(54, 28)
 		DarkThemeFactory.style_tactical_button(btn, prog.can_invest_stat(stat_id))
 		btn.disabled = not prog.can_invest_stat(stat_id)
@@ -527,15 +521,33 @@ func _rebuild_stats(prog: CharacterProgressionLogic) -> void:
 		btn.pressed.connect(func() -> void: stat_invest_requested.emit(_current_char_id, st_id))
 		row.add_child(btn)
 
+		if is_dr:
+			var dr_pct: int = int(roundf(float(eff.get("damage_reduction", 0.0)) * 100.0))
+			lbl.text = "%s: %d%% (base 0%%)" % [StatDefinitionData.get_stat_label(stat_id), dr_pct]
+			bar.min_value = 0.0
+			bar.max_value = 70.0
+			bar.value = float(dr_pct)
+			DarkThemeFactory.style_progress_bar(bar, Color(0.38, 0.62, 0.82, 0.96))
+			btn.text = "+4%"
+		else:
+			var base_roll: int = int(prog.rolled_base_stats.get(stat_id, 10))
+			var pct: int = lvl * 5
+			lbl.text = "%s: %d (+%d%%)" % [StatDefinitionData.get_stat_label(stat_id), base_roll, pct]
+			bar.min_value = 3.0
+			bar.max_value = 26.0
+			bar.value = float(base_roll + lvl)
+			DarkThemeFactory.style_progress_bar(bar, Color(0.46, 0.68, 0.42, 0.96))
+			btn.text = "+5%"
+
 
 func _refresh_role_summary(prog: CharacterProgressionLogic) -> void:
 	var eff: Dictionary = prog.compute_effective_stats()
-	var allowed: Array = eff.get("allowed_ranged_ids", [])
-	var ranged_names: String = GameDataCatalog.format_weapon_list(allowed)
+	var categories_txt: String = prog.class_data.format_allowed_categories()
 	var melee_name: String = GameDataCatalog.get_weapon_display_name(StringName(str(eff.get("starting_melee_id", &"crowbar"))))
 	var dism_pct: int = int(roundf(float(eff.get("dismember_bonus", 0.0)) * 100.0))
 	var kd_pct: int = int(roundf(float(eff.get("knockdown_bonus", 0.0)) * 100.0))
 	var ik_pct: int = int(roundf(float(eff.get("instant_kill_bonus", 0.0)) * 100.0))
+	var dr_pct: int = int(roundf(float(eff.get("damage_reduction", 0.0)) * 100.0))
 	var lines: Array[String] = [
 		"ESTADÍSTICAS EFECTIVAS",
 		"",
@@ -544,9 +556,15 @@ func _refresh_role_summary(prog: CharacterProgressionLogic) -> void:
 			float(eff.get("max_stamina", 100.0)),
 			float(eff.get("stamina_regen", 20.0)),
 		],
-		"• Velocidad mov.: x%.2f  |  Ruido: x%.2f" % [
-			float(eff.get("move_speed_mult", 1.0)),
+		"• Reducción de daño: %d%% (máx. 70%%)" % dr_pct,
+		"• Caminar: x%.2f  |  Correr: x%.2f  |  Ruido: x%.2f" % [
+			float(eff.get("walk_speed_mult", 1.0)),
+			float(eff.get("sprint_speed_mult", 1.0)),
 			float(eff.get("noise_mult", 1.0)),
+		],
+		"• Cooldown esquive: %.2fs  |  Mochila: 8x%d filas" % [
+			float(eff.get("dodge_cooldown", 2.4)),
+			int(eff.get("carry_grid_rows", 4)),
 		],
 		"• Daño Melee: x%.2f  |  Vel. Melee: x%.2f" % [
 			float(eff.get("melee_damage_mult", 1.0)),
@@ -558,18 +576,10 @@ func _refresh_role_summary(prog: CharacterProgressionLogic) -> void:
 			float(eff.get("reload_speed_mult", 1.0)),
 		],
 		"• Críticos Melee: +%d%% Desm · +%d%% Derribo · +%d%% Instakill" % [dism_pct, kd_pct, ik_pct],
-		"• Eficiencia curación: x%.2f  |  Vel. construcción: x%.2f" % [
-			float(eff.get("healing_efficiency_mult", 1.0)),
-			float(eff.get("build_speed_mult", 1.0)),
-		],
+		"• Eficiencia curación: x%.2f" % float(eff.get("healing_efficiency_mult", 1.0)),
 		"",
 		"EQUIPO PERMITIDO",
-		"• Armas de fuego: %s" % ranged_names,
-		"• Arma melee base: %s" % melee_name,
+		"• Categorías de armas: %s" % categories_txt,
+		"• Arma melee base: %s (sin mods)" % melee_name,
 	]
-	if float(eff.get("base_heal_power", 0.0)) > 0.0:
-		lines.append("• Curación en Base (Médico): +%.0f HP" % float(eff["base_heal_power"]))
-	var bps: Array = eff.get("unlocked_blueprints", [])
-	if not bps.is_empty():
-		lines.append("• Planos Mecánico: %s" % GameDataCatalog.format_blueprint_list(bps))
 	_role_summary_label.text = "\n".join(lines)

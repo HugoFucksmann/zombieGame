@@ -17,6 +17,7 @@ extends CharacterBody3D
 var entity_id: StringName = &"player_00001"
 var health_component: HealthComponent
 var stamina: StaminaLogic = StaminaLogic.new(100.0)
+var dodge: DodgeLogic = DodgeLogic.new()
 var melee_slots: Array[MeleeWeaponLogic] = []
 var active_melee_index: int = 0
 var weapon_slots: Array[RangedWeaponLogic] = []
@@ -26,7 +27,9 @@ var _ranged_catalog: Dictionary = {} # weapon_id -> RangedWeaponData
 var _reserve_ammo: Dictionary = {} # weapon_id -> int
 var _medkits: int = 2
 
-var _move_speed_mult: float = 1.0
+var _walk_speed_mult: float = 1.0
+var _sprint_speed_mult: float = 1.0
+var _dodge_cooldown: float = 2.4
 var _melee_damage_mult: float = 1.0
 var _melee_speed_mult: float = 1.0
 var _melee_stamina_cost_mult: float = 1.0
@@ -63,6 +66,8 @@ var _stats_cache_by_char: Dictionary = {} # char_id -> Dictionary
 var _loadout_cache_by_char: Dictionary = {} # char_id -> Dictionary
 var _active_initialized_char_id: StringName = &""
 var _active_loadout_char_id: StringName = &""
+var _equipped_mods_by_slot: Dictionary = {}
+var _equipped_armor_ids: Dictionary = {}
 
 
 func _ready() -> void:
@@ -177,6 +182,8 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 		return
 	if _no_ammo_hint_cooldown > 0.0:
 		_no_ammo_hint_cooldown = maxf(0.0, _no_ammo_hint_cooldown - delta)
+	dodge.step(delta)
+	health_component.logic.invulnerable = dodge.is_evading_damage()
 
 	_handle_weapon_switch(frame)
 
@@ -195,7 +202,7 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 		EventBus.character_ammo_sync.emit(entity_id, weapon.data.weapon_id, weapon.current_ammo, _get_reserve(weapon.data.weapon_id))
 
 	if frame.reload_pressed:
-		if res_ammo <= 0 and weapon.current_ammo < weapon.data.magazine_size:
+		if res_ammo <= 0 and weapon.current_ammo < weapon.effective_magazine_size:
 			_notify_no_ammo()
 		else:
 			weapon.start_reload(res_ammo)
@@ -230,7 +237,12 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 	if wish_dir.length_squared() > 1.0:
 		wish_dir = wish_dir.normalized()
 
-	var trying_sprint: bool = frame.sprint and not _is_aiming and wish_dir.length_squared() > 0.01
+	if frame.dodge_pressed:
+		if dodge.try_start_dodge(wish_dir, -_visual_root.global_basis.z, _dodge_cooldown):
+			EventBus.dodge_performed.emit(entity_id, dodge.dodge_direction)
+			health_component.logic.invulnerable = true
+
+	var trying_sprint: bool = frame.sprint and not _is_aiming and not dodge.is_dodging() and wish_dir.length_squared() > 0.01
 	var can_sprint: bool = stamina.step(delta, trying_sprint)
 	if can_sprint:
 		_sprint_noise_timer -= delta
@@ -240,15 +252,20 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 	else:
 		_sprint_noise_timer = 0.0
 
-	var target_speed: float = base_walk_speed * _move_speed_mult
-	if _is_aiming:
-		target_speed = base_aim_walk_speed * _move_speed_mult
-	elif can_sprint:
-		target_speed = base_sprint_speed * _move_speed_mult
+	if dodge.is_dodging():
+		velocity.x = dodge.dodge_direction.x * dodge.dodge_speed
+		velocity.z = dodge.dodge_direction.z * dodge.dodge_speed
+	else:
+		var target_speed: float = base_walk_speed * _walk_speed_mult
+		if _is_aiming:
+			target_speed = base_aim_walk_speed * _walk_speed_mult
+		elif can_sprint:
+			target_speed = base_sprint_speed * _sprint_speed_mult
 
-	var target_vel: Vector3 = wish_dir * target_speed
-	velocity.x = MathUtils.damp_float(velocity.x, target_vel.x, acceleration, delta)
-	velocity.z = MathUtils.damp_float(velocity.z, target_vel.z, acceleration, delta)
+		var target_vel: Vector3 = wish_dir * target_speed
+		velocity.x = MathUtils.damp_float(velocity.x, target_vel.x, acceleration, delta)
+		velocity.z = MathUtils.damp_float(velocity.z, target_vel.z, acceleration, delta)
+
 	if not is_on_floor():
 		velocity.y -= gravity_strength * delta
 	else:
@@ -275,13 +292,13 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 
 func _try_use_medkit() -> void:
 	if _medkits <= 0:
-		EventBus.system_notification.emit("Sin botiquines en el almacén de este personaje")
+		EventBus.system_notification.emit("Sin medicinas en la mochila de este personaje")
 		return
 	var needs_heal: bool = health_component.logic.current_hp < health_component.logic.max_hp
 	if not needs_heal and _field_medic_aura_radius <= 0.0:
 		EventBus.system_notification.emit("Salud ya al máximo")
 		return
-	var heal_amount: float = 35.0 * _healing_efficiency_mult
+	var heal_amount: float = 20.0 * _healing_efficiency_mult
 	EventBus.medkit_use_requested.emit(entity_id, heal_amount, _field_medic_aura_radius)
 
 
@@ -373,22 +390,23 @@ func _execute_melee_attack(melee: MeleeWeaponLogic) -> void:
 
 
 func _execute_ranged_shot(weapon: RangedWeaponLogic) -> void:
-	_camera_rig.add_recoil(weapon.data.recoil_kick * _recoil_mult)
-	EventBus.noise_emitted.emit(global_position, weapon.data.noise_radius * _noise_mult, entity_id, &"gunshot")
+	_camera_rig.add_recoil(weapon.effective_recoil_kick * _recoil_mult)
+	EventBus.noise_emitted.emit(global_position, weapon.effective_noise_radius * _noise_mult, entity_id, &"gunshot")
 	EventBus.character_ammo_sync.emit(entity_id, weapon.data.weapon_id, weapon.current_ammo, _get_reserve(weapon.data.weapon_id))
 
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var muzzle_pos: Vector3 = _muzzle_marker.global_position
 	var chest_pos: Vector3 = global_position + Vector3(0.0, 1.35, 0.0)
 	var spread_rad: float = weapon.get_spread_rad(_spread_mult)
-	var dmg_mult: float = _pistol_damage_mult if weapon.data.weapon_id == &"pistol" else _ranged_damage_mult
-	var shot_damage: float = weapon.data.damage * dmg_mult
+	var is_pistol: bool = (weapon.data.category == RangedWeaponData.WeaponCategory.PISTOL)
+	var dmg_mult: float = _pistol_damage_mult if is_pistol else _ranged_damage_mult
+	var shot_damage: float = weapon.effective_damage * dmg_mult
 
 	if weapon.data.category == RangedWeaponData.WeaponCategory.BOW_CROSSBOW:
 		var bolt_cam_ray: Dictionary = _camera_rig.get_aim_ray(spread_rad, chest_pos)
 		var bolt_cam_origin: Vector3 = bolt_cam_ray["origin"]
 		var bolt_cam_dir: Vector3 = bolt_cam_ray["direction"]
-		var bolt_cam_end: Vector3 = bolt_cam_origin + bolt_cam_dir * weapon.data.max_range
+		var bolt_cam_end: Vector3 = bolt_cam_origin + bolt_cam_dir * weapon.effective_max_range
 		var bolt_q := PhysicsRayQueryParameters3D.create(bolt_cam_origin, bolt_cam_end)
 		bolt_q.exclude = [get_rid()]
 		bolt_q.collision_mask = 1 | 4 | 8
@@ -402,7 +420,7 @@ func _execute_ranged_shot(weapon: RangedWeaponLogic) -> void:
 			bolt_dir,
 			entity_id,
 			shot_damage,
-			weapon.data.max_range,
+			weapon.effective_max_range,
 			[get_rid()]
 		)
 		return
@@ -413,7 +431,7 @@ func _execute_ranged_shot(weapon: RangedWeaponLogic) -> void:
 		var ray_info: Dictionary = _camera_rig.get_aim_ray(spread_rad, chest_pos)
 		var cam_origin: Vector3 = ray_info["origin"]
 		var cam_dir: Vector3 = ray_info["direction"]
-		var cam_end: Vector3 = cam_origin + cam_dir * weapon.data.max_range
+		var cam_end: Vector3 = cam_origin + cam_dir * weapon.effective_max_range
 
 		var cam_query := PhysicsRayQueryParameters3D.create(cam_origin, cam_end)
 		cam_query.exclude = [get_rid()]
@@ -423,7 +441,7 @@ func _execute_ranged_shot(weapon: RangedWeaponLogic) -> void:
 
 		var fire_origin: Vector3 = muzzle_pos if (aim_target - muzzle_pos).dot(cam_dir) > 0.1 else chest_pos
 		var fire_dir: Vector3 = (aim_target - fire_origin).normalized()
-		var fire_end: Vector3 = fire_origin + fire_dir * weapon.data.max_range
+		var fire_end: Vector3 = fire_origin + fire_dir * weapon.effective_max_range
 
 		var muzzle_query := PhysicsRayQueryParameters3D.create(fire_origin, fire_end)
 		muzzle_query.exclude = [get_rid()]
@@ -432,7 +450,7 @@ func _execute_ranged_shot(weapon: RangedWeaponLogic) -> void:
 
 		var impact_pos: Vector3 = fire_end
 		var hit_any: bool = false
-		var effective_mid_range: float = weapon.data.max_range
+		var effective_mid_range: float = weapon.effective_max_range
 		if not hit.is_empty():
 			impact_pos = hit["position"]
 			hit_any = true
@@ -508,7 +526,17 @@ func _loadout_matches_current_slots(allowed: Array) -> bool:
 
 
 func _apply_loadout(loadout: Dictionary) -> void:
-	var allowed: Array = loadout.get("allowed_ranged_ids", [])
+	var allowed: Array = loadout.get("ranged_slot_weapon_ids", loadout.get("allowed_ranged_ids", []))
+	var slot_eff_stats: Array = loadout.get("slot_effective_stats", [])
+	var new_mods_by_slot: Dictionary = loadout.get("equipped_mod_ids_by_slot", {})
+	var new_armor_ids: Dictionary = loadout.get("equipped_armor_ids", {})
+	var armor_changed: bool = new_armor_ids != _equipped_armor_ids
+	var mods_changed: bool = new_mods_by_slot != _equipped_mods_by_slot
+	_equipped_armor_ids = new_armor_ids.duplicate(true)
+	_equipped_mods_by_slot = new_mods_by_slot.duplicate(true)
+	if armor_changed and not _rig.is_empty():
+		HumanoidRigBuilder.apply_equipped_armor(_rig, _equipped_armor_ids)
+
 	var is_incremental_update: bool = (_active_loadout_char_id == entity_id) and _loadout_matches_current_slots(allowed)
 
 	_reserve_ammo.clear()
@@ -516,19 +544,34 @@ func _apply_loadout(loadout: Dictionary) -> void:
 	for k: Variant in res_dict.keys():
 		_reserve_ammo[StringName(str(k))] = int(res_dict[k])
 
-	_medkits = int(loadout.get("medkits", _medkits))
+	_medkits = int(loadout.get("total_medicines", loadout.get("medkits", _medkits)))
 
 	if is_incremental_update:
+		for i: int in mini(weapon_slots.size(), slot_eff_stats.size()):
+			if slot_eff_stats[i] is Dictionary:
+				weapon_slots[i].apply_mod_stats(slot_eff_stats[i] as Dictionary)
+		var prev_slot: int = active_slot_index
+		var prev_melee: StringName = _active_melee().data.weapon_id if not melee_slots.is_empty() else &""
+		if loadout.has("equipped_ranged_id"):
+			_select_ranged_by_id(loadout["equipped_ranged_id"])
+		if loadout.has("equipped_melee_id"):
+			_select_melee_by_id(loadout["equipped_melee_id"])
+		var cur_melee: StringName = _active_melee().data.weapon_id if not melee_slots.is_empty() else &""
+		if mods_changed or prev_slot != active_slot_index or prev_melee != cur_melee:
+			_rebuild_weapon_visuals()
+			_camera_rig.set_weapon_profile(_active_weapon().data)
 		return
 
 	_active_loadout_char_id = entity_id
 	if not allowed.is_empty():
 		weapon_slots.clear()
-		for w_id_var: Variant in allowed:
-			var wid := StringName(str(w_id_var))
+		for i: int in allowed.size():
+			var wid := StringName(str(allowed[i]))
 			var wdata: RangedWeaponData = _ranged_catalog.get(wid, null) as RangedWeaponData
 			if wdata != null:
 				var wl := RangedWeaponLogic.new(wdata)
+				if i < slot_eff_stats.size() and slot_eff_stats[i] is Dictionary:
+					wl.apply_mod_stats(slot_eff_stats[i] as Dictionary)
 				var mags: Dictionary = loadout.get("mag_ammo", {})
 				if mags.has(wid):
 					wl.current_ammo = int(mags[wid])
@@ -554,6 +597,7 @@ func _on_character_stats_updated(char_id: StringName, stats: Dictionary) -> void
 	var new_max_hp: float = float(stats.get("max_hp", 100.0))
 	var new_max_stam: float = float(stats.get("max_stamina", 100.0))
 	health_component.logic.max_hp = new_max_hp
+	health_component.logic.set_damage_reduction(float(stats.get("damage_reduction", 0.0)))
 	health_component.logic.is_dead = false
 	stamina.max_stamina = new_max_stam
 	stamina.regen_rate = float(stats.get("stamina_regen", 22.0))
@@ -578,7 +622,10 @@ func _on_character_stats_updated(char_id: StringName, stats: Dictionary) -> void
 	}
 	EventBus.character_vitals_updated.emit(entity_id, health_component.logic.current_hp, health_component.logic.max_hp)
 
-	_move_speed_mult = float(stats.get("move_speed_mult", 1.0))
+	_walk_speed_mult = float(stats.get("walk_speed_mult", stats.get("move_speed_mult", 1.0)))
+	_sprint_speed_mult = float(stats.get("sprint_speed_mult", _walk_speed_mult))
+	_dodge_cooldown = float(stats.get("dodge_cooldown", 2.4))
+	dodge.cooldown_duration = _dodge_cooldown
 	_melee_damage_mult = float(stats.get("melee_damage_mult", 1.0))
 	_melee_speed_mult = float(stats.get("melee_speed_mult", 1.0))
 	_melee_stamina_cost_mult = float(stats.get("melee_stamina_cost_mult", 1.0))
@@ -599,13 +646,15 @@ func _on_character_stats_updated(char_id: StringName, stats: Dictionary) -> void
 
 
 func _rebuild_weapon_visuals() -> void:
+	var active_mods: Dictionary = _equipped_mods_by_slot.get(active_slot_index, {}) as Dictionary
 	_weapon_meshes = HumanoidRigBuilder.attach_equipped_weapons(
 		_hand_mount,
 		_back_mount,
 		_muzzle_marker,
 		_active_weapon().data.weapon_id,
 		_active_melee().data.weapon_id,
-		_weapon_meshes
+		_weapon_meshes,
+		active_mods
 	)
 	_sync_equipped_visuals()
 
@@ -653,7 +702,7 @@ func _emit_hud_snapshot() -> void:
 		stamina.current_stamina,
 		stamina.max_stamina,
 		weapon.current_ammo,
-		weapon.data.magazine_size,
+		weapon.effective_magazine_size,
 		res,
 		_medkits,
 		weapon_slots.size(),

@@ -73,6 +73,7 @@ func _ready() -> void:
 
 	_community.roster_changed.connect(_refresh_community_ui)
 	EventBus.character_progressed.connect(_on_character_progressed)
+	EventBus.character_effective_stats_updated.connect(_on_character_data_live_updated)
 	EventBus.character_loadout_updated.connect(_on_character_data_live_updated)
 	EventBus.character_vitals_updated.connect(_on_character_vitals_live_updated)
 	EventBus.character_died_permanently.connect(_on_character_died_permanently)
@@ -318,13 +319,47 @@ func _build_ui_overlay() -> void:
 		_community.kill_member_permanently(id)
 		_refresh_community_ui()
 	)
-	_community_panel.medic_heal_base_requested.connect(func() -> void:
-		_community.heal_base_with_medic()
-		_refresh_community_ui()
+	_community_panel.backpack_move_requested.connect(func(cid: StringName, iid: StringName, cell: Vector2i) -> void:
+		_community.move_backpack_item(cid, iid, cell)
 	)
-	_community_panel.mechanic_craft_ammo_requested.connect(func(id: StringName) -> void:
-		_community.craft_ammo_for_member(id)
-		_refresh_community_ui()
+	_community_panel.armor_equip_requested.connect(func(cid: StringName, iid: StringName) -> void:
+		_community.equip_armor_item(cid, iid)
+	)
+	_community_panel.armor_unequip_requested.connect(func(cid: StringName, skey: int, cell: Vector2i) -> void:
+		_community.unequip_armor_item(cid, skey, cell)
+	)
+	_community_panel.ranged_equip_requested.connect(func(cid: StringName, iid: StringName, sidx: int) -> void:
+		_community.equip_ranged_item(cid, iid, sidx)
+	)
+	_community_panel.ranged_unequip_requested.connect(func(cid: StringName, sidx: int, cell: Vector2i) -> void:
+		_community.unequip_ranged_item(cid, sidx, cell)
+	)
+	_community_panel.ranged_select_requested.connect(func(cid: StringName, sidx: int) -> void:
+		_community.select_ranged_slot(cid, sidx)
+	)
+	_community_panel.ranged_swap_requested.connect(func(cid: StringName) -> void:
+		_community.swap_ranged_slots(cid)
+	)
+	_community_panel.melee_equip_requested.connect(func(cid: StringName, iid: StringName) -> void:
+		_community.equip_melee_item(cid, iid)
+	)
+	_community_panel.mod_attach_requested.connect(func(cid: StringName, sidx: int, mid: StringName) -> void:
+		_community.attach_weapon_mod(cid, sidx, mid)
+	)
+	_community_panel.mod_detach_requested.connect(func(cid: StringName, sidx: int, mslot: int, cell: Vector2i) -> void:
+		_community.detach_weapon_mod(cid, sidx, mslot, cell)
+	)
+	_community_panel.medicine_use_requested.connect(func(cid: StringName, iid: StringName) -> void:
+		_community.use_medicine_item(cid, iid)
+	)
+	_community_panel.stash_deposit_requested.connect(func(cid: StringName, iid: StringName, cell: Vector2i) -> void:
+		_community.deposit_item_to_stash(cid, iid, cell)
+	)
+	_community_panel.stash_withdraw_requested.connect(func(cid: StringName, iid: StringName, cell: Vector2i) -> void:
+		_community.withdraw_item_from_stash(cid, iid, cell)
+	)
+	_community_panel.stash_move_requested.connect(func(iid: StringName, cell: Vector2i) -> void:
+		_community.move_stash_item(iid, cell)
 	)
 	_community_panel.close_requested.connect(_toggle_community_panel)
 
@@ -405,12 +440,12 @@ func _on_main_character_confirmed(display_name: String, class_id: StringName, ro
 
 	# Comunidad inicial de 7 miembros (clases repetibles incluidas) con tiradas propias
 	var initial_recruits: Array[Dictionary] = [
-		{"name": "Elena", "class": &"medic", "color": Color(0.25, 0.50, 0.36, 1.0), "comp": true},
+		{"name": "Elena", "class": &"soldier", "color": Color(0.25, 0.50, 0.36, 1.0), "comp": true},
 		{"name": "Marcus", "class": &"breacher", "color": Color(0.55, 0.32, 0.24, 1.0), "comp": true},
 		{"name": "Vera", "class": &"sniper", "color": Color(0.38, 0.34, 0.52, 1.0), "comp": false},
-		{"name": "Tomás", "class": &"mechanic", "color": Color(0.52, 0.44, 0.22, 1.0), "comp": false},
+		{"name": "Tomás", "class": &"raider", "color": Color(0.52, 0.44, 0.22, 1.0), "comp": false},
 		{"name": "Lucía", "class": &"hunter", "color": Color(0.28, 0.45, 0.28, 1.0), "comp": false},
-		{"name": "Dante", "class": &"medic", "color": Color(0.24, 0.44, 0.48, 1.0), "comp": false},
+		{"name": "Dante", "class": &"gunslinger", "color": Color(0.24, 0.44, 0.48, 1.0), "comp": false},
 	]
 	for rec: Dictionary in initial_recruits:
 		var r_stats: Dictionary = StatRollerLogic.roll_all_stats()
@@ -419,9 +454,29 @@ func _on_main_character_confirmed(display_name: String, class_id: StringName, ro
 		if bool(rec["comp"]):
 			_community.toggle_companion(cid)
 
+	_seed_starter_base_stash()
 	_zombies.set_hostility_enabled(true)
 	_refresh_community_ui()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _seed_starter_base_stash() -> void:
+	var tmpls: Dictionary = _community.get_item_templates()
+	var starter_items: Array[StringName] = [
+		&"eq_head_riot",
+		&"eq_body_heavy",
+		&"eq_legs_cargo",
+		&"eq_feet_boots",
+		&"mod_suppressor",
+		&"mod_red_dot",
+		&"mod_mag_extended",
+		&"mod_bipod",
+		&"med_painkiller",
+	]
+	for item_id: StringName in starter_items:
+		if tmpls.has(item_id):
+			var inst := ItemInstanceLogic.new(_community.id_gen.next_id(&"itm"), item_id, 1)
+			_community.base_stash.add_item(inst, tmpls)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -489,16 +544,15 @@ func _refresh_community_ui() -> void:
 	var switch_checks: Dictionary = {}
 	for cid: StringName in _community.roster.get_alive_ids():
 		switch_checks[cid] = _community.can_switch_to(cid)
-	var has_medic: bool = (_community.get_best_medic_in_base_or_community(false) != &"")
-	var has_mechanic: bool = (_community.get_best_mechanic_id() != &"")
 
 	_community_panel.refresh(
 		_community.roster,
 		_class_names,
 		_community.inventories,
 		switch_checks,
-		has_medic,
-		has_mechanic
+		_community.get_stats_cache(),
+		_community.base_stash,
+		_community.is_player_in_base()
 	)
 	var selected_id: StringName = _community_panel.get_selected_char_id()
 	var rec: Dictionary = _community.roster.members.get(selected_id, {})

@@ -2,9 +2,10 @@ class_name StatRollerLogic
 extends RefCounted
 
 ## Generador de stats iniciales aleatorios estilo Baldur's Gate (4d6 descartando el dado menor).
-## Cubre los 6 stats básicos del juego (sin sigilo).
+## Tira los 7 stats activos; Reducción de daño % arranca en 0 fuera de la tirada.
 
-static var STAT_ORDER: Array[StringName] = StatDefinitionData.STAT_ORDER
+static var STAT_ORDER: Array[StringName] = StatDefinitionData.ROLLED_STAT_ORDER
+static var ALL_STAT_ORDER: Array[StringName] = StatDefinitionData.STAT_ORDER
 static var STAT_LABELS: Dictionary = StatDefinitionData.STAT_LABELS
 
 

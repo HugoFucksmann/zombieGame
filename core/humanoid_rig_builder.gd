@@ -1,26 +1,22 @@
 class_name HumanoidRigBuilder
 extends RefCounted
 
-## Constructor procedural de personajes articulados (torso, extremidades, equipo táctico)
-## y modelos 3D detallados para las 6 armas a distancia y 5 armas cuerpo a cuerpo.
+## Constructor procedural de personajes articulados (torso, extremidades, equipo por zona)
+## y modelos 3D detallados para las 6 armas a distancia (con mods visuales) y 5 armas cuerpo a cuerpo.
 
 
 static func build_survivor_rig(parent_root: Node3D, tint_color: Color) -> Dictionary:
-	var jacket_mat := StandardMaterial3D.new()
-	jacket_mat.albedo_color = tint_color.darkened(0.18)
-	jacket_mat.roughness = 0.88
+	var shirt_mat := StandardMaterial3D.new()
+	shirt_mat.albedo_color = tint_color.darkened(0.28)
+	shirt_mat.roughness = 0.88
 
-	var vest_mat := StandardMaterial3D.new()
-	vest_mat.albedo_color = Color(0.14, 0.15, 0.14, 1.0)
-	vest_mat.roughness = 0.82
+	var base_pants_mat := StandardMaterial3D.new()
+	base_pants_mat.albedo_color = Color(0.14, 0.14, 0.16, 1.0)
+	base_pants_mat.roughness = 0.92
 
-	var pants_mat := StandardMaterial3D.new()
-	pants_mat.albedo_color = Color(0.15, 0.16, 0.18, 1.0)
-	pants_mat.roughness = 0.92
-
-	var boot_mat := StandardMaterial3D.new()
-	boot_mat.albedo_color = Color(0.09, 0.08, 0.07, 1.0)
-	boot_mat.roughness = 0.85
+	var base_shoe_mat := StandardMaterial3D.new()
+	base_shoe_mat.albedo_color = Color(0.10, 0.09, 0.08, 1.0)
+	base_shoe_mat.roughness = 0.88
 
 	var skin_mat := StandardMaterial3D.new()
 	skin_mat.albedo_color = Color(0.76, 0.62, 0.50, 1.0)
@@ -28,51 +24,66 @@ static func build_survivor_rig(parent_root: Node3D, tint_color: Color) -> Dictio
 
 	var hair_mat := StandardMaterial3D.new()
 	hair_mat.albedo_color = Color(0.12, 0.10, 0.09, 1.0)
-	hair_mat.roughness = 0.9
+	hair_mat.roughness = 0.90
 
 	var pack_mat := StandardMaterial3D.new()
-	pack_mat.albedo_color = Color(0.22, 0.21, 0.17, 1.0)
+	pack_mat.albedo_color = Color(0.20, 0.19, 0.15, 1.0)
 	pack_mat.roughness = 0.90
 
 	# Piernas pivotadas en cadera (y = 0.78)
 	var left_leg_pivot := Node3D.new()
 	left_leg_pivot.position = Vector3(-0.13, 0.78, 0.0)
 	parent_root.add_child(left_leg_pivot)
-	_add_box(left_leg_pivot, Vector3(0.16, 0.54, 0.18), Vector3(0.0, -0.31, 0.0), pants_mat)
-	_add_box(left_leg_pivot, Vector3(0.17, 0.22, 0.24), Vector3(0.0, -0.66, -0.03), boot_mat)
+	_add_box(left_leg_pivot, Vector3(0.15, 0.54, 0.16), Vector3(0.0, -0.31, 0.0), base_pants_mat)
+	_add_box(left_leg_pivot, Vector3(0.155, 0.18, 0.22), Vector3(0.0, -0.67, -0.02), base_shoe_mat)
+
+	var left_leg_armor_mount := Node3D.new()
+	left_leg_pivot.add_child(left_leg_armor_mount)
+	var left_boot_armor_mount := Node3D.new()
+	left_leg_pivot.add_child(left_boot_armor_mount)
 
 	var right_leg_pivot := Node3D.new()
 	right_leg_pivot.position = Vector3(0.13, 0.78, 0.0)
 	parent_root.add_child(right_leg_pivot)
-	_add_box(right_leg_pivot, Vector3(0.16, 0.54, 0.18), Vector3(0.0, -0.31, 0.0), pants_mat)
-	_add_box(right_leg_pivot, Vector3(0.17, 0.22, 0.24), Vector3(0.0, -0.66, -0.03), boot_mat)
+	_add_box(right_leg_pivot, Vector3(0.15, 0.54, 0.16), Vector3(0.0, -0.31, 0.0), base_pants_mat)
+	_add_box(right_leg_pivot, Vector3(0.155, 0.18, 0.22), Vector3(0.0, -0.67, -0.02), base_shoe_mat)
 
-	# Torso + chaleco + mochila
+	var right_leg_armor_mount := Node3D.new()
+	right_leg_pivot.add_child(right_leg_armor_mount)
+	var right_boot_armor_mount := Node3D.new()
+	right_leg_pivot.add_child(right_boot_armor_mount)
+
+	# Torso base + mochila
 	var torso_pivot := Node3D.new()
 	torso_pivot.position = Vector3(0.0, 0.82, 0.0)
 	parent_root.add_child(torso_pivot)
 
-	_add_box(torso_pivot, Vector3(0.44, 0.58, 0.24), Vector3(0.0, 0.29, 0.0), jacket_mat)
-	_add_box(torso_pivot, Vector3(0.46, 0.42, 0.27), Vector3(0.0, 0.34, 0.0), vest_mat)
-	_add_box(torso_pivot, Vector3(0.45, 0.08, 0.27), Vector3(0.0, 0.03, 0.0), boot_mat) # Cinturón
-	_add_box(torso_pivot, Vector3(0.32, 0.42, 0.18), Vector3(0.0, 0.32, 0.20), pack_mat) # Mochila
-	# Cuello y cabeza
+	_add_box(torso_pivot, Vector3(0.42, 0.58, 0.23), Vector3(0.0, 0.29, 0.0), shirt_mat)
+	_add_box(torso_pivot, Vector3(0.43, 0.07, 0.25), Vector3(0.0, 0.03, 0.0), base_shoe_mat) # Cinturón
+	_add_box(torso_pivot, Vector3(0.30, 0.40, 0.16), Vector3(0.0, 0.32, 0.19), pack_mat) # Mochila
+
+	var body_armor_mount := Node3D.new()
+	torso_pivot.add_child(body_armor_mount)
+
+	# Cuello y cabeza base
 	_add_box(torso_pivot, Vector3(0.14, 0.12, 0.14), Vector3(0.0, 0.62, 0.0), skin_mat)
 	var head := _add_box(torso_pivot, Vector3(0.28, 0.30, 0.28), Vector3(0.0, 0.78, -0.01), skin_mat)
-	_add_box(torso_pivot, Vector3(0.30, 0.12, 0.30), Vector3(0.0, 0.89, 0.0), hair_mat)
-	_add_box(torso_pivot, Vector3(0.30, 0.04, 0.10), Vector3(0.0, 0.84, -0.17), vest_mat) # Visera gorra táctica
+	_add_box(torso_pivot, Vector3(0.295, 0.11, 0.295), Vector3(0.0, 0.89, 0.0), hair_mat)
+
+	var head_armor_mount := Node3D.new()
+	torso_pivot.add_child(head_armor_mount)
 
 	# Brazos pivotados en hombros
 	var left_arm_pivot := Node3D.new()
 	left_arm_pivot.position = Vector3(-0.29, 0.52, 0.0)
 	torso_pivot.add_child(left_arm_pivot)
-	_add_box(left_arm_pivot, Vector3(0.14, 0.34, 0.14), Vector3(0.0, -0.15, 0.0), jacket_mat)
+	_add_box(left_arm_pivot, Vector3(0.14, 0.34, 0.14), Vector3(0.0, -0.15, 0.0), shirt_mat)
 	_add_box(left_arm_pivot, Vector3(0.12, 0.24, 0.12), Vector3(0.0, -0.40, -0.03), skin_mat)
 
 	var right_arm_pivot := Node3D.new()
 	right_arm_pivot.position = Vector3(0.29, 0.52, 0.0)
 	torso_pivot.add_child(right_arm_pivot)
-	_add_box(right_arm_pivot, Vector3(0.14, 0.34, 0.14), Vector3(0.0, -0.15, 0.0), jacket_mat)
+	_add_box(right_arm_pivot, Vector3(0.14, 0.34, 0.14), Vector3(0.0, -0.15, 0.0), shirt_mat)
 	_add_box(right_arm_pivot, Vector3(0.12, 0.24, 0.12), Vector3(0.0, -0.40, -0.03), skin_mat)
 
 	var hand_mount := Node3D.new()
@@ -98,14 +109,114 @@ static func build_survivor_rig(parent_root: Node3D, tint_color: Color) -> Dictio
 		"hand_mount": hand_mount,
 		"back_mount": back_mount,
 		"muzzle": muzzle_marker,
-		"jacket_mat": jacket_mat,
+		"jacket_mat": shirt_mat,
+		"armor_head_mount": head_armor_mount,
+		"armor_body_mount": body_armor_mount,
+		"armor_left_leg_mount": left_leg_armor_mount,
+		"armor_right_leg_mount": right_leg_armor_mount,
+		"armor_left_boot_mount": left_boot_armor_mount,
+		"armor_right_boot_mount": right_boot_armor_mount,
 	}
 
 
 static func set_rig_tint(rig: Dictionary, tint_color: Color) -> void:
 	var mat := rig.get("jacket_mat", null) as StandardMaterial3D
 	if mat != null:
-		mat.albedo_color = tint_color.darkened(0.18)
+		mat.albedo_color = tint_color.darkened(0.28)
+
+
+static func apply_equipped_armor(rig: Dictionary, equipped_armor_ids: Dictionary) -> void:
+	## Actualiza las piezas 3D visibles de Cabeza, Cuerpo, Piernas y Pies sobre el rig.
+	var head_mount := rig.get("armor_head_mount", null) as Node3D
+	var body_mount := rig.get("armor_body_mount", null) as Node3D
+	var l_leg_mount := rig.get("armor_left_leg_mount", null) as Node3D
+	var r_leg_mount := rig.get("armor_right_leg_mount", null) as Node3D
+	var l_boot_mount := rig.get("armor_left_boot_mount", null) as Node3D
+	var r_boot_mount := rig.get("armor_right_boot_mount", null) as Node3D
+
+	for m: Node3D in [head_mount, body_mount, l_leg_mount, r_leg_mount, l_boot_mount, r_boot_mount]:
+		if m != null:
+			_clear_children(m)
+
+	var head_id: StringName = StringName(str(equipped_armor_ids.get(EquipmentData.EquipSlot.HEAD, equipped_armor_ids.get("0", &""))))
+	var body_id: StringName = StringName(str(equipped_armor_ids.get(EquipmentData.EquipSlot.BODY, equipped_armor_ids.get("1", &""))))
+	var legs_id: StringName = StringName(str(equipped_armor_ids.get(EquipmentData.EquipSlot.LEGS, equipped_armor_ids.get("2", &""))))
+	var feet_id: StringName = StringName(str(equipped_armor_ids.get(EquipmentData.EquipSlot.FEET, equipped_armor_ids.get("3", &""))))
+
+	# 1. Cabeza
+	if head_mount != null and head_id != &"":
+		match head_id:
+			&"eq_head_cap":
+				var cap_mat := _make_mat(Color(0.18, 0.21, 0.17, 1.0), 0.85, 0.05)
+				_add_box(head_mount, Vector3(0.31, 0.11, 0.31), Vector3(0.0, 0.90, 0.0), cap_mat)
+				_add_box(head_mount, Vector3(0.30, 0.035, 0.13), Vector3(0.0, 0.85, -0.19), cap_mat)
+			&"eq_head_riot":
+				var riot_mat := _make_mat(Color(0.15, 0.18, 0.22, 1.0), 0.55, 0.35)
+				var visor_mat := _make_mat(Color(0.28, 0.45, 0.56, 0.85), 0.18, 0.25)
+				_add_box(head_mount, Vector3(0.35, 0.24, 0.35), Vector3(0.0, 0.86, 0.0), riot_mat)
+				_add_box(head_mount, Vector3(0.32, 0.13, 0.04), Vector3(0.0, 0.78, -0.18), visor_mat)
+			_: # eq_head_ballistic y cascos tácticos
+				var kevlar_mat := _make_mat(Color(0.22, 0.24, 0.18, 1.0), 0.72, 0.18)
+				var nv_mount := _make_mat(Color(0.12, 0.12, 0.13, 1.0), 0.45, 0.65)
+				_add_box(head_mount, Vector3(0.36, 0.23, 0.36), Vector3(0.0, 0.86, 0.0), kevlar_mat)
+				_add_box(head_mount, Vector3(0.09, 0.06, 0.06), Vector3(0.0, 0.87, -0.19), nv_mount)
+
+	# 2. Cuerpo
+	if body_mount != null and body_id != &"":
+		match body_id:
+			&"eq_body_jacket":
+				var leather_mat := _make_mat(Color(0.28, 0.18, 0.12, 1.0), 0.78, 0.08)
+				_add_box(body_mount, Vector3(0.47, 0.56, 0.27), Vector3(0.0, 0.29, 0.0), leather_mat)
+			&"eq_body_vest":
+				var vest_mat := _make_mat(Color(0.16, 0.19, 0.16, 1.0), 0.76, 0.18)
+				var pouch_mat := _make_mat(Color(0.26, 0.24, 0.18, 1.0), 0.88, 0.05)
+				_add_box(body_mount, Vector3(0.48, 0.44, 0.29), Vector3(0.0, 0.33, 0.0), vest_mat)
+				_add_box(body_mount, Vector3(0.12, 0.14, 0.06), Vector3(-0.13, 0.22, -0.16), pouch_mat)
+				_add_box(body_mount, Vector3(0.12, 0.14, 0.06), Vector3(0.13, 0.22, -0.16), pouch_mat)
+			_: # eq_body_heavy
+				var plate_mat := _make_mat(Color(0.17, 0.18, 0.20, 1.0), 0.46, 0.55)
+				var trim_mat := _make_mat(Color(0.35, 0.32, 0.24, 1.0), 0.65, 0.30)
+				_add_box(body_mount, Vector3(0.53, 0.50, 0.34), Vector3(0.0, 0.33, 0.0), plate_mat)
+				_add_box(body_mount, Vector3(0.16, 0.14, 0.28), Vector3(-0.29, 0.52, 0.0), trim_mat) # Hombrera izq
+				_add_box(body_mount, Vector3(0.16, 0.14, 0.28), Vector3(0.29, 0.52, 0.0), trim_mat) # Hombrera der
+
+	# 3. Piernas
+	if l_leg_mount != null and r_leg_mount != null and legs_id != &"":
+		match legs_id:
+			&"eq_legs_jeans":
+				var denim_mat := _make_mat(Color(0.16, 0.22, 0.32, 1.0), 0.90, 0.0)
+				_add_box(l_leg_mount, Vector3(0.17, 0.55, 0.19), Vector3(0.0, -0.31, 0.0), denim_mat)
+				_add_box(r_leg_mount, Vector3(0.17, 0.55, 0.19), Vector3(0.0, -0.31, 0.0), denim_mat)
+			&"eq_legs_cargo":
+				var cargo_mat := _make_mat(Color(0.24, 0.23, 0.17, 1.0), 0.88, 0.0)
+				var pocket_mat := _make_mat(Color(0.19, 0.18, 0.13, 1.0), 0.90, 0.0)
+				_add_box(l_leg_mount, Vector3(0.18, 0.55, 0.20), Vector3(0.0, -0.31, 0.0), cargo_mat)
+				_add_box(r_leg_mount, Vector3(0.18, 0.55, 0.20), Vector3(0.0, -0.31, 0.0), cargo_mat)
+				_add_box(l_leg_mount, Vector3(0.05, 0.16, 0.12), Vector3(-0.10, -0.32, 0.0), pocket_mat)
+				_add_box(r_leg_mount, Vector3(0.05, 0.16, 0.12), Vector3(0.10, -0.32, 0.0), pocket_mat)
+			_: # eq_legs_riot
+				var tac_mat := _make_mat(Color(0.14, 0.15, 0.17, 1.0), 0.78, 0.15)
+				var pad_mat := _make_mat(Color(0.24, 0.25, 0.28, 1.0), 0.45, 0.55)
+				_add_box(l_leg_mount, Vector3(0.18, 0.55, 0.20), Vector3(0.0, -0.31, 0.0), tac_mat)
+				_add_box(r_leg_mount, Vector3(0.18, 0.55, 0.20), Vector3(0.0, -0.31, 0.0), tac_mat)
+				_add_box(l_leg_mount, Vector3(0.17, 0.16, 0.06), Vector3(0.0, -0.37, -0.10), pad_mat) # Rodillera
+				_add_box(r_leg_mount, Vector3(0.17, 0.16, 0.06), Vector3(0.0, -0.37, -0.10), pad_mat)
+
+	# 4. Pies
+	if l_boot_mount != null and r_boot_mount != null and feet_id != &"":
+		match feet_id:
+			&"eq_feet_sneakers":
+				var sneak_mat := _make_mat(Color(0.32, 0.34, 0.38, 1.0), 0.75, 0.0)
+				_add_box(l_boot_mount, Vector3(0.17, 0.18, 0.25), Vector3(0.0, -0.67, -0.03), sneak_mat)
+				_add_box(r_boot_mount, Vector3(0.17, 0.18, 0.25), Vector3(0.0, -0.67, -0.03), sneak_mat)
+			&"eq_feet_stealth":
+				var stealth_mat := _make_mat(Color(0.07, 0.08, 0.09, 1.0), 0.92, 0.05)
+				_add_box(l_boot_mount, Vector3(0.17, 0.22, 0.25), Vector3(0.0, -0.65, -0.03), stealth_mat)
+				_add_box(r_boot_mount, Vector3(0.17, 0.22, 0.25), Vector3(0.0, -0.65, -0.03), stealth_mat)
+			_: # eq_feet_boots
+				var boot_mat := _make_mat(Color(0.20, 0.13, 0.09, 1.0), 0.76, 0.15)
+				_add_box(l_boot_mount, Vector3(0.185, 0.24, 0.27), Vector3(0.0, -0.64, -0.03), boot_mat)
+				_add_box(r_boot_mount, Vector3(0.185, 0.24, 0.27), Vector3(0.0, -0.64, -0.03), boot_mat)
 
 
 static func animate_rig(
@@ -154,7 +265,7 @@ static func animate_rig(
 	return next_phase
 
 
-static func build_ranged_weapon_mesh(weapon_id: StringName) -> Dictionary:
+static func build_ranged_weapon_mesh(weapon_id: StringName, installed_mods: Dictionary = {}) -> Dictionary:
 	var root := Node3D.new()
 	var steel := StandardMaterial3D.new()
 	steel.albedo_color = Color(0.13, 0.14, 0.16, 1.0)
@@ -170,40 +281,102 @@ static func build_ranged_weapon_mesh(weapon_id: StringName) -> Dictionary:
 	wood.roughness = 0.75
 
 	var muzzle_z: float = -0.52
+	var optic_pos := Vector3(0.0, 0.095, -0.10)
+	var mag_pos := Vector3(0.0, -0.09, -0.15)
+	var underbarrel_pos := Vector3(0.0, -0.03, -0.36)
 
 	match weapon_id:
 		&"shotgun":
 			_add_box(root, Vector3(0.075, 0.11, 0.34), Vector3(0.0, 0.02, -0.06), steel)
-			_add_box(root, Vector3(0.065, 0.10, 0.28), Vector3(0.0, -0.01, 0.22), wood) # Culata madera
-			_add_box(root, Vector3(0.045, 0.045, 0.56), Vector3(0.0, 0.05, -0.46), steel) # Cañón
-			_add_box(root, Vector3(0.062, 0.058, 0.22), Vector3(0.0, -0.01, -0.40), wood) # Corredera bomba
+			_add_box(root, Vector3(0.065, 0.10, 0.28), Vector3(0.0, -0.01, 0.22), wood)
+			_add_box(root, Vector3(0.045, 0.045, 0.56), Vector3(0.0, 0.05, -0.46), steel)
+			_add_box(root, Vector3(0.062, 0.058, 0.22), Vector3(0.0, -0.01, -0.40), wood)
 			muzzle_z = -0.76
+			optic_pos = Vector3(0.0, 0.095, -0.08)
+			underbarrel_pos = Vector3(0.0, -0.03, -0.54)
 		&"sniper":
 			_add_box(root, Vector3(0.075, 0.10, 0.44), Vector3(0.0, 0.02, -0.04), dark_polymer)
 			_add_box(root, Vector3(0.065, 0.11, 0.30), Vector3(0.0, -0.01, 0.26), dark_polymer)
-			_add_box(root, Vector3(0.036, 0.036, 0.74), Vector3(0.0, 0.04, -0.58), steel) # Cañón largo
-			_add_box(root, Vector3(0.055, 0.055, 0.28), Vector3(0.0, 0.11, -0.10), steel) # Mira telescópica
+			_add_box(root, Vector3(0.036, 0.036, 0.74), Vector3(0.0, 0.04, -0.58), steel)
+			_add_box(root, Vector3(0.055, 0.055, 0.28), Vector3(0.0, 0.11, -0.10), steel)
 			muzzle_z = -0.96
+			optic_pos = Vector3(0.0, 0.125, -0.10)
+			mag_pos = Vector3(0.0, -0.07, -0.10)
+			underbarrel_pos = Vector3(0.0, -0.02, -0.66)
 		&"pistol":
 			_add_box(root, Vector3(0.048, 0.065, 0.24), Vector3(0.0, 0.04, -0.10), steel)
 			_add_box(root, Vector3(0.044, 0.12, 0.065), Vector3(0.0, -0.04, -0.01), dark_polymer)
 			muzzle_z = -0.24
+			optic_pos = Vector3(0.0, 0.085, -0.06)
+			mag_pos = Vector3(0.0, -0.10, -0.01)
+			underbarrel_pos = Vector3(0.0, -0.005, -0.16)
 		&"crossbow":
 			_add_box(root, Vector3(0.06, 0.07, 0.66), Vector3(0.0, 0.02, -0.18), wood)
-			_add_box(root, Vector3(0.56, 0.035, 0.06), Vector3(0.0, 0.04, -0.48), steel) # Arco frontal
-			_add_box(root, Vector3(0.02, 0.02, 0.32), Vector3(0.0, 0.055, -0.32), dark_polymer) # Virote cargado
+			_add_box(root, Vector3(0.56, 0.035, 0.06), Vector3(0.0, 0.04, -0.48), steel)
+			_add_box(root, Vector3(0.02, 0.02, 0.32), Vector3(0.0, 0.055, -0.32), dark_polymer)
 			muzzle_z = -0.54
+			optic_pos = Vector3(0.0, 0.085, -0.12)
+			underbarrel_pos = Vector3(0.0, -0.025, -0.38)
 		&"smg":
 			_add_box(root, Vector3(0.065, 0.095, 0.34), Vector3(0.0, 0.03, -0.12), dark_polymer)
 			_add_box(root, Vector3(0.040, 0.040, 0.22), Vector3(0.0, 0.04, -0.38), steel)
-			_add_box(root, Vector3(0.042, 0.18, 0.055), Vector3(0.0, -0.09, -0.16), steel) # Cargador largo
+			_add_box(root, Vector3(0.042, 0.18, 0.055), Vector3(0.0, -0.09, -0.16), steel)
 			muzzle_z = -0.50
+			optic_pos = Vector3(0.0, 0.095, -0.12)
+			mag_pos = Vector3(0.0, -0.14, -0.16)
+			underbarrel_pos = Vector3(0.0, -0.025, -0.32)
 		_: # assault_rifle y fallback
 			_add_box(root, Vector3(0.070, 0.105, 0.42), Vector3(0.0, 0.02, -0.10), dark_polymer)
 			_add_box(root, Vector3(0.060, 0.10, 0.26), Vector3(0.0, -0.01, 0.22), dark_polymer)
 			_add_box(root, Vector3(0.038, 0.038, 0.46), Vector3(0.0, 0.04, -0.50), steel)
-			_add_box(root, Vector3(0.044, 0.16, 0.075), Vector3(0.0, -0.09, -0.15), steel) # Cargador curvo
+			_add_box(root, Vector3(0.044, 0.16, 0.075), Vector3(0.0, -0.09, -0.15), steel)
 			muzzle_z = -0.74
+
+	# Modificadores acoplados visibles sobre el arma
+	var mod_ids: Array[StringName] = []
+	for mv: Variant in installed_mods.values():
+		var mid := StringName(str(mv))
+		if mid != &"":
+			mod_ids.append(mid)
+
+	if mod_ids.has(&"mod_suppressor"):
+		var sup_mat := _make_mat(Color(0.09, 0.10, 0.11, 1.0), 0.38, 0.78)
+		_add_box(root, Vector3(0.052, 0.052, 0.22), Vector3(0.0, 0.04, muzzle_z - 0.10), sup_mat)
+		muzzle_z -= 0.21
+	elif mod_ids.has(&"mod_compensator") or mod_ids.has(&"mod_choke"):
+		var comp_mat := _make_mat(Color(0.24, 0.25, 0.28, 1.0), 0.35, 0.85)
+		_add_box(root, Vector3(0.050, 0.050, 0.10), Vector3(0.0, 0.04, muzzle_z - 0.04), comp_mat)
+		muzzle_z -= 0.09
+
+	if mod_ids.has(&"mod_red_dot"):
+		var dot_frame := _make_mat(Color(0.11, 0.12, 0.13, 1.0), 0.45, 0.65)
+		var red_lens := _make_mat(Color(0.95, 0.20, 0.18, 1.0), 0.15, 0.0)
+		_add_box(root, Vector3(0.046, 0.044, 0.085), optic_pos, dot_frame)
+		_add_box(root, Vector3(0.022, 0.018, 0.015), optic_pos + Vector3(0.0, 0.008, -0.02), red_lens)
+	elif mod_ids.has(&"mod_scope_4x"):
+		var scope_mat := _make_mat(Color(0.10, 0.11, 0.12, 1.0), 0.35, 0.80)
+		_add_box(root, Vector3(0.058, 0.058, 0.24), optic_pos + Vector3(0.0, 0.01, 0.0), scope_mat)
+
+	if mod_ids.has(&"mod_mag_extended"):
+		var ext_mat := _make_mat(Color(0.20, 0.21, 0.18, 1.0), 0.55, 0.50)
+		_add_box(root, Vector3(0.046, 0.14, 0.072), mag_pos + Vector3(0.0, -0.07, 0.0), ext_mat)
+	elif mod_ids.has(&"mod_mag_fast"):
+		var tape_mat := _make_mat(Color(0.15, 0.32, 0.52, 1.0), 0.78, 0.10)
+		_add_box(root, Vector3(0.058, 0.055, 0.082), mag_pos, tape_mat)
+
+	if mod_ids.has(&"mod_bipod"):
+		var bipod_mat := _make_mat(Color(0.15, 0.16, 0.17, 1.0), 0.42, 0.72)
+		_add_box(root, Vector3(0.06, 0.03, 0.06), underbarrel_pos, bipod_mat)
+		_add_box(root, Vector3(0.022, 0.16, 0.022), underbarrel_pos + Vector3(-0.055, -0.08, 0.0), bipod_mat)
+		_add_box(root, Vector3(0.022, 0.16, 0.022), underbarrel_pos + Vector3(0.055, -0.08, 0.0), bipod_mat)
+	elif mod_ids.has(&"mod_grip_vertical"):
+		var grip_mat := _make_mat(Color(0.12, 0.12, 0.13, 1.0), 0.80, 0.10)
+		_add_box(root, Vector3(0.036, 0.11, 0.040), underbarrel_pos + Vector3(0.0, -0.045, 0.0), grip_mat)
+	elif mod_ids.has(&"mod_laser_light"):
+		var tac_mat := _make_mat(Color(0.16, 0.16, 0.18, 1.0), 0.40, 0.70)
+		var laser_tip := _make_mat(Color(0.95, 0.16, 0.16, 1.0), 0.1, 0.0)
+		_add_box(root, Vector3(0.040, 0.038, 0.10), underbarrel_pos + Vector3(0.02, -0.01, 0.0), tac_mat)
+		_add_box(root, Vector3(0.018, 0.018, 0.02), underbarrel_pos + Vector3(0.02, -0.01, -0.055), laser_tip)
 
 	return {"root": root, "muzzle_z": muzzle_z}
 
@@ -252,7 +425,8 @@ static func attach_equipped_weapons(
 	muzzle_marker: Marker3D,
 	ranged_id: StringName,
 	melee_id: StringName,
-	previous_meshes: Dictionary = {}
+	previous_meshes: Dictionary = {},
+	installed_mods: Dictionary = {}
 ) -> Dictionary:
 	if hand_mount == null or back_mount == null:
 		return previous_meshes
@@ -266,14 +440,14 @@ static func attach_equipped_weapons(
 	melee_hand.rotation_degrees = Vector3(-16.0, 0.0, 0.0)
 	hand_mount.add_child(melee_hand)
 
-	var built_hand: Dictionary = build_ranged_weapon_mesh(ranged_id)
+	var built_hand: Dictionary = build_ranged_weapon_mesh(ranged_id, installed_mods)
 	var ranged_hand := built_hand["root"] as Node3D
 	ranged_hand.rotation_degrees = Vector3(-84.0, 0.0, 0.0)
 	hand_mount.add_child(ranged_hand)
 	if muzzle_marker != null:
 		muzzle_marker.position = Vector3(0.0, float(built_hand["muzzle_z"]), -0.10)
 
-	var built_back: Dictionary = build_ranged_weapon_mesh(ranged_id)
+	var built_back: Dictionary = build_ranged_weapon_mesh(ranged_id, installed_mods)
 	var ranged_back := built_back["root"] as Node3D
 	back_mount.add_child(ranged_back)
 
@@ -294,6 +468,20 @@ static func sync_weapon_visibility(meshes: Dictionary, holding_ranged: bool) -> 
 		ranged_back.visible = not holding_ranged
 	if melee_hand != null:
 		melee_hand.visible = not holding_ranged
+
+
+static func _make_mat(col: Color, roughness: float, metallic: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = roughness
+	m.metallic = metallic
+	return m
+
+
+static func _clear_children(node: Node) -> void:
+	for child: Node in node.get_children():
+		node.remove_child(child)
+		child.queue_free()
 
 
 static func _add_box(parent: Node3D, box_size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:

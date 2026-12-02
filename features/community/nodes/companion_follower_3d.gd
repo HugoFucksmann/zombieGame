@@ -15,7 +15,9 @@ var max_hp: float = 100.0
 var current_hp: float = 100.0
 var is_dead: bool = false
 
-var _move_speed_mult: float = 1.0
+var _walk_speed_mult: float = 1.0
+var _sprint_speed_mult: float = 1.0
+var _damage_reduction: float = 0.0
 var _melee_damage_mult: float = 1.0
 var _ranged_damage_mult: float = 1.0
 var _pistol_damage_mult: float = 1.0
@@ -235,7 +237,7 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector3.ZERO
 	elif dist_sq > (2.6 if engaged else 1.2):
 		var move_dir: Vector3 = to_target.normalized()
-		var speed_scale: float = (1.28 if dist_sq > 25.0 else 1.0) * _move_speed_mult
+		var speed_scale: float = (_sprint_speed_mult * 1.28) if dist_sq > 25.0 else _walk_speed_mult
 		velocity.x = MathUtils.damp_float(velocity.x, move_dir.x * base_move_speed * speed_scale, 10.0, delta)
 		velocity.z = MathUtils.damp_float(velocity.z, move_dir.z * base_move_speed * speed_scale, 10.0, delta)
 		if not engaged:
@@ -307,7 +309,8 @@ func _perform_shot(target: Node3D) -> void:
 	var origin: Vector3 = _muzzle_marker.global_position
 	var aim_pt: Vector3 = target.global_position + Vector3(0.0, 1.1, 0.0)
 	var dir: Vector3 = (aim_pt - origin).normalized()
-	var dmg: float = _ranged_data.damage * (_pistol_damage_mult if _ranged_data.weapon_id == &"pistol" else _ranged_damage_mult) * 0.85
+	var is_pistol: bool = (_ranged_data.category == RangedWeaponData.WeaponCategory.PISTOL)
+	var dmg: float = _ranged_data.damage * (_pistol_damage_mult if is_pistol else _ranged_damage_mult) * 0.85
 
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	for _p: int in _ranged_data.pellets:
@@ -329,12 +332,13 @@ func _perform_shot(target: Node3D) -> void:
 func _on_damage_requested(target_id: StringName, amount: float, _source_id: StringName, hit_pos: Vector3, _is_melee: bool) -> void:
 	if target_id != char_id or is_dead or amount <= 0.0:
 		return
-	current_hp = maxf(0.0, current_hp - amount)
+	var mitigated: float = amount * (1.0 - clampf(_damage_reduction, 0.0, 0.70))
+	current_hp = maxf(0.0, current_hp - mitigated)
 	_flash_timer = 0.16
 	HumanoidRigBuilder.set_rig_tint(_rig, Color(0.95, 0.25, 0.22, 1.0))
 	_update_label()
 	EventBus.character_vitals_updated.emit(char_id, current_hp, max_hp)
-	EventBus.hit_confirmed.emit(char_id, amount, current_hp <= 0.0, hit_pos)
+	EventBus.hit_confirmed.emit(char_id, mitigated, current_hp <= 0.0, hit_pos)
 	if current_hp <= 0.0:
 		is_dead = true
 		EventBus.entity_died.emit(char_id, &"companion", global_position)
@@ -371,7 +375,9 @@ func _apply_stats(stats: Dictionary) -> void:
 	max_hp = maxf(1.0, float(stats.get("max_hp", max_hp)))
 	if max_hp > prev_max:
 		current_hp = minf(max_hp, current_hp + (max_hp - prev_max))
-	_move_speed_mult = float(stats.get("move_speed_mult", 1.0))
+	_walk_speed_mult = float(stats.get("walk_speed_mult", stats.get("move_speed_mult", 1.0)))
+	_sprint_speed_mult = float(stats.get("sprint_speed_mult", _walk_speed_mult))
+	_damage_reduction = float(stats.get("damage_reduction", 0.0))
 	_melee_damage_mult = float(stats.get("melee_damage_mult", 1.0))
 	_ranged_damage_mult = float(stats.get("ranged_damage_mult", 1.0))
 	_pistol_damage_mult = float(stats.get("pistol_damage_mult", 1.0))
@@ -385,7 +391,9 @@ func _apply_stats(stats: Dictionary) -> void:
 func _apply_loadout(loadout: Dictionary) -> void:
 	if loadout.is_empty():
 		return
-	_medkits = int(loadout.get("medkits", _medkits))
+	_medkits = int(loadout.get("total_medicines", loadout.get("medkits", _medkits)))
+	if loadout.has("equipped_armor_ids") and not _rig.is_empty():
+		HumanoidRigBuilder.apply_equipped_armor(_rig, loadout["equipped_armor_ids"] as Dictionary)
 	if _ranged_data != null:
 		var mags: Dictionary = loadout.get("mag_ammo", {})
 		var res: Dictionary = loadout.get("reserve_ammo", {})

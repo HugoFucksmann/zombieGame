@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EquipmentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/equipment_data.gd" id="1_eq"]
+
+[resource]
+script = ExtResource("1_eq")
+item_id = &"eq_legs_jeans"
+display_name = "Pantalón Reforzado"
+description = "Tejido resistente con rodilleras acolchadas."
+slot = 2
+grid_size = Vector2i(2, 2)
+tier = 1
+damage_reduction_pct = 0.04
+max_stamina_bonus = 8.0

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EquipmentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/equipment_data.gd" id="1_eq"]
+
+[resource]
+script = ExtResource("1_eq")
+item_id = &"eq_feet_sneakers"
+display_name = "Zapatillas Tácticas"
+description = "Calzado ligero que favorece velocidad y esquive rápido."
+slot = 3
+grid_size = Vector2i(2, 1)
+tier = 1
+damage_reduction_pct = 0.02
+walk_speed_mult_bonus = 0.05
+sprint_speed_mult_bonus = 0.06
+dodge_cooldown_mult_bonus = -0.08

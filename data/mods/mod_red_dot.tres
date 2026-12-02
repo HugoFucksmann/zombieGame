@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="WeaponModData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/weapon_mod_data.gd" id="1_mod"]
+
+[resource]
+script = ExtResource("1_mod")
+item_id = &"mod_red_dot"
+display_name = "Mira Punto Rojo"
+description = "Óptica reflex limpia para encare rápido y menor dispersión."
+slot_type = 1
+grid_size = Vector2i(1, 1)
+compatible_categories = Array[int]([0, 1, 2, 3, 4, 5])
+spread_mult_bonus = -0.14
+aim_fov_delta = -4.0

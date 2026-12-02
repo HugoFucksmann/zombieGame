@@ -230,12 +230,17 @@ display_name = "Soldado"
 specialty_label = "Rifle de Asalto"
 description = "Combatiente versátil especializado en fuego automático controlado e infantería."
 preferred_weapon_id = &"assault_rifle"
-allowed_ranged_ids = Array[StringName]([&"assault_rifle", &"pistol"])
+starting_secondary_id = &"pistol"
+allowed_primary_categories = Array[int]([4])
+allowed_secondary_categories = Array[int]([2])
 starting_melee_id = &"combat_knife"
-starting_medkits = 2
-starting_scrap = 10
-starting_ammo_reserve = {
-"assault_rifle": 150,
-"pistol": 45
+starting_equipment_ids = Array[StringName]([&"eq_head_cap", &"eq_body_jacket", &"eq_feet_boots"])
+starting_medicines = {
+"med_bandage": 2,
+"med_painkiller": 1
+}
+starting_ammo = {
+"ammo_pistol": 30,
+"ammo_rifle": 90
 }
 skill_nodes = Array[ExtResource("2_skill")]([SubResource("Skill_1"), SubResource("Skill_2"), SubResource("Skill_3"), SubResource("Skill_4"), SubResource("Skill_5"), SubResource("Skill_6"), SubResource("Skill_7"), SubResource("Skill_8"), SubResource("Skill_9"), SubResource("Skill_10"), SubResource("Skill_11"), SubResource("Skill_12"), SubResource("Skill_13")])

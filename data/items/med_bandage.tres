@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="MedicineData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/medicine_data.gd" id="1_med"]
+
+[resource]
+script = ExtResource("1_med")
+item_id = &"med_bandage"
+display_name = "Venda Estéril"
+description = "Detiene sangrados leves y recupera algo de salud (ocupa 2x1)."
+grid_size = Vector2i(2, 1)
+max_stack = 4
+heal_amount = 20.0
+supports_medic_aura = false

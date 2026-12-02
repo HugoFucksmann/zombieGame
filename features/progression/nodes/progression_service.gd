@@ -14,6 +14,7 @@ func _ready() -> void:
 	catalog.load_defaults()
 	EventBus.character_switched.connect(_on_character_switched)
 	EventBus.character_died_permanently.connect(_on_character_died_permanently)
+	EventBus.character_loadout_updated.connect(_on_character_loadout_updated)
 	EventBus.entity_died.connect(_on_entity_died)
 	EventBus.xp_awarded.connect(_on_xp_awarded)
 
@@ -21,9 +22,14 @@ func _ready() -> void:
 func register_character(char_id: StringName, class_id: StringName, rolled_stats: Dictionary = {}) -> CharacterProgressionLogic:
 	var cls: CharacterClassData = catalog.get_by_id(class_id)
 	var prog := CharacterProgressionLogic.new(char_id, cls, rolled_stats)
+	if _equipment_cache.has(char_id):
+		prog.set_equipment_bonuses(_equipment_cache[char_id])
 	profiles[char_id] = prog
 	_broadcast_profile(char_id)
 	return prog
+
+
+var _equipment_cache: Dictionary = {} # char_id -> Dictionary
 
 
 func get_effective_stats(char_id: StringName) -> Dictionary:
@@ -33,6 +39,7 @@ func get_effective_stats(char_id: StringName) -> Dictionary:
 
 func remove_character(char_id: StringName) -> void:
 	profiles.erase(char_id)
+	_equipment_cache.erase(char_id)
 
 
 func get_profile(char_id: StringName) -> CharacterProgressionLogic:
@@ -74,6 +81,15 @@ func _broadcast_profile(char_id: StringName) -> void:
 		return
 	EventBus.character_progressed.emit(char_id, prog.level, prog.available_skill_points, prog.available_stat_points)
 	EventBus.character_effective_stats_updated.emit(char_id, prog.compute_effective_stats())
+
+
+func _on_character_loadout_updated(char_id: StringName, loadout: Dictionary) -> void:
+	var eq_mods: Dictionary = loadout.get("equipment_modifiers", {})
+	_equipment_cache[char_id] = eq_mods
+	var prog: CharacterProgressionLogic = get_profile(char_id)
+	if prog != null:
+		prog.set_equipment_bonuses(eq_mods)
+		_broadcast_profile(char_id)
 
 
 func _on_character_switched(new_active_id: StringName, _previous_active_id: StringName) -> void:

@@ -150,7 +150,7 @@ func _build_ui() -> void:
 	left_panel.add_child(left_v)
 
 	var cls_lbl := Label.new()
-	cls_lbl.text = "ESPECIALIZACIÓN DE CLASE (8)"
+	cls_lbl.text = "ESPECIALIZACIÓN DE CLASE (%d)" % _classes.size()
 	cls_lbl.add_theme_font_size_override("font_size", 12)
 	cls_lbl.modulate = Color(0.88, 0.76, 0.48, 1.0)
 	left_v.add_child(cls_lbl)
@@ -308,13 +308,13 @@ func _reroll_stats() -> void:
 		_roll_count_label.text = "Tirada #%d" % _roll_count
 	_rolled_stats = StatDefinitionData.roll_all_4d6()
 	var total: int = 0
-	for k: StringName in StatDefinitionData.STAT_ORDER:
+	for k: StringName in StatDefinitionData.ROLLED_STAT_ORDER:
 		total += int(_rolled_stats[k])
 
 	for c: Node in _stats_box.get_children():
 		c.queue_free()
 
-	for k: StringName in StatDefinitionData.STAT_ORDER:
+	for k: StringName in StatDefinitionData.ROLLED_STAT_ORDER:
 		var val: int = int(_rolled_stats[k])
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
@@ -322,7 +322,7 @@ func _reroll_stats() -> void:
 
 		var lbl := Label.new()
 		lbl.text = StatDefinitionData.get_stat_label(k)
-		lbl.custom_minimum_size = Vector2(145, 0)
+		lbl.custom_minimum_size = Vector2(155, 0)
 		row.add_child(lbl)
 
 		var bar := ProgressBar.new()
@@ -351,15 +351,21 @@ func _reroll_stats() -> void:
 		num.modulate = num_col
 		row.add_child(num)
 
+	var dr_note := Label.new()
+	dr_note.text = "Reducción de daño %: 0% base (mejora con equipo y puntos)"
+	dr_note.add_theme_font_size_override("font_size", 11)
+	dr_note.modulate = Color(0.68, 0.74, 0.78, 1.0)
+	_stats_box.add_child(dr_note)
+
 	var tier_tag: String = "Superviviente"
 	var tier_col := Color(0.84, 0.85, 0.82, 1.0)
-	if total >= 82:
+	if total >= 95:
 		tier_tag = "Élite"
 		tier_col = Color(0.98, 0.84, 0.40, 1.0)
-	elif total >= 74:
+	elif total >= 86:
 		tier_tag = "Veterano"
 		tier_col = Color(0.62, 0.88, 0.56, 1.0)
-	_total_label.text = "Total: %d (%s)" % [total, tier_tag]
+	_total_label.text = "Total (7 stats): %d (%s)" % [total, tier_tag]
 	_total_label.modulate = tier_col
 
 
@@ -368,26 +374,23 @@ func _refresh_class_info() -> void:
 		return
 	var cls: CharacterClassData = _classes[_selected_class_idx]
 	_class_badge.text = "[%s]" % cls.specialty_label.to_upper()
-	if cls.class_id == &"medic":
-		_class_role_pill.text = "ROL: SOPORTE MÉDICO"
-		_class_role_pill.modulate = Color(0.54, 0.88, 0.62, 1.0)
-	elif cls.class_id == &"mechanic":
-		_class_role_pill.text = "ROL: INGENIERÍA DE BASE"
-		_class_role_pill.modulate = Color(0.92, 0.72, 0.36, 1.0)
-	else:
-		_class_role_pill.text = "ROL: COMBATE TÁCTICO"
-		_class_role_pill.modulate = Color(0.72, 0.82, 0.88, 1.0)
+	_class_role_pill.text = "ROL: COMBATE TÁCTICO"
+	_class_role_pill.modulate = Color(0.72, 0.82, 0.88, 1.0)
 
 	_class_portrait_rect.texture = DarkThemeFactory.get_portrait_texture(cls.class_id)
 	_ranged_preview_icon.texture = DarkThemeFactory.get_weapon_icon(cls.preferred_weapon_id)
 	_melee_preview_icon.texture = DarkThemeFactory.get_weapon_icon(cls.starting_melee_id)
 
+	var med_total: int = 0
+	for m_cnt: Variant in cls.starting_medicines.values():
+		med_total += int(m_cnt)
+
 	_class_desc.text = cls.description
-	_class_kit_label.text = "Armas: %s  ·  Melee: %s\nBotiquines: %d  ·  Chatarra: %d" % [
-		GameDataCatalog.format_weapon_list(cls.allowed_ranged_ids),
+	_class_kit_label.text = "Categorías: %s  ·  Melee: %s\nEquipo inicial: %d pzs  ·  Medicinas: %d" % [
+		cls.format_allowed_categories(),
 		GameDataCatalog.get_weapon_display_name(cls.starting_melee_id),
-		cls.starting_medkits,
-		cls.starting_scrap,
+		cls.starting_equipment_ids.size(),
+		med_total,
 	]
 
 

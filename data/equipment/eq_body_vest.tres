@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EquipmentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/equipment_data.gd" id="1_eq"]
+
+[resource]
+script = ExtResource("1_eq")
+item_id = &"eq_body_vest"
+display_name = "Chaleco Táctico"
+description = "Chaleco con placas ligeras y múltiples portacargadores."
+slot = 1
+grid_size = Vector2i(2, 3)
+tier = 2
+damage_reduction_pct = 0.16
+max_hp_bonus = 20.0
+carry_grid_rows_bonus = 2
+sprint_speed_mult_bonus = -0.03

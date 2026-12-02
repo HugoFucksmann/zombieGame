@@ -13,6 +13,7 @@ signal damage_requested(target_id: StringName, amount: float, source_id: StringN
 signal hit_confirmed(target_id: StringName, amount: float, killed: bool, hit_position: Vector3)
 signal entity_died(entity_id: StringName, entity_type: StringName, position: Vector3)
 signal noise_emitted(origin: Vector3, radius: float, source_id: StringName, noise_type: StringName)
+signal dodge_performed(entity_id: StringName, direction: Vector3)
 signal zombie_state_changed(zombie_id: StringName, ai_state: int, is_dismembered: bool)
 signal combat_hud_updated(
 	entity_id: StringName,

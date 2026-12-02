@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EquipmentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/equipment_data.gd" id="1_eq"]
+
+[resource]
+script = ExtResource("1_eq")
+item_id = &"eq_body_jacket"
+display_name = "Chaqueta Reforzada"
+description = "Chaqueta de cuero grueso con bolsillos interiores."
+slot = 1
+grid_size = Vector2i(2, 2)
+tier = 1
+damage_reduction_pct = 0.06
+max_hp_bonus = 10.0
+carry_grid_rows_bonus = 1

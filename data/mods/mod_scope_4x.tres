@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="WeaponModData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/weapon_mod_data.gd" id="1_mod"]
+
+[resource]
+script = ExtResource("1_mod")
+item_id = &"mod_scope_4x"
+display_name = "Mira Telescópica 4x"
+description = "Aumenta el zoom, la precisión y el alcance a larga distancia."
+slot_type = 1
+grid_size = Vector2i(1, 1)
+compatible_categories = Array[int]([1, 3, 4])
+spread_mult_bonus = -0.25
+max_range_bonus = 35.0
+aim_fov_delta = -12.0

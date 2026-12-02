@@ -6,6 +6,7 @@
 script = ExtResource("1_mw")
 weapon_id = &"combat_knife"
 display_name = "Cuchillo de Combate"
+grid_size = Vector2i(1, 2)
 damage = 28.0
 attack_range = 1.85
 arc_degrees = 75.0
