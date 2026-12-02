@@ -122,6 +122,9 @@ var _ammo_sub_label: Label
 var _melee_hint_label: Label
 var _medkit_label: Label
 var _slot_hint_label: Label
+var _stance_label: Label
+var _light_label: Label
+var _dodge_label: Label
 var _melee_event_panel: PanelContainer
 var _melee_event_label: Label
 var _melee_event_timer: float = 0.0
@@ -154,6 +157,7 @@ func _ready() -> void:
 	EventBus.hit_confirmed.connect(_on_hit_confirmed)
 	EventBus.melee_outcome_triggered.connect(_on_melee_outcome_triggered)
 	EventBus.combat_hud_updated.connect(_on_combat_hud_updated)
+	EventBus.player_stance_updated.connect(_on_player_stance_updated)
 	EventBus.system_notification.connect(_on_system_notification)
 
 	EventBus.character_recruited.connect(_on_character_recruited)
@@ -188,8 +192,8 @@ func _build_minimal_hud() -> void:
 	root.theme = DarkThemeFactory.get_survival_theme()
 	root.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	root.offset_left = 22
-	root.offset_top = -114
-	root.offset_right = 560
+	root.offset_top = -128
+	root.offset_right = 580
 	root.offset_bottom = -20
 	root.add_theme_constant_override("separation", 16)
 	root.alignment = BoxContainer.ALIGNMENT_BEGIN
@@ -307,6 +311,32 @@ func _build_minimal_hud() -> void:
 	_medkit_label.add_theme_color_override("font_color", Color(0.64, 0.90, 0.68, 0.96))
 	_apply_text_outline(_medkit_label, 3)
 	med_chip.add_child(_medkit_label)
+
+	var stance_row := HBoxContainer.new()
+	stance_row.add_theme_constant_override("separation", 10)
+	stance_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gear_col.add_child(stance_row)
+
+	_stance_label = Label.new()
+	_stance_label.text = "DE PIE [Ctrl]"
+	_stance_label.add_theme_font_size_override("font_size", 10)
+	_stance_label.add_theme_color_override("font_color", Color(0.76, 0.78, 0.74, 0.85))
+	_apply_text_outline(_stance_label, 2)
+	stance_row.add_child(_stance_label)
+
+	_light_label = Label.new()
+	_light_label.text = "LINTERNA ON [T]"
+	_light_label.add_theme_font_size_override("font_size", 10)
+	_light_label.add_theme_color_override("font_color", Color(0.98, 0.90, 0.56, 0.96))
+	_apply_text_outline(_light_label, 2)
+	stance_row.add_child(_light_label)
+
+	_dodge_label = Label.new()
+	_dodge_label.text = "ESQUIVE LISTO [Espacio]"
+	_dodge_label.add_theme_font_size_override("font_size", 10)
+	_dodge_label.add_theme_color_override("font_color", Color(0.74, 0.92, 0.62, 0.95))
+	_apply_text_outline(_dodge_label, 2)
+	stance_row.add_child(_dodge_label)
 
 
 func _apply_text_outline(lbl: Label, outline_sz: int) -> void:
@@ -639,3 +669,25 @@ func _on_combat_hud_updated(
 	var r_id: StringName = StringName(_weapon_name_to_id.get(ranged_name, &""))
 	var m_id: StringName = StringName(_weapon_name_to_id.get(melee_name, &""))
 	_update_weapon_icons(r_id, m_id)
+
+
+func _on_player_stance_updated(_p_entity_id: StringName, is_crouching: bool, flashlight_on: bool, dodge_ready_ratio: float) -> void:
+	if _stance_label != null:
+		_stance_label.text = "SIGILO [Ctrl]" if is_crouching else "DE PIE [Ctrl]"
+		_stance_label.add_theme_color_override(
+			"font_color",
+			Color(0.56, 0.88, 0.92, 0.96) if is_crouching else Color(0.76, 0.78, 0.74, 0.85)
+		)
+	if _light_label != null:
+		_light_label.text = "LINTERNA ON [T]" if flashlight_on else "LINTERNA OFF [T]"
+		_light_label.add_theme_color_override(
+			"font_color",
+			Color(0.98, 0.90, 0.56, 0.96) if flashlight_on else Color(0.56, 0.58, 0.60, 0.75)
+		)
+	if _dodge_label != null:
+		if dodge_ready_ratio >= 0.999:
+			_dodge_label.text = "ESQUIVE LISTO [Espacio]"
+			_dodge_label.add_theme_color_override("font_color", Color(0.74, 0.92, 0.62, 0.95))
+		else:
+			_dodge_label.text = "ESQUIVE %d%%" % int(roundf(dodge_ready_ratio * 100.0))
+			_dodge_label.add_theme_color_override("font_color", Color(0.86, 0.68, 0.34, 0.92))

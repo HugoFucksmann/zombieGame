@@ -9,6 +9,7 @@ func run() -> void:
 	_test_tank_archetype_and_mid_ray_hit()
 	_test_tank_instant_kill_resistance_knockback_and_origin_target()
 	_test_zonal_damage_head_body_legs()
+	_test_stealth_visibility_reduces_detection()
 
 
 func _make_common_arch() -> ZombieArchetypeData:
@@ -227,3 +228,23 @@ func _test_zonal_damage_head_body_legs() -> void:
 	var legs_res: Dictionary = sim.apply_zonal_damage(&"zl", 50.0, ZombieSimLogic.HitZone.LEGS, &"p1", z_pos)
 	assert_near(float(legs_res["damage_applied"]), 50.0 * ZombieSimLogic.LEGS_DAMAGE_MULT, 0.01, "LEGS applies 0.65x damage")
 	assert_near(z_legs.hp, 300.0 - 50.0 * ZombieSimLogic.LEGS_DAMAGE_MULT, 0.01, "LEGS reduced damage deducted")
+
+
+func _test_stealth_visibility_reduces_detection() -> void:
+	var sim := ZombieSimLogic.new(808)
+	sim.register_archetype(_make_common_arch())
+
+	# sight_range = 16.0; a 12m un objetivo agachado sin linterna (0.55 => 8.8m) no debe detectarse
+	var z_far_cone := sim.spawn_zombie(&"z_stealth_far", &"common", Vector3(0.0, 0.0, -12.0))
+	z_far_cone.yaw = PI
+	var z_close_cone := sim.spawn_zombie(&"z_stealth_close", &"common", Vector3(0.0, 0.0, -7.5))
+	z_close_cone.yaw = PI
+
+	var crouched_targets: Array[Dictionary] = [{"id": &"p1", "pos": Vector3.ZERO, "visibility_mult": 0.55}]
+	sim.step_all(0.1, Vector3.ZERO, crouched_targets)
+	assert_eq(z_far_cone.ai_state, ZombieStateMachine.AiState.WANDER, "crouched dark player at 12m avoids zombie sight detection")
+	assert_eq(z_close_cone.ai_state, ZombieStateMachine.AiState.CHASE, "crouched dark player at 7.5m still detected within reduced 8.8m cone")
+
+	var standing_targets: Array[Dictionary] = [{"id": &"p1", "pos": Vector3.ZERO, "visibility_mult": 1.0}]
+	sim.step_all(0.1, Vector3.ZERO, standing_targets)
+	assert_eq(z_far_cone.ai_state, ZombieStateMachine.AiState.CHASE, "standing player at 12m is detected inside 16m sight cone")

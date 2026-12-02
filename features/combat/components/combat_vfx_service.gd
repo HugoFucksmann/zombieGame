@@ -12,10 +12,31 @@ func _ready() -> void:
 	EventBus.melee_attack_performed.connect(_on_melee_attack_performed)
 	EventBus.hit_confirmed.connect(_on_hit_confirmed)
 	EventBus.melee_outcome_triggered.connect(_on_melee_outcome_triggered)
+	EventBus.dodge_performed.connect(_on_dodge_performed)
+	EventBus.noise_emitted.connect(_on_noise_emitted)
 
 
 func _on_character_switched(new_active_id: StringName, _prev_id: StringName) -> void:
 	active_player_id = new_active_id
+
+
+func _on_dodge_performed(entity_id: StringName, _direction: Vector3) -> void:
+	var scene_root: Node = get_tree().current_scene
+	if scene_root == null:
+		return
+	for n: Node in get_tree().get_nodes_in_group(&"player"):
+		var n3 := n as Node3D
+		if n3 != null and n3.has_meta(&"entity_id") and n3.get_meta(&"entity_id") == entity_id:
+			CombatImpactVfx.spawn_dust_puff(scene_root, n3.global_position, 1.45)
+			return
+
+
+func _on_noise_emitted(origin: Vector3, _radius: float, _source_id: StringName, noise_type: StringName) -> void:
+	if noise_type != &"footstep":
+		return
+	var scene_root: Node = get_tree().current_scene
+	if scene_root != null:
+		CombatImpactVfx.spawn_dust_puff(scene_root, origin, 0.85)
 
 
 func _on_shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3, weapon_id: StringName, max_range: float, _damage: float) -> void:

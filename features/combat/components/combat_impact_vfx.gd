@@ -11,6 +11,7 @@ var _max_life: float = 0.25
 var _particles: Array[Dictionary] = []
 var _light: OmniLight3D
 var _fade_mat: StandardMaterial3D
+var _gravity_scale: float = 1.0
 
 
 static func spawn_muzzle_flash(parent: Node, origin: Vector3, direction: Vector3) -> void:
@@ -27,6 +28,14 @@ static func spawn_hit_burst(parent: Node, pos: Vector3, is_flesh: bool, heavy_sp
 	var vfx := CombatImpactVfx.new()
 	parent.add_child(vfx)
 	vfx._setup_burst(pos, is_flesh, heavy_splatter)
+
+
+static func spawn_dust_puff(parent: Node, pos: Vector3, puff_scale: float = 1.0) -> void:
+	if parent == null:
+		return
+	var vfx := CombatImpactVfx.new()
+	parent.add_child(vfx)
+	vfx._setup_dust(pos, puff_scale)
 
 
 func _setup_muzzle(origin: Vector3, direction: Vector3) -> void:
@@ -95,6 +104,30 @@ func _setup_burst(pos: Vector3, is_flesh: bool, heavy_splatter: bool) -> void:
 		_life = _max_life
 
 
+func _setup_dust(pos: Vector3, puff_scale: float) -> void:
+	global_position = pos + Vector3(0.0, 0.05, 0.0)
+	_max_life = 0.30
+	_life = _max_life
+	_gravity_scale = 0.08
+
+	_fade_mat = StandardMaterial3D.new()
+	_fade_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_fade_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_fade_mat.albedo_color = Color(0.42, 0.42, 0.40, 0.48)
+
+	var count: int = 5 if puff_scale > 1.1 else 3
+	for _i: int in count:
+		var mote := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		var sz: float = randf_range(0.06, 0.11) * puff_scale
+		b.size = Vector3(sz, sz * 0.75, sz)
+		mote.mesh = b
+		mote.material_override = _fade_mat
+		add_child(mote)
+		var vel := Vector3(randf_range(-1.1, 1.1), randf_range(0.25, 0.75), randf_range(-1.1, 1.1)) * puff_scale
+		_particles.append({"node": mote, "vel": vel})
+
+
 func _process(delta: float) -> void:
 	_life -= delta
 	if _life <= 0.0:
@@ -104,7 +137,7 @@ func _process(delta: float) -> void:
 	for p: Dictionary in _particles:
 		var node := p["node"] as Node3D
 		var vel: Vector3 = p["vel"]
-		vel.y -= 9.8 * delta
+		vel.y -= 9.8 * _gravity_scale * delta
 		p["vel"] = vel
 		node.position += vel * delta
 		if node.global_position.y <= 0.03:

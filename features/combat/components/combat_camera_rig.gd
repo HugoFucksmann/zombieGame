@@ -62,13 +62,14 @@ func add_recoil(amount: float) -> void:
 	logic.add_recoil(amount)
 
 
-func update_rig(delta: float) -> void:
-	logic.step(delta, is_aiming)
+func update_rig(delta: float, is_crouching: bool = false, flat_speed: float = 0.0, is_sprinting: bool = false) -> void:
+	logic.step(delta, is_aiming, is_crouching, flat_speed, is_sprinting)
 	rotation.y = yaw
 	_pitch_pivot.rotation.x = clampf(pitch + logic.recoil_pitch, deg_to_rad(min_pitch_deg), deg_to_rad(max_pitch_deg))
 	_lateral_pivot.position = Vector3(logic.get_lateral_offset(), logic.get_height_offset(), 0.0)
 	_spring_arm.spring_length = logic.get_distance()
 	_camera.fov = logic.get_fov()
+	_camera.position = logic.get_bob_offset()
 
 
 func get_aim_ray(spread_rad: float = 0.0, advance_past_point: Vector3 = Vector3.INF) -> Dictionary:

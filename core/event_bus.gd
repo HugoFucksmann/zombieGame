@@ -14,6 +14,7 @@ signal hit_confirmed(target_id: StringName, amount: float, killed: bool, hit_pos
 signal entity_died(entity_id: StringName, entity_type: StringName, position: Vector3)
 signal noise_emitted(origin: Vector3, radius: float, source_id: StringName, noise_type: StringName)
 signal dodge_performed(entity_id: StringName, direction: Vector3)
+signal player_stance_updated(entity_id: StringName, is_crouching: bool, flashlight_on: bool, dodge_ready_ratio: float)
 signal zombie_state_changed(zombie_id: StringName, ai_state: int, is_dismembered: bool)
 signal combat_hud_updated(
 	entity_id: StringName,

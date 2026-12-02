@@ -11,6 +11,7 @@ extends CharacterBody3D
 @export var base_walk_speed: float = 5.2
 @export var base_sprint_speed: float = 8.0
 @export var base_aim_walk_speed: float = 3.2
+@export var base_crouch_speed: float = 2.8
 @export var acceleration: float = 16.0
 @export var gravity_strength: float = 24.0
 
@@ -55,11 +56,20 @@ var _muzzle_marker: Marker3D
 var _flashlight: SpotLight3D
 
 var _is_aiming: bool = false
+var is_crouching: bool = false
+var flashlight_on: bool = true
+var stealth_visibility_mult: float = 1.0
 var _melee_anim_timer: float = 0.0
-var _anim_phase: float = 0.0
+var _motion_driver: HumanoidMotionDriver = HumanoidMotionDriver.new()
+var _capsule_col: CollisionShape3D
+var _capsule_shape: CapsuleShape3D
 var _sprint_noise_timer: float = 0.0
+var _walk_noise_timer: float = 0.0
 var _no_ammo_hint_cooldown: float = 0.0
 var _melee_shape: SphereShape3D
+var _prev_hp: float = 100.0
+var _last_flat_speed: float = 0.0
+var _last_sprinting: bool = false
 
 var _char_vitals: Dictionary = {} # char_id -> {"hp": float, "stamina": float}
 var _stats_cache_by_char: Dictionary = {} # char_id -> Dictionary
@@ -132,13 +142,13 @@ func _load_default_weapons() -> void:
 
 
 func _build_visuals_and_collision() -> void:
-	var col := CollisionShape3D.new()
-	var cap := CapsuleShape3D.new()
-	cap.radius = 0.36
-	cap.height = 1.75
-	col.shape = cap
-	col.position = Vector3(0.0, 0.88, 0.0)
-	add_child(col)
+	_capsule_col = CollisionShape3D.new()
+	_capsule_shape = CapsuleShape3D.new()
+	_capsule_shape.radius = 0.36
+	_capsule_shape.height = 1.75
+	_capsule_col.shape = _capsule_shape
+	_capsule_col.position = Vector3(0.0, 0.875, 0.0)
+	add_child(_capsule_col)
 
 	_visual_root = Node3D.new()
 	_visual_root.name = "VisualRoot"
@@ -217,7 +227,12 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 	if aim_changed or weapon.is_reloading != was_reloading:
 		_sync_equipped_visuals()
 
-	_camera_rig.update_rig(delta)
+	if frame.crouch_pressed:
+		is_crouching = not is_crouching
+	if frame.flashlight_pressed:
+		flashlight_on = not flashlight_on
+
+	_camera_rig.update_rig(delta, is_crouching, _last_flat_speed, _last_sprinting)
 
 	if _is_aiming:
 		if frame.primary_pressed and weapon.current_ammo <= 0 and not weapon.is_reloading:
@@ -239,25 +254,29 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 
 	if frame.dodge_pressed:
 		if dodge.try_start_dodge(wish_dir, -_visual_root.global_basis.z, _dodge_cooldown):
+			is_crouching = false
 			EventBus.dodge_performed.emit(entity_id, dodge.dodge_direction)
 			health_component.logic.invulnerable = true
 
-	var trying_sprint: bool = frame.sprint and not _is_aiming and not dodge.is_dodging() and wish_dir.length_squared() > 0.01
+	if frame.sprint and not _is_aiming and not dodge.is_dodging() and wish_dir.length_squared() > 0.01:
+		is_crouching = false
+
+	var trying_sprint: bool = frame.sprint and not _is_aiming and not is_crouching and not dodge.is_dodging() and wish_dir.length_squared() > 0.01
 	var can_sprint: bool = stamina.step(delta, trying_sprint)
-	if can_sprint:
-		_sprint_noise_timer -= delta
-		if _sprint_noise_timer <= 0.0:
-			_sprint_noise_timer = 0.45
-			EventBus.noise_emitted.emit(global_position, 11.0 * _noise_mult, entity_id, &"footstep")
-	else:
-		_sprint_noise_timer = 0.0
+
+	if _capsule_shape != null and _capsule_col != null:
+		var target_h: float = 1.18 if is_crouching else 1.75
+		_capsule_shape.height = MathUtils.damp_float(_capsule_shape.height, target_h, 12.0, delta)
+		_capsule_col.position.y = _capsule_shape.height * 0.5
 
 	if dodge.is_dodging():
 		velocity.x = dodge.dodge_direction.x * dodge.dodge_speed
 		velocity.z = dodge.dodge_direction.z * dodge.dodge_speed
 	else:
 		var target_speed: float = base_walk_speed * _walk_speed_mult
-		if _is_aiming:
+		if is_crouching:
+			target_speed = base_crouch_speed * _walk_speed_mult
+		elif _is_aiming:
 			target_speed = base_aim_walk_speed * _walk_speed_mult
 		elif can_sprint:
 			target_speed = base_sprint_speed * _sprint_speed_mult
@@ -272,6 +291,32 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 		velocity.y = 0.0
 	move_and_slide()
 
+	var flat_spd: float = Vector2(velocity.x, velocity.z).length()
+	_last_flat_speed = flat_spd
+	_last_sprinting = can_sprint
+
+	if can_sprint:
+		_walk_noise_timer = 0.0
+		_sprint_noise_timer -= delta
+		if _sprint_noise_timer <= 0.0:
+			_sprint_noise_timer = 0.42
+			EventBus.noise_emitted.emit(global_position, 11.0 * _noise_mult, entity_id, &"footstep")
+	elif flat_spd > 0.8 and not dodge.is_dodging():
+		_sprint_noise_timer = 0.0
+		_walk_noise_timer -= delta
+		if _walk_noise_timer <= 0.0:
+			_walk_noise_timer = 0.78 if is_crouching else 0.58
+			var walk_noise: float = (1.4 if is_crouching else 4.2) * _noise_mult
+			EventBus.noise_emitted.emit(global_position, walk_noise, entity_id, &"footstep")
+	else:
+		_sprint_noise_timer = 0.0
+		_walk_noise_timer = 0.0
+
+	if is_crouching:
+		stealth_visibility_mult = 0.78 if flashlight_on else 0.55
+	else:
+		stealth_visibility_mult = 1.12 if (can_sprint or flashlight_on) else 1.0
+
 	if _is_aiming:
 		_visual_root.rotation.y = MathUtils.damp_angle(_visual_root.rotation.y, frame.look_yaw, 18.0, delta)
 	elif wish_dir.length_squared() > 0.02:
@@ -282,10 +327,28 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 	if _melee_anim_timer > 0.0:
 		_melee_anim_timer = maxf(0.0, _melee_anim_timer - delta)
 		swing_t = _melee_anim_timer / 0.18
-	var flat_spd: float = Vector2(velocity.x, velocity.z).length()
-	_anim_phase = HumanoidRigBuilder.animate_rig(_rig, delta, _anim_phase, flat_spd, _is_aiming, swing_t)
+	var flat_vel := Vector3(velocity.x, 0.0, velocity.z)
+	var local_vx: float = flat_vel.dot(_visual_root.global_basis.x)
+	var local_vz: float = flat_vel.dot(_visual_root.global_basis.z)
+	_motion_driver.step(_rig, delta, {
+		"flat_speed": flat_spd,
+		"local_vel_x": local_vx,
+		"local_vel_z": local_vz,
+		"is_aiming": _is_aiming,
+		"is_crouching": is_crouching,
+		"is_sprinting": can_sprint,
+		"is_dodging": dodge.is_dodging(),
+		"is_reloading": weapon.is_reloading,
+		"melee_swing_t": swing_t,
+	})
+
 	if _flashlight != null:
-		_flashlight.light_energy = 2.4 if _is_aiming else 1.45
+		var has_laser: bool = _has_laser_light_mod()
+		_flashlight.visible = flashlight_on
+		_flashlight.light_energy = (2.8 if _is_aiming else 1.95) if has_laser else (2.4 if _is_aiming else 1.45)
+		_flashlight.spot_range = 38.0 if has_laser else 28.0
+		_flashlight.spot_angle = 28.0 if has_laser else 34.0
+		_flashlight.light_color = Color(1.0, 0.96, 0.88, 1.0) if has_laser else Color(0.98, 0.94, 0.84, 1.0)
 
 	_emit_hud_snapshot()
 
@@ -391,6 +454,7 @@ func _execute_melee_attack(melee: MeleeWeaponLogic) -> void:
 
 func _execute_ranged_shot(weapon: RangedWeaponLogic) -> void:
 	_camera_rig.add_recoil(weapon.effective_recoil_kick * _recoil_mult)
+	_motion_driver.trigger_shot_recoil(clampf(weapon.effective_recoil_kick * 0.45, 0.4, 1.8))
 	EventBus.noise_emitted.emit(global_position, weapon.effective_noise_radius * _noise_mult, entity_id, &"gunshot")
 	EventBus.character_ammo_sync.emit(entity_id, weapon.data.weapon_id, weapon.current_ammo, _get_reserve(weapon.data.weapon_id))
 
@@ -466,6 +530,9 @@ func _execute_ranged_shot(weapon: RangedWeaponLogic) -> void:
 
 
 func _on_health_changed(current_hp: float, p_max_hp: float) -> void:
+	if current_hp < _prev_hp - 0.5 and _motion_driver != null:
+		_motion_driver.trigger_stagger(1.0)
+	_prev_hp = current_hp
 	EventBus.character_vitals_updated.emit(entity_id, current_hp, p_max_hp)
 
 
@@ -495,6 +562,7 @@ func _on_character_switched(new_active_id: StringName, previous_active_id: Strin
 	health_component.entity_id = entity_id
 	health_component.logic.is_dead = false
 	_is_aiming = false
+	is_crouching = false
 	_camera_rig.set_aiming(false)
 	_sync_equipped_visuals()
 
@@ -502,6 +570,7 @@ func _on_character_switched(new_active_id: StringName, previous_active_id: Strin
 		_apply_loadout(_loadout_cache_by_char[entity_id])
 	if _stats_cache_by_char.has(entity_id):
 		_on_character_stats_updated(entity_id, _stats_cache_by_char[entity_id])
+	_prev_hp = health_component.logic.current_hp
 
 
 func _on_character_died_permanently(dead_id: StringName, _community_id: StringName) -> void:
@@ -616,6 +685,7 @@ func _on_character_stats_updated(char_id: StringName, stats: Dictionary) -> void
 		health_component.logic.current_hp = clampf(health_component.logic.current_hp + hp_delta, 1.0, new_max_hp)
 		stamina.current_stamina = clampf(stamina.current_stamina, 0.0, new_max_stam)
 
+	_prev_hp = health_component.logic.current_hp
 	_char_vitals[char_id] = {
 		"hp": health_component.logic.current_hp,
 		"stamina": stamina.current_stamina,
@@ -642,7 +712,9 @@ func _on_character_stats_updated(char_id: StringName, stats: Dictionary) -> void
 	_field_medic_aura_radius = float(stats.get("field_medic_aura_radius", 0.0))
 
 	if stats.has("tint_color"):
-		HumanoidRigBuilder.set_rig_tint(_rig, stats["tint_color"])
+		var tint_col: Color = stats["tint_color"] as Color
+		HumanoidRigBuilder.set_rig_tint(_rig, tint_col)
+		_motion_driver.set_base_tint(tint_col)
 
 
 func _rebuild_weapon_visuals() -> void:
@@ -691,6 +763,14 @@ func _active_melee() -> MeleeWeaponLogic:
 	return melee_slots[active_melee_index]
 
 
+func _has_laser_light_mod() -> bool:
+	var active_mods: Dictionary = _equipped_mods_by_slot.get(active_slot_index, {}) as Dictionary
+	for mod_v: Variant in active_mods.values():
+		if StringName(str(mod_v)) == &"mod_laser_light":
+			return true
+	return false
+
+
 func _emit_hud_snapshot() -> void:
 	var weapon: RangedWeaponLogic = _active_weapon()
 	var melee: MeleeWeaponLogic = _active_melee()
@@ -712,3 +792,7 @@ func _emit_hud_snapshot() -> void:
 		weapon.data.display_name,
 		melee.data.display_name
 	)
+	var dodge_ready_ratio: float = 1.0
+	if not dodge.can_dodge():
+		dodge_ready_ratio = clampf(1.0 - dodge.cooldown_remaining / maxf(0.1, dodge.cooldown_duration), 0.0, 0.99)
+	EventBus.player_stance_updated.emit(entity_id, is_crouching, flashlight_on, dodge_ready_ratio)

@@ -9,6 +9,8 @@ func run() -> void:
 	_test_ranged_auto_vs_semi_and_reload()
 	_test_ranged_mod_stats_without_mutating_template()
 	_test_camera_zoom_and_weapon_profile()
+	_test_input_frame_crouch_and_flashlight_roundtrip()
+	_test_camera_crouch_sprint_and_bob_attenuation()
 
 
 func _test_health_and_stamina() -> void:
@@ -150,3 +152,32 @@ func _test_camera_zoom_and_weapon_profile() -> void:
 	assert_near(cam.get_fov(), 52.0, 0.5, "zooms to weapon aim fov")
 	assert_near(cam.get_distance(), 2.15, 0.05, "moves closer over shoulder")
 	assert_near(cam.get_lateral_offset(), 0.90, 0.05, "shifts laterally to shoulder view")
+
+
+func _test_input_frame_crouch_and_flashlight_roundtrip() -> void:
+	var f := PlayerInputFrame.new()
+	f.crouch_pressed = true
+	f.flashlight_pressed = true
+	f.move_axes = Vector2(0.0, -1.0)
+	var restored := PlayerInputFrame.from_dict(f.to_dict())
+	assert_true(restored.crouch_pressed, "preserves crouch_pressed across network serialization")
+	assert_true(restored.flashlight_pressed, "preserves flashlight_pressed across network serialization")
+
+
+func _test_camera_crouch_sprint_and_bob_attenuation() -> void:
+	var cam := CombatCameraLogic.new()
+	var base_h: float = cam.get_height_offset()
+	for _i: int in 30:
+		cam.step(0.05, false, true, 0.0, false)
+	assert_near(cam.get_height_offset(), base_h - cam.crouch_height_drop, 0.05, "crouching drops camera height")
+
+	var cam_sprint := CombatCameraLogic.new()
+	for _i: int in 30:
+		cam_sprint.step(0.05, false, false, 8.0, true)
+	assert_true(cam_sprint.get_fov() > cam_sprint.explore_fov + 3.0, "sprinting widens camera FOV")
+	var free_bob: float = cam_sprint.get_bob_offset().length()
+
+	for _i: int in 30:
+		cam_sprint.step(0.05, true, false, 3.2, false)
+	var aim_bob: float = cam_sprint.get_bob_offset().length()
+	assert_true(free_bob > aim_bob * 3.0, "aiming strongly attenuates camera bob")

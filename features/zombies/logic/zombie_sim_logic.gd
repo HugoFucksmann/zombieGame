@@ -522,14 +522,17 @@ func _find_detected_target(
 
 	for t: Dictionary in targets:
 		var t_pos: Vector3 = t["pos"]
+		var vis_mult: float = clampf(float(t.get("visibility_mult", 1.0)), 0.35, 1.5)
+		var eff_sight: float = arch.sight_range * vis_mult
+		var eff_prox: float = arch.proximity_sense_range * lerpf(1.0, vis_mult, 0.5)
 		var to_t: Vector3 = t_pos - rec.position
 		to_t.y = 0.0
 		var d_sq: float = to_t.length_squared()
-		if d_sq > arch.sight_range * arch.sight_range:
+		if d_sq > eff_sight * eff_sight:
 			continue
 
 		var detected: bool = false
-		if d_sq <= arch.proximity_sense_range * arch.proximity_sense_range:
+		if d_sq <= eff_prox * eff_prox:
 			detected = true
 		elif d_sq > 0.01:
 			var dir: Vector3 = to_t / sqrt(d_sq)

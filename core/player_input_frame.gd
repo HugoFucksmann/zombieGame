@@ -17,6 +17,8 @@ var weapon_cycle_delta: int = 0 # +1 siguiente arma a distancia
 var melee_cycle_pressed: bool = false
 var use_medkit_pressed: bool = false
 var dodge_pressed: bool = false
+var crouch_pressed: bool = false
+var flashlight_pressed: bool = false
 
 
 func sanitize() -> PlayerInputFrame:
@@ -49,6 +51,8 @@ func to_dict() -> Dictionary:
 		"m_cycle": melee_cycle_pressed,
 		"medkit": use_medkit_pressed,
 		"dodge": dodge_pressed,
+		"crouch": crouch_pressed,
+		"light": flashlight_pressed,
 	}
 
 
@@ -67,4 +71,6 @@ static func from_dict(data: Dictionary) -> PlayerInputFrame:
 	frame.melee_cycle_pressed = bool(data.get("m_cycle", false))
 	frame.use_medkit_pressed = bool(data.get("medkit", false))
 	frame.dodge_pressed = bool(data.get("dodge", false))
+	frame.crouch_pressed = bool(data.get("crouch", false))
+	frame.flashlight_pressed = bool(data.get("light", false))
 	return frame.sanitize()

@@ -146,9 +146,12 @@ func _collect_targets() -> Array[Dictionary]:
 			var dead_val: Variant = n3.get("is_dead")
 			if dead_val is bool and dead_val:
 				continue
+			var vis_val: Variant = n3.get(&"stealth_visibility_mult")
+			var vis_mult: float = float(vis_val) if (vis_val is float or vis_val is int) else 1.0
 			result.append({
 				"id": n3.get_meta(&"entity_id") as StringName,
 				"pos": n3.global_position,
+				"visibility_mult": vis_mult,
 			})
 	return result
 
