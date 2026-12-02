@@ -32,6 +32,7 @@ var _notify_timer: float = 0.0
 var _last_hp: float = -1.0
 var _last_entity_id: StringName = &""
 var _weapon_name_to_id: Dictionary = {} # String -> StringName
+var _melee_count_by_char: Dictionary = {} # char_id -> int
 
 
 func _ready() -> void:
@@ -176,6 +177,7 @@ func _build_minimal_hud() -> void:
 
 	_melee_hint_label = Label.new()
 	_melee_hint_label.text = "[V]"
+	_melee_hint_label.visible = false
 	_melee_hint_label.add_theme_font_size_override("font_size", 11)
 	_melee_hint_label.add_theme_color_override("font_color", Color(0.84, 0.85, 0.82, 0.92))
 	DarkThemeFactory.apply_text_outline(_melee_hint_label, 3)
@@ -310,6 +312,7 @@ func _on_character_recruited(char_id: StringName, _community_id: StringName, cla
 
 func _on_character_switched(new_active_id: StringName, _previous_active_id: StringName) -> void:
 	_squad_row.set_active(new_active_id)
+	_refresh_melee_hint(new_active_id)
 
 
 func _on_expedition_squad_changed(_community_id: StringName, active_id: StringName, companion_ids: Array[StringName]) -> void:
@@ -326,20 +329,35 @@ func _on_character_weapons_sync(char_id: StringName, ranged_id: StringName, mele
 
 
 func _on_character_loadout_updated(char_id: StringName, loadout_snapshot: Dictionary) -> void:
+	if loadout_snapshot.has("melee_slot_weapon_ids"):
+		var raw_melee: Variant = loadout_snapshot["melee_slot_weapon_ids"]
+		if raw_melee is Array:
+			_melee_count_by_char[char_id] = (raw_melee as Array).size()
 	if _is_active_or_unset(char_id):
 		var r_id: StringName = StringName(str(loadout_snapshot.get("equipped_ranged_id", &"")))
 		var m_id: StringName = StringName(str(loadout_snapshot.get("equipped_melee_id", &"")))
 		_update_weapon_icons(r_id, m_id)
+		_refresh_melee_hint(char_id)
+
+
+func _refresh_melee_hint(char_id: StringName) -> void:
+	if _melee_hint_label == null:
+		return
+	_melee_hint_label.visible = int(_melee_count_by_char.get(char_id, 1)) > 1
 
 
 func _on_character_died_permanently(dead_id: StringName, _community_id: StringName) -> void:
+	_melee_count_by_char.erase(dead_id)
 	_squad_row.remove_character(dead_id)
 
 
 func _on_world_state_reset() -> void:
+	_melee_count_by_char.clear()
 	_squad_row.clear_all()
 	_last_hp = -1.0
 	_last_entity_id = &""
+	if _melee_hint_label != null:
+		_melee_hint_label.visible = false
 	if _reticle_canvas != null:
 		_reticle_canvas.is_aiming = false
 		_reticle_canvas.is_reloading = false

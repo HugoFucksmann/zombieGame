@@ -67,6 +67,7 @@ static func compute_tactical_movement(
 	var formation_pos: Vector3 = leader_pos + (leader_basis * formation_offset)
 	formation_pos.y = leader_pos.y
 	var is_holding: bool = (order_id == EntityTags.ORDER_HOLD)
+	var is_stealth: bool = (order_id == EntityTags.ORDER_STEALTH)
 	var anchor_pos: Vector3 = hold_pos if is_holding else formation_pos
 	var dist_to_anchor_sq: float = SimLod.flat_distance_sq(self_pos, anchor_pos)
 
@@ -81,6 +82,8 @@ static func compute_tactical_movement(
 			"look_dir": look,
 			"goal_pos": hold_pos,
 			"stop_dist": config.follow_stop_dist_idle,
+			"is_crouching": false,
+			"is_sprinting": false,
 		}
 
 	if not has_threat or ai_state == CompanionStateMachine.AiState.FOLLOW:
@@ -88,13 +91,23 @@ static func compute_tactical_movement(
 		to_form.y = 0.0
 		var d_form: float = to_form.length()
 		var dir: Vector3 = (to_form / d_form) if d_form > config.follow_stop_dist_idle else Vector3.ZERO
-		var spd: float = (sprint_speed_mult * config.sprint_catchup_mult) if d_form > config.sprint_catchup_dist else walk_speed_mult
+		var catchup_thresh: float = config.sprint_catchup_dist * (1.35 if is_stealth else 1.0)
+		var is_catchup: bool = d_form > catchup_thresh
+		var spd: float = walk_speed_mult
+		var crouch_now: bool = false
+		if is_catchup:
+			spd = sprint_speed_mult * config.sprint_catchup_mult
+		elif is_stealth:
+			spd = walk_speed_mult * config.stealth_speed_mult
+			crouch_now = true
 		return {
 			"desired_dir": dir,
 			"speed_mult": spd,
 			"look_dir": dir,
 			"goal_pos": formation_pos,
 			"stop_dist": config.follow_stop_dist_idle,
+			"is_crouching": crouch_now,
+			"is_sprinting": is_catchup,
 		}
 
 	var to_threat: Vector3 = threat_pos - self_pos
@@ -111,6 +124,8 @@ static func compute_tactical_movement(
 			"look_dir": threat_dir,
 			"goal_pos": threat_pos,
 			"stop_dist": 1.15,
+			"is_crouching": false,
+			"is_sprinting": false,
 		}
 
 	if ai_state == CompanionStateMachine.AiState.KITING or (ai_state == CompanionStateMachine.AiState.RELOADING and threat_dist <= kite_enter_dist + config.kite_hysteresis_margin):
@@ -124,16 +139,23 @@ static func compute_tactical_movement(
 			"look_dir": threat_dir,
 			"goal_pos": self_pos + kite_dir * 3.0,
 			"stop_dist": 0.25,
+			"is_crouching": is_stealth,
+			"is_sprinting": false,
 		}
 
 	# COMBAT_RANGED o RELOADING seguro: respeta ancla (hold_pos o formación) y banda del arma
 	var move_vec := Vector3.ZERO
-	var spd_mult: float = walk_speed_mult
+	var spd_mult: float = walk_speed_mult * (config.stealth_speed_mult if is_stealth else 1.0)
+	var sprint_now: bool = false
+	var crouch_combat: bool = is_stealth
 	var anchor_dist: float = sqrt(dist_to_anchor_sq)
+	var combat_catchup_thresh: float = config.sprint_catchup_dist * (1.35 if is_stealth else 1.0)
 	if anchor_dist > config.follow_stop_dist_combat + 3.2:
 		move_vec = MathUtils.flat_direction(anchor_pos - self_pos)
-		if not is_holding and anchor_dist > config.sprint_catchup_dist:
+		if not is_holding and anchor_dist > combat_catchup_thresh:
 			spd_mult = sprint_speed_mult * config.sprint_catchup_mult
+			sprint_now = true
+			crouch_combat = false
 	elif threat_dist < ideal_dist - config.ranged_band_tolerance:
 		move_vec = -threat_dir * 0.65
 	elif threat_dist > ideal_dist + config.ranged_band_tolerance and dist_to_anchor_sq < 100.0:
@@ -148,6 +170,8 @@ static func compute_tactical_movement(
 		"look_dir": threat_dir,
 		"goal_pos": anchor_pos,
 		"stop_dist": config.follow_stop_dist_combat,
+		"is_crouching": crouch_combat,
+		"is_sprinting": sprint_now,
 	}
 
 

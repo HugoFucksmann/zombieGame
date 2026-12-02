@@ -169,6 +169,20 @@ func get_equipped_melee_id() -> StringName:
 	return melee_weapon.item_id if melee_weapon != null else &""
 
 
+func get_owned_melee_ids() -> Array[StringName]:
+	## Devuelve los IDs únicos de armas melee que posee el personaje (equipada + mochila), ordenados de forma estable.
+	var ids: Array[StringName] = []
+	if melee_weapon != null and melee_weapon.item_id != &"":
+		ids.append(melee_weapon.item_id)
+	for inst: ItemInstanceLogic in backpack.items.values():
+		if inst != null and inst.is_melee_weapon(templates) and inst.item_id != &"" and not ids.has(inst.item_id):
+			ids.append(inst.item_id)
+	ids.sort_custom(func(a: StringName, b: StringName) -> bool:
+		return String(a) < String(b)
+	)
+	return ids
+
+
 func can_use_ranged(weapon_id: StringName) -> bool:
 	var wdata: RangedWeaponData = templates.get(weapon_id, null) as RangedWeaponData
 	if wdata == null:
@@ -611,6 +625,7 @@ func to_snapshot() -> Dictionary:
 		"char_id": char_id,
 		"equipped_ranged_id": get_equipped_ranged_id(),
 		"equipped_melee_id": get_equipped_melee_id(),
+		"melee_slot_weapon_ids": get_owned_melee_ids(),
 		"active_ranged_slot": active_ranged_slot,
 		"ranged_slot_weapon_ids": ranged_slots_ids,
 		"ranged_slot_indices": ranged_slot_indices,

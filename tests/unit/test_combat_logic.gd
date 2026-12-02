@@ -14,6 +14,7 @@ func run() -> void:
 	_test_player_combat_stats_defaults_and_apply()
 	_test_player_arsenal_setup_switch_and_loadout()
 	_test_arsenal_secondary_slot_mods_and_slot_indices()
+	_test_arsenal_melee_slot_restriction()
 	_test_player_hud_emitter_throttling()
 
 
@@ -290,6 +291,37 @@ func _test_arsenal_secondary_slot_mods_and_slot_indices() -> void:
 	assert_eq(arsenal.get_active_inventory_slot(), 1, "exposes mapped inventory slot index 1")
 	assert_eq(arsenal.active_ranged().current_ammo, 4, "restores per-slot mag ammo for slot 1")
 	assert_true(arsenal.active_slot_has_mod(&"mod_red_dot"), "reads mods from active slot 1")
+
+
+func _test_arsenal_melee_slot_restriction() -> void:
+	var ranged_map: Dictionary = GameDataCatalog.load_ranged_weapon_map()
+	var pistol: RangedWeaponData = ranged_map.get(&"pistol", null) as RangedWeaponData
+	var arsenal := PlayerArsenalLogic.new()
+	arsenal.setup([pistol], GameDataCatalog.load_melee_weapons())
+
+	# Con 1 sola arma melee propia en inventario, cycle_melee() queda bloqueado
+	var single_melee_loadout: Dictionary = {
+		"ranged_slot_weapon_ids": [&"pistol"],
+		"equipped_ranged_id": &"pistol",
+		"equipped_melee_id": &"combat_knife",
+		"melee_slot_weapon_ids": [&"combat_knife"],
+		"mag_ammo": {&"pistol": 8},
+		"reserve_ammo": {&"pistol": 16},
+	}
+	arsenal.apply_loadout(single_melee_loadout, &"c_melee_1")
+	assert_eq(arsenal.melee_slots.size(), 1, "restricts melee_slots to single owned weapon")
+	assert_eq(arsenal.active_melee().data.weapon_id, &"combat_knife", "equips owned combat knife")
+	assert_false(arsenal.cycle_melee(), "blocks melee cycling when only 1 melee weapon is owned")
+
+	# Recoger una segunda arma melee actualiza melee_slots incrementalmente sin resetear el cargador vivo
+	arsenal.active_ranged().current_ammo = 5
+	single_melee_loadout["melee_slot_weapon_ids"] = [&"combat_knife", &"machete"]
+	var inc_res: Dictionary = arsenal.apply_loadout(single_melee_loadout, &"c_melee_1")
+	assert_eq(arsenal.melee_slots.size(), 2, "incremental update adds newly looted melee weapon")
+	assert_eq(arsenal.active_ranged().current_ammo, 5, "incremental melee update preserves live ranged mag ammo")
+	assert_false(bool(inc_res["refresh_weapons"]), "keeps active equipped weapons until player cycles")
+	assert_true(arsenal.cycle_melee(), "allows melee cycling once 2 melee weapons are owned")
+	assert_eq(arsenal.active_melee().data.weapon_id, &"machete", "cycles to owned machete")
 
 
 func _test_player_hud_emitter_throttling() -> void:

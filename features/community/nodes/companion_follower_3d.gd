@@ -32,10 +32,14 @@ var _ff_sidestep_dir: float = 1.0
 var _ff_sidestep_timer: float = 0.0
 var _last_env_sensor: Dictionary = {}
 
-var _anim_phase: float = 0.0
+var stealth_visibility_mult: float = 1.0
+var is_crouching: bool = false
+var _capsule_col: CollisionShape3D
+var _capsule_shape: CapsuleShape3D
+var _motion_driver: HumanoidMotionDriver = HumanoidMotionDriver.new()
+var _motion_state: Dictionary = {}
 var _show_ranged: bool = false
 var _aim_state_emitted: bool = false
-var _flash_timer: float = 0.0
 
 var _rig: Dictionary = {}
 var _hand_mount: Node3D
@@ -71,13 +75,13 @@ func _exit_tree() -> void:
 
 
 func _build_visuals() -> void:
-	var col := CollisionShape3D.new()
-	var cap := CapsuleShape3D.new()
-	cap.radius = 0.34
-	cap.height = 1.72
-	col.shape = cap
-	col.position = Vector3(0.0, 0.86, 0.0)
-	add_child(col)
+	_capsule_col = CollisionShape3D.new()
+	_capsule_shape = CapsuleShape3D.new()
+	_capsule_shape.radius = 0.34
+	_capsule_shape.height = 1.72
+	_capsule_col.shape = _capsule_shape
+	_capsule_col.position = Vector3(0.0, 0.86, 0.0)
+	add_child(_capsule_col)
 
 	_visual_root = Node3D.new()
 	add_child(_visual_root)
@@ -153,6 +157,7 @@ func configure(
 	set_meta(EntityTags.META_ENTITY_ID, char_id)
 	_base_tint = tint
 	HumanoidRigBuilder.set_rig_tint(_rig, tint)
+	_motion_driver.set_base_tint(tint)
 	formation_offset = Vector3(-2.1, 0.0, 2.2) if slot_index == 0 else Vector3(2.1, 0.0, 2.4)
 
 	max_hp = maxf(1.0, p_max_hp)
@@ -182,11 +187,6 @@ func _physics_process(delta: float) -> void:
 	if is_dead or ai_state == CompanionStateMachine.AiState.DEAD:
 		return
 
-	if _flash_timer > 0.0:
-		_flash_timer = maxf(0.0, _flash_timer - delta)
-		if _flash_timer <= 0.0:
-			HumanoidRigBuilder.set_rig_tint(_rig, _base_tint)
-
 	_steering.tick_cooldowns(delta)
 	_mode_commit_timer = maxf(0.0, _mode_commit_timer - delta)
 	_ff_sidestep_timer = maxf(0.0, _ff_sidestep_timer - delta)
@@ -203,12 +203,14 @@ func _physics_process(delta: float) -> void:
 		var vault_step: Dictionary = _steering.step_vault(delta, _ai_config)
 		global_position = vault_step["position"] as Vector3
 		velocity = Vector3.ZERO
+		is_crouching = false
+		stealth_visibility_mult = 1.12
 		if bool(vault_step["finished"]):
 			collision_mask = 1 | 4
 			ai_state = CompanionStateMachine.AiState.HOLD_POSITION if current_order == EntityTags.ORDER_HOLD else CompanionStateMachine.AiState.FOLLOW
 			_steering.stuck_anchor_pos = global_position
 			_steering.stuck_timer = 0.0
-		_anim_phase = HumanoidRigBuilder.animate_rig(_rig, delta, _anim_phase, base_move_speed * 0.85, false, 0.0)
+		_step_motion(delta, Vector3(0.0, 0.0, -base_move_speed * 0.85), false, false, true, false, 0.0)
 		return
 
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
@@ -227,6 +229,7 @@ func _physics_process(delta: float) -> void:
 	var eye_pos: Vector3 = global_position + Vector3(0.0, 1.35, 0.0)
 	var has_los: bool = CompanionObstacleSensor.has_los_to_node(space_state, eye_pos, _cached_threat, exclude_rids) if has_threat else false
 
+	var weapon_is_quiet: bool = _combat.is_quiet_weapon(_ai_config.quiet_weapon_noise_threshold)
 	var prev_state: CompanionStateMachine.AiState = ai_state
 	ai_state = CompanionStateMachine.resolve_next_state(
 		ai_state,
@@ -242,7 +245,8 @@ func _physics_process(delta: float) -> void:
 		engage_range,
 		_mode_commit_timer,
 		current_order,
-		_ai_config
+		_ai_config,
+		weapon_is_quiet
 	)
 	if ai_state != prev_state and CompanionStateMachine.is_combat_state(ai_state):
 		_mode_commit_timer = _ai_config.mode_commit_sec
@@ -286,7 +290,8 @@ func _physics_process(delta: float) -> void:
 			if look_to.length_squared() > 0.001:
 				_visual_root.rotation.y = MathUtils.damp_angle(_visual_root.rotation.y, atan2(-look_to.x, -look_to.z), 14.0, delta)
 			if _combat.mag_ammo > 0 and not _combat.is_reloading and not ff_blocked:
-				_combat.perform_shot(char_id, global_position, _muzzle_marker.global_position, _cached_threat, space_state, get_rid(), _rng)
+				if _combat.perform_shot(char_id, global_position, _muzzle_marker.global_position, _cached_threat, space_state, get_rid(), _rng):
+					_motion_driver.trigger_shot_recoil(0.75)
 			elif _combat.mag_ammo <= 0 and not _combat.is_reloading and _combat.reserve_ammo > 0:
 				_combat.try_start_reload()
 	elif _combat.mag_ammo <= 0 and not _combat.is_reloading and _combat.reserve_ammo > 0 and CompanionStateMachine.can_move(ai_state):
@@ -314,6 +319,8 @@ func _physics_process(delta: float) -> void:
 
 	var desired_dir: Vector3 = move_plan["desired_dir"] as Vector3
 	var speed_mult: float = float(move_plan["speed_mult"])
+	is_crouching = bool(move_plan.get("is_crouching", false))
+	var plan_sprinting: bool = bool(move_plan.get("is_sprinting", false))
 	var formation_pos: Vector3 = _leader_node.global_position + (_leader_node.global_basis * formation_offset)
 
 	if current_order != EntityTags.ORDER_HOLD and SimLod.flat_distance_sq(global_position, formation_pos) > _ai_config.emergency_teleport_dist * _ai_config.emergency_teleport_dist:
@@ -361,11 +368,45 @@ func _physics_process(delta: float) -> void:
 		var move_yaw: float = atan2(-target_vel.x, -target_vel.z)
 		_visual_root.rotation.y = MathUtils.damp_angle(_visual_root.rotation.y, move_yaw, 10.0, delta)
 
+	if _capsule_shape != null and _capsule_col != null:
+		var target_h: float = 1.18 if is_crouching else 1.72
+		_capsule_shape.height = MathUtils.damp_float(_capsule_shape.height, target_h, 12.0, delta)
+		_capsule_col.position.y = _capsule_shape.height * 0.5
+
 	velocity.y = 0.0 if is_on_floor() else (velocity.y - gravity_strength * delta)
 	move_and_slide()
 
 	var flat_spd: float = Vector2(velocity.x, velocity.z).length()
-	_anim_phase = HumanoidRigBuilder.animate_rig(_rig, delta, _anim_phase, flat_spd, _show_ranged, swing_t)
+	var is_sprinting_now: bool = plan_sprinting and flat_spd > 0.5 and not is_crouching
+	stealth_visibility_mult = 0.55 if is_crouching else (1.12 if is_sprinting_now else 1.0)
+	var flat_vel := Vector3(velocity.x, 0.0, velocity.z)
+	_step_motion(delta, flat_vel, CompanionStateMachine.can_shoot(ai_state), is_crouching, is_sprinting_now, _combat.is_reloading, swing_t)
+	if _motion_driver.footstep_triggered and flat_spd > 0.9:
+		var foot_noise: float = 1.4 if is_crouching else (11.0 if is_sprinting_now else 4.2)
+		EventBus.noise_emitted.emit(global_position, foot_noise * maxf(0.05, _combat.noise_mult), char_id, &"footstep")
+
+
+func _step_motion(
+	delta: float,
+	flat_vel: Vector3,
+	p_is_aiming: bool,
+	p_is_crouching: bool,
+	p_is_sprinting: bool,
+	p_is_reloading: bool,
+	melee_swing_t: float
+) -> void:
+	var local_vx: float = flat_vel.dot(_visual_root.global_basis.x) if _visual_root != null else 0.0
+	var local_vz: float = flat_vel.dot(_visual_root.global_basis.z) if _visual_root != null else 0.0
+	_motion_state["flat_speed"] = Vector2(flat_vel.x, flat_vel.z).length()
+	_motion_state["local_vel_x"] = local_vx
+	_motion_state["local_vel_z"] = local_vz
+	_motion_state["is_aiming"] = p_is_aiming
+	_motion_state["is_crouching"] = p_is_crouching
+	_motion_state["is_sprinting"] = p_is_sprinting
+	_motion_state["is_dodging"] = false
+	_motion_state["is_reloading"] = p_is_reloading
+	_motion_state["melee_swing_t"] = melee_swing_t
+	_motion_driver.step(_rig, delta, _motion_state)
 
 
 func _refresh_threat_target(space_state: PhysicsDirectSpaceState3D, exclude_rids: Array[RID], engage_range: float, delta: float) -> void:
@@ -398,8 +439,7 @@ func _on_damage_requested(target_id: StringName, amount: float, _source_id: Stri
 		return
 	var mitigated: float = amount * (1.0 - clampf(_combat.damage_reduction, 0.0, 0.70))
 	current_hp = maxf(0.0, current_hp - mitigated)
-	_flash_timer = 0.16
-	HumanoidRigBuilder.set_rig_tint(_rig, Color(0.95, 0.25, 0.22, 1.0))
+	_motion_driver.trigger_stagger(1.0)
 	_update_label()
 	EventBus.character_vitals_updated.emit(char_id, current_hp, max_hp)
 	EventBus.hit_confirmed.emit(char_id, mitigated, current_hp <= 0.0, hit_pos)

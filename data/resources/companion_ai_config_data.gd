@@ -46,6 +46,11 @@ extends Resource
 @export var friendly_fire_sidestep_commit_sec: float = 0.40
 @export var friendly_fire_sidestep_weight: float = 1.35
 
+@export_group("Sigilo de Acompañantes")
+@export var stealth_speed_mult: float = 0.58
+@export var quiet_weapon_noise_threshold: float = 15.0
+@export var stealth_self_defense_margin: float = 2.5
+
 @export_group("Evasión, Atasco y Salto")
 @export var avoid_commit_duration: float = 0.62
 @export var avoid_steer_weight: float = 1.65

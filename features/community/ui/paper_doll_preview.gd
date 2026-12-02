@@ -33,7 +33,16 @@ var _last_armor_sig: Dictionary = {}
 var _last_ranged_id: StringName = &""
 var _last_melee_id: StringName = &""
 var _last_mods_sig: Dictionary = {}
-var _anim_phase: float = 0.0
+var _motion_driver: HumanoidMotionDriver = HumanoidMotionDriver.new()
+var _motion_state: Dictionary = {
+	"flat_speed": 0.0,
+	"is_aiming": false,
+	"is_crouching": false,
+	"is_sprinting": false,
+	"is_dodging": false,
+	"is_reloading": false,
+	"melee_swing_t": 0.0,
+}
 var _preview_yaw: float = 0.38
 var _dragging_rot: bool = false
 
@@ -54,7 +63,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not visible or _rig.is_empty():
 		return
-	_anim_phase = HumanoidRigBuilder.animate_rig(_rig, delta, _anim_phase, 0.0, false, 0.0)
+	_motion_driver.step(_rig, delta, _motion_state)
 
 
 func _build_ui() -> void:
@@ -346,6 +355,7 @@ func refresh(
 		if tint_color != _last_tint:
 			_last_tint = tint_color
 			HumanoidRigBuilder.set_rig_tint(_rig, tint_color)
+			_motion_driver.set_base_tint(tint_color)
 
 		var snap: Dictionary = inv.to_snapshot()
 		var eq_ids: Dictionary = snap.get("equipped_armor_ids", {})

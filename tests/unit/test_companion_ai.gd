@@ -9,6 +9,7 @@ func run() -> void:
 	_test_threat_scoring_leader_defense_and_los()
 	_test_tactical_movement_and_friendly_fire_sidestep()
 	_test_companion_steering_separation_stuck_and_vault()
+	_test_stealth_order_and_companion_stat_parity()
 
 
 func _test_config_resource_loads_and_weapon_bands() -> void:
@@ -215,3 +216,68 @@ func _test_companion_steering_separation_stuck_and_vault() -> void:
 	var stalled: bool = steering.update_stuck_detector(Vector3(0.05, 0.0, 0.0), Vector3(0.0, 0.0, -1.0), true, &"comp_1", cfg, 0.1)
 	assert_true(stalled, "detects companion stuck stall and activates escape")
 	assert_true(steering.stuck_escape_timer > 0.0, "sets escape detour timer after stall")
+
+
+func _test_stealth_order_and_companion_stat_parity() -> void:
+	var cfg := CompanionAiConfigData.new()
+
+	# 1) ORDER_STEALTH con arma ruidosa contiene fuego a media distancia pero dispara/kitea cerca y defiende en melee
+	var stealth_hold_fire: CompanionStateMachine.AiState = CompanionStateMachine.resolve_next_state(
+		CompanionStateMachine.AiState.FOLLOW, true, 16.0, true, true, 10, 20, false, 1.8, 4.8, 35.0, 0.0, EntityTags.ORDER_STEALTH, cfg, false
+	)
+	assert_eq(stealth_hold_fire, CompanionStateMachine.AiState.FOLLOW, "stealth order holds fire with loud firearm at medium range")
+
+	var stealth_silent_shot: CompanionStateMachine.AiState = CompanionStateMachine.resolve_next_state(
+		CompanionStateMachine.AiState.FOLLOW, true, 16.0, true, true, 10, 20, false, 1.8, 4.8, 35.0, 0.0, EntityTags.ORDER_STEALTH, cfg, true
+	)
+	assert_eq(stealth_silent_shot, CompanionStateMachine.AiState.COMBAT_RANGED, "stealth order allows ranged engagement with quiet weapon")
+
+	var stealth_melee_def: CompanionStateMachine.AiState = CompanionStateMachine.resolve_next_state(
+		CompanionStateMachine.AiState.FOLLOW, true, 4.0, true, true, 10, 20, false, 1.8, 4.8, 35.0, 0.0, EntityTags.ORDER_STEALTH, cfg, false
+	)
+	assert_eq(stealth_melee_def, CompanionStateMachine.AiState.COMBAT_MELEE, "stealth order engages close melee within stealth_self_defense_margin")
+
+	# 2) Movimiento táctico en sigilo activa postura agachada y velocidad reducida cerca del líder
+	var stealth_move: Dictionary = CompanionTacticsLogic.compute_tactical_movement(
+		CompanionStateMachine.AiState.FOLLOW,
+		Vector3(0.0, 0.0, 0.0),
+		Vector3(0.0, 0.0, 1.0),
+		Basis.IDENTITY,
+		Vector3(-2.0, 0.0, 2.0),
+		Vector3.ZERO,
+		Vector3.ZERO,
+		false,
+		11.0,
+		4.8,
+		false,
+		1.0,
+		1.0,
+		1.2,
+		EntityTags.ORDER_STEALTH,
+		cfg
+	)
+	assert_true(bool(stealth_move.get("is_crouching", false)), "stealth follow sets crouch posture near leader")
+	assert_false(bool(stealth_move.get("is_sprinting", true)), "stealth follow does not sprint near leader")
+	assert_near(float(stealth_move["speed_mult"]), cfg.stealth_speed_mult, 0.001, "stealth follow applies stealth_speed_mult")
+
+	# 3) CompanionCombatExecutor aplica spread_mult, noise_mult, melee_speed_mult y clasifica armas silenciosas
+	var exec := CompanionCombatExecutor.new()
+	exec.apply_stats({
+		"spread_mult": 0.65,
+		"noise_mult": 0.50,
+		"melee_speed_mult": 1.35,
+	}, 90.0, 100.0)
+	assert_near(exec.spread_mult, 0.65, 0.001, "applies spread_mult stat")
+	assert_near(exec.noise_mult, 0.50, 0.001, "applies noise_mult stat")
+	assert_near(exec.melee_speed_mult, 1.35, 0.001, "applies melee_speed_mult stat")
+
+	var ranged_map: Dictionary = GameDataCatalog.load_ranged_weapon_map()
+	exec.ranged_data = ranged_map.get(&"crossbow", null) as RangedWeaponData
+	exec.eff_noise_radius = exec.ranged_data.noise_radius
+	assert_true(exec.is_quiet_weapon(cfg.quiet_weapon_noise_threshold), "crossbow qualifies as quiet weapon")
+
+	exec.ranged_data = ranged_map.get(&"pistol", null) as RangedWeaponData
+	exec.eff_noise_radius = 28.0
+	assert_true(exec.is_quiet_weapon(cfg.quiet_weapon_noise_threshold), "suppressed noise_mult makes pistol quiet below threshold")
+	exec.noise_mult = 1.0
+	assert_false(exec.is_quiet_weapon(cfg.quiet_weapon_noise_threshold), "unsuppressed pistol is loud")

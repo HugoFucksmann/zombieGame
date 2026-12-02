@@ -18,6 +18,9 @@ var melee_damage_mult: float = 1.0
 var ranged_damage_mult: float = 1.0
 var pistol_damage_mult: float = 1.0
 var reload_speed_mult: float = 1.0
+var spread_mult: float = 1.0
+var noise_mult: float = 1.0
+var melee_speed_mult: float = 1.0
 var dismember_bonus: float = 0.0
 var knockdown_bonus: float = 0.0
 var instant_kill_bonus: float = 0.0
@@ -61,7 +64,7 @@ func tick_timers(char_id: StringName, delta: float) -> float:
 		swing_t = melee_anim_timer / 0.18
 
 	if is_reloading:
-		reload_timer -= delta * reload_speed_mult
+		reload_timer -= delta * maxf(0.25, reload_speed_mult)
 		if reload_timer <= 0.0 and ranged_data != null:
 			is_reloading = false
 			var need: int = maxi(0, eff_mag_size - mag_ammo)
@@ -95,10 +98,18 @@ func get_ranged_category() -> int:
 	return ranged_data.category if ranged_data != null else RangedWeaponData.WeaponCategory.ASSAULT_RIFLE
 
 
+func is_quiet_weapon(noise_threshold: float = 15.0) -> bool:
+	if ranged_data == null:
+		return false
+	if ranged_data.is_silent:
+		return true
+	return (eff_noise_radius * maxf(0.05, noise_mult)) <= noise_threshold
+
+
 func perform_melee(char_id: StringName, attacker_pos: Vector3, target: Node3D, dir: Vector3, rng: RandomNumberGenerator) -> void:
 	if melee_data == null or melee_cooldown > 0.0 or not target.has_meta(EntityTags.META_ENTITY_ID):
 		return
-	melee_cooldown = maxf(0.25, melee_data.cooldown)
+	melee_cooldown = maxf(0.15, melee_data.cooldown / maxf(0.4, melee_speed_mult))
 	melee_anim_timer = 0.18
 	var target_id: StringName = target.get_meta(EntityTags.META_ENTITY_ID)
 	var dism: bool = rng.randf() < clampf(melee_data.dismember_chance + dismember_bonus, 0.0, 0.95)
@@ -109,7 +120,7 @@ func perform_melee(char_id: StringName, attacker_pos: Vector3, target: Node3D, d
 	EventBus.melee_attack_performed.emit(char_id, attacker_pos + Vector3(0.0, 1.0, 0.0), dir, melee_data.weapon_id)
 	EventBus.melee_outcome_triggered.emit(target_id, dism, kd, ik, hit_pos)
 	EventBus.damage_requested.emit(target_id, dmg, char_id, hit_pos, true)
-	EventBus.noise_emitted.emit(attacker_pos, 5.5, char_id, &"melee")
+	EventBus.noise_emitted.emit(attacker_pos, 5.5 * maxf(0.05, noise_mult), char_id, &"melee")
 
 
 func perform_shot(
@@ -120,31 +131,49 @@ func perform_shot(
 	space_state: PhysicsDirectSpaceState3D,
 	exclude_rid: RID,
 	rng: RandomNumberGenerator
-) -> void:
+) -> bool:
 	if ranged_data == null or mag_ammo <= 0 or is_reloading or fire_cooldown > 0.0:
-		return
+		return false
 	mag_ammo -= 1
 	fire_cooldown = maxf(0.18, 1.0 / maxf(0.5, eff_fire_rate))
 	EventBus.character_ammo_sync.emit(char_id, ranged_data.weapon_id, mag_ammo, reserve_ammo)
-	EventBus.noise_emitted.emit(shooter_pos, eff_noise_radius, char_id, &"gunshot")
+	EventBus.noise_emitted.emit(shooter_pos, eff_noise_radius * maxf(0.05, noise_mult), char_id, &"gunshot")
 
 	var aim_pt: Vector3 = target.global_position + Vector3(0.0, 1.1, 0.0)
-	var dir: Vector3 = (aim_pt - muzzle_pos).normalized()
+	var chest_pos: Vector3 = shooter_pos + Vector3(0.0, 1.25, 0.0)
+	var raw_dir: Vector3 = (aim_pt - chest_pos).normalized()
+	var fire_origin: Vector3 = muzzle_pos
+	# En primeros frames al entrar en combate el brazo aún puede estar bajo: evita disparar al suelo
+	if fire_origin.y < shooter_pos.y + 0.75 or (fire_origin - chest_pos).dot(raw_dir) <= 0.05:
+		fire_origin = chest_pos + raw_dir * 0.45
+
+	var dir: Vector3 = (aim_pt - fire_origin).normalized()
+	var eff_spread: float = maxf(0.03, eff_spread_deg * maxf(0.15, spread_mult))
 	var is_pistol: bool = (ranged_data.category == RangedWeaponData.WeaponCategory.PISTOL)
 	var dmg: float = eff_damage * (pistol_damage_mult if is_pistol else ranged_damage_mult) * 0.85
 
 	if ranged_data.category == RangedWeaponData.WeaponCategory.BOW_CROSSBOW:
-		EventBus.shot_fired.emit(char_id, muzzle_pos, dir, ranged_data.weapon_id, eff_max_range, dmg)
-		return
+		var target_dist: float = fire_origin.distance_to(aim_pt)
+		var flight_t: float = target_dist / 68.0
+		var compensated_pt: Vector3 = aim_pt + Vector3(0.0, 0.5 * 3.4 * flight_t * flight_t, 0.0)
+		var bolt_dir: Vector3 = (compensated_pt - fire_origin).normalized()
+		var bolt_jit: float = maxf(0.003, tan(deg_to_rad(eff_spread)) * 0.8)
+		bolt_dir = (bolt_dir + Vector3(
+			rng.randf_range(-bolt_jit, bolt_jit),
+			rng.randf_range(-bolt_jit * 0.5, bolt_jit * 0.5),
+			rng.randf_range(-bolt_jit, bolt_jit)
+		)).normalized()
+		EventBus.shot_fired.emit(char_id, fire_origin, bolt_dir, ranged_data.weapon_id, eff_max_range, dmg)
+		return true
 
-	var spread_jit: float = maxf(0.012, tan(deg_to_rad(eff_spread_deg)) * 1.4)
+	var spread_jit: float = maxf(0.008, tan(deg_to_rad(eff_spread)) * 1.4)
 	for _p: int in ranged_data.pellets:
 		var spread_dir: Vector3 = (dir + Vector3(
 			rng.randf_range(-spread_jit, spread_jit),
 			rng.randf_range(-spread_jit * 0.5, spread_jit * 0.5),
 			rng.randf_range(-spread_jit, spread_jit)
 		)).normalized()
-		var q := PhysicsRayQueryParameters3D.create(muzzle_pos, muzzle_pos + spread_dir * eff_max_range)
+		var q := PhysicsRayQueryParameters3D.create(fire_origin, fire_origin + spread_dir * eff_max_range)
 		q.exclude = [exclude_rid]
 		q.collision_mask = 1 | 4 | 8
 		var hit: Dictionary = space_state.intersect_ray(q)
@@ -155,9 +184,10 @@ func perform_shot(
 				var tid: StringName = collider.get_meta(EntityTags.META_ENTITY_ID)
 				if tid != char_id:
 					EventBus.damage_requested.emit(tid, dmg, char_id, hit_pos, false)
-			EventBus.shot_visual_requested.emit(char_id, muzzle_pos, hit_pos, true, ranged_data.weapon_id, true)
+			EventBus.shot_visual_requested.emit(char_id, fire_origin, hit_pos, true, ranged_data.weapon_id, true)
 		else:
-			EventBus.shot_fired.emit(char_id, muzzle_pos, spread_dir, ranged_data.weapon_id, eff_max_range, dmg)
+			EventBus.shot_fired.emit(char_id, fire_origin, spread_dir, ranged_data.weapon_id, eff_max_range, dmg)
+	return true
 
 
 func apply_stats(stats: Dictionary, current_hp: float, max_hp: float) -> Dictionary:
@@ -175,6 +205,9 @@ func apply_stats(stats: Dictionary, current_hp: float, max_hp: float) -> Diction
 	ranged_damage_mult = float(stats.get("ranged_damage_mult", 1.0))
 	pistol_damage_mult = float(stats.get("pistol_damage_mult", 1.0))
 	reload_speed_mult = float(stats.get("reload_speed_mult", 1.0))
+	spread_mult = float(stats.get("spread_mult", 1.0))
+	noise_mult = float(stats.get("noise_mult", 1.0))
+	melee_speed_mult = float(stats.get("melee_speed_mult", 1.0))
 	dismember_bonus = float(stats.get("dismember_bonus", 0.0))
 	knockdown_bonus = float(stats.get("knockdown_bonus", 0.0))
 	instant_kill_bonus = float(stats.get("instant_kill_bonus", 0.0))

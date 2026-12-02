@@ -445,4 +445,11 @@ func _test_paso_a_atomic_grid_duplicate_get_mag_and_vitals_flag() -> void:
 	assert_eq(healed_ids.size(), 1, "heal_base_members_list returns healed member IDs")
 	assert_eq(healed_ids[0], &"c1", "returns c1 as healed resting base member")
 
+	# 4) melee_slot_weapon_ids en to_snapshot() refleja solo melee equipado + mochila
+	var owned_melees: Array = gun_inv.to_snapshot().get("melee_slot_weapon_ids", [])
+	assert_eq(owned_melees.size(), 1, "snapshot starts with 1 owned melee weapon")
+	assert_true(gun_inv.add_item_to_backpack(&"machete", 1) == 1, "adds machete to backpack")
+	var updated_melees: Array = gun_inv.to_snapshot().get("melee_slot_weapon_ids", [])
+	assert_eq(updated_melees.size(), 2, "snapshot exports both equipped and backpack melee weapons")
+
 

@@ -219,52 +219,6 @@ static func apply_equipped_armor(rig: Dictionary, equipped_armor_ids: Dictionary
 				_add_box(r_boot_mount, Vector3(0.185, 0.24, 0.27), Vector3(0.0, -0.64, -0.03), boot_mat)
 
 
-static func animate_rig(
-	rig: Dictionary,
-	delta: float,
-	anim_phase: float,
-	flat_speed: float,
-	is_aiming: bool,
-	melee_swing_t: float
-) -> float:
-	var next_phase: float = anim_phase + delta * maxf(1.5, flat_speed * 2.15)
-	var left_leg := rig.get("left_leg", null) as Node3D
-	var right_leg := rig.get("right_leg", null) as Node3D
-	var left_arm := rig.get("left_arm", null) as Node3D
-	var right_arm := rig.get("right_arm", null) as Node3D
-	var torso := rig.get("torso", null) as Node3D
-	if left_leg == null or right_leg == null or left_arm == null or right_arm == null or torso == null:
-		return next_phase
-
-	var move_blend: float = clampf(flat_speed / 5.2, 0.0, 1.35)
-	var leg_swing: float = sin(next_phase) * 0.62 * move_blend
-	left_leg.rotation.x = MathUtils.damp_float(left_leg.rotation.x, leg_swing, 14.0, delta)
-	right_leg.rotation.x = MathUtils.damp_float(right_leg.rotation.x, -leg_swing, 14.0, delta)
-
-	if is_aiming:
-		torso.rotation.x = MathUtils.damp_float(torso.rotation.x, -0.06, 12.0, delta)
-		right_arm.rotation.x = MathUtils.damp_float(right_arm.rotation.x, 1.36, 18.0, delta)
-		right_arm.rotation.y = MathUtils.damp_float(right_arm.rotation.y, 0.08, 18.0, delta)
-		left_arm.rotation.x = MathUtils.damp_float(left_arm.rotation.x, 1.24, 18.0, delta)
-		left_arm.rotation.y = MathUtils.damp_float(left_arm.rotation.y, -0.45, 18.0, delta)
-	elif melee_swing_t > 0.0:
-		var swing_arc: float = sin(melee_swing_t * PI)
-		torso.rotation.x = -0.18 * swing_arc
-		right_arm.rotation.x = lerpf(0.25, 2.05, swing_arc)
-		right_arm.rotation.y = lerpf(0.0, 0.55, swing_arc)
-		left_arm.rotation.x = -0.35 * swing_arc
-		left_arm.rotation.y = 0.0
-	else:
-		var breath: float = sin(next_phase * 0.45) * 0.02
-		torso.rotation.x = MathUtils.damp_float(torso.rotation.x, -0.04 * move_blend + breath, 10.0, delta)
-		right_arm.rotation.x = MathUtils.damp_float(right_arm.rotation.x, -leg_swing * 0.65 - 0.12, 12.0, delta)
-		right_arm.rotation.y = MathUtils.damp_float(right_arm.rotation.y, 0.0, 12.0, delta)
-		left_arm.rotation.x = MathUtils.damp_float(left_arm.rotation.x, leg_swing * 0.65 - 0.08, 12.0, delta)
-		left_arm.rotation.y = MathUtils.damp_float(left_arm.rotation.y, 0.0, 12.0, delta)
-
-	return next_phase
-
-
 static func build_ranged_weapon_mesh(weapon_id: StringName, installed_mods: Dictionary = {}) -> Dictionary:
 	var root := Node3D.new()
 	var steel := StandardMaterial3D.new()
