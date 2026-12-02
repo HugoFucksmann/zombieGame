@@ -13,11 +13,10 @@ var _ui_layer: CanvasLayer
 var _creator_panel: CharacterCreatorPanel
 var _community_panel: CommunityPanel
 var _progression_panel: ProgressionPanel
-var _game_over_panel: PanelContainer
+var _game_over_panel: SandboxGameOverPanel
 var _reticle_hud: WeaponReticleHud
 var _status_bar: PanelContainer
 var _status_hint: Label
-var _load_last_btn: Button
 
 var _class_names: Dictionary = {}
 var _game_started: bool = false
@@ -27,7 +26,7 @@ func _ready() -> void:
 	InputActions.ensure_registered()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
-	_setup_lighting_and_arena()
+	SandboxArenaBuilder.build(self, CommunityService.BASE_ZONE_RADIUS)
 
 	_progression = ProgressionService.new()
 	_progression.name = "ProgressionService"
@@ -91,186 +90,6 @@ func _ready() -> void:
 	EventBus.character_vitals_updated.connect(_on_character_vitals_live_updated)
 	EventBus.character_died_permanently.connect(_on_character_died_permanently)
 	EventBus.load_game_completed.connect(_on_load_game_completed)
-
-
-func _setup_lighting_and_arena() -> void:
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-28.0, 42.0, 0.0)
-	sun.light_color = Color(0.68, 0.72, 0.80, 1.0)
-	sun.light_energy = 0.65
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 75.0
-	add_child(sun)
-
-	var env_node := WorldEnvironment.new()
-	var env := Environment.new()
-	var sky := Sky.new()
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.055, 0.072, 0.098, 1.0)
-	sky_mat.sky_horizon_color = Color(0.14, 0.16, 0.19, 1.0)
-	sky_mat.ground_bottom_color = Color(0.04, 0.04, 0.045, 1.0)
-	sky_mat.ground_horizon_color = Color(0.10, 0.11, 0.13, 1.0)
-	sky.sky_material = sky_mat
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.42
-	env.fog_enabled = true
-	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	env.fog_light_color = Color(0.11, 0.13, 0.155, 1.0)
-	env.fog_density = 0.015
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.08
-	env.ssao_enabled = true
-	env_node.environment = env
-	add_child(env_node)
-
-	var ground := StaticBody3D.new()
-	ground.collision_layer = 1
-	ground.collision_mask = 0
-	add_child(ground)
-
-	var col := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(320.0, 1.0, 320.0)
-	col.shape = box
-	col.position = Vector3(0.0, -0.5, 0.0)
-	ground.add_child(col)
-
-	var floor_mesh := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(320.0, 320.0)
-	floor_mesh.mesh = plane
-	var floor_mat := StandardMaterial3D.new()
-	floor_mat.albedo_texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_ASPHALT_GROUND)
-	floor_mat.albedo_color = Color(0.56, 0.57, 0.55, 1.0)
-	floor_mat.uv1_scale = Vector3(36.0, 36.0, 1.0)
-	floor_mat.roughness = 0.94
-	floor_mesh.material_override = floor_mat
-	ground.add_child(floor_mesh)
-
-	var concrete_mat := StandardMaterial3D.new()
-	concrete_mat.albedo_texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_ASPHALT_GROUND)
-	concrete_mat.albedo_color = Color(0.56, 0.56, 0.54, 1.0)
-	concrete_mat.uv1_scale = Vector3(2.0, 2.0, 1.0)
-	concrete_mat.roughness = 0.92
-
-	var rust_mat := StandardMaterial3D.new()
-	rust_mat.albedo_texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_HUD_PLATE_BG)
-	rust_mat.albedo_color = Color(0.58, 0.36, 0.28, 1.0)
-	rust_mat.roughness = 0.82
-	rust_mat.metallic = 0.42
-
-	var crate_mat := StandardMaterial3D.new()
-	crate_mat.albedo_texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_COMMUNITY_BG)
-	crate_mat.albedo_color = Color(0.52, 0.45, 0.34, 1.0)
-	crate_mat.roughness = 0.88
-
-	# Coberturas urbanas/industriales variadas
-	var cover_specs: Array[Dictionary] = [
-		{"pos": Vector3(-5.0, 0.9, -6.5), "size": Vector3(3.4, 1.8, 0.7), "mat": concrete_mat, "rot": 0.12},
-		{"pos": Vector3(5.4, 0.9, -10.5), "size": Vector3(3.8, 1.8, 0.7), "mat": concrete_mat, "rot": -0.25},
-		{"pos": Vector3(-8.5, 1.35, -18.5), "size": Vector3(6.0, 2.7, 2.4), "mat": rust_mat, "rot": 0.35}, # Contenedor
-		{"pos": Vector3(0.5, 0.75, -24.0), "size": Vector3(4.2, 1.5, 1.9), "mat": rust_mat, "rot": 0.08}, # Vehículo abandonado
-		{"pos": Vector3(17.5, 1.35, -15.0), "size": Vector3(5.6, 2.7, 2.4), "mat": concrete_mat, "rot": -0.45},
-		{"pos": Vector3(-20.0, 0.9, 13.0), "size": Vector3(4.0, 1.8, 0.8), "mat": concrete_mat, "rot": 0.4},
-		{"pos": Vector3(15.5, 0.75, 19.0), "size": Vector3(4.2, 1.5, 1.9), "mat": rust_mat, "rot": -0.6},
-		{"pos": Vector3(-28.0, 1.35, -35.0), "size": Vector3(6.0, 2.7, 2.4), "mat": rust_mat, "rot": 0.2},
-	]
-	for spec: Dictionary in cover_specs:
-		_spawn_static_box(spec["pos"], spec["size"], spec["mat"], float(spec["rot"]))
-
-	var dummy_positions: Array[Vector3] = [
-		Vector3(-6.0, 0.0, -3.5),
-		Vector3(6.2, 0.0, -3.5),
-	]
-	for i: int in dummy_positions.size():
-		var dummy := CombatTargetDummy.new()
-		dummy.dummy_id = StringName("dummy_%02d" % (i + 1))
-		dummy.position = dummy_positions[i]
-		add_child(dummy)
-
-	# Perímetro fortificado de la base (radio 22m): barricadas bajas, postes y reflectores cálidos
-	_build_base_perimeter(concrete_mat, crate_mat, rust_mat)
-
-
-func _build_base_perimeter(concrete_mat: Material, wood_mat: Material, rust_mat: Material) -> void:
-	var r: float = CommunityService.BASE_ZONE_RADIUS
-	var segments: int = 16
-	for i: int in segments:
-		var ang: float = float(i) * (TAU / float(segments))
-		var pos := Vector3(cos(ang) * r, 0.0, sin(ang) * r)
-		# Dejar 4 accesos abiertos (0, 4, 8, 12) con postes iluminados
-		if i % 4 == 0:
-			_spawn_static_box(pos + Vector3(0.0, 1.3, 0.0), Vector3(0.24, 2.6, 0.24), rust_mat, 0.0)
-
-			var camp_light := OmniLight3D.new()
-			camp_light.position = pos + Vector3(0.0, 2.45, 0.0)
-			camp_light.light_color = Color(0.98, 0.72, 0.36, 1.0)
-			camp_light.light_energy = 1.35
-			camp_light.omni_range = 12.0
-			add_child(camp_light)
-		else:
-			_spawn_static_box(
-				pos + Vector3(0.0, 0.24, 0.0),
-				Vector3(3.2, 0.48, 0.45),
-				concrete_mat if (i % 2 == 0) else wood_mat,
-				-ang + PI * 0.5
-			)
-
-	# Fogata/barril en campamento central y mesa de suministros
-	var barrel_body := StaticBody3D.new()
-	barrel_body.collision_layer = 1
-	barrel_body.position = Vector3(3.0, 0.46, 3.2)
-	add_child(barrel_body)
-	var barrel_col := CollisionShape3D.new()
-	var barrel_shape := CylinderShape3D.new()
-	barrel_shape.radius = 0.38
-	barrel_shape.height = 0.92
-	barrel_col.shape = barrel_shape
-	barrel_body.add_child(barrel_col)
-	var barrel := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.36
-	cyl.bottom_radius = 0.38
-	cyl.height = 0.92
-	barrel.mesh = cyl
-	barrel.material_override = rust_mat
-	barrel_body.add_child(barrel)
-
-	var fire_light := OmniLight3D.new()
-	fire_light.position = Vector3(3.0, 1.25, 3.2)
-	fire_light.light_color = Color(1.0, 0.52, 0.18, 1.0)
-	fire_light.light_energy = 2.4
-	fire_light.omni_range = 14.0
-	add_child(fire_light)
-
-	var base_sign := Label3D.new()
-	base_sign.text = "CAMPAMENTO BASE"
-	base_sign.position = Vector3(3.0, 2.1, 3.2)
-	base_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	base_sign.font_size = 30
-	base_sign.modulate = Color(0.88, 0.78, 0.56, 1.0)
-	add_child(base_sign)
-
-
-func _spawn_static_box(pos: Vector3, size_vec: Vector3, mat: Material, yaw_rad: float) -> void:
-	var wall := StaticBody3D.new()
-	wall.collision_layer = 1
-	wall.position = pos
-	wall.rotation.y = yaw_rad
-	add_child(wall)
-	var w_col := CollisionShape3D.new()
-	var w_box := BoxShape3D.new()
-	w_box.size = size_vec
-	w_col.shape = w_box
-	wall.add_child(w_col)
-	var w_mesh := MeshInstance3D.new()
-	var wm := BoxMesh.new()
-	wm.size = size_vec
-	w_mesh.mesh = wm
-	w_mesh.material_override = mat
-	wall.add_child(w_mesh)
 
 
 func _build_ui_overlay() -> void:
@@ -396,67 +215,13 @@ func _build_ui_overlay() -> void:
 		_refresh_community_ui()
 	)
 
-	_game_over_panel = PanelContainer.new()
-	_game_over_panel.theme = DarkThemeFactory.get_survival_theme()
-	_game_over_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_game_over_panel.visible = false
-	_game_over_panel.add_theme_stylebox_override(
-		"panel",
-		DarkThemeFactory.make_textured_style(DarkThemeFactory.TEX_CREATOR_BG, Color(0.45, 0.22, 0.22, 0.96), 0)
-	)
-	_ui_layer.add_child(_game_over_panel)
-
-	var go_center := CenterContainer.new()
-	go_center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_game_over_panel.add_child(go_center)
-
-	var go_card := PanelContainer.new()
-	go_card.custom_minimum_size = Vector2(460, 260)
-	go_card.add_theme_stylebox_override("panel", DarkThemeFactory.make_main_frame_style(24))
-	go_center.add_child(go_card)
-
-	var go_vbox := VBoxContainer.new()
-	go_vbox.add_theme_constant_override("separation", 12)
-	go_card.add_child(go_vbox)
-
-	var go_skull := TextureRect.new()
-	go_skull.texture = DarkThemeFactory.get_item_icon(&"skull")
-	go_skull.custom_minimum_size = Vector2(44, 44)
-	go_skull.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	go_skull.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	go_skull.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	go_vbox.add_child(go_skull)
-
-	var go_title := Label.new()
-	go_title.text = "COMUNIDAD EXTINTA"
-	go_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	go_title.add_theme_font_size_override("font_size", 22)
-	go_title.modulate = Color(0.92, 0.34, 0.30, 1.0)
-	go_vbox.add_child(go_title)
-
-	var go_lbl := Label.new()
-	go_lbl.text = "Todos los supervivientes han caído.\nLa muerte permanente ha cerrado esta expedición."
-	go_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	go_lbl.modulate = Color(0.84, 0.84, 0.82, 1.0)
-	go_vbox.add_child(go_lbl)
-
-	_load_last_btn = Button.new()
-	_load_last_btn.text = "CARGAR ÚLTIMO GUARDADO [F9]"
-	_load_last_btn.custom_minimum_size = Vector2(0, 42)
-	_load_last_btn.visible = false
-	DarkThemeFactory.style_tactical_button(_load_last_btn, false)
-	_load_last_btn.pressed.connect(func() -> void:
+	_game_over_panel = SandboxGameOverPanel.new()
+	_game_over_panel.load_save_requested.connect(func() -> void:
 		if _save != null:
 			_save.load_game("quicksave")
 	)
-	go_vbox.add_child(_load_last_btn)
-
-	var retry_btn := Button.new()
-	retry_btn.text = "REINICIAR PARTIDA"
-	retry_btn.custom_minimum_size = Vector2(0, 42)
-	DarkThemeFactory.style_tactical_button(retry_btn, true)
-	retry_btn.pressed.connect(func() -> void: get_tree().reload_current_scene())
-	go_vbox.add_child(retry_btn)
+	_game_over_panel.retry_requested.connect(func() -> void: get_tree().reload_current_scene())
+	_ui_layer.add_child(_game_over_panel)
 
 
 func _on_main_character_confirmed(display_name: String, class_id: StringName, rolled_stats: Dictionary) -> void:
@@ -557,8 +322,7 @@ func _on_character_died_permanently(_dead_id: StringName, _community_id: StringN
 		_zombies.set_hostility_enabled(false)
 		if _save != null:
 			_save.tracking_playtime = false
-		if _load_last_btn != null and _save != null:
-			_load_last_btn.visible = _save.has_save("quicksave")
+		_game_over_panel.set_load_available(_save != null and _save.has_save("quicksave"))
 		_game_over_panel.visible = true
 		_status_bar.visible = false
 		if _reticle_hud != null:

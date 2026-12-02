@@ -1,0 +1,73 @@
+class_name SandboxGameOverPanel
+extends PanelContainer
+
+## Pantalla modal de fin de partida cuando toda la comunidad muere permanentemente.
+
+signal load_save_requested()
+signal retry_requested()
+
+var _load_last_btn: Button
+
+
+func _init() -> void:
+	theme = DarkThemeFactory.get_survival_theme()
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	visible = false
+	add_theme_stylebox_override(
+		"panel",
+		DarkThemeFactory.make_textured_style(DarkThemeFactory.TEX_CREATOR_BG, Color(0.45, 0.22, 0.22, 0.96), 0)
+	)
+
+	var go_center := CenterContainer.new()
+	go_center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(go_center)
+
+	var go_card := PanelContainer.new()
+	go_card.custom_minimum_size = Vector2(460, 260)
+	go_card.add_theme_stylebox_override("panel", DarkThemeFactory.make_main_frame_style(24))
+	go_center.add_child(go_card)
+
+	var go_vbox := VBoxContainer.new()
+	go_vbox.add_theme_constant_override("separation", 12)
+	go_card.add_child(go_vbox)
+
+	var go_skull := TextureRect.new()
+	go_skull.texture = DarkThemeFactory.get_item_icon(&"skull")
+	go_skull.custom_minimum_size = Vector2(44, 44)
+	go_skull.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	go_skull.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	go_skull.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	go_vbox.add_child(go_skull)
+
+	var go_title := Label.new()
+	go_title.text = "COMUNIDAD EXTINTA"
+	go_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	go_title.add_theme_font_size_override("font_size", 22)
+	go_title.modulate = Color(0.92, 0.34, 0.30, 1.0)
+	go_vbox.add_child(go_title)
+
+	var go_lbl := Label.new()
+	go_lbl.text = "Todos los supervivientes han caído.\nLa muerte permanente ha cerrado esta expedición."
+	go_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	go_lbl.modulate = Color(0.84, 0.84, 0.82, 1.0)
+	go_vbox.add_child(go_lbl)
+
+	_load_last_btn = Button.new()
+	_load_last_btn.text = "CARGAR ÚLTIMO GUARDADO [F9]"
+	_load_last_btn.custom_minimum_size = Vector2(0, 42)
+	_load_last_btn.visible = false
+	DarkThemeFactory.style_tactical_button(_load_last_btn, false)
+	_load_last_btn.pressed.connect(func() -> void: load_save_requested.emit())
+	go_vbox.add_child(_load_last_btn)
+
+	var retry_btn := Button.new()
+	retry_btn.text = "REINICIAR PARTIDA"
+	retry_btn.custom_minimum_size = Vector2(0, 42)
+	DarkThemeFactory.style_tactical_button(retry_btn, true)
+	retry_btn.pressed.connect(func() -> void: retry_requested.emit())
+	go_vbox.add_child(retry_btn)
+
+
+func set_load_available(available: bool) -> void:
+	if _load_last_btn != null:
+		_load_last_btn.visible = available

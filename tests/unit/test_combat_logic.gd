@@ -14,6 +14,7 @@ func run() -> void:
 	_test_player_combat_stats_defaults_and_apply()
 	_test_player_arsenal_setup_switch_and_loadout()
 	_test_arsenal_secondary_slot_mods_and_slot_indices()
+	_test_player_hud_emitter_throttling()
 
 
 func _test_health_and_stamina() -> void:
@@ -289,3 +290,37 @@ func _test_arsenal_secondary_slot_mods_and_slot_indices() -> void:
 	assert_eq(arsenal.get_active_inventory_slot(), 1, "exposes mapped inventory slot index 1")
 	assert_eq(arsenal.active_ranged().current_ammo, 4, "restores per-slot mag ammo for slot 1")
 	assert_true(arsenal.active_slot_has_mod(&"mod_red_dot"), "reads mods from active slot 1")
+
+
+func _test_player_hud_emitter_throttling() -> void:
+	var emitter := PlayerHudEmitterLogic.new()
+	var hud_a: Array = [100, 100, 30, 60]
+	var stance_a: Array = [false, false, true]
+
+	# Primer snapshot distinto a vacío emite ambos
+	var first: Dictionary = emitter.evaluate_updates(hud_a, stance_a, 0.016)
+	assert_true(bool(first["emit_hud"]) and bool(first["emit_stance"]), "first snapshot emits both hud and stance")
+
+	# Misma clave dentro de ventana de heartbeat se suprime
+	var same: Dictionary = emitter.evaluate_updates([100, 100, 30, 60], [false, false, true], 0.05)
+	assert_false(bool(same["emit_hud"]) or bool(same["emit_stance"]), "identical keys are suppressed before heartbeat")
+
+	# Cambio solo de HUD emite únicamente HUD
+	var hud_diff: Dictionary = emitter.evaluate_updates([95, 100, 30, 60], [false, false, true], 0.05)
+	assert_true(bool(hud_diff["emit_hud"]), "changed hud key triggers hud emit")
+	assert_false(bool(hud_diff["emit_stance"]), "unchanged stance key stays suppressed")
+
+	# Al cruzar HEARTBEAT_SEC se fuerza emisión de ambos
+	var heartbeat: Dictionary = emitter.evaluate_updates([95, 100, 30, 60], [false, false, true], 0.20)
+	assert_true(bool(heartbeat["emit_hud"]) and bool(heartbeat["emit_stance"]), "heartbeat triggers full refresh")
+
+	# force_next_emit y reset obligan emisión inmediata en el siguiente tick
+	emitter.evaluate_updates([95, 100, 30, 60], [false, false, true], 0.01)
+	emitter.force_next_emit()
+	var forced: Dictionary = emitter.evaluate_updates([95, 100, 30, 60], [false, false, true], 0.0)
+	assert_true(bool(forced["emit_hud"]) and bool(forced["emit_stance"]), "force_next_emit triggers immediate refresh")
+
+	emitter.reset()
+	var after_reset: Dictionary = emitter.evaluate_updates([95, 100, 30, 60], [false, false, true], 0.0)
+	assert_true(bool(after_reset["emit_hud"]) and bool(after_reset["emit_stance"]), "reset clears cached keys for fresh emit")
+
