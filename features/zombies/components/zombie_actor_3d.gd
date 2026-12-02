@@ -149,8 +149,8 @@ func activate(rec: ZombieRecord, arch: ZombieArchetypeData, variant: ZombieVaria
 
 	collision_layer = 4
 	visible = true
-	add_to_group(&"zombie")
-	set_meta(&"entity_id", zombie_id)
+	add_to_group(EntityTags.GROUP_ZOMBIE)
+	set_meta(EntityTags.META_ENTITY_ID, zombie_id)
 
 	_apply_appearance(arch, variant, rec.is_dismembered)
 
@@ -161,10 +161,10 @@ func deactivate() -> void:
 	_current_record = null
 	visible = false
 	collision_layer = 0
-	remove_from_group(&"zombie")
+	remove_from_group(EntityTags.GROUP_ZOMBIE)
 	velocity = Vector3.ZERO
-	if has_meta(&"entity_id"):
-		remove_meta(&"entity_id")
+	if has_meta(EntityTags.META_ENTITY_ID):
+		remove_meta(EntityTags.META_ENTITY_ID)
 
 
 func _apply_appearance(arch: ZombieArchetypeData, variant: ZombieVariantData, dismembered: bool) -> void:
@@ -209,8 +209,8 @@ func step_physics(delta: float) -> void:
 
 	if _current_record.is_dead:
 		collision_layer = 0
-		if is_in_group(&"zombie"):
-			remove_from_group(&"zombie")
+		if is_in_group(EntityTags.GROUP_ZOMBIE):
+			remove_from_group(EntityTags.GROUP_ZOMBIE)
 		_visual_pivot.rotation.x = MathUtils.damp_float(_visual_pivot.rotation.x, -1.52, 14.0, delta)
 		_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, 0.22, 14.0, delta)
 		return

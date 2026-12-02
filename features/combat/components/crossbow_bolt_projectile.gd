@@ -77,8 +77,8 @@ func _physics_process(delta: float) -> void:
 		_stuck = true
 		_life_timer = 0.75
 		var collider: Object = hit["collider"]
-		if collider != null and collider.has_meta(&"entity_id"):
-			var target_id: StringName = collider.get_meta(&"entity_id")
+		if collider != null and collider.has_meta(EntityTags.META_ENTITY_ID):
+			var target_id: StringName = collider.get_meta(EntityTags.META_ENTITY_ID)
 			EventBus.damage_requested.emit(target_id, damage, shooter_id, hit_pos, false)
 		return
 

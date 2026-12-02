@@ -42,13 +42,13 @@ class PickupNode extends Node3D:
 	func _physics_process(delta: float) -> void:
 		_spin += delta * 2.2
 		rotation.y = _spin
-		var players: Array[Node] = get_tree().get_nodes_in_group(&"player")
+		var players: Array[Node] = get_tree().get_nodes_in_group(EntityTags.GROUP_PLAYER)
 		if players.is_empty():
 			return
 		var p := players[0] as Node3D
-		if p != null and p.has_meta(&"entity_id"):
+		if p != null and p.has_meta(EntityTags.META_ENTITY_ID):
 			if SimLod.flat_distance_sq(global_position, p.global_position) <= 4.0:
-				var pid: StringName = p.get_meta(&"entity_id")
+				var pid: StringName = p.get_meta(EntityTags.META_ENTITY_ID)
 				EventBus.loot_collected.emit(pid, pickup_type, amount)
 				queue_free()
 
@@ -62,9 +62,9 @@ func _ready() -> void:
 
 
 func _on_entity_died(_entity_id: StringName, entity_type: StringName, position: Vector3) -> void:
-	if entity_type != &"zombie_common" and entity_type != &"zombie_tank":
+	if entity_type != EntityTags.TYPE_ZOMBIE_COMMON and entity_type != EntityTags.TYPE_ZOMBIE_TANK:
 		return
-	var is_tank: bool = (entity_type == &"zombie_tank")
+	var is_tank: bool = (entity_type == EntityTags.TYPE_ZOMBIE_TANK)
 	if not is_tank and _rng.randf() > 0.38:
 		return
 

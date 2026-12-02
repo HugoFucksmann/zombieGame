@@ -61,7 +61,7 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 func _ready() -> void:
-	add_to_group(&"companion_actor")
+	add_to_group(EntityTags.GROUP_COMPANION)
 	collision_layer = 2
 	collision_mask = 1 | 4
 	_rng.randomize()
@@ -111,7 +111,7 @@ func configure(
 	melee_data: MeleeWeaponData
 ) -> void:
 	char_id = p_char_id
-	set_meta(&"entity_id", char_id)
+	set_meta(EntityTags.META_ENTITY_ID, char_id)
 	_base_tint = tint
 	HumanoidRigBuilder.set_rig_tint(_rig, tint)
 	formation_offset = Vector3(-2.1, 0.0, 2.2) if slot_index == 0 else Vector3(2.1, 0.0, 2.4)
@@ -194,7 +194,7 @@ func _physics_process(delta: float) -> void:
 		EventBus.medkit_use_requested.emit(char_id, 0.0)
 
 	if _leader_node == null:
-		var players: Array[Node] = get_tree().get_nodes_in_group(&"player")
+		var players: Array[Node] = get_tree().get_nodes_in_group(EntityTags.GROUP_PLAYER)
 		if not players.is_empty():
 			_leader_node = players[0] as Node3D
 		return
@@ -269,12 +269,12 @@ func _is_threat_valid(node: Node3D) -> bool:
 
 
 func _find_nearest_zombie(max_dist: float) -> Node3D:
-	var zombies: Array[Node] = get_tree().get_nodes_in_group(&"zombie")
+	var zombies: Array[Node] = get_tree().get_nodes_in_group(EntityTags.GROUP_ZOMBIE)
 	var best: Node3D = null
 	var best_sq: float = max_dist * max_dist
 	for n: Node in zombies:
 		var z := n as Node3D
-		if z == null or not z.visible or not z.has_meta(&"entity_id"):
+		if z == null or not z.visible or not z.has_meta(EntityTags.META_ENTITY_ID):
 			continue
 		var d_sq: float = SimLod.flat_distance_sq(global_position, z.global_position)
 		if d_sq < best_sq:
@@ -293,11 +293,11 @@ func _has_los(target: Node3D) -> bool:
 
 
 func _perform_melee(target: Node3D, dir: Vector3) -> void:
-	if _melee_data == null or not target.has_meta(&"entity_id"):
+	if _melee_data == null or not target.has_meta(EntityTags.META_ENTITY_ID):
 		return
 	_melee_cooldown = maxf(0.25, _melee_data.cooldown)
 	_melee_anim_timer = 0.18
-	var target_id: StringName = target.get_meta(&"entity_id")
+	var target_id: StringName = target.get_meta(EntityTags.META_ENTITY_ID)
 	var dism: bool = _rng.randf() < clampf(_melee_data.dismember_chance + _dismember_bonus, 0.0, 0.95)
 	var kd: bool = _rng.randf() < clampf(_melee_data.knockdown_chance + _knockdown_bonus, 0.0, 0.95)
 	var ik: bool = _rng.randf() < clampf(_melee_data.instant_kill_chance + _instant_kill_bonus, 0.0, 0.95)
@@ -332,8 +332,8 @@ func _perform_shot(target: Node3D) -> void:
 		var hit: Dictionary = space_state.intersect_ray(q)
 		if not hit.is_empty():
 			var collider: Object = hit["collider"]
-			if collider != null and collider.has_meta(&"entity_id"):
-				var tid: StringName = collider.get_meta(&"entity_id")
+			if collider != null and collider.has_meta(EntityTags.META_ENTITY_ID):
+				var tid: StringName = collider.get_meta(EntityTags.META_ENTITY_ID)
 				if tid != char_id:
 					EventBus.damage_requested.emit(tid, dmg, char_id, hit["position"], false)
 		else:
@@ -352,7 +352,7 @@ func _on_damage_requested(target_id: StringName, amount: float, _source_id: Stri
 	EventBus.hit_confirmed.emit(char_id, mitigated, current_hp <= 0.0, hit_pos)
 	if current_hp <= 0.0:
 		is_dead = true
-		EventBus.entity_died.emit(char_id, &"companion", global_position)
+		EventBus.entity_died.emit(char_id, EntityTags.TYPE_COMPANION, global_position)
 
 
 func _on_character_healed(target_id: StringName, heal_amount: float, aura_radius: float) -> void:

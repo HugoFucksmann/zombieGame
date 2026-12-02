@@ -24,7 +24,7 @@ static func resolve_hits(
 	var hits: Array[Dictionary] = space_state.intersect_shape(params, 12)
 	for hit_entry: Dictionary in hits:
 		var collider: Object = hit_entry["collider"]
-		if collider == null or not collider.has_meta(&"entity_id"):
+		if collider == null or not collider.has_meta(EntityTags.META_ENTITY_ID):
 			continue
 		var target_node: Node3D = collider as Node3D
 		if target_node == null:
@@ -39,7 +39,7 @@ static func resolve_hits(
 		if not space_state.intersect_ray(wall_q).is_empty():
 			continue
 
-		var target_id: StringName = collider.get_meta(&"entity_id")
+		var target_id: StringName = collider.get_meta(EntityTags.META_ENTITY_ID)
 		var outcomes: Dictionary = melee.roll_special_outcomes(stats.dismember_bonus, stats.knockdown_bonus, stats.instant_kill_bonus)
 		var dmg: float = melee.data.damage * stats.melee_damage_mult
 

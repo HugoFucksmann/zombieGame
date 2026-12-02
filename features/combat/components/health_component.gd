@@ -24,7 +24,7 @@ func setup(p_entity_id: StringName, p_max_hp: float = -1.0) -> void:
 
 	var parent_node: Node = get_parent()
 	if parent_node != null:
-		parent_node.set_meta(&"entity_id", entity_id)
+		parent_node.set_meta(EntityTags.META_ENTITY_ID, entity_id)
 
 
 func _ready() -> void:

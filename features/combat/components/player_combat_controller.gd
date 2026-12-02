@@ -19,14 +19,7 @@ var entity_id: StringName = &"player_00001"
 var health_component: HealthComponent
 var stamina: StaminaLogic = StaminaLogic.new(100.0)
 var dodge: DodgeLogic = DodgeLogic.new()
-var melee_slots: Array[MeleeWeaponLogic] = []
-var active_melee_index: int = 0
-var weapon_slots: Array[RangedWeaponLogic] = []
-var active_slot_index: int = 0
-
-var _ranged_catalog: Dictionary = {} # weapon_id -> RangedWeaponData
-var _reserve_ammo: Dictionary = {} # weapon_id -> int
-var _medkits: int = 2
+var _arsenal: PlayerArsenalLogic = PlayerArsenalLogic.new()
 
 var _mods: PlayerCombatStatsLogic = PlayerCombatStatsLogic.new()
 
@@ -70,13 +63,10 @@ var _char_vitals: Dictionary = {} # char_id -> {"hp": float, "stamina": float}
 var _stats_cache_by_char: Dictionary = {} # char_id -> Dictionary
 var _loadout_cache_by_char: Dictionary = {} # char_id -> Dictionary
 var _active_initialized_char_id: StringName = &""
-var _active_loadout_char_id: StringName = &""
-var _equipped_mods_by_slot: Dictionary = {}
-var _equipped_armor_ids: Dictionary = {}
 
 
 func _ready() -> void:
-	add_to_group(&"player")
+	add_to_group(EntityTags.GROUP_PLAYER)
 	collision_layer = 2
 	collision_mask = 1 | 4
 
@@ -86,7 +76,7 @@ func _ready() -> void:
 	health_component.name = "HealthComponent"
 	health_component.entity_id = entity_id
 	health_component.max_hp = 100.0
-	health_component.entity_type = &"player"
+	health_component.entity_type = EntityTags.TYPE_PLAYER
 	add_child(health_component)
 	health_component.health_changed.connect(_on_health_changed)
 
@@ -98,7 +88,7 @@ func _ready() -> void:
 	_camera_rig.set_weapon_profile(_active_weapon().data)
 
 	_melee_shape = SphereShape3D.new()
-	_melee_shape.radius = _active_melee().data.attack_range
+	_sync_melee_shape()
 
 	EventBus.character_switched.connect(_on_character_switched)
 	EventBus.character_effective_stats_updated.connect(_on_character_stats_updated)
@@ -114,26 +104,9 @@ func _ready() -> void:
 func _load_default_weapons() -> void:
 	if melee_weapons.is_empty():
 		melee_weapons = GameDataCatalog.load_melee_weapons()
-	melee_slots.clear()
-	for mdata: MeleeWeaponData in melee_weapons:
-		if mdata != null:
-			melee_slots.append(MeleeWeaponLogic.new(mdata))
-	if melee_slots.is_empty():
-		melee_slots.append(MeleeWeaponLogic.new(MeleeWeaponData.new()))
-
 	if ranged_weapons.is_empty():
 		ranged_weapons = GameDataCatalog.load_ranged_weapons()
-	weapon_slots.clear()
-	_ranged_catalog.clear()
-	for wdata: RangedWeaponData in ranged_weapons:
-		if wdata != null:
-			_ranged_catalog[wdata.weapon_id] = wdata
-			weapon_slots.append(RangedWeaponLogic.new(wdata))
-			_reserve_ammo[wdata.weapon_id] = 999
-	if weapon_slots.is_empty():
-		var fallback := RangedWeaponData.new()
-		_ranged_catalog[fallback.weapon_id] = fallback
-		weapon_slots.append(RangedWeaponLogic.new(fallback))
+	_arsenal.setup(ranged_weapons, melee_weapons)
 
 
 func _build_visuals_and_collision() -> void:
@@ -203,7 +176,7 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 	var res_ammo: int = _get_reserve(weapon.data.weapon_id)
 	var loaded: int = weapon.step_with_reserve(delta, _mods.reload_speed_mult, res_ammo)
 	if loaded >= 0:
-		_reserve_ammo[weapon.data.weapon_id] = maxi(0, res_ammo - loaded)
+		_arsenal.set_reserve(weapon.data.weapon_id, res_ammo - loaded)
 		EventBus.character_ammo_sync.emit(entity_id, weapon.data.weapon_id, weapon.current_ammo, _get_reserve(weapon.data.weapon_id))
 
 	if frame.reload_pressed:
@@ -337,7 +310,7 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 	_motion_driver.step(_rig, delta, _motion_state)
 
 	if _flashlight != null:
-		var has_laser: bool = _has_laser_light_mod()
+		var has_laser: bool = _arsenal.active_slot_has_mod(&"mod_laser_light")
 		_flashlight.visible = flashlight_on
 		_flashlight.light_energy = (2.8 if _is_aiming else 1.95) if has_laser else (2.4 if _is_aiming else 1.45)
 		_flashlight.spot_range = 38.0 if has_laser else 28.0
@@ -348,7 +321,7 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 
 
 func _try_use_medkit() -> void:
-	if _medkits <= 0:
+	if _arsenal.medkits <= 0:
 		EventBus.system_notification.emit("Sin medicinas en la mochila de este personaje")
 		return
 	var needs_heal: bool = health_component.logic.current_hp < health_component.logic.max_hp
@@ -366,23 +339,16 @@ func _notify_no_ammo() -> void:
 
 func _handle_weapon_switch(frame: PlayerInputFrame) -> void:
 	var changed: bool = false
-	if frame.melee_cycle_pressed and melee_slots.size() > 1:
-		active_melee_index = posmod(active_melee_index + 1, melee_slots.size())
-		_melee_shape.radius = _active_melee().data.attack_range
+	if frame.melee_cycle_pressed and _arsenal.cycle_melee():
+		_sync_melee_shape()
 		changed = true
 
-	var new_index: int = active_slot_index
-	if frame.weapon_slot_requested >= 0:
-		if frame.weapon_slot_requested < weapon_slots.size():
-			new_index = frame.weapon_slot_requested
-		else:
-			EventBus.system_notification.emit("Esta clase solo usa sus armas permitidas + pistola")
-	elif frame.weapon_cycle_delta != 0 and weapon_slots.size() > 1:
-		new_index = posmod(active_slot_index + frame.weapon_cycle_delta, weapon_slots.size())
-
-	if new_index != active_slot_index:
+	if frame.weapon_slot_requested >= _arsenal.ranged_slots.size():
+		EventBus.system_notification.emit("Esta clase solo usa sus armas permitidas + pistola")
+	var new_index: int = _arsenal.resolve_ranged_switch(frame.weapon_slot_requested, frame.weapon_cycle_delta)
+	if new_index != _arsenal.active_ranged_index:
 		_active_weapon().cancel_reload()
-		active_slot_index = new_index
+		_arsenal.active_ranged_index = new_index
 		var active: RangedWeaponLogic = _active_weapon()
 		_camera_rig.set_weapon_profile(active.data)
 		if _is_aiming:
@@ -446,8 +412,8 @@ func _on_character_switched(new_active_id: StringName, previous_active_id: Strin
 		}
 
 	entity_id = new_active_id
-	_active_loadout_char_id = &""
-	set_meta(&"entity_id", entity_id)
+	_arsenal.invalidate_loadout()
+	set_meta(EntityTags.META_ENTITY_ID, entity_id)
 	health_component.entity_id = entity_id
 	health_component.logic.is_dead = false
 	_is_aiming = false
@@ -474,76 +440,14 @@ func _on_character_loadout_updated(char_id: StringName, loadout: Dictionary) -> 
 		_apply_loadout(loadout)
 
 
-func _loadout_matches_current_slots(allowed: Array) -> bool:
-	if allowed.is_empty() or allowed.size() != weapon_slots.size():
-		return false
-	for i: int in allowed.size():
-		if StringName(str(allowed[i])) != weapon_slots[i].data.weapon_id:
-			return false
-	return true
-
-
 func _apply_loadout(loadout: Dictionary) -> void:
-	var allowed: Array = loadout.get("ranged_slot_weapon_ids", loadout.get("allowed_ranged_ids", []))
-	var slot_eff_stats: Array = loadout.get("slot_effective_stats", [])
-	var new_mods_by_slot: Dictionary = loadout.get("equipped_mod_ids_by_slot", {})
-	var new_armor_ids: Dictionary = loadout.get("equipped_armor_ids", {})
-	var armor_changed: bool = new_armor_ids != _equipped_armor_ids
-	var mods_changed: bool = new_mods_by_slot != _equipped_mods_by_slot
-	_equipped_armor_ids = new_armor_ids.duplicate(true)
-	_equipped_mods_by_slot = new_mods_by_slot.duplicate(true)
-	if armor_changed and not _rig.is_empty():
-		HumanoidRigBuilder.apply_equipped_armor(_rig, _equipped_armor_ids)
-
-	var is_incremental_update: bool = (_active_loadout_char_id == entity_id) and _loadout_matches_current_slots(allowed)
-
-	_reserve_ammo.clear()
-	var res_dict: Dictionary = loadout.get("reserve_ammo", {})
-	for k: Variant in res_dict.keys():
-		_reserve_ammo[StringName(str(k))] = int(res_dict[k])
-
-	_medkits = int(loadout.get("total_medicines", loadout.get("medkits", _medkits)))
-
-	if is_incremental_update:
-		for i: int in mini(weapon_slots.size(), slot_eff_stats.size()):
-			if slot_eff_stats[i] is Dictionary:
-				weapon_slots[i].apply_mod_stats(slot_eff_stats[i] as Dictionary)
-		var prev_slot: int = active_slot_index
-		var prev_melee: StringName = _active_melee().data.weapon_id if not melee_slots.is_empty() else &""
-		if loadout.has("equipped_ranged_id"):
-			_select_ranged_by_id(loadout["equipped_ranged_id"])
-		if loadout.has("equipped_melee_id"):
-			_select_melee_by_id(loadout["equipped_melee_id"])
-		var cur_melee: StringName = _active_melee().data.weapon_id if not melee_slots.is_empty() else &""
-		if mods_changed or prev_slot != active_slot_index or prev_melee != cur_melee:
-			_rebuild_weapon_visuals()
-			_camera_rig.set_weapon_profile(_active_weapon().data)
-		return
-
-	_active_loadout_char_id = entity_id
-	if not allowed.is_empty():
-		weapon_slots.clear()
-		for i: int in allowed.size():
-			var wid := StringName(str(allowed[i]))
-			var wdata: RangedWeaponData = _ranged_catalog.get(wid, null) as RangedWeaponData
-			if wdata != null:
-				var wl := RangedWeaponLogic.new(wdata)
-				if i < slot_eff_stats.size() and slot_eff_stats[i] is Dictionary:
-					wl.apply_mod_stats(slot_eff_stats[i] as Dictionary)
-				var mags: Dictionary = loadout.get("mag_ammo", {})
-				if mags.has(wid):
-					wl.current_ammo = int(mags[wid])
-				weapon_slots.append(wl)
-		if weapon_slots.is_empty():
-			weapon_slots.append(RangedWeaponLogic.new(RangedWeaponData.new()))
-
-	active_slot_index = 0
-	if loadout.has("equipped_ranged_id"):
-		_select_ranged_by_id(loadout["equipped_ranged_id"])
-	if loadout.has("equipped_melee_id"):
-		_select_melee_by_id(loadout["equipped_melee_id"])
-	_rebuild_weapon_visuals()
-	_camera_rig.set_weapon_profile(_active_weapon().data)
+	var result: Dictionary = _arsenal.apply_loadout(loadout, entity_id)
+	if bool(result["armor_changed"]) and not _rig.is_empty():
+		HumanoidRigBuilder.apply_equipped_armor(_rig, _arsenal.equipped_armor_ids)
+	_sync_melee_shape()
+	if bool(result["refresh_weapons"]):
+		_rebuild_weapon_visuals()
+		_camera_rig.set_weapon_profile(_active_weapon().data)
 
 
 func _on_character_stats_updated(char_id: StringName, stats: Dictionary) -> void:
@@ -590,7 +494,6 @@ func _on_character_stats_updated(char_id: StringName, stats: Dictionary) -> void
 
 
 func _rebuild_weapon_visuals() -> void:
-	var active_mods: Dictionary = _equipped_mods_by_slot.get(active_slot_index, {}) as Dictionary
 	_weapon_meshes = HumanoidRigBuilder.attach_equipped_weapons(
 		_hand_mount,
 		_back_mount,
@@ -598,49 +501,31 @@ func _rebuild_weapon_visuals() -> void:
 		_active_weapon().data.weapon_id,
 		_active_melee().data.weapon_id,
 		_weapon_meshes,
-		active_mods
+		_arsenal.get_active_mods()
 	)
 	_sync_equipped_visuals()
 
 
-func _select_ranged_by_id(w_id: StringName) -> void:
-	for i: int in weapon_slots.size():
-		if weapon_slots[i].data.weapon_id == w_id:
-			active_slot_index = i
-			return
-
-
-func _select_melee_by_id(m_id: StringName) -> void:
-	for i: int in melee_slots.size():
-		if melee_slots[i].data.weapon_id == m_id:
-			active_melee_index = i
-			_melee_shape.radius = melee_slots[i].data.attack_range
-			return
+func _sync_melee_shape() -> void:
+	if _melee_shape != null:
+		_melee_shape.radius = _active_melee().data.attack_range
 
 
 func _get_reserve(w_id: StringName) -> int:
-	return int(_reserve_ammo.get(w_id, 0))
+	return _arsenal.get_reserve(w_id)
 
 
 func _sync_equipped_visuals() -> void:
-	var holding_ranged: bool = _is_aiming or (not weapon_slots.is_empty() and _active_weapon().is_reloading)
+	var holding_ranged: bool = _is_aiming or (not _arsenal.ranged_slots.is_empty() and _active_weapon().is_reloading)
 	HumanoidRigBuilder.sync_weapon_visibility(_weapon_meshes, holding_ranged)
 
 
 func _active_weapon() -> RangedWeaponLogic:
-	return weapon_slots[active_slot_index]
+	return _arsenal.active_ranged()
 
 
 func _active_melee() -> MeleeWeaponLogic:
-	return melee_slots[active_melee_index]
-
-
-func _has_laser_light_mod() -> bool:
-	var active_mods: Dictionary = _equipped_mods_by_slot.get(active_slot_index, {}) as Dictionary
-	for mod_v: Variant in active_mods.values():
-		if StringName(str(mod_v)) == &"mod_laser_light":
-			return true
-	return false
+	return _arsenal.active_melee()
 
 
 func _emit_hud_snapshot(delta: float = 0.0) -> void:
@@ -661,8 +546,8 @@ func _emit_hud_snapshot(delta: float = 0.0) -> void:
 		weapon.current_ammo,
 		weapon.effective_magazine_size,
 		res,
-		_medkits,
-		weapon_slots.size(),
+		_arsenal.medkits,
+		_arsenal.ranged_slots.size(),
 		weapon.is_reloading,
 		_is_aiming,
 		weapon.data.reticle_type,
@@ -681,8 +566,8 @@ func _emit_hud_snapshot(delta: float = 0.0) -> void:
 			weapon.current_ammo,
 			weapon.effective_magazine_size,
 			res,
-			_medkits,
-			weapon_slots.size(),
+			_arsenal.medkits,
+			_arsenal.ranged_slots.size(),
 			weapon.is_reloading,
 			_is_aiming,
 			weapon.data.reticle_type,

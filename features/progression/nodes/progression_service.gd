@@ -102,12 +102,12 @@ func _on_character_died_permanently(dead_id: StringName, _community_id: StringNa
 
 
 func _on_entity_died(entity_id: StringName, entity_type: StringName, _position: Vector3) -> void:
-	if entity_type in [&"player", &"survivor", &"companion", &"target_dummy"] or entity_id == active_char_id:
+	if entity_type in EntityTags.NON_XP_TYPES or entity_id == active_char_id:
 		return
 	var xp_amount: int = 40
-	if entity_type == &"zombie_tank":
+	if entity_type == EntityTags.TYPE_ZOMBIE_TANK:
 		xp_amount = 130
-	elif entity_type == &"zombie_common":
+	elif entity_type == EntityTags.TYPE_ZOMBIE_COMMON:
 		xp_amount = 30
 	grant_xp_to_active(xp_amount)
 

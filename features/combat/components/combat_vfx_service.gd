@@ -24,9 +24,9 @@ func _on_dodge_performed(entity_id: StringName, _direction: Vector3) -> void:
 	var scene_root: Node = get_tree().current_scene
 	if scene_root == null:
 		return
-	for n: Node in get_tree().get_nodes_in_group(&"player"):
+	for n: Node in get_tree().get_nodes_in_group(EntityTags.GROUP_PLAYER):
 		var n3 := n as Node3D
-		if n3 != null and n3.has_meta(&"entity_id") and n3.get_meta(&"entity_id") == entity_id:
+		if n3 != null and n3.has_meta(EntityTags.META_ENTITY_ID) and n3.get_meta(EntityTags.META_ENTITY_ID) == entity_id:
 			CombatImpactVfx.spawn_dust_puff(scene_root, n3.global_position, 1.45)
 			return
 

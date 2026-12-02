@@ -57,7 +57,7 @@ func _ready() -> void:
 	health_component = HealthComponent.new()
 	health_component.entity_id = dummy_id
 	health_component.max_hp = max_hp
-	health_component.entity_type = &"target_dummy"
+	health_component.entity_type = EntityTags.TYPE_TARGET_DUMMY
 	add_child(health_component)
 	health_component.health_changed.connect(_on_health_changed)
 	health_component.died.connect(_on_died)

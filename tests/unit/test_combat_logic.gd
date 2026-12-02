@@ -12,6 +12,7 @@ func run() -> void:
 	_test_input_frame_crouch_and_flashlight_roundtrip()
 	_test_camera_crouch_sprint_and_bob_attenuation()
 	_test_player_combat_stats_defaults_and_apply()
+	_test_player_arsenal_setup_switch_and_loadout()
 
 
 func _test_health_and_stamina() -> void:
@@ -198,3 +199,52 @@ func _test_player_combat_stats_defaults_and_apply() -> void:
 	mods.apply({"walk_speed_mult": 1.1, "sprint_speed_mult": 1.4})
 	assert_near(mods.sprint_speed_mult, 1.4, 0.001, "explicit sprint multiplier wins")
 	assert_near(mods.noise_mult, 1.0, 0.001, "missing keys reset to defaults")
+
+
+func _test_player_arsenal_setup_switch_and_loadout() -> void:
+	var ranged_map: Dictionary = GameDataCatalog.load_ranged_weapon_map()
+	var pistol: RangedWeaponData = ranged_map.get(&"pistol", null) as RangedWeaponData
+	var rifle: RangedWeaponData = ranged_map.get(&"assault_rifle", null) as RangedWeaponData
+	assert_true(pistol != null and rifle != null, "catalog provides pistol and assault rifle")
+
+	var arsenal := PlayerArsenalLogic.new()
+	arsenal.setup([rifle, pistol], GameDataCatalog.load_melee_weapons())
+	assert_eq(arsenal.ranged_slots.size(), 2, "sandbox setup loads all ranged weapons")
+	assert_eq(arsenal.get_reserve(&"pistol"), PlayerArsenalLogic.DEFAULT_RESERVE_AMMO, "sandbox reserve is abundant")
+
+	# Cambio de arma a distancia: slot directo, ciclo y slot inválido
+	assert_eq(arsenal.resolve_ranged_switch(1, 0), 1, "direct slot request resolves to that slot")
+	assert_eq(arsenal.resolve_ranged_switch(5, 0), 0, "invalid slot request keeps current slot")
+	assert_eq(arsenal.resolve_ranged_switch(-1, -1), 1, "cycle backwards wraps to last slot")
+	assert_eq(arsenal.resolve_ranged_switch(-1, 0), 0, "no request keeps current slot")
+
+	# Loadout completo del personaje: reconstruye ranuras, munición de cargador y reserva
+	var loadout: Dictionary = {
+		"ranged_slot_weapon_ids": [&"pistol"],
+		"mag_ammo": {&"pistol": 7},
+		"reserve_ammo": {&"pistol": 33},
+		"total_medicines": 3,
+		"equipped_ranged_id": &"pistol",
+		"equipped_mod_ids_by_slot": {0: {0: &"mod_red_dot"}},
+		"equipped_armor_ids": {1: &"eq_body_jacket"},
+	}
+	var res: Dictionary = arsenal.apply_loadout(loadout, &"c_1")
+	assert_eq(arsenal.ranged_slots.size(), 1, "full loadout rebuilds ranged slots from allowed ids")
+	assert_eq(arsenal.active_ranged().current_ammo, 7, "restores magazine ammo from loadout")
+	assert_eq(arsenal.get_reserve(&"pistol"), 33, "restores reserve ammo from loadout")
+	assert_eq(arsenal.medkits, 3, "reads total medicines")
+	assert_true(bool(res["armor_changed"]) and bool(res["refresh_weapons"]), "first loadout refreshes armor and weapons")
+	assert_true(arsenal.active_slot_has_mod(&"mod_red_dot"), "detects equipped mod on active slot")
+
+	# Mismo personaje y mismas ranuras: actualización incremental conserva el arma y su cargador
+	arsenal.active_ranged().current_ammo = 4
+	loadout["reserve_ammo"] = {&"pistol": 20}
+	var inc: Dictionary = arsenal.apply_loadout(loadout, &"c_1")
+	assert_eq(arsenal.active_ranged().current_ammo, 4, "incremental update keeps live magazine ammo")
+	assert_eq(arsenal.get_reserve(&"pistol"), 20, "incremental update refreshes reserve ammo")
+	assert_false(bool(inc["armor_changed"]) or bool(inc["refresh_weapons"]), "unchanged loadout requests no refresh")
+
+	# Cambiar de personaje (invalidate) fuerza reconstrucción completa
+	arsenal.invalidate_loadout()
+	assert_true(bool(arsenal.apply_loadout(loadout, &"c_2")["refresh_weapons"]), "new character forces weapon refresh")
+	assert_eq(arsenal.active_ranged().current_ammo, 7, "new character restores its own magazine")

@@ -137,11 +137,11 @@ func _physics_process(delta: float) -> void:
 
 func _collect_targets() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	for group_name: StringName in [&"player", &"companion_actor"]:
+	for group_name: StringName in [EntityTags.GROUP_PLAYER, EntityTags.GROUP_COMPANION]:
 		var nodes: Array[Node] = get_tree().get_nodes_in_group(group_name)
 		for node: Node in nodes:
 			var n3: Node3D = node as Node3D
-			if n3 == null or not n3.has_meta(&"entity_id"):
+			if n3 == null or not n3.has_meta(EntityTags.META_ENTITY_ID):
 				continue
 			var dead_val: Variant = n3.get("is_dead")
 			if dead_val is bool and dead_val:
@@ -149,7 +149,7 @@ func _collect_targets() -> Array[Dictionary]:
 			var vis_val: Variant = n3.get(&"stealth_visibility_mult")
 			var vis_mult: float = float(vis_val) if (vis_val is float or vis_val is int) else 1.0
 			result.append({
-				"id": n3.get_meta(&"entity_id") as StringName,
+				"id": n3.get_meta(EntityTags.META_ENTITY_ID) as StringName,
 				"pos": n3.global_position,
 				"visibility_mult": vis_mult,
 			})

@@ -11,6 +11,7 @@
 ## Archivos
 
 - `event_bus.gd` (Autoload `EventBus`): bus global de eventos tipados entre módulos.
+- `entity_tags.gd` (`EntityTags`): grupos de escena, clave de metadato `entity_id` y tipos de entidad compartidos entre módulos.
 - `id_generator.gd` (`IdGenerator`): generación de IDs únicos por prefijo con soporte de serialización de contadores para guardado.
 - `sim_lod.gd` (`SimLod`): clasificación de simulación en 3 niveles (`NEAR`, `MID`, `FAR`) con histéresis.
 - `player_input_frame.gd` (`PlayerInputFrame`): instantánea de entrada desacoplada de `Input` y serializable para red.

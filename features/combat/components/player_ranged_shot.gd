@@ -62,8 +62,8 @@ static func fire(
 			hit_any = true
 			effective_mid_range = fire_origin.distance_to(impact_pos)
 			var collider: Object = hit["collider"]
-			if collider != null and collider.has_meta(&"entity_id"):
-				var target_id: StringName = collider.get_meta(&"entity_id")
+			if collider != null and collider.has_meta(EntityTags.META_ENTITY_ID):
+				var target_id: StringName = collider.get_meta(EntityTags.META_ENTITY_ID)
 				EventBus.damage_requested.emit(target_id, shot_damage, shooter_id, impact_pos, false)
 
 		ShotTracer.spawn(scene_root, muzzle_pos, impact_pos, hit_any)
