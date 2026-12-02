@@ -380,7 +380,8 @@ static func attach_equipped_weapons(
 	ranged_id: StringName,
 	melee_id: StringName,
 	previous_meshes: Dictionary = {},
-	installed_mods: Dictionary = {}
+	installed_mods: Dictionary = {},
+	skeletal: bool = false
 ) -> Dictionary:
 	if hand_mount == null or back_mount == null:
 		return previous_meshes
@@ -391,7 +392,8 @@ static func attach_equipped_weapons(
 			prev_node.queue_free()
 
 	var melee_hand: Node3D = build_melee_weapon_mesh(melee_id)
-	melee_hand.rotation_degrees = Vector3(-16.0, 0.0, 0.0)
+	# En modo esquelético el anclaje de mano ya trae la orientación de reposo (-84° en X)
+	melee_hand.rotation_degrees = Vector3(68.0 if skeletal else -16.0, 0.0, 0.0)
 	hand_mount.add_child(melee_hand)
 
 	var ranged_hand: Node3D = null
@@ -399,10 +401,13 @@ static func attach_equipped_weapons(
 	if ranged_id != &"":
 		var built_hand: Dictionary = build_ranged_weapon_mesh(ranged_id, installed_mods)
 		ranged_hand = built_hand["root"] as Node3D
-		ranged_hand.rotation_degrees = Vector3(-84.0, 0.0, 0.0)
+		ranged_hand.rotation_degrees = Vector3.ZERO if skeletal else Vector3(-84.0, 0.0, 0.0)
 		hand_mount.add_child(ranged_hand)
 		if muzzle_marker != null:
-			muzzle_marker.position = Vector3(0.0, float(built_hand["muzzle_z"]), -0.10)
+			if skeletal:
+				muzzle_marker.position = Vector3(0.0, 0.04, float(built_hand["muzzle_z"]))
+			else:
+				muzzle_marker.position = Vector3(0.0, float(built_hand["muzzle_z"]), -0.10)
 
 		var built_back: Dictionary = build_ranged_weapon_mesh(ranged_id, installed_mods)
 		ranged_back = built_back["root"] as Node3D

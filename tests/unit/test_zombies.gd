@@ -28,6 +28,7 @@ func run() -> void:
 	_test_fall_damage_from_high_barrier()
 	_test_investigate_search_before_wandering()
 	_test_heavy_zombie_goes_around_short_and_steps_over_long()
+	_test_common_flanker_vaults_reachable_high_obstacle()
 
 
 func _test_mid_zombies_respect_move_blocker() -> void:
@@ -179,6 +180,28 @@ func _test_heavy_zombie_goes_around_short_and_steps_over_long() -> void:
 	var tall_s: Dictionary = long_s.duplicate()
 	tall_s["barrier_height"] = 1.8
 	assert_true(not ZombieVaultLogic.is_climb_candidate(tank_arch, tall_s), "obstacle above heavy ceiling is not crossable")
+
+
+func _test_common_flanker_vaults_reachable_high_obstacle() -> void:
+	var sim := ZombieSimLogic.new(321)
+	var arch := _make_common_arch()
+	sim.register_archetype(arch)
+	var sensor: Dictionary = {
+		"center_blocked": true, "left_blocked": false, "right_blocked": false, "climbable": true,
+		"barrier_height": 1.5, "is_vaultable": false, "hit_distance": 1.2,
+	}
+	var z := sim.spawn_zombie(&"z_flank", &"common", Vector3(0.0, 0.0, 5.0))
+	z.tactical_role = ZombieRecord.TacticalRole.FLANK_LEFT
+	# Sin pila: 1,5 m supera su alcance (1,15 m): rodea por un costado libre
+	z.last_crowd_behind = 0
+	var around: Dictionary = ZombieSteeringLogic.compute_move_velocity(z, arch, Vector3(0.0, 0.0, -1.0), 3.0, Vector3.ZERO, Vector3.ZERO, sensor, false, sim.config, 0.05)
+	assert_true(not bool(around["pressing_vaultable"]), "flanker goes around a high obstacle it cannot reach yet")
+	# Con pila de zombis detrás alcanza el borde: salta en lugar de rodear
+	var z2 := sim.spawn_zombie(&"z_flank2", &"common", Vector3(0.0, 0.0, 5.0))
+	z2.tactical_role = ZombieRecord.TacticalRole.FLANK_LEFT
+	z2.last_crowd_behind = 3
+	var cross: Dictionary = ZombieSteeringLogic.compute_move_velocity(z2, arch, Vector3(0.0, 0.0, -1.0), 3.0, Vector3.ZERO, Vector3.ZERO, sensor, false, sim.config, 0.05)
+	assert_true(bool(cross["pressing_vaultable"]), "flanker presses to vault a high obstacle once the pile reaches the edge")
 
 
 func _test_record_is_alerted_for_companion_filter() -> void:

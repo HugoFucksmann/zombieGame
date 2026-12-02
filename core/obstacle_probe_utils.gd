@@ -32,7 +32,8 @@ static func probe_forward_and_vault(
 	whisker_angle_rad: float = DEFAULT_WHISKER_RAD,
 	waist_y: float = DEFAULT_WAIST_Y,
 	chest_y: float = DEFAULT_CHEST_Y,
-	env_mask: int = DEFAULT_ENV_MASK
+	env_mask: int = DEFAULT_ENV_MASK,
+	measure_extent: bool = false
 ) -> Dictionary:
 	var fwd: Vector3 = MathUtils.flat_direction(fwd_dir)
 	if fwd.length_squared() < 0.001:
@@ -77,8 +78,11 @@ static func probe_forward_and_vault(
 	var obstacle_kind: StringName = &""
 	var extent_left: float = -1.0
 	var extent_right: float = -1.0
+	var hit_distance: float = -1.0
 
 	if center_blocked:
+		var front_pos: Vector3 = center_hit["position"] as Vector3
+		hit_distance = Vector2(front_pos.x - origin_pos.x, front_pos.z - origin_pos.z).length()
 		var collider := center_hit.get("collider") as Node
 		if collider != null:
 			if collider.has_meta(EntityTags.META_OBSTACLE_KIND):
@@ -89,9 +93,10 @@ static func probe_forward_and_vault(
 			)
 		if climbable:
 			var hit_pos: Vector3 = center_hit["position"]
-			var extents: Vector2 = _measure_extent(space_state, center_hit, fwd, origin_waist.y, exclude_rids, env_mask)
-			extent_left = extents.x
-			extent_right = extents.y
+			if measure_extent:
+				var extents: Vector2 = _measure_extent(space_state, center_hit, fwd, origin_waist.y, exclude_rids, env_mask)
+				extent_left = extents.x
+				extent_right = extents.y
 			# Altura medida con un rayo desde justo sobre MAX_MEASURE_HEIGHT: si el rayo no encuentra
 			# borde, el obstáculo es más alto de lo medible (o hay un voladizo) y se reporta TOO_TALL_HEIGHT.
 			var top_xz: Vector3 = Vector3(hit_pos.x, 0.0, hit_pos.z) + fwd * TOP_PROBE_INSET
@@ -149,10 +154,7 @@ static func probe_forward_and_vault(
 		"extent_left": extent_left,
 		"extent_right": extent_right,
 		# Distancia horizontal al obstáculo (m) que golpeó el rayo frontal; -1 si no hay.
-		"hit_distance": (
-			Vector2(float(center_hit["position"].x) - origin_pos.x, float(center_hit["position"].z) - origin_pos.z).length()
-			if center_blocked else -1.0
-		),
+		"hit_distance": hit_distance,
 	}
 
 

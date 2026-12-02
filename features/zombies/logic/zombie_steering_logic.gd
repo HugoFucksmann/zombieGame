@@ -86,8 +86,10 @@ static func compute_move_velocity(
 		# Si es flanqueador y un costado está libre, intenta rodear la reja; si no, presiona contra ella
 		var is_flanker: bool = (rec.tactical_role != ZombieRecord.TacticalRole.FRONT)
 		# Un obstáculo medio no se esquiva: todos chocan contra él y se vuelcan por encima
+		# ...ni uno alto que ya alcanza (base + agilidad + pila de zombis detrás): se salta, no se rodea
 		var hop_alone: bool = ZombieVaultLogic.is_hoppable_alone(arch, sensor)
-		if is_flanker and not hop_alone and (not left_blocked or not right_blocked):
+		var reachable: bool = float(sensor.get("barrier_height", -1.0)) <= ZombieVaultLogic.climb_reach(rec, arch, rec.last_crowd_behind, config)
+		if is_flanker and not hop_alone and not reachable and (not left_blocked or not right_blocked):
 			var flank_dir: float = _pick_turn_dir(rec, left_blocked, right_blocked)
 			rec.avoid_turn_dir = flank_dir
 			rec.avoid_commit_timer = config.avoid_commit_duration * 0.75

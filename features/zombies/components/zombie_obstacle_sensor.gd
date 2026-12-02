@@ -44,18 +44,20 @@ func sample_batch(
 		if not ZombieStateMachine.can_move(rec.ai_state):
 			continue
 		var lookahead: float = PROBE_DISTANCE
+		var measure_extent: bool = false
 		if archetype_lookup.is_valid():
 			var arch := archetype_lookup.call(rec.archetype_id) as ZombieArchetypeData
 			if arch != null:
 				lookahead = maxf(PROBE_DISTANCE, arch.obstacle_lookahead)
-		sensor_map[z_id] = probe_record(space_state, rec, lookahead)
+				measure_extent = arch.steps_over_obstacles
+		sensor_map[z_id] = probe_record(space_state, rec, lookahead, measure_extent)
 		checked += 1
 
 	_round_robin_cursor = (_round_robin_cursor + steps) % maxi(1, total)
 	return sensor_map
 
 
-static func probe_record(space_state: PhysicsDirectSpaceState3D, rec: ZombieRecord, probe_distance: float = PROBE_DISTANCE) -> Dictionary:
+static func probe_record(space_state: PhysicsDirectSpaceState3D, rec: ZombieRecord, probe_distance: float = PROBE_DISTANCE, measure_extent: bool = false) -> Dictionary:
 	var fwd := Vector3(-sin(rec.yaw), 0.0, -cos(rec.yaw))
 	if rec.desired_velocity.length_squared() > 0.04:
 		var vel_dir: Vector3 = MathUtils.flat_direction(rec.desired_velocity)
@@ -71,5 +73,6 @@ static func probe_record(space_state: PhysicsDirectSpaceState3D, rec: ZombieReco
 		WHISKER_ANGLE_RAD,
 		WAIST_RAY_Y,
 		CHEST_RAY_Y,
-		ENV_COLLISION_MASK
+		ENV_COLLISION_MASK,
+		measure_extent
 	)

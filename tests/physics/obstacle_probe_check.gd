@@ -67,17 +67,19 @@ func _run() -> void:
 	_check(bool(low_comp["is_vaultable"]) and bool(low_comp["vault_landing_ok"]) and bool(low_comp["landing_free"]), "muro de 0.48 m: el compañero puede saltarlo")
 
 	# Extensión lateral: una valla de 3 m termina cerca; una de 30 m sigue más allá del máximo medible
-	var short_fence: Dictionary = _probe(space, 0.0, fwd)
+	var short_fence: Dictionary = _probe(space, 0.0, fwd, true)
 	_check(float(short_fence["extent_left"]) <= 2.0 and float(short_fence["extent_right"]) <= 2.0, "valla de 3 m: extremos cerca (izq %.1f, der %.1f)" % [float(short_fence["extent_left"]), float(short_fence["extent_right"])])
-	var long_fence: Dictionary = _probe(space, 100.0, fwd)
+	var long_fence: Dictionary = _probe(space, 100.0, fwd, true)
 	_check(float(long_fence["extent_left"]) > ObstacleProbeUtils.EXTENT_MAX and float(long_fence["extent_right"]) > ObstacleProbeUtils.EXTENT_MAX, "valla de 30 m: se prolonga más allá del máximo medible")
-	var off_center: Dictionary = _probe(space, 101.0 + 12.0, fwd)
+	var off_center: Dictionary = _probe(space, 101.0 + 12.0, fwd, true)
 	_check(float(off_center["extent_right"]) < float(off_center["extent_left"]), "cerca del extremo derecho: el lado derecho es el corto (der %.1f, izq %.1f)" % [float(off_center["extent_right"]), float(off_center["extent_left"])])
 
 	_check(absf(float(low["hit_distance"]) - 0.86) < 0.1, "valla baja: distancia al obstáculo medida (%.2f)" % float(low["hit_distance"]))
 	var far_probe: Dictionary = ObstacleProbeUtils.probe_forward_and_vault(space, Vector3(0.0, 0.0, 4.0), fwd, [], 4.5)
 	_check(bool(far_probe["center_blocked"]) and float(far_probe["hit_distance"]) > 3.0, "sonda larga ve la valla desde 3,9 m")
 
+	var no_extent: Dictionary = _probe(space, 0.0, fwd)
+	_check(float(no_extent["extent_left"]) < 0.0, "sin measure_extent no se miden extremos (ahorra rayos)")
 	var open: Dictionary = _probe(space, -10.0, fwd)
 	_check(not bool(open["center_blocked"]) and not bool(open["climbable"]), "sin obstáculo: nada bloqueado")
 
@@ -85,8 +87,11 @@ func _run() -> void:
 	quit(0 if _fails == 0 else 1)
 
 
-func _probe(space: PhysicsDirectSpaceState3D, x: float, fwd: Vector3) -> Dictionary:
-	return ObstacleProbeUtils.probe_forward_and_vault(space, Vector3(x, 0.0, 1.0), fwd)
+func _probe(space: PhysicsDirectSpaceState3D, x: float, fwd: Vector3, measure_extent: bool = false) -> Dictionary:
+	return ObstacleProbeUtils.probe_forward_and_vault(
+		space, Vector3(x, 0.0, 1.0), fwd, [], ObstacleProbeUtils.DEFAULT_PROBE_DIST, ObstacleProbeUtils.DEFAULT_WHISKER_RAD,
+		ObstacleProbeUtils.DEFAULT_WAIST_Y, ObstacleProbeUtils.DEFAULT_CHEST_Y, ObstacleProbeUtils.DEFAULT_ENV_MASK, measure_extent
+	)
 
 
 func _add_box(parent: Node3D, pos: Vector3, size_vec: Vector3, group_name: StringName, kind: StringName) -> void:

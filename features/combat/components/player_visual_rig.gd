@@ -12,6 +12,11 @@ var _back_mount: Node3D
 var _muzzle_marker: Marker3D
 var _weapon_meshes: Dictionary = {}
 var _flashlight: SpotLight3D
+## Modelo `.glb` con esqueleto humanoide. Si no existe o falla, se usa el rig procedural de cajas.
+const SKELETAL_MODEL_PATH: String = "res://assets/models_v3/characters/breacher_rigged.glb"
+
+var _skeletal: SkeletalCharacterRig
+var _skeletal_driver: SkeletalMotionDriver
 var _motion_driver: HumanoidMotionDriver = HumanoidMotionDriver.new()
 var _motion_state: Dictionary = {}
 var _built: bool = false
@@ -25,21 +30,35 @@ func _ensure_built() -> void:
 	if _built:
 		return
 	_built = true
+	_skeletal = SkeletalCharacterRig.try_build(self, SKELETAL_MODEL_PATH)
+	if _skeletal != null:
+		_skeletal_driver = SkeletalMotionDriver.new(_skeletal.pose)
+		_hand_mount = _skeletal.hand_mount
+		_back_mount = _skeletal.back_mount
+		_muzzle_marker = _skeletal.muzzle
+		_flashlight = _make_flashlight()
+		_skeletal.flashlight_mount.add_child(_flashlight)
+		return
 	_rig = HumanoidRigBuilder.build_survivor_rig(self, Color(0.24, 0.33, 0.42, 1.0))
 	_hand_mount = _rig["hand_mount"] as Node3D
 	_back_mount = _rig["back_mount"] as Node3D
 	_muzzle_marker = _rig["muzzle"] as Marker3D
 
 	var torso := _rig["torso"] as Node3D
-	_flashlight = SpotLight3D.new()
+	_flashlight = _make_flashlight()
 	_flashlight.position = Vector3(-0.22, 0.46, -0.18)
-	_flashlight.light_color = Color(0.98, 0.94, 0.84, 1.0)
-	_flashlight.light_energy = 1.65
-	_flashlight.spot_range = 28.0
-	_flashlight.spot_angle = 34.0
-	_flashlight.spot_attenuation = 1.15
-	_flashlight.shadow_enabled = false
 	torso.add_child(_flashlight)
+
+
+func _make_flashlight() -> SpotLight3D:
+	var light := SpotLight3D.new()
+	light.light_color = Color(0.98, 0.94, 0.84, 1.0)
+	light.light_energy = 1.65
+	light.spot_range = 28.0
+	light.spot_angle = 34.0
+	light.spot_attenuation = 1.15
+	light.shadow_enabled = false
+	return light
 
 
 func get_forward_dir() -> Vector3:
@@ -90,7 +109,8 @@ func rebuild_weapons(
 		ranged_id,
 		melee_id,
 		_weapon_meshes,
-		active_mods
+		active_mods,
+		_skeletal != null
 	)
 	sync_weapon_visibility(holding_ranged)
 
@@ -101,10 +121,14 @@ func sync_weapon_visibility(holding_ranged: bool) -> void:
 
 func trigger_shot_recoil(amount: float) -> void:
 	_motion_driver.trigger_shot_recoil(amount)
+	if _skeletal_driver != null:
+		_skeletal_driver.trigger_shot_recoil(amount)
 
 
 func trigger_stagger(amount: float) -> void:
 	_motion_driver.trigger_stagger(amount)
+	if _skeletal_driver != null:
+		_skeletal_driver.trigger_stagger(amount)
 
 
 func step_motion(
@@ -129,7 +153,11 @@ func step_motion(
 	_motion_state["is_dodging"] = is_dodging
 	_motion_state["is_reloading"] = is_reloading
 	_motion_state["melee_swing_t"] = melee_swing_t
-	_motion_driver.step(_rig, delta, _motion_state)
+	if _skeletal != null:
+		_skeletal_driver.step(delta, _motion_state)
+		_skeletal.update_mounts()
+	else:
+		_motion_driver.step(_rig, delta, _motion_state)
 
 
 func update_flashlight(flashlight_on: bool, is_aiming: bool, has_laser: bool) -> void:
