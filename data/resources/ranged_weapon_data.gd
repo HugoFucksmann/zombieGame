@@ -22,6 +22,16 @@ enum ReticleType {
 	SMG_COMPACT_CROSS = 5,
 }
 
+static func get_category_label(cat: WeaponCategory) -> String:
+	match cat:
+		WeaponCategory.SHOTGUN: return "Escopeta"
+		WeaponCategory.SNIPER: return "Sniper"
+		WeaponCategory.PISTOL: return "Pistola"
+		WeaponCategory.BOW_CROSSBOW: return "Arco/Ballesta"
+		WeaponCategory.ASSAULT_RIFLE: return "Rifle de asalto"
+		WeaponCategory.SMG: return "Subfusil"
+	return "Desconocida"
+
 @export var weapon_id: StringName = &"assault_rifle"
 @export var display_name: String = "Rifle de Asalto"
 @export var category: WeaponCategory = WeaponCategory.ASSAULT_RIFLE

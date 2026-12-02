@@ -43,7 +43,6 @@ var _noise_mult: float = 1.0
 var _dismember_bonus: float = 0.0
 var _knockdown_bonus: float = 0.0
 var _instant_kill_bonus: float = 0.0
-var _healing_efficiency_mult: float = 1.0
 var _field_medic_aura_radius: float = 0.0
 
 var _camera_rig: CombatCameraRig
@@ -57,6 +56,10 @@ var _flashlight: SpotLight3D
 
 var _is_aiming: bool = false
 var is_crouching: bool = false
+## Expuesto para consumidores externos (p. ej. selección de objetivos de zombis).
+var is_dead: bool:
+	get:
+		return health_component != null and health_component.logic.is_dead
 var flashlight_on: bool = true
 var stealth_visibility_mult: float = 1.0
 var _melee_anim_timer: float = 0.0
@@ -361,8 +364,7 @@ func _try_use_medkit() -> void:
 	if not needs_heal and _field_medic_aura_radius <= 0.0:
 		EventBus.system_notification.emit("Salud ya al máximo")
 		return
-	var heal_amount: float = 20.0 * _healing_efficiency_mult
-	EventBus.medkit_use_requested.emit(entity_id, heal_amount, _field_medic_aura_radius)
+	EventBus.medkit_use_requested.emit(entity_id, _field_medic_aura_radius)
 
 
 func _notify_no_ammo() -> void:
@@ -667,7 +669,6 @@ func _on_character_stats_updated(char_id: StringName, stats: Dictionary) -> void
 	var new_max_stam: float = float(stats.get("max_stamina", 100.0))
 	health_component.logic.max_hp = new_max_hp
 	health_component.logic.set_damage_reduction(float(stats.get("damage_reduction", 0.0)))
-	health_component.logic.is_dead = false
 	stamina.max_stamina = new_max_stam
 	stamina.regen_rate = float(stats.get("stamina_regen", 22.0))
 
@@ -708,7 +709,6 @@ func _on_character_stats_updated(char_id: StringName, stats: Dictionary) -> void
 	_dismember_bonus = float(stats.get("dismember_bonus", 0.0))
 	_knockdown_bonus = float(stats.get("knockdown_bonus", 0.0))
 	_instant_kill_bonus = float(stats.get("instant_kill_bonus", 0.0))
-	_healing_efficiency_mult = float(stats.get("healing_efficiency_mult", 1.0))
 	_field_medic_aura_radius = float(stats.get("field_medic_aura_radius", 0.0))
 
 	if stats.has("tint_color"):

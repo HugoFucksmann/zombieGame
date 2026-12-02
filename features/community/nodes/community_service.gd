@@ -449,7 +449,7 @@ func _on_character_weapons_sync(char_id: StringName, ranged_id: StringName, mele
 		inv.equip_melee(melee_id)
 
 
-func _on_medkit_use_requested(char_id: StringName, _heal_amount: float, aura_radius: float) -> void:
+func _on_medkit_use_requested(char_id: StringName, aura_radius: float) -> void:
 	var inv: CharacterInventoryLogic = get_inventory(char_id)
 	if inv == null:
 		return

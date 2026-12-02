@@ -25,7 +25,6 @@ var _reload_speed_mult: float = 1.0
 var _dismember_bonus: float = 0.0
 var _knockdown_bonus: float = 0.0
 var _instant_kill_bonus: float = 0.0
-var _healing_eff_mult: float = 1.0
 
 var _ranged_data: RangedWeaponData
 var _melee_data: MeleeWeaponData
@@ -188,7 +187,7 @@ func _physics_process(delta: float) -> void:
 	# Auto-curación si está herido (<45% HP), respetando cooldown para no quemar botiquines en frames seguidos
 	if current_hp < max_hp * 0.45 and _medkits > 0 and _medkit_cooldown <= 0.0:
 		_medkit_cooldown = 4.0
-		EventBus.medkit_use_requested.emit(char_id, 35.0 * _healing_eff_mult, 0.0)
+		EventBus.medkit_use_requested.emit(char_id, 0.0)
 
 	if _leader_node == null:
 		var players: Array[Node] = get_tree().get_nodes_in_group(&"player")
@@ -385,7 +384,6 @@ func _apply_stats(stats: Dictionary) -> void:
 	_dismember_bonus = float(stats.get("dismember_bonus", 0.0))
 	_knockdown_bonus = float(stats.get("knockdown_bonus", 0.0))
 	_instant_kill_bonus = float(stats.get("instant_kill_bonus", 0.0))
-	_healing_eff_mult = float(stats.get("healing_efficiency_mult", 1.0))
 
 
 func _apply_loadout(loadout: Dictionary) -> void:

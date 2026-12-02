@@ -64,7 +64,7 @@ func _test_progression_8_stats_dr_and_skill_tree() -> void:
 	assert_true(prog.add_xp(100), "levels up at 100 xp")
 	assert_eq(prog.level, 2, "reached level 2")
 	assert_eq(prog.available_skill_points, 1, "gained 1 skill point on level up")
-	assert_eq(prog.available_stat_points, 3, "gained 2 stat points on level up")
+	assert_eq(prog.available_stat_points, 4, "gained 2 stat points on level up (2 initial + 2)")
 
 	# Grafo PoE: nodo puente b_buckshot acepta cualquiera de sus padres (b_choke o b_grit)
 	assert_true(prog.invest_skill(&"b_buckshot"), "unlocks bridge node via OR prerequisite")
@@ -294,32 +294,32 @@ func _test_etapa2_drag_drop_merge_swap_and_locked_rows() -> void:
 
 	# 1) GridInventoryLogic.merge_or_move_item y get_highest_occupied_row
 	var grid := GridInventoryLogic.new(8, 5, 8)
-	var b1 := ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"med_bandage", 2)
-	var b2 := ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"med_bandage", 3)
+	var b1 := ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"med_bandage", 1)
+	var b2 := ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"med_bandage", 2)
 	assert_true(grid.add_item(b1, templates, Vector2i(0, 0)), "places first bandage stack")
 	assert_true(grid.add_item(b2, templates, Vector2i(4, 4)), "places second bandage stack on row 4")
 	assert_eq(grid.get_highest_occupied_row(templates), 4, "tracks highest occupied row index 4")
 	assert_true(grid.merge_or_move_item(b2.instance_id, Vector2i(0, 0), templates), "merges compatible stackable onto target item")
-	assert_eq(b1.stack_count, 5, "merged bandage stack reaches max_stack 5")
+	assert_eq(b1.stack_count, 3, "merged bandage stack sums to 3 (below max_stack)")
 	assert_false(grid.items.has(b2.instance_id), "emptied source stack is removed after full merge")
 	assert_eq(grid.get_highest_occupied_row(templates), 0, "highest occupied row updates after merge")
 
 	# Fusión parcial cuando excede max_stack y movimiento normal de ítem único
-	var a1 := ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"ammo_pistol", 40)
+	var a1 := ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"ammo_pistol", 30)
 	var a2 := ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"ammo_pistol", 25)
-	assert_true(grid.add_item(a1, templates, Vector2i(3, 0)), "places ammo stack 40")
+	assert_true(grid.add_item(a1, templates, Vector2i(3, 0)), "places ammo stack 30")
 	assert_true(grid.add_item(a2, templates, Vector2i(4, 0)), "places ammo stack 25")
-	assert_true(grid.merge_or_move_item(a2.instance_id, Vector2i(3, 0), templates), "partially merges ammo stack up to 60")
-	assert_eq(a1.stack_count, 60, "target ammo stack caps at 60")
-	assert_eq(a2.stack_count, 5, "source ammo stack keeps remainder 5")
+	assert_true(grid.merge_or_move_item(a2.instance_id, Vector2i(3, 0), templates), "partially merges ammo stack up to max_stack")
+	assert_eq(a1.stack_count, 45, "target ammo stack caps at pistol max_stack 45")
+	assert_eq(a2.stack_count, 10, "source ammo stack keeps remainder 10")
 	assert_true(grid.merge_or_move_item(a2.instance_id, Vector2i(6, 1), templates), "moves remainder stack to free cell")
 	assert_eq(a2.grid_pos, Vector2i(6, 1), "remainder stack moved to (6,1)")
 
 	# 2) Protección de filas bloqueadas al desequipar armadura con carry_grid_rows_bonus
 	var catalog := ClassCatalog.new()
 	catalog.load_defaults()
-	var soldier_inv := CharacterInventoryLogic.new(&"c_lock", catalog.get_by_id(&"soldier"), templates)
-	assert_eq(soldier_inv.backpack.unlocked_rows, 4, "soldier starts with 4 unlocked rows")
+	var soldier_inv := CharacterInventoryLogic.new(&"c_lock", null, templates) # sin clase: sin equipo inicial que dé filas
+	assert_eq(soldier_inv.backpack.unlocked_rows, 4, "inventory without starting gear has 4 unlocked rows")
 	assert_eq(soldier_inv.add_item_to_backpack(&"eq_legs_cargo", 1), 1, "adds cargo pants to backpack")
 	var cargo_inst: ItemInstanceLogic = soldier_inv.backpack.find_first_instance_by_id(&"eq_legs_cargo")
 	assert_true(soldier_inv.equip_armor_from_backpack(cargo_inst.instance_id), "equips cargo pants")
@@ -349,8 +349,8 @@ func _test_etapa2_drag_drop_merge_swap_and_locked_rows() -> void:
 	assert_eq(gun_inv.active_ranged_slot, 1, "active_ranged_slot follows non-empty slot after swap")
 
 	# 4) Consumo por instancia de medicina y serialización de mods en to_snapshot()
-	var pk_inst := ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"med_painkiller", 2)
-	assert_true(gun_inv.backpack.add_item(pk_inst, templates), "adds 2x painkiller stack")
+	var pk_inst: ItemInstanceLogic = gun_inv.backpack.find_first_instance_by_id(&"med_painkiller")
+	assert_true(pk_inst != null and pk_inst.stack_count == 2, "gunslinger starts with a 2x painkiller stack")
 	var used_med: MedicineData = gun_inv.consume_medicine_instance(pk_inst.instance_id)
 	assert_true(used_med != null and used_med.item_id == &"med_painkiller", "consumes specific medicine instance")
 	assert_eq(pk_inst.stack_count, 1, "decrements stack count to 1")

@@ -9,3 +9,4 @@ extends Resource
 @export var weapon_category: int = RangedWeaponData.WeaponCategory.PISTOL
 @export var grid_size: Vector2i = Vector2i(1, 1)
 @export var max_stack: int = 45
+@export_multiline var description: String = "Munición para armas a distancia."

@@ -9,3 +9,4 @@ display_name = "Munición .45 SMG"
 weapon_category = 5
 grid_size = Vector2i(1, 1)
 max_stack = 50
+description = "Munición de subfusil."

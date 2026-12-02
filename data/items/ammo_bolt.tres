@@ -9,3 +9,4 @@ display_name = "Virotes de Ballesta"
 weapon_category = 3
 grid_size = Vector2i(1, 1)
 max_stack = 20
+description = "Virotes para arcos y ballestas."
