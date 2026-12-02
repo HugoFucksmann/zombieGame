@@ -20,12 +20,13 @@ Zombis y compañeros deciden si pueden superar un obstáculo con `ObstacleProbeU
   - Espacio libre encima (sin techos ni voladizos) y detrás (zona de caída de ~1,2 m).
   - Altura medible hasta 2,4 m; más alto se reporta `TOO_TALL_HEIGHT` y no se supera.
 - La sonda devuelve, además de los bloqueos: `climbable`, `barrier_height` (m sobre los pies; `-1` si no es escalable, `99` si es demasiado alto), `obstacle_kind`, `landing_pos`, `vault_landing_ok` y `landing_free`. `is_vaultable` se mantiene por compatibilidad (escalable con borde bajo el pecho).
+- La sonda mide además la extensión lateral del obstáculo escalable (`extent_left` / `extent_right`, m; `> EXTENT_MAX` = sigue más allá) para decidir si rodearlo.
 - Verificación con física real: `godot --headless --script res://tests/physics/obstacle_probe_check.gd`.
 
 ## Archivos
 
 - `event_bus.gd` (Autoload `EventBus`): bus global de eventos tipados entre módulos.
-- `entity_tags.gd` (`EntityTags`): grupos de escena, clave de metadato `entity_id` y tipos de entidad compartidos entre módulos.
+- `entity_tags.gd` (`EntityTags`): grupos de escena, metadatos compartidos (`entity_id`; en zombis `alerted` y `attacking`; en compañeros `threat_id`) y tipos de entidad compartidos entre módulos.
 - `id_generator.gd` (`IdGenerator`): generación de IDs únicos por prefijo con soporte de serialización de contadores para guardado.
 - `sim_lod.gd` (`SimLod`): clasificación de simulación en 3 niveles (`NEAR`, `MID`, `FAR`) con histéresis.
 - `player_input_frame.gd` (`PlayerInputFrame`): instantánea de entrada desacoplada de `Input` y serializable para red.

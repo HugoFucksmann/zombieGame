@@ -61,6 +61,7 @@ var stuck_escape_timer: float = 0.0
 var vault_start: Vector3 = Vector3.ZERO
 var vault_end: Vector3 = Vector3.ZERO
 var vault_peak_y: float = 0.0
+var vault_graceful: bool = false # true: paso por encima de un pesado (sin vuelco ni caída)
 var vault_progress: float = 0.0
 var vault_duration: float = 0.0
 var vault_cooldown_timer: float = 0.0
@@ -85,6 +86,11 @@ func is_alerted() -> bool:
 		or ai_state == ZombieStateMachine.AiState.ATTACK
 		or target_id != &""
 	)
+
+
+## True si está atacando de verdad (golpe en curso o en pleno combate cuerpo a cuerpo).
+func is_attacking() -> bool:
+	return not is_dead and (ai_state == ZombieStateMachine.AiState.ATTACK or attack_pending)
 
 
 func to_dict() -> Dictionary:
@@ -128,6 +134,7 @@ func to_dict() -> Dictionary:
 		"vault_start": _vec3_to_array(vault_start),
 		"vault_end": _vec3_to_array(vault_end),
 		"vault_peak_y": vault_peak_y,
+		"vault_graceful": vault_graceful,
 		"vault_progress": vault_progress,
 		"vault_duration": vault_duration,
 		"vault_cooldown_timer": vault_cooldown_timer,
@@ -201,6 +208,7 @@ static func from_dict(data: Dictionary) -> ZombieRecord:
 	rec.vault_start = _array_to_vec3(data.get("vault_start", []))
 	rec.vault_end = _array_to_vec3(data.get("vault_end", []))
 	rec.vault_peak_y = float(data.get("vault_peak_y", rec.position.y))
+	rec.vault_graceful = bool(data.get("vault_graceful", false))
 	rec.vault_progress = clampf(float(data.get("vault_progress", 0.0)), 0.0, 1.0)
 	rec.vault_duration = maxf(0.0, float(data.get("vault_duration", 0.0)))
 	rec.vault_cooldown_timer = maxf(0.0, float(data.get("vault_cooldown_timer", 0.0)))

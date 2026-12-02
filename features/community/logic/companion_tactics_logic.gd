@@ -36,6 +36,12 @@ static func select_best_threat(
 		if leader_dist <= config.leader_threat_radius:
 			score += (config.leader_threat_radius - leader_dist) * config.leader_threat_weight
 
+		if bool(cand.get("is_attacking", false)):
+			score += config.attacker_bonus_score
+		# Reparte objetivos: no todos sobre el mismo zombi (salvo que sea el propio fijado)
+		if cand_id != current_target_id:
+			score -= float(int(cand.get("claimed_by", 0))) * config.shared_target_penalty
+
 		if current_target_id != &"" and cand_id == current_target_id:
 			score += config.current_target_stickiness
 

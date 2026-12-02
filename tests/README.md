@@ -17,3 +17,9 @@ Los archivos en `tests/unit/` siguen convenciones limpias compatibles con GUT o 
 ```
 godot --headless --script res://tests/physics/obstacle_probe_check.gd
 ```
+
+`tests/physics/mid_move_check.gd` comprueba con física real que los zombis MID/FAR cruzan vallas salteables, rodean muros cortos y no atraviesan muros largos:
+
+```
+godot --headless --script res://tests/physics/mid_move_check.gd
+```

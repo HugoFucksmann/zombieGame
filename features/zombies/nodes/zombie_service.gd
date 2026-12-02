@@ -30,6 +30,7 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 func _ready() -> void:
 	_rng.seed = 202611
 	_load_defaults()
+	sim.move_blocker = Callable(self, "_block_light_move")
 
 	_actor_container = Node3D.new()
 	_actor_container.name = "NearZombiePool"
@@ -140,7 +141,8 @@ func _physics_process(delta: float) -> void:
 		space_state,
 		_active_actors,
 		sim.records,
-		sim.config.max_sensor_probes_per_frame
+		sim.config.max_sensor_probes_per_frame,
+		Callable(sim, "get_archetype")
 	)
 
 	var los_cb := Callable(self, "_check_line_of_sight")
@@ -148,6 +150,11 @@ func _physics_process(delta: float) -> void:
 	# El choque contra una valla hace ruido y alerta a otros zombis (sin source_id: no señala a nadie)
 	for impact: Dictionary in sim.drain_barrier_events():
 		EventBus.noise_emitted.emit(impact["origin"], float(impact["radius"]), &"", &"barrier_impact")
+	for fd: Dictionary in sim.drain_fall_deaths():
+		var fall_rec: ZombieRecord = sim.records.get(fd["zombie_id"], null) as ZombieRecord
+		if fall_rec != null:
+			var fall_arch: ZombieArchetypeData = sim.get_archetype(fall_rec.archetype_id)
+			EventBus.entity_died.emit(fd["zombie_id"], fall_arch.entity_type, fd["position"])
 	for atk: Dictionary in attacks:
 		EventBus.damage_requested.emit(
 			atk["target_id"],
@@ -181,6 +188,12 @@ func _collect_targets() -> Array[Dictionary]:
 				"visibility_mult": vis_mult,
 			})
 	return result
+
+
+func _block_light_move(from_pos: Vector3, to_pos: Vector3) -> Vector3:
+	if _actor_container == null or not _actor_container.is_inside_tree():
+		return to_pos
+	return ZombieLightMoveBlocker.resolve(_actor_container.get_world_3d().direct_space_state, from_pos, to_pos)
 
 
 func _check_line_of_sight(from_pos: Vector3, to_pos: Vector3) -> bool:

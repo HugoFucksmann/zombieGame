@@ -15,6 +15,10 @@ extends Resource
 @export var current_target_stickiness: float = 4.5
 ## Los zombis que aún no notaron a nadie solo se engagan dentro de este radio (defensa propia); más lejos se ignoran.
 @export var unalerted_engage_radius: float = 3.5
+## Bonus de puntuación para un zombi que está atacando en ese momento (amenaza inmediata).
+@export var attacker_bonus_score: float = 12.0
+## Penalización por cada otro compañero que ya fijó a ese zombi: reparte los objetivos.
+@export var shared_target_penalty: float = 6.0
 
 @export_group("Bandas por Arma e Histéresis")
 @export var sniper_ideal_dist: float = 16.0

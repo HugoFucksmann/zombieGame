@@ -18,6 +18,9 @@ const MAX_MEASURE_HEIGHT: float = 2.4
 const TOO_TALL_HEIGHT: float = 99.0
 ## El rayo de altura se baja a esta distancia dentro de la cara frontal: el obstáculo debe ser más grueso.
 const TOP_PROBE_INSET: float = 0.06
+## Extensión lateral del obstáculo: se muestrea cada metro hasta este máximo (m) a cada lado del punto de choque.
+const EXTENT_MAX: float = 6.0
+const EXTENT_STEP: float = 1.0
 
 
 static func probe_forward_and_vault(
@@ -48,6 +51,9 @@ static func probe_forward_and_vault(
 			"climbable": false,
 			"barrier_height": -1.0,
 			"obstacle_kind": &"",
+			"extent_left": -1.0,
+			"extent_right": -1.0,
+			"hit_distance": -1.0,
 		}
 
 	var origin_waist: Vector3 = origin_pos + Vector3(0.0, waist_y, 0.0)
@@ -69,6 +75,8 @@ static func probe_forward_and_vault(
 	var climbable: bool = false
 	var barrier_height: float = -1.0
 	var obstacle_kind: StringName = &""
+	var extent_left: float = -1.0
+	var extent_right: float = -1.0
 
 	if center_blocked:
 		var collider := center_hit.get("collider") as Node
@@ -81,6 +89,9 @@ static func probe_forward_and_vault(
 			)
 		if climbable:
 			var hit_pos: Vector3 = center_hit["position"]
+			var extents: Vector2 = _measure_extent(space_state, center_hit, fwd, origin_waist.y, exclude_rids, env_mask)
+			extent_left = extents.x
+			extent_right = extents.y
 			# Altura medida con un rayo desde justo sobre MAX_MEASURE_HEIGHT: si el rayo no encuentra
 			# borde, el obstáculo es más alto de lo medible (o hay un voladizo) y se reporta TOO_TALL_HEIGHT.
 			var top_xz: Vector3 = Vector3(hit_pos.x, 0.0, hit_pos.z) + fwd * TOP_PROBE_INSET
@@ -135,7 +146,56 @@ static func probe_forward_and_vault(
 		"climbable": climbable,
 		"barrier_height": barrier_height,
 		"obstacle_kind": obstacle_kind,
+		"extent_left": extent_left,
+		"extent_right": extent_right,
+		# Distancia horizontal al obstáculo (m) que golpeó el rayo frontal; -1 si no hay.
+		"hit_distance": (
+			Vector2(float(center_hit["position"].x) - origin_pos.x, float(center_hit["position"].z) - origin_pos.z).length()
+			if center_blocked else -1.0
+		),
 	}
+
+
+## Cuánto se prolonga el obstáculo a la izquierda (x) y a la derecha (y) del punto de choque, en metros
+## (muestreo cada `EXTENT_STEP` hasta `EXTENT_MAX`; un valor > EXTENT_MAX significa "sigue más allá").
+## Izquierda/derecha son relativas a la dirección de avance.
+static func _measure_extent(
+	space_state: PhysicsDirectSpaceState3D,
+	center_hit: Dictionary,
+	fwd: Vector3,
+	ray_y: float,
+	exclude_rids: Array[RID],
+	env_mask: int
+) -> Vector2:
+	var hit_pos: Vector3 = center_hit["position"] as Vector3
+	var normal: Vector3 = center_hit["normal"] as Vector3
+	normal.y = 0.0
+	if normal.length_squared() < 0.001:
+		normal = -fwd
+	normal = normal.normalized()
+	var tangent := Vector3(-normal.z, 0.0, normal.x)
+	var right_vec := Vector3(-fwd.z, 0.0, fwd.x)
+	if tangent.dot(right_vec) < 0.0:
+		tangent = -tangent
+	var result := Vector2.ZERO
+	for side_idx: int in 2:
+		var sign_dir: float = 1.0 if side_idx == 1 else -1.0
+		var extent: float = 0.0
+		var d: float = EXTENT_STEP
+		while d <= EXTENT_MAX + 0.001:
+			var base: Vector3 = Vector3(hit_pos.x, ray_y, hit_pos.z) + tangent * sign_dir * d
+			var probe_hit: Dictionary = cast_env_ray(space_state, base + normal * 0.6, base - normal * 0.35, exclude_rids, env_mask)
+			if probe_hit.is_empty():
+				break
+			extent = d
+			d += EXTENT_STEP
+		if extent >= EXTENT_MAX - 0.001:
+			extent = EXTENT_MAX + 1.0
+		if side_idx == 1:
+			result.y = extent
+		else:
+			result.x = extent
+	return result
 
 
 static func has_line_of_sight(

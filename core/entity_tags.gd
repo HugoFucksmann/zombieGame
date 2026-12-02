@@ -21,6 +21,10 @@ const META_ENTITY_ID: StringName = &"entity_id"
 # Metadato (bool) de un actor zombi: true si ya está alerta (investiga, persigue o ataca). Lo publica el
 # módulo de zombis y lo leen otros módulos (p. ej. acompañantes) para no disparar a zombis que no los notaron.
 const META_ALERTED: StringName = &"alerted"
+# Metadato (bool) de un actor zombi: true si está en pleno ataque (ventana de golpe o recién golpeando).
+const META_ATTACKING: StringName = &"attacking"
+# Metadato (StringName) de un acompañante: ID del zombi que tiene fijado como objetivo (evita que todos disparen al mismo).
+const META_THREAT_ID: StringName = &"threat_id"
 # Metadato opcional de un obstáculo (StaticBody3D): su tipo, para sonido y reacciones al chocar.
 const META_OBSTACLE_KIND: StringName = &"obstacle_kind"
 

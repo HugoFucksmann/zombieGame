@@ -71,7 +71,18 @@ static func compute_move_velocity(
 
 	# Cruzable: salteable clásico o escalable alto medido (dentro del techo duro de su arquetipo)
 	var crossable: bool = is_vaultable or ZombieVaultLogic.is_climb_candidate(arch, sensor)
-	if crossable and center_blocked and arch.can_vault and not rec.is_dismembered:
+	if arch.steps_over_obstacles and not rec.is_dismembered and center_blocked and ZombieVaultLogic.is_climb_candidate(arch, sensor):
+		# Pesado: rodea el obstáculo si es corto; si es largo, presiona para pasar por encima sin volcarse
+		var around: float = ZombieVaultLogic.step_around_dir(sensor, config)
+		if around != 0.0:
+			if rec.avoid_commit_timer > 0.0 and rec.avoid_turn_dir != 0.0:
+				around = rec.avoid_turn_dir
+			rec.avoid_turn_dir = around
+			rec.avoid_commit_timer = maxf(rec.avoid_commit_timer, config.avoid_commit_duration)
+			obstacle_steer = right_vec * (around * config.avoid_steer_weight * 2.0)
+		elif not ZombieVaultLogic.is_far_hit(sensor):
+			pressing_vaultable = true
+	elif crossable and center_blocked and arch.can_vault and not rec.is_dismembered:
 		# Si es flanqueador y un costado está libre, intenta rodear la reja; si no, presiona contra ella
 		var is_flanker: bool = (rec.tactical_role != ZombieRecord.TacticalRole.FRONT)
 		# Un obstáculo medio no se esquiva: todos chocan contra él y se vuelcan por encima

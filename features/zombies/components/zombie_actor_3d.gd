@@ -155,6 +155,7 @@ func activate(rec: ZombieRecord, arch: ZombieArchetypeData, variant: ZombieVaria
 	add_to_group(EntityTags.GROUP_ZOMBIE)
 	set_meta(EntityTags.META_ENTITY_ID, zombie_id)
 	set_meta(EntityTags.META_ALERTED, rec.is_alerted())
+	set_meta(EntityTags.META_ATTACKING, rec.is_attacking())
 
 	_apply_appearance(arch, variant, rec.is_dismembered)
 
@@ -173,6 +174,8 @@ func deactivate() -> void:
 		remove_meta(EntityTags.META_ENTITY_ID)
 	if has_meta(EntityTags.META_ALERTED):
 		remove_meta(EntityTags.META_ALERTED)
+	if has_meta(EntityTags.META_ATTACKING):
+		remove_meta(EntityTags.META_ATTACKING)
 
 
 func _apply_appearance(arch: ZombieArchetypeData, variant: ZombieVariantData, dismembered: bool) -> void:
@@ -216,6 +219,7 @@ func step_physics(delta: float) -> void:
 		return
 
 	set_meta(EntityTags.META_ALERTED, _current_record.is_alerted())
+	set_meta(EntityTags.META_ATTACKING, _current_record.is_attacking())
 
 	if _current_record.is_dead:
 		collision_layer = 0
@@ -280,6 +284,17 @@ func _update_visual_pose(delta: float) -> void:
 
 	var state: ZombieStateMachine.AiState = _current_record.ai_state
 	if state == ZombieStateMachine.AiState.VAULTING:
+		if _current_record.vault_graceful:
+			# Pesado: pasa por encima a zancadas, erguido y sin caerse
+			var sp: float = _current_record.vault_progress
+			_visual_pivot.rotation.x = MathUtils.damp_float(_visual_pivot.rotation.x, -0.22, 10.0, delta)
+			_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, 0.0, 12.0, delta)
+			var stride: float = sin(sp * 16.0)
+			_left_leg.rotation.x = stride * 0.9
+			_right_leg.rotation.x = -stride * 0.9
+			_left_arm.rotation.x = -1.2 + stride * 0.25
+			_right_arm.rotation.x = -1.2 - stride * 0.25
+			return
 		# Vuelco: choque (rebote hacia atrás) -> remonte inclinándose sobre el borde -> cae de bruces
 		var p: float = _current_record.vault_progress
 		var pitch: float
@@ -316,7 +331,9 @@ func _update_visual_pose(delta: float) -> void:
 	if state == ZombieStateMachine.AiState.CHASE and _current_record.barrier_pressure_timer > 0.05 and not _current_record.is_dismembered:
 		_anim_phase += delta * 14.0
 		_visual_pivot.rotation.x = MathUtils.damp_float(_visual_pivot.rotation.x, -0.55, 14.0, delta)
-		_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, 0.0, 12.0, delta)
+		# Pila: los que empujan desde atrás lo van subiendo contra el obstáculo (efecto visual; la lógica ya suma alcance)
+		var pile_lift: float = float(mini(_current_record.last_crowd_behind, 3)) * 0.12
+		_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, pile_lift, 8.0, delta)
 		_left_arm.rotation.x = -2.2 + sin(_anim_phase) * 0.35
 		_right_arm.rotation.x = -2.0 - sin(_anim_phase) * 0.35
 		_left_leg.rotation.x = sin(_anim_phase * 0.6) * 0.35

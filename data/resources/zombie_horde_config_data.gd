@@ -57,6 +57,12 @@ extends Resource
 @export var climb_duration_scale_max: float = 1.4
 ## Caídas desde más de esta altura (m) siempre derriban y tardan más en levantarse.
 @export var hard_fall_height: float = 1.3
+## Zombis pesados (`steps_over_obstacles`): si un obstáculo se prolonga menos que esto (m) por algún lado, lo rodean.
+@export var step_around_max_extent: float = 4.5
+## Pasar por encima es más lento que el vuelco: multiplica `vault_duration`.
+@export var step_over_duration_scale: float = 1.6
+## Daño por cada metro de caída por encima de `hard_fall_height` (una caída muy alta puede matar).
+@export var fall_damage_per_meter: float = 25.0
 ## Ruido (radio en m) del choque contra un obstáculo, según su `obstacle_kind`: alerta a otros zombis.
 @export var barrier_noise_fence: float = 14.0
 @export var barrier_noise_barricade: float = 11.0

@@ -23,6 +23,8 @@ func _run() -> void:
 	_add_box(root_node, Vector3(24.0, 0.48, 0.0), Vector3(3.0, 0.96, 0.28), EntityTags.GROUP_VAULTABLE_OBSTACLE, &"") # legado
 	_add_box(root_node, Vector3(30.0, 0.24, 0.0), Vector3(3.0, 0.48, 0.45), EntityTags.GROUP_CLIMBABLE_OBSTACLE, EntityTags.OBSTACLE_KIND_BARRICADE) # muro bajo del perímetro
 
+	_add_box(root_node, Vector3(100.0, 0.48, 0.0), Vector3(30.0, 0.96, 0.28), EntityTags.GROUP_CLIMBABLE_OBSTACLE, EntityTags.OBSTACLE_KIND_FENCE) # valla larga
+
 	await physics_frame
 	await physics_frame
 
@@ -63,6 +65,18 @@ func _run() -> void:
 	var low_comp: Dictionary = CompanionObstacleSensor.probe_environment(space, Vector3(30.0, 0.0, 1.0), fwd, [])
 	_check(bool(low_comp["center_blocked"]) and bool(low_comp["climbable"]), "muro de 0.48 m: el sensor de compañeros lo detecta y es climbable")
 	_check(bool(low_comp["is_vaultable"]) and bool(low_comp["vault_landing_ok"]) and bool(low_comp["landing_free"]), "muro de 0.48 m: el compañero puede saltarlo")
+
+	# Extensión lateral: una valla de 3 m termina cerca; una de 30 m sigue más allá del máximo medible
+	var short_fence: Dictionary = _probe(space, 0.0, fwd)
+	_check(float(short_fence["extent_left"]) <= 2.0 and float(short_fence["extent_right"]) <= 2.0, "valla de 3 m: extremos cerca (izq %.1f, der %.1f)" % [float(short_fence["extent_left"]), float(short_fence["extent_right"])])
+	var long_fence: Dictionary = _probe(space, 100.0, fwd)
+	_check(float(long_fence["extent_left"]) > ObstacleProbeUtils.EXTENT_MAX and float(long_fence["extent_right"]) > ObstacleProbeUtils.EXTENT_MAX, "valla de 30 m: se prolonga más allá del máximo medible")
+	var off_center: Dictionary = _probe(space, 101.0 + 12.0, fwd)
+	_check(float(off_center["extent_right"]) < float(off_center["extent_left"]), "cerca del extremo derecho: el lado derecho es el corto (der %.1f, izq %.1f)" % [float(off_center["extent_right"]), float(off_center["extent_left"])])
+
+	_check(absf(float(low["hit_distance"]) - 0.86) < 0.1, "valla baja: distancia al obstáculo medida (%.2f)" % float(low["hit_distance"]))
+	var far_probe: Dictionary = ObstacleProbeUtils.probe_forward_and_vault(space, Vector3(0.0, 0.0, 4.0), fwd, [], 4.5)
+	_check(bool(far_probe["center_blocked"]) and float(far_probe["hit_distance"]) > 3.0, "sonda larga ve la valla desde 3,9 m")
 
 	var open: Dictionary = _probe(space, -10.0, fwd)
 	_check(not bool(open["center_blocked"]) and not bool(open["climbable"]), "sin obstáculo: nada bloqueado")

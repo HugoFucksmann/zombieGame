@@ -171,7 +171,8 @@ func apply_loadout(loadout: Dictionary, char_id: StringName) -> Dictionary:
 		_select_from_loadout(loadout)
 		var cur_melee_w: MeleeWeaponLogic = active_melee()
 		var cur_melee: StringName = cur_melee_w.data.weapon_id if cur_melee_w != null else &""
-		var changed: bool = mods_changed or melee_list_changed or prev_slot != active_ranged_index or prev_melee != cur_melee
+		# Añadir un arma melee a la lista no reemplaza la activa: no hace falta rehacer los visuales
+		var changed: bool = mods_changed or prev_slot != active_ranged_index or prev_melee != cur_melee
 		return {"armor_changed": armor_changed, "refresh_weapons": changed}
 
 	_loadout_char_id = char_id

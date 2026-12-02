@@ -314,6 +314,8 @@ func _physics_process(delta: float) -> void:
 	var formation_pos: Vector3 = _leader_node.global_position + (_leader_node.global_basis * formation_offset)
 
 	if current_order != EntityTags.ORDER_HOLD and SimLod.flat_distance_sq(global_position, formation_pos) > _ai_config.emergency_teleport_dist * _ai_config.emergency_teleport_dist:
+		# Apoya al compañero en el suelo real bajo la formación (no flotando ni dentro de un obstáculo)
+		formation_pos.y = CompanionObstacleSensor.find_ground_y(space_state, formation_pos, exclude_rids)
 		global_position = formation_pos
 		velocity = Vector3.ZERO
 		_steering.reset_navigation(global_position)
@@ -408,7 +410,7 @@ func _refresh_threat_target(space_state: PhysicsDirectSpaceState3D, exclude_rids
 	var nodes: Dictionary = {}
 	var candidates: Array[Dictionary] = CompanionObstacleSensor.gather_threat_candidates(
 		get_tree(), space_state, global_position, eye_pos, exclude_rids, engage_range, nodes,
-		_ai_config.unalerted_engage_radius
+		_ai_config.unalerted_engage_radius, self
 	)
 	var winner: Dictionary = CompanionTacticsLogic.select_best_threat(
 		global_position, _leader_node.global_position, candidates, _cached_threat_id, engage_range, _ai_config
@@ -416,9 +418,12 @@ func _refresh_threat_target(space_state: PhysicsDirectSpaceState3D, exclude_rids
 	if winner.is_empty():
 		_cached_threat = null
 		_cached_threat_id = &""
+		if has_meta(EntityTags.META_THREAT_ID):
+			remove_meta(EntityTags.META_THREAT_ID)
 	else:
 		_cached_threat_id = winner["id"] as StringName
 		_cached_threat = nodes.get(_cached_threat_id, null) as Node3D
+		set_meta(EntityTags.META_THREAT_ID, _cached_threat_id)
 
 
 func _is_threat_valid(node: Node3D) -> bool:
@@ -435,6 +440,8 @@ func _on_damage_requested(target_id: StringName, amount: float, _source_id: Stri
 	EventBus.character_vitals_updated.emit(char_id, current_hp, max_hp)
 	EventBus.hit_confirmed.emit(char_id, mitigated, current_hp <= 0.0, hit_pos)
 	if current_hp <= 0.0:
+		if has_meta(EntityTags.META_THREAT_ID):
+			remove_meta(EntityTags.META_THREAT_ID)
 		if ai_state == CompanionStateMachine.AiState.VAULTING:
 			_steering.cancel_vault()
 			collision_mask = 1 | 4

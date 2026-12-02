@@ -24,6 +24,161 @@ func run() -> void:
 	_test_barrier_impact_noise_events()
 	_test_attack_only_damages_target_actually_in_reach()
 	_test_record_is_alerted_for_companion_filter()
+	_test_mid_zombies_respect_move_blocker()
+	_test_fall_damage_from_high_barrier()
+	_test_investigate_search_before_wandering()
+	_test_heavy_zombie_goes_around_short_and_steps_over_long()
+
+
+func _test_mid_zombies_respect_move_blocker() -> void:
+	var sim := ZombieSimLogic.new(77)
+	sim.register_archetype(_make_common_arch())
+	# Un muro en z = -58: el bloqueador no deja pasar de ahí hacia -Z
+	sim.move_blocker = func(from: Vector3, to: Vector3) -> Vector3:
+		return Vector3(to.x, to.y, maxf(to.z, -58.0)) if from.z <= to.z else Vector3(to.x, to.y, minf(to.z, from.z))
+	var z := sim.spawn_zombie(&"z_mid_wall", &"common", Vector3(0.0, 0.0, -60.0))
+	z.ai_state = ZombieStateMachine.AiState.CHASE
+	z.target_id = &"p1"
+	z.target_pos = Vector3(0.0, 0.0, -20.0)
+	z.alert_timer = 30.0
+	var los_ok := func(_a: Vector3, _b: Vector3) -> bool: return true
+	var targets: Array[Dictionary] = [{"id": &"p1", "pos": Vector3(0.0, 0.0, -20.0)}]
+	# El zombi está en el lado "−Z" y quiere ir hacia +Z: el muro simulado solo bloquea hacia -Z, así que avanza
+	for _i: int in 20:
+		sim.step_all(0.2, Vector3.ZERO, targets, los_ok)
+	assert_true(z.position.z > -60.0, "MID zombie moves when the blocker allows it")
+	# Bloqueador que lo frena todo: la posición no cambia
+	var z2 := sim.spawn_zombie(&"z_mid_stop", &"common", Vector3(10.0, 0.0, -60.0))
+	z2.ai_state = ZombieStateMachine.AiState.CHASE
+	z2.target_id = &"p1"
+	z2.target_pos = Vector3(0.0, 0.0, -20.0)
+	z2.alert_timer = 30.0
+	sim.move_blocker = func(from: Vector3, _to: Vector3) -> Vector3: return from
+	var start: Vector3 = z2.position
+	for _i: int in 20:
+		sim.step_all(0.2, Vector3.ZERO, targets, los_ok)
+	assert_true(z2.position.is_equal_approx(start), "MID zombie cannot advance when the blocker stops it")
+
+
+func _test_fall_damage_from_high_barrier() -> void:
+	var cfg := ZombieHordeConfigData.new()
+	assert_near(ZombieVaultLogic.fall_damage(1.0, cfg), 0.0, 0.001, "no fall damage below hard fall height")
+	assert_true(ZombieVaultLogic.fall_damage(2.1, cfg) > 15.0, "falling from 2.1 m hurts")
+	# Aterrizaje real: cae del borde a 2,1 m con poca vida y muere
+	var sim := ZombieSimLogic.new(88)
+	sim.register_archetype(_make_common_arch())
+	var z := sim.spawn_zombie(&"z_fall", &"common", Vector3(0.0, 0.05, 0.0))
+	z.hp = 10.0
+	ZombieVaultLogic.start_vault(z, Vector3(0.0, 0.05, -2.6), 2.1, sim.config, 1.0)
+	for _i: int in 40:
+		sim.step_all(0.1, Vector3(0.0, 0.0, 0.0), [])
+		if z.is_dead:
+			break
+	assert_true(z.is_dead, "zombie with low hp dies from a hard fall")
+	assert_eq(sim.drain_fall_deaths().size(), 1, "fall death is reported once for the service")
+	assert_eq(sim.drain_fall_deaths().size(), 0, "fall deaths drain clears the queue")
+
+
+func _test_investigate_search_before_wandering() -> void:
+	var sim := ZombieSimLogic.new(99)
+	sim.register_archetype(_make_common_arch())
+	var z := sim.spawn_zombie(&"z_search", &"common", Vector3(0.0, 0.0, -60.0))
+	z.ai_state = ZombieStateMachine.AiState.INVESTIGATE
+	z.investigate_pos = z.position
+	z.investigate_timer = 8.0
+	var none: Array[Dictionary] = []
+	var yaw0: float = z.yaw
+	_step_n(sim, none, 10)
+	assert_eq(z.ai_state, ZombieStateMachine.AiState.INVESTIGATE, "zombie keeps searching right after arriving")
+	assert_true(absf(z.yaw - yaw0) > 0.5, "searching zombie turns to look around")
+	_step_n(sim, none, 30)
+	assert_eq(z.ai_state, ZombieStateMachine.AiState.WANDER, "gives up searching and resumes wandering")
+
+
+func _test_heavy_zombie_goes_around_short_and_steps_over_long() -> void:
+	var cfg := ZombieHordeConfigData.new()
+	var tank_arch := _make_common_arch()
+	tank_arch.archetype_id = &"tank"
+	tank_arch.can_vault = false
+	tank_arch.steps_over_obstacles = true
+	tank_arch.max_hop_height = 1.1
+	tank_arch.max_climb_height = 1.1
+	var base_sensor: Dictionary = {
+		"center_blocked": true, "climbable": true, "barrier_height": 0.96, "is_vaultable": true,
+		"vault_landing_ok": true, "landing_free": true, "landing_pos": Vector3(0.0, 0.05, -1.5), "barrier_top_y": 0.96,
+		"left_blocked": true, "right_blocked": true,
+	}
+	var short_s: Dictionary = base_sensor.duplicate()
+	short_s["extent_left"] = 3.0
+	short_s["extent_right"] = 1.0
+	assert_near(ZombieVaultLogic.step_around_dir(short_s, cfg), 1.0, 0.001, "short obstacle: goes around the nearer (right) end")
+	var long_s: Dictionary = base_sensor.duplicate()
+	long_s["extent_left"] = 7.0
+	long_s["extent_right"] = 7.0
+	assert_near(ZombieVaultLogic.step_around_dir(long_s, cfg), 0.0, 0.001, "long obstacle: steps over")
+	assert_near(ZombieVaultLogic.step_around_dir({}, cfg), 0.0, 0.001, "unmeasured extent: steps over")
+
+	# Trayectoria de paso: sin retroceso, sube, cruza y baja sin pasarse del borde
+	var a := Vector3(0.0, 0.05, 0.0)
+	var b := Vector3(0.0, 0.05, -2.6)
+	var max_y: float = 0.0
+	var prev_z: float = 0.0
+	var monotonic: bool = true
+	for i: int in 41:
+		var pos: Vector3 = SteeringNavUtils.compute_step_over_position(a, b, 0.96, float(i) / 40.0)
+		max_y = maxf(max_y, pos.y)
+		if pos.z > prev_z + 0.0001:
+			monotonic = false
+		prev_z = pos.z
+	assert_true(monotonic, "step-over never recoils backwards")
+	assert_true(max_y > 0.96 and max_y < 1.3, "step-over clears the barrier edge without a high jump")
+
+	# Pasa por encima: sin derribo ni daño, y vuelve a perseguir
+	var sim := ZombieSimLogic.new(123)
+	sim.register_archetype(tank_arch)
+	var z := sim.spawn_zombie(&"z_heavy", &"tank", Vector3(0.0, 0.05, 0.0))
+	z.ai_state = ZombieStateMachine.AiState.CHASE
+	z.target_id = &"p1"
+	z.alert_timer = 30.0
+	z.vault_cooldown_timer = 0.0
+	var hp0: float = z.hp
+	ZombieVaultLogic.start_vault(z, Vector3(0.0, 0.05, -2.6), 0.96, sim.config, ZombieVaultLogic.duration_scale_for(tank_arch, long_s, sim.config), true)
+	assert_true(z.vault_graceful, "heavy vault is graceful")
+	var landed: bool = false
+	for _i: int in 60:
+		landed = ZombieVaultLogic.step_vault(z, 0.1, RandomNumberGenerator.new(), sim.config)
+		if landed:
+			break
+	assert_true(landed, "heavy zombie finishes crossing")
+	assert_eq(z.ai_state, ZombieStateMachine.AiState.CHASE, "lands upright and keeps chasing (no knockdown)")
+	assert_near(z.hp, hp0, 0.001, "no fall damage when stepping over")
+	assert_true(not z.vault_graceful, "graceful flag cleared after landing")
+
+	# Steering: obstáculo corto -> velocidad lateral; largo -> presiona para cruzar
+	var z2 := sim.spawn_zombie(&"z_heavy2", &"tank", Vector3(0.0, 0.0, 5.0))
+	z2.tactical_role = ZombieRecord.TacticalRole.FRONT
+	var res_short: Dictionary = ZombieSteeringLogic.compute_move_velocity(z2, tank_arch, Vector3(0.0, 0.0, -1.0), 3.0, Vector3.ZERO, Vector3.ZERO, short_s, false, sim.config, 0.05)
+	assert_true(absf((res_short["velocity"] as Vector3).x) > 0.5 and not bool(res_short["pressing_vaultable"]), "short obstacle: heavy zombie steers sideways instead of pressing")
+	var z3 := sim.spawn_zombie(&"z_heavy3", &"tank", Vector3(0.0, 0.0, 5.0))
+	var res_long: Dictionary = ZombieSteeringLogic.compute_move_velocity(z3, tank_arch, Vector3(0.0, 0.0, -1.0), 3.0, Vector3.ZERO, Vector3.ZERO, long_s, false, sim.config, 0.05)
+	assert_true(bool(res_long["pressing_vaultable"]), "long obstacle: heavy zombie presses to step over")
+	# Anticipación: con el obstáculo aún lejos (sonda larga) rodea si es corto, pero no empieza a cruzar si es largo
+	var far_short: Dictionary = short_s.duplicate()
+	far_short["hit_distance"] = 4.0
+	var z4 := sim.spawn_zombie(&"z_heavy4", &"tank", Vector3(0.0, 0.0, 5.0))
+	var res_far: Dictionary = ZombieSteeringLogic.compute_move_velocity(z4, tank_arch, Vector3(0.0, 0.0, -1.0), 3.0, Vector3.ZERO, Vector3.ZERO, far_short, false, sim.config, 0.05)
+	assert_true(absf((res_far["velocity"] as Vector3).x) > 0.5, "heavy zombie starts avoiding a short obstacle from afar")
+	var far_long: Dictionary = long_s.duplicate()
+	far_long["hit_distance"] = 4.0
+	var z5 := sim.spawn_zombie(&"z_heavy5", &"tank", Vector3(0.0, 0.0, 5.0))
+	var res_far_long: Dictionary = ZombieSteeringLogic.compute_move_velocity(z5, tank_arch, Vector3(0.0, 0.0, -1.0), 3.0, Vector3.ZERO, Vector3.ZERO, far_long, false, sim.config, 0.05)
+	assert_true(not bool(res_far_long["pressing_vaultable"]), "does not press to cross a long obstacle until it is close")
+	assert_true(not ZombieVaultLogic.should_trigger_vault(z5, tank_arch, far_long, 0, true, 1.0, sim.config), "does not start crossing from afar")
+
+	# Una valla de 3 m (altura > techo del pesado) no se cruza ni se rodea con la regla de paso
+	var tall_s: Dictionary = long_s.duplicate()
+	tall_s["barrier_height"] = 1.8
+	assert_true(not ZombieVaultLogic.is_climb_candidate(tank_arch, tall_s), "obstacle above heavy ceiling is not crossable")
 
 
 func _test_record_is_alerted_for_companion_filter() -> void:
@@ -655,7 +810,8 @@ func _test_wall_steering_and_stuck_recovery() -> void:
 		}
 	}
 	sim.step_all(0.05, Vector3.ZERO, targets, Callable(), sensor_map)
-	assert_true(z.desired_velocity.x > 0.5, "blocked center & left steers toward clear right side")
+	# El zombi mira hacia +Z: su derecha (lado libre) es -X en el mundo
+	assert_true(z.desired_velocity.x < -0.5, "blocked center & left steers toward clear right side")
 	assert_true(z.avoid_commit_timer > 0.1, "commits turn direction to avoid wall oscillation")
 
 	# Simular atasco sin movimiento durante > stuck_timeout_sec

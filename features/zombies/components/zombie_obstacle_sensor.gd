@@ -19,7 +19,8 @@ func sample_batch(
 	space_state: PhysicsDirectSpaceState3D,
 	active_actors: Dictionary,
 	records: Dictionary,
-	max_probes_per_frame: int
+	max_probes_per_frame: int,
+	archetype_lookup: Callable = Callable()
 ) -> Dictionary:
 	var sensor_map: Dictionary = {}
 	if space_state == null or active_actors.is_empty():
@@ -42,14 +43,19 @@ func sample_batch(
 			continue
 		if not ZombieStateMachine.can_move(rec.ai_state):
 			continue
-		sensor_map[z_id] = probe_record(space_state, rec)
+		var lookahead: float = PROBE_DISTANCE
+		if archetype_lookup.is_valid():
+			var arch := archetype_lookup.call(rec.archetype_id) as ZombieArchetypeData
+			if arch != null:
+				lookahead = maxf(PROBE_DISTANCE, arch.obstacle_lookahead)
+		sensor_map[z_id] = probe_record(space_state, rec, lookahead)
 		checked += 1
 
 	_round_robin_cursor = (_round_robin_cursor + steps) % maxi(1, total)
 	return sensor_map
 
 
-static func probe_record(space_state: PhysicsDirectSpaceState3D, rec: ZombieRecord) -> Dictionary:
+static func probe_record(space_state: PhysicsDirectSpaceState3D, rec: ZombieRecord, probe_distance: float = PROBE_DISTANCE) -> Dictionary:
 	var fwd := Vector3(-sin(rec.yaw), 0.0, -cos(rec.yaw))
 	if rec.desired_velocity.length_squared() > 0.04:
 		var vel_dir: Vector3 = MathUtils.flat_direction(rec.desired_velocity)
@@ -61,7 +67,7 @@ static func probe_record(space_state: PhysicsDirectSpaceState3D, rec: ZombieReco
 		rec.position,
 		fwd,
 		[],
-		PROBE_DISTANCE,
+		probe_distance,
 		WHISKER_ANGLE_RAD,
 		WAIST_RAY_Y,
 		CHEST_RAY_Y,

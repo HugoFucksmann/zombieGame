@@ -10,6 +10,11 @@ const DEFAULT_NEAR_RADIUS: float = 44.0
 const DEFAULT_MID_RADIUS: float = 115.0
 const DEFAULT_MAX_NEAR_ACTIVE: int = 72
 const MID_TICK_INTERVAL: float = 0.20
+## Al llegar a un punto de investigación sin hallar a nadie, el zombi busca durante este tiempo (s) girando sobre sí mismo.
+const SEARCH_DURATION: float = 2.5
+const SEARCH_TURN_SPEED: float = 1.3
+## Tiempo (s) que un zombi MID/FAR mantiene el lado elegido al rodear un muro.
+const LIGHT_DETOUR_COMMIT: float = 1.4
 const FAR_TICK_INTERVAL: float = 1.50
 
 ## Detección gradual: segundos para confirmar un avistamiento (cerca / en el límite de visión).
@@ -33,6 +38,10 @@ enum HitZone {
 
 var near_radius: float = DEFAULT_NEAR_RADIUS
 var mid_radius: float = DEFAULT_MID_RADIUS
+## Opcional: corrige el desplazamiento de zombis MID/FAR (sin colisión física) para que no atraviesen paredes.
+## Firma: func(from: Vector3, to: Vector3) -> Vector3. Lo inyecta el servicio (la lógica no conoce la física).
+var move_blocker: Callable = Callable()
+var fall_deaths: Array[Dictionary] = []
 var max_near_active: int = DEFAULT_MAX_NEAR_ACTIVE
 var hostility_enabled: bool = true
 var safe_zone_center: Vector3 = Vector3.ZERO
@@ -425,7 +434,9 @@ func _step_zombie_ai(
 
 	# Salto cinemático por presión sobre barricada baja
 	if rec.ai_state == ZombieStateMachine.AiState.VAULTING:
-		ZombieVaultLogic.step_vault(rec, dt, _rng, config)
+		if ZombieVaultLogic.step_vault(rec, dt, _rng, config) and rec.hp <= 0.0:
+			_mark_dead(rec)
+			fall_deaths.append({"zombie_id": rec.zombie_id, "position": rec.position})
 		return {}
 
 	# Estados incapacitados: derribo y levantarse
@@ -594,8 +605,9 @@ func _step_zombie_ai(
 					if ZombieVaultLogic.should_trigger_vault(rec, arch, sensor, crowd_behind, pressing, dt, config):
 						var landing_pos: Vector3 = sensor.get("landing_pos", rec.position + goal_dir * 1.45)
 						var top_y: float = float(sensor.get("barrier_top_y", rec.position.y + 1.0))
-						ZombieVaultLogic.start_vault(rec, landing_pos, top_y, config, ZombieVaultLogic.duration_scale_for(arch, sensor, config))
-						_queue_barrier_impact(rec, StringName(str(sensor.get("obstacle_kind", ""))))
+						ZombieVaultLogic.start_vault(rec, landing_pos, top_y, config, ZombieVaultLogic.duration_scale_for(arch, sensor, config), arch.steps_over_obstacles)
+						if not arch.steps_over_obstacles:
+							_queue_barrier_impact(rec, StringName(str(sensor.get("obstacle_kind", ""))))
 						return {}
 			else:
 				rec.desired_velocity = Vector3.ZERO
@@ -605,10 +617,15 @@ func _step_zombie_ai(
 			var to_inv: Vector3 = rec.investigate_pos - rec.position
 			to_inv.y = 0.0
 			var dist_inv: float = to_inv.length()
-			if dist_inv <= 1.4 or rec.investigate_timer <= 0.0:
+			if rec.investigate_timer <= 0.0:
 				rec.desired_velocity = Vector3.ZERO
 				rec.ai_state = ZombieStateMachine.AiState.WANDER
 				rec.wander_timer = 0.5
+			elif dist_inv <= 1.4:
+				# Llegó y no encontró a nadie: se queda mirando alrededor un momento antes de seguir vagando
+				rec.investigate_timer = minf(rec.investigate_timer, SEARCH_DURATION)
+				rec.desired_velocity = Vector3.ZERO
+				rec.yaw += SEARCH_TURN_SPEED * (1.0 if posmod(rec.zombie_id.hash(), 2) == 0 else -1.0) * dt
 			else:
 				var inv_dir: Vector3 = to_inv / dist_inv
 				var inv_speed: float = lerpf(arch.walk_speed, arch.chase_speed, 0.55) * speed_mult
@@ -685,12 +702,47 @@ func _step_zombie_ai(
 
 	if integrate_position:
 		if ZombieStateMachine.can_move(rec.ai_state):
-			rec.position += rec.desired_velocity * dt
+			rec.position = _resolve_light_move(rec, rec.position + rec.desired_velocity * dt)
 		if rec.knockback_velocity.length_squared() > 0.001:
-			rec.position += rec.knockback_velocity * dt
+			rec.position = _resolve_light_move(rec, rec.position + rec.knockback_velocity * dt, false)
 			rec.knockback_velocity = rec.knockback_velocity.move_toward(Vector3.ZERO, 18.0 * dt)
 
 	return attack_event
+
+
+func _resolve_light_move(rec: ZombieRecord, to: Vector3, detour: bool = true) -> Vector3:
+	var from: Vector3 = rec.position
+	if not move_blocker.is_valid():
+		return to
+	var result: Vector3 = move_blocker.call(from, to) as Vector3
+	var wanted := Vector3(to.x - from.x, 0.0, to.z - from.z)
+	var wanted_len: float = wanted.length()
+	if not detour or wanted_len < 0.01:
+		return result
+	var progress: float = Vector3(result.x - from.x, 0.0, result.z - from.z).dot(wanted / wanted_len)
+	if progress >= wanted_len * 0.5:
+		return result
+	# Chocó de frente contra un muro: se desvía hacia un lado comprometido (sin sensores no podría rodearlo)
+	if rec.avoid_commit_timer <= 0.0 or rec.avoid_turn_dir == 0.0:
+		rec.avoid_turn_dir = 1.0 if posmod(rec.zombie_id.hash(), 2) == 0 else -1.0
+	rec.avoid_commit_timer = maxf(rec.avoid_commit_timer, LIGHT_DETOUR_COMMIT)
+	var dir: Vector3 = wanted / wanted_len
+	var side := Vector3(-dir.z, 0.0, dir.x) * rec.avoid_turn_dir
+	var detour_to: Vector3 = from + (side * 0.9 + dir * 0.4).normalized() * wanted_len
+	var alt: Vector3 = move_blocker.call(from, detour_to) as Vector3
+	var alt_progress: float = Vector3(alt.x - from.x, 0.0, alt.z - from.z).length()
+	if alt_progress > Vector3(result.x - from.x, 0.0, result.z - from.z).length():
+		return alt
+	# El lado elegido también está cerrado: prueba el opuesto
+	rec.avoid_turn_dir = -rec.avoid_turn_dir
+	return result
+
+
+## Devuelve y vacía las muertes por caída desde la última llamada (el servicio emite `entity_died`).
+func drain_fall_deaths() -> Array[Dictionary]:
+	var out: Array[Dictionary] = fall_deaths
+	fall_deaths = []
+	return out
 
 
 ## Devuelve y vacía los choques contra obstáculos acumulados desde la última llamada.

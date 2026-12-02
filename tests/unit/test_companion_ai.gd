@@ -7,6 +7,7 @@ func run() -> void:
 	_test_shared_steering_nav_utils()
 	_test_state_machine_hysteresis_kiting_and_melee()
 	_test_threat_scoring_leader_defense_and_los()
+	_test_threat_scoring_attacker_priority_and_shared_targets()
 	_test_tactical_movement_and_friendly_fire_sidestep()
 	_test_companion_steering_separation_stuck_and_vault()
 	_test_stealth_order_and_companion_stat_parity()
@@ -102,6 +103,30 @@ func _test_threat_scoring_leader_defense_and_los() -> void:
 		self_pos, leader_pos, candidates, &"", 40.0, cfg
 	)
 	assert_eq(winner.get("id", &""), &"z_leader_threat", "prioritizes zombie with clear LOS threatening leader over closer blocked zombie")
+
+
+func _test_threat_scoring_attacker_priority_and_shared_targets() -> void:
+	var cfg := CompanionAiConfigData.new()
+	var self_pos := Vector3.ZERO
+	var leader_pos := Vector3(0.0, 0.0, 20.0)
+	# Un atacante algo más lejos gana a un perseguidor más cercano
+	var cands: Array[Dictionary] = [
+		{"id": &"z_chaser", "pos": Vector3(0.0, 0.0, -6.0), "has_los": true},
+		{"id": &"z_attacker", "pos": Vector3(0.0, 0.0, -9.0), "has_los": true, "is_attacking": true},
+	]
+	var w1: Dictionary = CompanionTacticsLogic.select_best_threat(self_pos, leader_pos, cands, &"", 40.0, cfg)
+	assert_eq(w1.get("id", &""), &"z_attacker", "attacking zombie is prioritized over a closer chaser")
+
+	# Si otros compañeros ya fijaron al más cercano, se reparte hacia otro de distancia parecida
+	var cands2: Array[Dictionary] = [
+		{"id": &"z_a", "pos": Vector3(0.0, 0.0, -6.0), "has_los": true, "claimed_by": 2},
+		{"id": &"z_b", "pos": Vector3(4.0, 0.0, -6.0), "has_los": true, "claimed_by": 0},
+	]
+	var w2: Dictionary = CompanionTacticsLogic.select_best_threat(self_pos, leader_pos, cands2, &"", 40.0, cfg)
+	assert_eq(w2.get("id", &""), &"z_b", "spreads targets away from zombies already claimed by allies")
+	# El propio objetivo fijado no se penaliza (no cambia de blanco por culpa de sí mismo)
+	var w3: Dictionary = CompanionTacticsLogic.select_best_threat(self_pos, leader_pos, cands2, &"z_a", 40.0, cfg)
+	assert_eq(w3.get("id", &""), &"z_a", "keeps its own current target despite claims")
 
 
 func _test_tactical_movement_and_friendly_fire_sidestep() -> void:

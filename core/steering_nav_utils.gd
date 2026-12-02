@@ -139,6 +139,25 @@ static func compute_tumble_position(
 	return Vector3(xz.x, y, xz.z)
 
 
+## Paso por encima de un obstáculo de un zombi pesado: sube sin prisa hasta el borde, lo cruza y baja
+## hasta el suelo sin rebote ni caída (a diferencia de `compute_tumble_position`).
+static func compute_step_over_position(
+	start_pos: Vector3,
+	end_pos: Vector3,
+	barrier_top_y: float,
+	progress: float
+) -> Vector3:
+	var t: float = clampf(progress, 0.0, 1.0)
+	var peak_y: float = maxf(barrier_top_y + 0.05, maxf(start_pos.y, end_pos.y))
+	var rise: float = smoothstep(0.0, 0.38, t)
+	var drop: float = smoothstep(0.62, 1.0, t)
+	var y: float = lerpf(start_pos.y, peak_y, rise)
+	y = lerpf(y, end_pos.y, drop)
+	var h: float = smoothstep(0.12, 0.88, t)
+	var xz: Vector3 = start_pos.lerp(end_pos, h)
+	return Vector3(xz.x, y, xz.z)
+
+
 static func compute_vault_arc_position(
 	start_pos: Vector3,
 	end_pos: Vector3,

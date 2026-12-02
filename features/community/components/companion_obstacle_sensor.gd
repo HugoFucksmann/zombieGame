@@ -56,12 +56,21 @@ static func gather_threat_candidates(
 	exclude_rids: Array[RID],
 	max_scan_range: float,
 	out_nodes: Dictionary,
-	unalerted_radius: float = INF
+	unalerted_radius: float = INF,
+	self_node: Node3D = null
 ) -> Array[Dictionary]:
 	var candidates: Array[Dictionary] = []
 	out_nodes.clear()
 	if tree == null:
 		return candidates
+
+	# Cuántos otros compañeros ya fijaron a cada zombi
+	var claims: Dictionary = {}
+	for c: Node in tree.get_nodes_in_group(EntityTags.GROUP_COMPANION):
+		if c == self_node or not c.has_meta(EntityTags.META_THREAT_ID):
+			continue
+		var cid: StringName = c.get_meta(EntityTags.META_THREAT_ID) as StringName
+		claims[cid] = int(claims.get(cid, 0)) + 1
 
 	var max_sq: float = max_scan_range * max_scan_range
 	var raw: Array[Dictionary] = []
@@ -94,6 +103,8 @@ static func gather_threat_candidates(
 			"id": z_id,
 			"pos": z.global_position,
 			"has_los": has_los,
+			"is_attacking": bool(z.get_meta(EntityTags.META_ATTACKING, false)),
+			"claimed_by": int(claims.get(z_id, 0)),
 		})
 		out_nodes[z_id] = z
 

@@ -1,6 +1,9 @@
 class_name ZombieVaultLogic
 extends RefCounted
 
+## Solo se inicia el cruce con el obstáculo a esta distancia (m) o menos: los zombis con sonda larga ya lo ven antes.
+const VAULT_TRIGGER_DISTANCE: float = 1.7
+
 ## Ciclo cinemático puro de desborde y salto sobre rejas/barricadas bajas (VAULTING),
 ## activado por presión de masa y con manejo explícito de casos límite.
 
@@ -14,7 +17,11 @@ static func should_trigger_vault(
 	dt: float,
 	config: ZombieHordeConfigData
 ) -> bool:
-	if not arch.can_vault or rec.is_dismembered or rec.vault_cooldown_timer > 0.0:
+	if not can_cross(arch) or rec.is_dismembered or rec.vault_cooldown_timer > 0.0:
+		rec.barrier_pressure_timer = maxf(0.0, rec.barrier_pressure_timer - dt * 2.0)
+		return false
+
+	if is_far_hit(sensor):
 		rec.barrier_pressure_timer = maxf(0.0, rec.barrier_pressure_timer - dt * 2.0)
 		return false
 
@@ -64,6 +71,29 @@ static func should_trigger_vault(
 	return false
 
 
+## True si el obstáculo de frente está aún lejos para empezar a cruzarlo (solo hay lugar para esquivar).
+static func is_far_hit(sensor: Dictionary) -> bool:
+	return float(sensor.get("hit_distance", -1.0)) > VAULT_TRIGGER_DISTANCE
+
+
+## True si el arquetipo sabe cruzar obstáculos: vuelco (`can_vault`) o paso por encima (`steps_over_obstacles`).
+static func can_cross(arch: ZombieArchetypeData) -> bool:
+	return arch.can_vault or arch.steps_over_obstacles
+
+
+## Decide cómo trata un pesado (`steps_over_obstacles`) un obstáculo escalable: 0 = pasar por encima,
+## -1 = rodear por la izquierda, +1 = rodear por la derecha. Rodea si algún extremo está a menos de
+## `step_around_max_extent` m del punto de choque (elige el más cercano); sin medida, lo cruza.
+static func step_around_dir(sensor: Dictionary, config: ZombieHordeConfigData) -> float:
+	var left: float = float(sensor.get("extent_left", -1.0))
+	var right: float = float(sensor.get("extent_right", -1.0))
+	if left < 0.0 or right < 0.0:
+		return 0.0
+	if minf(left, right) >= config.step_around_max_extent:
+		return 0.0
+	return -1.0 if left <= right else 1.0
+
+
 ## Alcance (m) para trepar: base de salto + bonus si es ágil + pila de zombis detrás. Nunca pasa del techo duro.
 static func climb_reach(
 	rec: ZombieRecord,
@@ -97,6 +127,8 @@ static func is_climb_candidate(arch: ZombieArchetypeData, sensor: Dictionary) ->
 ## Los obstáculos altos alargan el vuelco (hasta `climb_duration_scale_max` en el techo duro).
 static func duration_scale_for(arch: ZombieArchetypeData, sensor: Dictionary, config: ZombieHordeConfigData) -> float:
 	var h: float = float(sensor.get("barrier_height", -1.0))
+	if arch.steps_over_obstacles:
+		return config.step_over_duration_scale
 	if h <= arch.max_hop_height:
 		return 1.0
 	var span: float = maxf(0.05, arch.max_climb_height - arch.max_hop_height)
@@ -115,8 +147,10 @@ static func start_vault(
 	landing_pos: Vector3,
 	barrier_top_y: float,
 	config: ZombieHordeConfigData,
-	duration_scale: float = 1.0
+	duration_scale: float = 1.0,
+	graceful: bool = false
 ) -> void:
+	rec.vault_graceful = graceful
 	rec.ai_state = ZombieStateMachine.AiState.VAULTING
 	rec.vault_start = rec.position
 	rec.vault_end = landing_pos
@@ -140,7 +174,10 @@ static func step_vault(
 ) -> bool:
 	var dur: float = maxf(0.20, rec.vault_duration)
 	rec.vault_progress = minf(1.0, rec.vault_progress + dt / dur)
-	rec.position = SteeringNavUtils.compute_tumble_position(rec.vault_start, rec.vault_end, rec.vault_peak_y, rec.vault_progress)
+	if rec.vault_graceful:
+		rec.position = SteeringNavUtils.compute_step_over_position(rec.vault_start, rec.vault_end, rec.vault_peak_y, rec.vault_progress)
+	else:
+		rec.position = SteeringNavUtils.compute_tumble_position(rec.vault_start, rec.vault_end, rec.vault_peak_y, rec.vault_progress)
 	rec.desired_velocity = Vector3.ZERO
 
 	if rec.vault_progress < 1.0:
@@ -151,9 +188,19 @@ static func step_vault(
 	rec.vault_duration = 0.0
 	rec.vault_cooldown_timer = config.vault_cooldown_sec
 
+	# Un pesado baja con aplomo: sigue su camino sin tropezar ni recibir daño
+	if rec.vault_graceful:
+		rec.vault_graceful = false
+		rec.ai_state = ZombieStateMachine.AiState.CHASE if rec.target_id != &"" else ZombieStateMachine.AiState.WANDER
+		if rec.target_id != &"":
+			rec.alert_timer = maxf(rec.alert_timer, 5.0)
+		return true
+
 	# Caídas desde mucha altura siempre derriban y cuestan más levantarse
 	var fall_height: float = rec.vault_peak_y - rec.vault_end.y
 	var hard_fall: bool = fall_height > config.hard_fall_height
+	if hard_fall:
+		rec.hp = maxf(0.0, rec.hp - fall_damage(fall_height, config))
 	if hard_fall or rng.randf() < config.vault_stumble_knockdown_chance:
 		rec.ai_state = ZombieStateMachine.AiState.KNOCKED_DOWN
 		rec.state_timer = maxf(0.4, config.vault_stumble_duration * (1.5 if hard_fall else 1.0))
@@ -164,6 +211,11 @@ static func step_vault(
 		rec.ai_state = ZombieStateMachine.AiState.WANDER
 
 	return true
+
+
+## Daño de una caída desde `fall_height` metros: solo cuenta lo que excede `hard_fall_height`.
+static func fall_damage(fall_height: float, config: ZombieHordeConfigData) -> float:
+	return maxf(0.0, fall_height - config.hard_fall_height) * config.fall_damage_per_meter
 
 
 static func cancel_vault(rec: ZombieRecord) -> void:

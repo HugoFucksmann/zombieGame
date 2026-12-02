@@ -36,6 +36,11 @@ extends Resource
 @export var max_hop_height: float = 1.15
 ## Techo duro (m): un obstáculo más alto que esto no se supera nunca, ni siquiera con pila de zombis.
 @export var max_climb_height: float = 2.1
+## Zombi pesado: no se vuelca sobre los obstáculos. Rodea los cortos y pasa por encima, sin caerse, los largos
+## (hasta `max_climb_height`). Requiere `can_vault = false` para no usar el vuelco.
+@export var steps_over_obstacles: bool = false
+## Distancia (m) a la que la sonda ve los obstáculos de frente. Los pesados miran más lejos para empezar a esquivar a tiempo.
+@export var obstacle_lookahead: float = 1.55
 
 @export_group("Física y Recompensa")
 @export var body_radius: float = 0.36
