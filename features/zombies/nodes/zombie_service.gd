@@ -368,8 +368,6 @@ func _refresh_aim_focuses() -> void:
 
 
 func _on_world_state_reset() -> void:
-	_aiming_shooters.clear()
-	sim.aim_focuses.clear()
 	_clear_all_zombies()
 
 

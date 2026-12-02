@@ -500,7 +500,7 @@ func _on_loadout_updated(p_char_id: StringName, loadout: Dictionary) -> void:
 func _on_companion_order_requested(target_char_id: StringName, order_id: StringName, world_pos: Vector3) -> void:
 	if is_dead or (target_char_id != &"" and target_char_id != char_id):
 		return
-	if order_id != EntityTags.ORDER_FOLLOW and order_id != EntityTags.ORDER_HOLD and order_id != EntityTags.ORDER_STEALTH:
+	if not EntityTags.is_valid_companion_order(order_id):
 		return
 	current_order = order_id
 	if order_id == EntityTags.ORDER_HOLD:

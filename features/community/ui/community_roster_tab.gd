@@ -196,15 +196,9 @@ func refresh(
 			ord_lbl.modulate = Color(0.76, 0.78, 0.74, 0.90)
 			ord_row.add_child(ord_lbl)
 
-			var ord_specs: Array[Dictionary] = [
-				{"id": EntityTags.ORDER_FOLLOW, "label": "Seguir"},
-				{"id": EntityTags.ORDER_HOLD, "label": "Mantener"},
-				{"id": EntityTags.ORDER_STEALTH, "label": "Sigilo"},
-			]
-			for spec: Dictionary in ord_specs:
-				var oid: StringName = spec["id"] as StringName
+			for oid: StringName in EntityTags.ORDER_CYCLE:
 				var obtn := Button.new()
-				obtn.text = str(spec["label"])
+				obtn.text = EntityTags.get_companion_order_label(oid)
 				obtn.custom_minimum_size = Vector2(74, 24)
 				obtn.add_theme_font_size_override("font_size", 11)
 				DarkThemeFactory.style_tactical_button(obtn, cur_ord == oid)

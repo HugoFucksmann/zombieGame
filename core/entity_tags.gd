@@ -35,3 +35,13 @@ const ORDER_CYCLE: Array[StringName] = [ORDER_FOLLOW, ORDER_HOLD, ORDER_STEALTH]
 
 static func is_valid_companion_order(order_id: StringName) -> bool:
 	return order_id == ORDER_FOLLOW or order_id == ORDER_HOLD or order_id == ORDER_STEALTH
+
+
+static func get_companion_order_label(order_id: StringName) -> String:
+	match order_id:
+		ORDER_HOLD:
+			return "Mantener"
+		ORDER_STEALTH:
+			return "Sigilo"
+		_:
+			return "Seguir"

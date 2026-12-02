@@ -76,4 +76,12 @@ func _test_companion_order_contract() -> void:
 	assert_true(EntityTags.is_valid_companion_order(EntityTags.ORDER_STEALTH), "validates ORDER_STEALTH")
 	assert_false(EntityTags.is_valid_companion_order(&"attack_all"), "rejects unknown companion order")
 	assert_false(EntityTags.is_valid_companion_order(&""), "rejects empty companion order")
+	assert_eq(EntityTags.get_companion_order_label(EntityTags.ORDER_FOLLOW), "Seguir", "order label follow")
+	assert_eq(EntityTags.get_companion_order_label(EntityTags.ORDER_HOLD), "Mantener", "order label hold")
+	assert_eq(EntityTags.get_companion_order_label(EntityTags.ORDER_STEALTH), "Sigilo", "order label stealth")
 	assert_eq(InputActions.COMPANION_ORDER_CYCLE, &"companion_order_cycle", "defines canonical companion cycle action")
+
+	for rw: RangedWeaponData in GameDataCatalog.load_ranged_weapons():
+		assert_eq(GameDataCatalog.get_weapon_display_name(rw.weapon_id), rw.display_name, "ranged catalog display_name matches resource %s" % String(rw.weapon_id))
+	for mw: MeleeWeaponData in GameDataCatalog.load_melee_weapons():
+		assert_eq(GameDataCatalog.get_weapon_display_name(mw.weapon_id), mw.display_name, "melee catalog display_name matches resource %s" % String(mw.weapon_id))

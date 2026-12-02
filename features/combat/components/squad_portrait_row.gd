@@ -186,16 +186,13 @@ func _apply_badge_order(char_id: StringName, order_id: StringName) -> void:
 	var order_lbl := badge.get("order_lbl") as Label
 	if order_lbl == null:
 		return
-	match order_id:
-		EntityTags.ORDER_HOLD:
-			order_lbl.text = "MANTENER"
-			order_lbl.add_theme_color_override("font_color", Color(0.96, 0.78, 0.34, 0.98))
-		EntityTags.ORDER_STEALTH:
-			order_lbl.text = "SIGILO"
-			order_lbl.add_theme_color_override("font_color", Color(0.54, 0.90, 0.95, 0.98))
-		_:
-			order_lbl.text = "SEGUIR"
-			order_lbl.add_theme_color_override("font_color", Color(0.72, 0.90, 0.74, 0.95))
+	order_lbl.text = EntityTags.get_companion_order_label(order_id).to_upper()
+	var col := Color(0.72, 0.90, 0.74, 0.95)
+	if order_id == EntityTags.ORDER_HOLD:
+		col = Color(0.96, 0.78, 0.34, 0.98)
+	elif order_id == EntityTags.ORDER_STEALTH:
+		col = Color(0.54, 0.90, 0.95, 0.98)
+	order_lbl.add_theme_color_override("font_color", col)
 
 
 func _apply_badge_vitals(char_id: StringName, hp: float, max_hp: float) -> void:

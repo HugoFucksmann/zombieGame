@@ -37,9 +37,16 @@ var _melee_count_by_char: Dictionary = {} # char_id -> int
 
 func _ready() -> void:
 	layer = 10
+	for rw: RangedWeaponData in GameDataCatalog.load_ranged_weapons():
+		if not rw.display_name.is_empty():
+			_weapon_name_to_id[rw.display_name] = rw.weapon_id
+	for mw: MeleeWeaponData in GameDataCatalog.load_melee_weapons():
+		if not mw.display_name.is_empty():
+			_weapon_name_to_id[mw.display_name] = mw.weapon_id
 	for wid: StringName in GameDataCatalog.WEAPON_DISPLAY_NAMES.keys():
 		var disp: String = str(GameDataCatalog.WEAPON_DISPLAY_NAMES[wid])
-		_weapon_name_to_id[disp] = wid
+		if not _weapon_name_to_id.has(disp):
+			_weapon_name_to_id[disp] = wid
 
 	_build_reticle()
 	_build_compass()

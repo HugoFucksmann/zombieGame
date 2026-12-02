@@ -75,14 +75,14 @@ const AMMO_PATHS: Array[String] = [
 ]
 
 const WEAPON_DISPLAY_NAMES: Dictionary = {
-	&"shotgun": "Escopeta de Combate",
+	&"shotgun": "Escopeta",
 	&"sniper": "Rifle Francotirador",
-	&"pistol": "Pistola Táctica 9mm",
-	&"crossbow": "Ballesta Silenciosa",
+	&"pistol": "Pistola 9mm",
+	&"crossbow": "Ballesta",
 	&"assault_rifle": "Rifle de Asalto",
-	&"smg": "Subfusil SMG",
+	&"smg": "Subfusil",
 	&"crowbar": "Palanca",
-	&"combat_knife": "Cuchillo Táctico",
+	&"combat_knife": "Cuchillo de Combate",
 	&"spiked_bat": "Bate con Clavos",
 	&"machete": "Machete",
 	&"fire_axe": "Hacha de Bombero",
@@ -272,13 +272,6 @@ static func get_weapon_display_name(weapon_id: StringName) -> String:
 
 static func get_blueprint_display_name(bp_id: StringName) -> String:
 	return str(BLUEPRINT_DISPLAY_NAMES.get(bp_id, String(bp_id)))
-
-
-static func format_weapon_list(weapon_ids: Array) -> String:
-	var names: Array[String] = []
-	for w_var: Variant in weapon_ids:
-		names.append(get_weapon_display_name(StringName(str(w_var))))
-	return ", ".join(names)
 
 
 static func format_blueprint_list(bp_ids: Array) -> String:

@@ -51,6 +51,7 @@ func _ready() -> void:
 	EventBus.character_weapons_sync.connect(_on_character_weapons_sync)
 	EventBus.medkit_use_requested.connect(_on_medkit_use_requested)
 	EventBus.loot_pickup_requested.connect(_on_loot_pickup_requested)
+	EventBus.world_state_reset.connect(_on_world_state_reset)
 
 
 func _process(delta: float) -> void:
@@ -476,7 +477,7 @@ func _sync_companions_3d(swapped_prev_id: StringName = &"", swapped_prev_pos: Ve
 		var rec: Dictionary = roster.members[cid]
 		var inv: CharacterInventoryLogic = get_inventory(cid)
 		var loadout: Dictionary = _build_loadout_snapshot(cid, inv) if inv != null else {}
-		var r_id: StringName = inv.get_equipped_ranged_id() if inv != null else &"pistol"
+		var r_id: StringName = inv.get_equipped_ranged_id() if inv != null else &""
 		var m_id: StringName = inv.get_equipped_melee_id() if inv != null else &"combat_knife"
 		var r_data: RangedWeaponData = _ranged_catalog.get(r_id, null) as RangedWeaponData
 		var m_data: MeleeWeaponData = _melee_catalog.get(m_id, null) as MeleeWeaponData
@@ -549,11 +550,15 @@ func _on_character_weapons_sync(char_id: StringName, ranged_id: StringName, mele
 	if inv == null:
 		return
 	var ui_dirty: bool = false
+	var prev_slot: int = inv.active_ranged_slot
 	if ranged_slot_idx >= 0:
-		if not inv.select_ranged_slot(ranged_slot_idx) and ranged_id != &"":
-			inv.equip_ranged(ranged_id)
+		if inv.select_ranged_slot(ranged_slot_idx):
+			ui_dirty = ui_dirty or (inv.active_ranged_slot != prev_slot)
+		elif ranged_id != &"" and inv.equip_ranged(ranged_id):
+			ui_dirty = true
 	elif ranged_id != &"":
-		inv.equip_ranged(ranged_id)
+		if inv.equip_ranged(ranged_id):
+			ui_dirty = ui_dirty or (inv.active_ranged_slot != prev_slot)
 	if melee_id != &"" and melee_id != inv.get_equipped_melee_id():
 		if inv.equip_melee(melee_id):
 			ui_dirty = true
@@ -646,7 +651,7 @@ func export_state() -> Dictionary:
 	}
 
 
-func import_state(data: Dictionary) -> void:
+func _reset_runtime_state() -> void:
 	for existing_id: StringName in _companion_nodes.keys():
 		var node: Node = _companion_nodes[existing_id] as Node
 		if node != null and is_instance_valid(node):
@@ -656,6 +661,17 @@ func import_state(data: Dictionary) -> void:
 	inventories.clear()
 	_stats_cache.clear()
 	_base_rest_timer = 0.0
+
+
+func _on_world_state_reset() -> void:
+	_reset_runtime_state()
+	id_gen.reset()
+	roster = CommunityRosterLogic.new()
+	base_stash = BaseStashLogic.new()
+
+
+func import_state(data: Dictionary) -> void:
+	_reset_runtime_state()
 
 	var counters_raw: Variant = data.get("id_counters", {})
 	if counters_raw is Dictionary:
