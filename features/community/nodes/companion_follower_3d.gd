@@ -18,6 +18,7 @@ var is_dead: bool = false
 var ai_state: CompanionStateMachine.AiState = CompanionStateMachine.AiState.FOLLOW
 var current_order: StringName = EntityTags.ORDER_FOLLOW
 var hold_position: Vector3 = Vector3.ZERO
+var aim_forward_dir: Vector3 = Vector3.FORWARD
 
 var _ai_config: CompanionAiConfigData
 var _combat: CompanionCombatExecutor = CompanionCombatExecutor.new()
@@ -33,6 +34,7 @@ var _last_env_sensor: Dictionary = {}
 
 var _anim_phase: float = 0.0
 var _show_ranged: bool = false
+var _aim_state_emitted: bool = false
 var _flash_timer: float = 0.0
 
 var _rig: Dictionary = {}
@@ -62,6 +64,10 @@ func _ready() -> void:
 	EventBus.character_effective_stats_updated.connect(_on_effective_stats_updated)
 	EventBus.character_loadout_updated.connect(_on_loadout_updated)
 	EventBus.companion_order_requested.connect(_on_companion_order_requested)
+
+
+func _exit_tree() -> void:
+	_set_aiming_emitted(false)
 
 
 func _build_visuals() -> void:
@@ -108,6 +114,27 @@ func reset_after_load() -> void:
 	if not is_dead:
 		ai_state = CompanionStateMachine.AiState.HOLD_POSITION if current_order == EntityTags.ORDER_HOLD else CompanionStateMachine.AiState.FOLLOW
 	_steering.reset_navigation(global_position)
+
+
+func export_order_state() -> Dictionary:
+	return {
+		"order_id": String(current_order),
+		"hold_position": [hold_position.x, hold_position.y, hold_position.z],
+	}
+
+
+func import_order_state(data: Dictionary) -> void:
+	var ord_id: StringName = StringName(str(data.get("order_id", String(EntityTags.ORDER_FOLLOW))))
+	if ord_id == EntityTags.ORDER_FOLLOW or ord_id == EntityTags.ORDER_HOLD or ord_id == EntityTags.ORDER_STEALTH:
+		current_order = ord_id
+	else:
+		current_order = EntityTags.ORDER_FOLLOW
+	var hp_raw: Variant = data.get("hold_position", null)
+	if hp_raw is Array and (hp_raw as Array).size() >= 3:
+		var arr := hp_raw as Array
+		hold_position = Vector3(float(arr[0]), float(arr[1]), float(arr[2]))
+	elif current_order == EntityTags.ORDER_HOLD:
+		hold_position = global_position
 
 
 func configure(
@@ -190,8 +217,10 @@ func _physics_process(delta: float) -> void:
 	var engage_range: float = float(band["engage_range"])
 	var ideal_dist: float = float(band["ideal_dist"])
 	var kite_enter: float = float(band["kite_enter_dist"])
+	var has_any_ammo: bool = _combat.ranged_data != null and (_combat.mag_ammo > 0 or _combat.reserve_ammo > 0 or _combat.is_reloading)
+	var scan_range: float = engage_range if has_any_ammo else minf(engage_range, _ai_config.melee_aggro_range)
 
-	_refresh_threat_target(space_state, exclude_rids, engage_range, delta)
+	_refresh_threat_target(space_state, exclude_rids, scan_range, delta)
 	var has_threat: bool = _is_threat_valid(_cached_threat)
 	var threat_pos: Vector3 = _cached_threat.global_position if has_threat else Vector3.ZERO
 	var threat_dist: float = sqrt(SimLod.flat_distance_sq(global_position, threat_pos)) if has_threat else INF
@@ -243,8 +272,11 @@ func _physics_process(delta: float) -> void:
 		_show_ranged = want_show_ranged
 		_combat.sync_weapon_visibility(_show_ranged)
 
+	var is_actively_aiming: bool = has_threat and CompanionStateMachine.can_shoot(ai_state) and not ff_blocked and _combat.mag_ammo > 0 and not _combat.is_reloading
 	if has_threat:
 		var look_to: Vector3 = MathUtils.flat_direction(threat_pos - global_position)
+		if look_to.length_squared() > 0.001:
+			aim_forward_dir = look_to
 		if CompanionStateMachine.can_melee(ai_state):
 			if look_to.length_squared() > 0.001:
 				_visual_root.rotation.y = MathUtils.damp_angle(_visual_root.rotation.y, atan2(-look_to.x, -look_to.z), 14.0, delta)
@@ -257,6 +289,9 @@ func _physics_process(delta: float) -> void:
 				_combat.perform_shot(char_id, global_position, _muzzle_marker.global_position, _cached_threat, space_state, get_rid(), _rng)
 			elif _combat.mag_ammo <= 0 and not _combat.is_reloading and _combat.reserve_ammo > 0:
 				_combat.try_start_reload()
+	elif _combat.mag_ammo <= 0 and not _combat.is_reloading and _combat.reserve_ammo > 0 and CompanionStateMachine.can_move(ai_state):
+		_combat.try_start_reload()
+	_set_aiming_emitted(is_actively_aiming)
 
 	var move_plan: Dictionary = CompanionTacticsLogic.compute_tactical_movement(
 		ai_state,
@@ -273,6 +308,7 @@ func _physics_process(delta: float) -> void:
 		_ff_sidestep_dir,
 		_combat.walk_speed_mult,
 		_combat.sprint_speed_mult,
+		current_order,
 		_ai_config
 	)
 
@@ -375,7 +411,17 @@ func _on_damage_requested(target_id: StringName, amount: float, _source_id: Stri
 				global_position.y = CompanionObstacleSensor.find_ground_y(get_world_3d().direct_space_state, global_position, [get_rid()])
 		is_dead = true
 		ai_state = CompanionStateMachine.AiState.DEAD
+		_set_aiming_emitted(false)
 		EventBus.entity_died.emit(char_id, EntityTags.TYPE_COMPANION, global_position)
+
+
+func _set_aiming_emitted(active: bool) -> void:
+	if active == _aim_state_emitted or char_id == &"":
+		return
+	_aim_state_emitted = active
+	var w_id: StringName = _combat.ranged_data.weapon_id if _combat.ranged_data != null else &""
+	var ret: int = int(_combat.ranged_data.reticle_type) if _combat.ranged_data != null else 0
+	EventBus.aim_state_changed.emit(char_id, active, w_id, ret)
 
 
 func _on_character_healed(target_id: StringName, heal_amount: float, aura_radius: float) -> void:

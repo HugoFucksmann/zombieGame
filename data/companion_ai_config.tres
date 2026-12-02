@@ -26,6 +26,7 @@ mode_commit_sec = 0.48
 ranged_band_tolerance = 2.0
 kite_speed_mult = 0.92
 melee_push_speed_mult = 1.12
+melee_aggro_range = 11.0
 follow_stop_dist_idle = 1.15
 follow_stop_dist_combat = 2.20
 sprint_catchup_dist = 5.50

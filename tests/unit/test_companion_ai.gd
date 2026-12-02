@@ -120,6 +120,7 @@ func _test_tactical_movement_and_friendly_fire_sidestep() -> void:
 		1.0,
 		1.0,
 		1.0,
+		EntityTags.ORDER_FOLLOW,
 		cfg
 	)
 	var kite_dir: Vector3 = kite_plan["desired_dir"] as Vector3
@@ -140,10 +141,32 @@ func _test_tactical_movement_and_friendly_fire_sidestep() -> void:
 		1.0,
 		1.0,
 		1.0,
+		EntityTags.ORDER_FOLLOW,
 		cfg
 	)
 	var ff_dir: Vector3 = ff_plan["desired_dir"] as Vector3
 	assert_true(absf(ff_dir.x) > 0.5, "friendly-fire obstruction triggers lateral sidestep before shooting")
+
+	# Con orden HOLD, incluso si el líder se aleja a 30m durante combate, el acompañante se ancla a hold_pos
+	var hold_combat_plan: Dictionary = CompanionTacticsLogic.compute_tactical_movement(
+		CompanionStateMachine.AiState.COMBAT_RANGED,
+		Vector3(8.0, 0.0, 0.0),
+		Vector3(35.0, 0.0, 0.0),
+		Basis.IDENTITY,
+		Vector3(-2.0, 0.0, 2.0),
+		Vector3(0.0, 0.0, 0.0),
+		Vector3(0.0, 0.0, -10.0),
+		true,
+		11.0,
+		4.8,
+		false,
+		1.0,
+		1.0,
+		1.0,
+		EntityTags.ORDER_HOLD,
+		cfg
+	)
+	assert_true((hold_combat_plan["desired_dir"] as Vector3).x < -0.5, "HOLD order anchors ranged combat back toward hold_pos rather than chasing distant leader")
 
 
 func _test_companion_steering_separation_stuck_and_vault() -> void:

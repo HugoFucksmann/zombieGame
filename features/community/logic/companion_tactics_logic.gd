@@ -61,12 +61,14 @@ static func compute_tactical_movement(
 	ff_sidestep_dir: float,
 	walk_speed_mult: float,
 	sprint_speed_mult: float,
+	order_id: StringName,
 	config: CompanionAiConfigData
 ) -> Dictionary:
 	var formation_pos: Vector3 = leader_pos + (leader_basis * formation_offset)
 	formation_pos.y = leader_pos.y
-	var dist_to_leader_sq: float = SimLod.flat_distance_sq(self_pos, leader_pos)
-	var dist_to_form_sq: float = SimLod.flat_distance_sq(self_pos, formation_pos)
+	var is_holding: bool = (order_id == EntityTags.ORDER_HOLD)
+	var anchor_pos: Vector3 = hold_pos if is_holding else formation_pos
+	var dist_to_anchor_sq: float = SimLod.flat_distance_sq(self_pos, anchor_pos)
 
 	if ai_state == CompanionStateMachine.AiState.HOLD_POSITION:
 		var to_hold: Vector3 = hold_pos - self_pos
@@ -113,9 +115,9 @@ static func compute_tactical_movement(
 
 	if ai_state == CompanionStateMachine.AiState.KITING or (ai_state == CompanionStateMachine.AiState.RELOADING and threat_dist <= kite_enter_dist + config.kite_hysteresis_margin):
 		var away_dir: Vector3 = -threat_dir
-		var to_form_dir: Vector3 = MathUtils.flat_direction(formation_pos - self_pos)
-		var leash_blend: float = 0.42 if dist_to_leader_sq > 144.0 else 0.18
-		var kite_dir: Vector3 = MathUtils.flat_direction(away_dir + to_form_dir * leash_blend + sidestep_vec)
+		var to_anchor_dir: Vector3 = MathUtils.flat_direction(anchor_pos - self_pos)
+		var leash_blend: float = 0.45 if dist_to_anchor_sq > 144.0 else 0.18
+		var kite_dir: Vector3 = MathUtils.flat_direction(away_dir + to_anchor_dir * leash_blend + sidestep_vec)
 		return {
 			"desired_dir": kite_dir,
 			"speed_mult": walk_speed_mult * config.kite_speed_mult,
@@ -124,17 +126,17 @@ static func compute_tactical_movement(
 			"stop_dist": 0.25,
 		}
 
-	# COMBAT_RANGED o RELOADING seguro: acompaña al líder si se aleja o mantiene banda óptima
+	# COMBAT_RANGED o RELOADING seguro: respeta ancla (hold_pos o formación) y banda del arma
 	var move_vec := Vector3.ZERO
 	var spd_mult: float = walk_speed_mult
-	var form_dist: float = sqrt(dist_to_form_sq)
-	if form_dist > config.follow_stop_dist_combat + 3.2:
-		move_vec = MathUtils.flat_direction(formation_pos - self_pos)
-		if form_dist > config.sprint_catchup_dist:
+	var anchor_dist: float = sqrt(dist_to_anchor_sq)
+	if anchor_dist > config.follow_stop_dist_combat + 3.2:
+		move_vec = MathUtils.flat_direction(anchor_pos - self_pos)
+		if not is_holding and anchor_dist > config.sprint_catchup_dist:
 			spd_mult = sprint_speed_mult * config.sprint_catchup_mult
 	elif threat_dist < ideal_dist - config.ranged_band_tolerance:
 		move_vec = -threat_dir * 0.65
-	elif threat_dist > ideal_dist + config.ranged_band_tolerance and dist_to_leader_sq < 100.0:
+	elif threat_dist > ideal_dist + config.ranged_band_tolerance and dist_to_anchor_sq < 100.0:
 		move_vec = threat_dir * 0.65
 
 	if sidestep_vec.length_squared() > 0.01:
@@ -144,7 +146,7 @@ static func compute_tactical_movement(
 		"desired_dir": move_vec,
 		"speed_mult": spd_mult,
 		"look_dir": threat_dir,
-		"goal_pos": formation_pos,
+		"goal_pos": anchor_pos,
 		"stop_dist": config.follow_stop_dist_combat,
 	}
 

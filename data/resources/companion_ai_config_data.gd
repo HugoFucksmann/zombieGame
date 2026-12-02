@@ -30,6 +30,7 @@ extends Resource
 @export var ranged_band_tolerance: float = 2.0
 @export var kite_speed_mult: float = 0.92
 @export var melee_push_speed_mult: float = 1.12
+@export var melee_aggro_range: float = 11.0
 
 @export_group("Formación, Separación y Fuego Amigo")
 @export var follow_stop_dist_idle: float = 1.15

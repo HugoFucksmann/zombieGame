@@ -553,11 +553,13 @@ func export_state() -> Dictionary:
 			inv_out[String(cid)] = inv.to_dict()
 
 	var comp_positions: Dictionary = {}
+	var comp_orders: Dictionary = {}
 	for cid: StringName in _companion_nodes.keys():
-		var comp_node: Node3D = _companion_nodes[cid] as Node3D
+		var comp_node := _companion_nodes[cid] as CompanionFollower3D
 		if comp_node != null and is_instance_valid(comp_node):
 			var p: Vector3 = comp_node.global_position
 			comp_positions[String(cid)] = [p.x, p.y, p.z]
+			comp_orders[String(cid)] = comp_node.export_order_state()
 
 	return {
 		"id_counters": id_gen.export_counters(),
@@ -566,6 +568,7 @@ func export_state() -> Dictionary:
 		"base_stash": base_stash.to_dict(),
 		"inventories": inv_out,
 		"companion_positions": comp_positions,
+		"companion_orders": comp_orders,
 	}
 
 
@@ -626,15 +629,19 @@ func import_state(data: Dictionary) -> void:
 
 	_sync_companions_3d()
 	var comp_pos_raw: Variant = data.get("companion_positions", {})
-	if comp_pos_raw is Dictionary:
-		var comp_pos_dict := comp_pos_raw as Dictionary
-		for cid: StringName in _companion_nodes.keys():
-			var pos_var: Variant = comp_pos_dict.get(String(cid), null)
-			if pos_var is Array and (pos_var as Array).size() >= 3:
-				var p_arr := pos_var as Array
-				var comp_n := _companion_nodes[cid] as CompanionFollower3D
-				comp_n.global_position = Vector3(float(p_arr[0]), float(p_arr[1]), float(p_arr[2]))
-				comp_n.reset_after_load()
+	var comp_ord_raw: Variant = data.get("companion_orders", {})
+	var comp_pos_dict: Dictionary = comp_pos_raw as Dictionary if comp_pos_raw is Dictionary else {}
+	var comp_ord_dict: Dictionary = comp_ord_raw as Dictionary if comp_ord_raw is Dictionary else {}
+	for cid: StringName in _companion_nodes.keys():
+		var comp_n := _companion_nodes[cid] as CompanionFollower3D
+		var pos_var: Variant = comp_pos_dict.get(String(cid), null)
+		if pos_var is Array and (pos_var as Array).size() >= 3:
+			var p_arr := pos_var as Array
+			comp_n.global_position = Vector3(float(p_arr[0]), float(p_arr[1]), float(p_arr[2]))
+		var ord_var: Variant = comp_ord_dict.get(String(cid), null)
+		if ord_var is Dictionary:
+			comp_n.import_order_state(ord_var as Dictionary)
+		comp_n.reset_after_load()
 
 	EventBus.expedition_squad_changed.emit(roster.community_id, roster.active_char_id, roster.companion_ids)
 	roster_changed.emit()
