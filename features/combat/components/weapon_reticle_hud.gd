@@ -56,6 +56,7 @@ func _ready() -> void:
 	EventBus.character_recruited.connect(_on_character_recruited)
 	EventBus.character_switched.connect(_on_character_switched)
 	EventBus.expedition_squad_changed.connect(_on_expedition_squad_changed)
+	EventBus.companion_order_changed.connect(_on_companion_order_changed)
 	EventBus.character_vitals_updated.connect(_on_character_vitals_updated)
 	EventBus.character_weapons_sync.connect(_on_character_weapons_sync)
 	EventBus.character_loadout_updated.connect(_on_character_loadout_updated)
@@ -319,13 +320,17 @@ func _on_expedition_squad_changed(_community_id: StringName, active_id: StringNa
 	_squad_row.set_squad(active_id, companion_ids)
 
 
+func _on_companion_order_changed(char_id: StringName, order_id: StringName) -> void:
+	_squad_row.set_order(char_id, order_id)
+
+
 func _on_character_vitals_updated(char_id: StringName, current_hp: float, max_hp: float) -> void:
 	_squad_row.set_vitals(char_id, current_hp, max_hp)
 
 
 func _on_character_weapons_sync(char_id: StringName, ranged_id: StringName, melee_id: StringName, _ranged_slot_idx: int = -1) -> void:
 	if _is_active_or_unset(char_id):
-		_update_weapon_icons(ranged_id, melee_id)
+		_update_weapon_icons(ranged_id, melee_id, true)
 
 
 func _on_character_loadout_updated(char_id: StringName, loadout_snapshot: Dictionary) -> void:
@@ -336,7 +341,7 @@ func _on_character_loadout_updated(char_id: StringName, loadout_snapshot: Dictio
 	if _is_active_or_unset(char_id):
 		var r_id: StringName = StringName(str(loadout_snapshot.get("equipped_ranged_id", &"")))
 		var m_id: StringName = StringName(str(loadout_snapshot.get("equipped_melee_id", &"")))
-		_update_weapon_icons(r_id, m_id)
+		_update_weapon_icons(r_id, m_id, true)
 		_refresh_melee_hint(char_id)
 
 
@@ -371,11 +376,14 @@ func _is_active_or_unset(char_id: StringName) -> bool:
 	return active == &"" or char_id == active
 
 
-func _update_weapon_icons(ranged_id: StringName, melee_id: StringName) -> void:
+func _update_weapon_icons(ranged_id: StringName, melee_id: StringName, allow_clear_ranged: bool = false) -> void:
 	if ranged_id != &"":
 		var r_tex: Texture2D = DarkThemeFactory.get_weapon_icon(ranged_id)
 		if r_tex != null:
 			_ranged_icon.texture = r_tex
+		_ranged_icon.visible = true
+	elif allow_clear_ranged:
+		_ranged_icon.visible = false
 	if melee_id != &"":
 		var m_tex: Texture2D = DarkThemeFactory.get_weapon_icon(melee_id)
 		if m_tex != null:
@@ -450,18 +458,24 @@ func _on_combat_hud_updated(
 	_reticle_canvas.reticle_type = reticle_type
 	_reticle_canvas.queue_redraw()
 
-	_ammo_main_label.text = "RECARGA" if reloading else "%d" % ammo
-	_ammo_main_label.add_theme_color_override(
-		"font_color",
-		Color(0.95, 0.70, 0.28, 1.0) if reloading else Color(0.97, 0.94, 0.84, 1.0)
-	)
-	_ammo_sub_label.text = "/ %d" % reserve_ammo
-	_medkit_label.text = "%d [H]" % medkits
-	_slot_hint_label.text = "[1/Tab]" if ranged_slot_count <= 1 else "[1-%d/Tab]" % ranged_slot_count
+	if ranged_slot_count <= 0:
+		_ammo_main_label.text = "SIN ARMA"
+		_ammo_main_label.add_theme_color_override("font_color", Color(0.68, 0.70, 0.66, 0.85))
+		_ammo_sub_label.text = ""
+		_slot_hint_label.text = ""
+	else:
+		_ammo_main_label.text = "RECARGA" if reloading else "%d" % ammo
+		_ammo_main_label.add_theme_color_override(
+			"font_color",
+			Color(0.95, 0.70, 0.28, 1.0) if reloading else Color(0.97, 0.94, 0.84, 1.0)
+		)
+		_ammo_sub_label.text = "/ %d" % reserve_ammo
+		_slot_hint_label.text = "[1/Tab]" if ranged_slot_count <= 1 else "[1-%d/Tab]" % ranged_slot_count
 
+	_medkit_label.text = "%d [H]" % medkits
 	var r_id: StringName = StringName(_weapon_name_to_id.get(ranged_name, &""))
 	var m_id: StringName = StringName(_weapon_name_to_id.get(melee_name, &""))
-	_update_weapon_icons(r_id, m_id)
+	_update_weapon_icons(r_id, m_id, ranged_slot_count <= 0)
 
 
 func _on_player_stance_updated(_p_entity_id: StringName, is_crouching: bool, flashlight_on: bool, dodge_ready_ratio: float) -> void:

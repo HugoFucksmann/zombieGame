@@ -7,6 +7,7 @@ func run() -> void:
 	_test_sim_lod_and_hysteresis()
 	_test_player_input_frame_serialization()
 	_test_math_utils()
+	_test_companion_order_contract()
 
 
 func _test_id_generator_and_persistence() -> void:
@@ -63,3 +64,16 @@ func _test_math_utils() -> void:
 	var d: float = MathUtils.damp_float(0.0, 10.0, 10.0, 0.1)
 	assert_true(d > 5.0 and d < 10.0, "framerate-independent damping approaches target")
 	assert_eq(MathUtils.flat_direction(Vector3(0.0, 5.0, 0.0)), Vector3.ZERO, "vertical vector projects to zero")
+
+
+func _test_companion_order_contract() -> void:
+	assert_eq(EntityTags.ORDER_CYCLE.size(), 3, "ORDER_CYCLE defines 3 tactical orders")
+	assert_eq(EntityTags.ORDER_CYCLE[0], EntityTags.ORDER_FOLLOW, "ORDER_CYCLE starts with follow")
+	assert_eq(EntityTags.ORDER_CYCLE[1], EntityTags.ORDER_HOLD, "ORDER_CYCLE second is hold")
+	assert_eq(EntityTags.ORDER_CYCLE[2], EntityTags.ORDER_STEALTH, "ORDER_CYCLE third is stealth")
+	assert_true(EntityTags.is_valid_companion_order(EntityTags.ORDER_FOLLOW), "validates ORDER_FOLLOW")
+	assert_true(EntityTags.is_valid_companion_order(EntityTags.ORDER_HOLD), "validates ORDER_HOLD")
+	assert_true(EntityTags.is_valid_companion_order(EntityTags.ORDER_STEALTH), "validates ORDER_STEALTH")
+	assert_false(EntityTags.is_valid_companion_order(&"attack_all"), "rejects unknown companion order")
+	assert_false(EntityTags.is_valid_companion_order(&""), "rejects empty companion order")
+	assert_eq(InputActions.COMPANION_ORDER_CYCLE, &"companion_order_cycle", "defines canonical companion cycle action")

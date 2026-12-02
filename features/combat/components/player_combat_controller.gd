@@ -73,7 +73,8 @@ func _ready() -> void:
 	_camera_rig = CombatCameraRig.new()
 	_camera_rig.name = "CombatCameraRig"
 	add_child(_camera_rig)
-	_camera_rig.set_weapon_profile(_active_weapon().data)
+	var init_weapon: RangedWeaponLogic = _active_weapon()
+	_camera_rig.set_weapon_profile(init_weapon.data if init_weapon != null else null)
 
 	_melee_shape = SphereShape3D.new()
 	_sync_melee_shape()
@@ -142,29 +143,37 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 
 	var weapon: RangedWeaponLogic = _active_weapon()
 	var melee: MeleeWeaponLogic = _active_melee()
-	melee.step(delta)
+	if melee != null:
+		melee.step(delta)
 
-	var was_reloading: bool = weapon.is_reloading
-	var res_ammo: int = _get_reserve(weapon.data.weapon_id)
-	var loaded: int = weapon.step_with_reserve(delta, _mods.reload_speed_mult, res_ammo)
-	if loaded >= 0:
-		_arsenal.set_reserve(weapon.data.weapon_id, res_ammo - loaded)
-		EventBus.character_ammo_sync.emit(entity_id, weapon.data.weapon_id, weapon.current_ammo, _get_reserve(weapon.data.weapon_id))
+	var was_reloading: bool = weapon.is_reloading if weapon != null else false
+	var res_ammo: int = _get_reserve(weapon.data.weapon_id) if weapon != null else 0
+	if weapon != null:
+		var loaded: int = weapon.step_with_reserve(delta, _mods.reload_speed_mult, res_ammo)
+		if loaded >= 0:
+			_arsenal.set_reserve(weapon.data.weapon_id, res_ammo - loaded)
+			EventBus.character_ammo_sync.emit(entity_id, weapon.data.weapon_id, weapon.current_ammo, _get_reserve(weapon.data.weapon_id))
 
-	if frame.reload_pressed:
-		if res_ammo <= 0 and weapon.current_ammo < weapon.effective_magazine_size:
-			_notify_no_ammo()
-		else:
-			weapon.start_reload(res_ammo)
+		if frame.reload_pressed:
+			if res_ammo <= 0 and weapon.current_ammo < weapon.effective_magazine_size:
+				_notify_no_ammo()
+			else:
+				weapon.start_reload(res_ammo)
+	elif frame.reload_pressed and _no_ammo_hint_cooldown <= 0.0:
+		_no_ammo_hint_cooldown = 1.5
+		EventBus.system_notification.emit("Sin arma a distancia equipada")
 
-	var wants_aim: bool = frame.aim and not weapon.is_reloading
+	var wants_aim: bool = frame.aim and weapon != null and not weapon.is_reloading
 	var aim_changed: bool = (wants_aim != _is_aiming)
 	if aim_changed:
 		_is_aiming = wants_aim
 		_camera_rig.set_aiming(_is_aiming)
-		EventBus.aim_state_changed.emit(entity_id, _is_aiming, weapon.data.weapon_id, weapon.data.reticle_type)
+		var w_id: StringName = weapon.data.weapon_id if weapon != null else &""
+		var w_ret: int = weapon.data.reticle_type if weapon != null else 0
+		EventBus.aim_state_changed.emit(entity_id, _is_aiming, w_id, w_ret)
 
-	if aim_changed or weapon.is_reloading != was_reloading:
+	var is_reloading_now: bool = weapon.is_reloading if weapon != null else false
+	if aim_changed or is_reloading_now != was_reloading:
 		_sync_equipped_visuals()
 
 	if frame.crouch_pressed:
@@ -174,7 +183,7 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 
 	_camera_rig.update_rig(delta, is_crouching, _last_flat_speed, _last_sprinting)
 
-	if _is_aiming:
+	if _is_aiming and weapon != null:
 		if frame.primary_pressed and weapon.current_ammo <= 0 and not weapon.is_reloading:
 			if res_ammo > 0:
 				weapon.start_reload(res_ammo)
@@ -183,7 +192,7 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 		elif weapon.try_fire(frame.primary_pressed, frame.primary_held):
 			_execute_ranged_shot(weapon)
 	else:
-		if frame.primary_pressed:
+		if frame.primary_pressed and melee != null:
 			_execute_melee_attack(melee)
 
 	var cam_fwd: Vector3 = _camera_rig.get_forward_flat()
@@ -276,7 +285,7 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 		is_crouching,
 		can_sprint,
 		dodge.is_dodging(),
-		weapon.is_reloading,
+		is_reloading_now,
 		swing_t
 	)
 	_visual_rig.update_flashlight(
@@ -300,9 +309,12 @@ func _try_use_medkit() -> void:
 
 
 func _notify_no_ammo() -> void:
+	var w: RangedWeaponLogic = _active_weapon()
+	if w == null:
+		return
 	if _no_ammo_hint_cooldown <= 0.0:
 		_no_ammo_hint_cooldown = 1.5
-		EventBus.system_notification.emit("Sin munición de reserva para %s" % _active_weapon().data.display_name)
+		EventBus.system_notification.emit("Sin munición de reserva para %s" % w.data.display_name)
 
 
 func _handle_weapon_switch(frame: PlayerInputFrame) -> void:
@@ -311,21 +323,31 @@ func _handle_weapon_switch(frame: PlayerInputFrame) -> void:
 		_sync_melee_shape()
 		changed = true
 
-	if frame.weapon_slot_requested >= _arsenal.ranged_slots.size():
-		EventBus.system_notification.emit("Esta clase solo usa sus armas permitidas + pistola")
-	var new_index: int = _arsenal.resolve_ranged_switch(frame.weapon_slot_requested, frame.weapon_cycle_delta)
-	if new_index != _arsenal.active_ranged_index:
-		_active_weapon().cancel_reload()
-		_arsenal.active_ranged_index = new_index
-		var active: RangedWeaponLogic = _active_weapon()
-		_camera_rig.set_weapon_profile(active.data)
-		if _is_aiming:
-			EventBus.aim_state_changed.emit(entity_id, true, active.data.weapon_id, active.data.reticle_type)
-		changed = true
+	if _arsenal.ranged_slots.is_empty():
+		if frame.weapon_slot_requested >= 0 or frame.weapon_cycle_delta != 0:
+			EventBus.system_notification.emit("Sin arma a distancia equipada")
+	else:
+		if frame.weapon_slot_requested >= _arsenal.ranged_slots.size():
+			EventBus.system_notification.emit("Esta clase solo usa sus armas permitidas + pistola")
+		var new_index: int = _arsenal.resolve_ranged_switch(frame.weapon_slot_requested, frame.weapon_cycle_delta)
+		if new_index != _arsenal.active_ranged_index:
+			var prev_w: RangedWeaponLogic = _active_weapon()
+			if prev_w != null:
+				prev_w.cancel_reload()
+			_arsenal.active_ranged_index = new_index
+			var active: RangedWeaponLogic = _active_weapon()
+			_camera_rig.set_weapon_profile(active.data)
+			if _is_aiming:
+				EventBus.aim_state_changed.emit(entity_id, true, active.data.weapon_id, active.data.reticle_type)
+			changed = true
 
 	if changed:
 		_rebuild_weapon_visuals()
-		EventBus.character_weapons_sync.emit(entity_id, _active_weapon().data.weapon_id, _active_melee().data.weapon_id, _arsenal.get_active_inventory_slot())
+		var r_w: RangedWeaponLogic = _active_weapon()
+		var m_w: MeleeWeaponLogic = _active_melee()
+		var r_id: StringName = r_w.data.weapon_id if r_w != null else &""
+		var m_id: StringName = m_w.data.weapon_id if m_w != null else &""
+		EventBus.character_weapons_sync.emit(entity_id, r_id, m_id, _arsenal.get_active_inventory_slot())
 
 
 func _execute_melee_attack(melee: MeleeWeaponLogic) -> void:
@@ -381,7 +403,9 @@ func _on_character_switched(new_active_id: StringName, previous_active_id: Strin
 
 	entity_id = new_active_id
 	_active_initialized_char_id = &""
-	_active_weapon().cancel_reload()
+	var cur_w: RangedWeaponLogic = _active_weapon()
+	if cur_w != null:
+		cur_w.cancel_reload()
 	_arsenal.invalidate_loadout()
 	dodge.active_timer = 0.0
 	velocity = Vector3.ZERO
@@ -423,9 +447,17 @@ func _apply_loadout(loadout: Dictionary) -> void:
 		_visual_rig.apply_tint(loadout["tint_color"] as Color)
 	_sync_melee_shape()
 	if bool(result["refresh_weapons"]):
-		_active_weapon().cancel_reload()
+		var aw: RangedWeaponLogic = _active_weapon()
+		if aw != null:
+			aw.cancel_reload()
+			_camera_rig.set_weapon_profile(aw.data)
+		else:
+			if _is_aiming:
+				_is_aiming = false
+				_camera_rig.set_aiming(false)
+				EventBus.aim_state_changed.emit(entity_id, false, &"", 0)
+			_camera_rig.set_weapon_profile(null)
 		_rebuild_weapon_visuals()
-		_camera_rig.set_weapon_profile(_active_weapon().data)
 
 
 func _on_character_stats_updated(char_id: StringName, stats: Dictionary) -> void:
@@ -472,17 +504,20 @@ func _on_character_stats_updated(char_id: StringName, stats: Dictionary) -> void
 func _rebuild_weapon_visuals() -> void:
 	if _visual_rig == null:
 		return
+	var w: RangedWeaponLogic = _active_weapon()
+	var m: MeleeWeaponLogic = _active_melee()
 	_visual_rig.rebuild_weapons(
-		_active_weapon().data.weapon_id,
-		_active_melee().data.weapon_id,
+		w.data.weapon_id if w != null else &"",
+		m.data.weapon_id if m != null else &"combat_knife",
 		_arsenal.get_active_mods(),
 		_is_holding_ranged()
 	)
 
 
 func _sync_melee_shape() -> void:
-	if _melee_shape != null:
-		_melee_shape.radius = _active_melee().data.attack_range
+	var m: MeleeWeaponLogic = _active_melee()
+	if _melee_shape != null and m != null:
+		_melee_shape.radius = m.data.attack_range
 
 
 func _get_reserve(w_id: StringName) -> int:
@@ -490,7 +525,8 @@ func _get_reserve(w_id: StringName) -> int:
 
 
 func _is_holding_ranged() -> bool:
-	return _is_aiming or (not _arsenal.ranged_slots.is_empty() and _active_weapon().is_reloading)
+	var w: RangedWeaponLogic = _active_weapon()
+	return w != null and (_is_aiming or w.is_reloading)
 
 
 func _sync_equipped_visuals() -> void:
@@ -509,7 +545,13 @@ func _active_melee() -> MeleeWeaponLogic:
 func _emit_hud_snapshot(delta: float = 0.0) -> void:
 	var weapon: RangedWeaponLogic = _active_weapon()
 	var melee: MeleeWeaponLogic = _active_melee()
-	var res: int = _get_reserve(weapon.data.weapon_id)
+	var ammo_cnt: int = weapon.current_ammo if weapon != null else 0
+	var max_ammo_cnt: int = weapon.effective_magazine_size if weapon != null else 0
+	var res: int = _get_reserve(weapon.data.weapon_id) if weapon != null else 0
+	var reloading_now: bool = weapon.is_reloading if weapon != null else false
+	var reticle_val: int = weapon.data.reticle_type if weapon != null else 0
+	var ranged_name_val: String = weapon.data.display_name if weapon != null else ""
+	var melee_name_val: String = melee.data.display_name if melee != null else ""
 
 	var hud_key: Array = [
 		entity_id,
@@ -517,16 +559,16 @@ func _emit_hud_snapshot(delta: float = 0.0) -> void:
 		health_component.logic.max_hp,
 		snappedf(stamina.current_stamina, 0.5),
 		stamina.max_stamina,
-		weapon.current_ammo,
-		weapon.effective_magazine_size,
+		ammo_cnt,
+		max_ammo_cnt,
 		res,
 		_arsenal.medkits,
 		_arsenal.ranged_slots.size(),
-		weapon.is_reloading,
-		_is_aiming,
-		weapon.data.reticle_type,
-		weapon.data.display_name,
-		melee.data.display_name,
+		reloading_now,
+		_is_aiming and weapon != null,
+		reticle_val,
+		ranged_name_val,
+		melee_name_val,
 	]
 	var dodge_ready_ratio: float = 1.0
 	if not dodge.can_dodge():
@@ -541,16 +583,16 @@ func _emit_hud_snapshot(delta: float = 0.0) -> void:
 			health_component.logic.max_hp,
 			stamina.current_stamina,
 			stamina.max_stamina,
-			weapon.current_ammo,
-			weapon.effective_magazine_size,
+			ammo_cnt,
+			max_ammo_cnt,
 			res,
 			_arsenal.medkits,
 			_arsenal.ranged_slots.size(),
-			weapon.is_reloading,
-			_is_aiming,
-			weapon.data.reticle_type,
-			weapon.data.display_name,
-			melee.data.display_name
+			reloading_now,
+			_is_aiming and weapon != null,
+			reticle_val,
+			ranged_name_val,
+			melee_name_val
 		)
 	if bool(eval["emit_stance"]):
 		EventBus.player_stance_updated.emit(entity_id, is_crouching, flashlight_on, dodge_ready_ratio)

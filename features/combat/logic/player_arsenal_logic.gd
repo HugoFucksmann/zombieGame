@@ -51,11 +51,21 @@ func setup(ranged_weapons: Array[RangedWeaponData], melee_weapons: Array[MeleeWe
 		_slot_inventory_indices.append(0)
 
 
+func has_ranged_equipped() -> bool:
+	return not ranged_slots.is_empty()
+
+
 func active_ranged() -> RangedWeaponLogic:
+	if ranged_slots.is_empty():
+		return null
+	active_ranged_index = clampi(active_ranged_index, 0, ranged_slots.size() - 1)
 	return ranged_slots[active_ranged_index]
 
 
 func active_melee() -> MeleeWeaponLogic:
+	if melee_slots.is_empty():
+		return null
+	active_melee_index = clampi(active_melee_index, 0, melee_slots.size() - 1)
 	return melee_slots[active_melee_index]
 
 
@@ -72,6 +82,8 @@ func get_active_inventory_slot() -> int:
 
 
 func _get_active_inventory_slot() -> int:
+	if ranged_slots.is_empty():
+		return -1
 	if active_ranged_index >= 0 and active_ranged_index < _slot_inventory_indices.size():
 		return _slot_inventory_indices[active_ranged_index]
 	return active_ranged_index
@@ -79,6 +91,8 @@ func _get_active_inventory_slot() -> int:
 
 func get_active_mods() -> Dictionary:
 	var inv_slot: int = _get_active_inventory_slot()
+	if inv_slot < 0:
+		return {}
 	if equipped_mods_by_slot.has(inv_slot):
 		return equipped_mods_by_slot[inv_slot] as Dictionary
 	return equipped_mods_by_slot.get(active_ranged_index, {}) as Dictionary
@@ -105,6 +119,8 @@ func cycle_melee() -> bool:
 
 func resolve_ranged_switch(requested_slot: int, cycle_delta: int) -> int:
 	## Devuelve el índice destino según la petición (slot directo o ciclo); el actual si no hay cambio.
+	if ranged_slots.is_empty():
+		return 0
 	if requested_slot >= 0:
 		return requested_slot if requested_slot < ranged_slots.size() else active_ranged_index
 	if cycle_delta != 0 and ranged_slots.size() > 1:
@@ -147,16 +163,22 @@ func apply_loadout(loadout: Dictionary, char_id: StringName) -> Dictionary:
 			if slot_eff_stats[i] is Dictionary:
 				ranged_slots[i].apply_mod_stats(slot_eff_stats[i] as Dictionary)
 		var prev_slot: int = active_ranged_index
-		var prev_melee: StringName = active_melee().data.weapon_id
+		var prev_melee_w: MeleeWeaponLogic = active_melee()
+		var prev_melee: StringName = prev_melee_w.data.weapon_id if prev_melee_w != null else &""
 		var melee_list_changed: bool = (not owned_melee_ids.is_empty()) and (not _matches_current_melee_slots(owned_melee_ids))
 		if melee_list_changed:
 			_rebuild_melee_slots(owned_melee_ids)
 		_select_from_loadout(loadout)
-		var changed: bool = mods_changed or melee_list_changed or prev_slot != active_ranged_index or prev_melee != active_melee().data.weapon_id
+		var cur_melee_w: MeleeWeaponLogic = active_melee()
+		var cur_melee: StringName = cur_melee_w.data.weapon_id if cur_melee_w != null else &""
+		var changed: bool = mods_changed or melee_list_changed or prev_slot != active_ranged_index or prev_melee != cur_melee
 		return {"armor_changed": armor_changed, "refresh_weapons": changed}
 
 	_loadout_char_id = char_id
-	if not allowed.is_empty():
+	if allowed.is_empty():
+		ranged_slots.clear()
+		_slot_inventory_indices.clear()
+	else:
 		_rebuild_slots(
 			allowed,
 			slot_indices,
@@ -233,7 +255,7 @@ func _rebuild_slots(allowed: Array, slot_indices: Array[int], slot_eff_stats: Ar
 
 
 func _matches_current_slots(allowed: Array, slot_indices: Array[int]) -> bool:
-	if allowed.is_empty() or allowed.size() != ranged_slots.size():
+	if allowed.size() != ranged_slots.size():
 		return false
 	if slot_indices.size() != _slot_inventory_indices.size():
 		return false

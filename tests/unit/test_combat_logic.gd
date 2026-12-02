@@ -15,6 +15,7 @@ func run() -> void:
 	_test_player_arsenal_setup_switch_and_loadout()
 	_test_arsenal_secondary_slot_mods_and_slot_indices()
 	_test_arsenal_melee_slot_restriction()
+	_test_arsenal_unarmed_ranged_clears_slots()
 	_test_player_hud_emitter_throttling()
 
 
@@ -355,4 +356,50 @@ func _test_player_hud_emitter_throttling() -> void:
 	emitter.reset()
 	var after_reset: Dictionary = emitter.evaluate_updates([95, 100, 30, 60], [false, false, true], 0.0)
 	assert_true(bool(after_reset["emit_hud"]) and bool(after_reset["emit_stance"]), "reset clears cached keys for fresh emit")
+
+
+func _test_arsenal_unarmed_ranged_clears_slots() -> void:
+	var ranged_map: Dictionary = GameDataCatalog.load_ranged_weapon_map()
+	var pistol: RangedWeaponData = ranged_map.get(&"pistol", null) as RangedWeaponData
+	var arsenal := PlayerArsenalLogic.new()
+	arsenal.setup([pistol], GameDataCatalog.load_melee_weapons())
+
+	# 1) Equipa pistola inicialmente
+	var equipped_loadout: Dictionary = {
+		"ranged_slot_weapon_ids": [&"pistol"],
+		"ranged_slot_indices": [0],
+		"slot_mag_ammo": [10],
+		"equipped_ranged_id": &"pistol",
+		"equipped_melee_id": &"combat_knife",
+		"melee_slot_weapon_ids": [&"combat_knife"],
+		"reserve_ammo": {&"pistol": 25},
+	}
+	arsenal.apply_loadout(equipped_loadout, &"c_unarmed")
+	assert_true(arsenal.has_ranged_equipped(), "starts with pistol equipped")
+
+	# 2) Desequipar todas las armas a distancia limpia ranged_slots sin dejar arma fantasma
+	var unarmed_loadout: Dictionary = {
+		"ranged_slot_weapon_ids": [],
+		"ranged_slot_indices": [],
+		"slot_mag_ammo": [],
+		"equipped_ranged_id": &"",
+		"equipped_melee_id": &"combat_knife",
+		"melee_slot_weapon_ids": [&"combat_knife"],
+		"reserve_ammo": {},
+	}
+	var clear_res: Dictionary = arsenal.apply_loadout(unarmed_loadout, &"c_unarmed")
+	assert_true(bool(clear_res["refresh_weapons"]), "unequipping all ranged triggers weapon refresh")
+	assert_false(arsenal.has_ranged_equipped(), "has_ranged_equipped is false when no ranged weapon equipped")
+	assert_true(arsenal.ranged_slots.is_empty(), "ranged_slots empties cleanly without phantom fallback")
+	assert_true(arsenal.active_ranged() == null, "active_ranged returns null when unarmed")
+	assert_eq(arsenal.get_active_inventory_slot(), -1, "active inventory slot is -1 when unarmed")
+	assert_true(arsenal.get_active_mods().is_empty(), "get_active_mods returns empty dict when unarmed")
+	assert_eq(arsenal.resolve_ranged_switch(0, 1), 0, "resolve_ranged_switch handles empty slots safely")
+	assert_true(arsenal.active_melee() != null and arsenal.active_melee().data.weapon_id == &"combat_knife", "melee weapon remains equipped when unarmed")
+
+	# 3) Re-equipar pistola reconstruye correctamente
+	var re_res: Dictionary = arsenal.apply_loadout(equipped_loadout, &"c_unarmed")
+	assert_true(bool(re_res["refresh_weapons"]), "re-equipping ranged triggers weapon refresh")
+	assert_true(arsenal.has_ranged_equipped(), "has_ranged_equipped turns true after re-equipping")
+	assert_eq(arsenal.active_ranged().data.weapon_id, &"pistol", "restores pistol cleanly after unarmed state")
 

@@ -281,3 +281,26 @@ func _test_stealth_order_and_companion_stat_parity() -> void:
 	assert_true(exec.is_quiet_weapon(cfg.quiet_weapon_noise_threshold), "suppressed noise_mult makes pistol quiet below threshold")
 	exec.noise_mult = 1.0
 	assert_false(exec.is_quiet_weapon(cfg.quiet_weapon_noise_threshold), "unsuppressed pistol is loud")
+
+	# 4) CompanionCombatExecutor limpia ranged_data cuando el loadout llega sin arma a distancia
+	exec.load_catalogs()
+	exec.apply_loadout({
+		"equipped_ranged_id": &"pistol",
+		"equipped_melee_id": &"combat_knife",
+		"ranged_slot_weapon_ids": [&"pistol"],
+		"ranged_slot_indices": [0],
+		"slot_mag_ammo": [11],
+		"reserve_ammo": {&"pistol": 22},
+	}, {})
+	assert_true(exec.ranged_data != null and exec.mag_ammo == 11, "companion executor equips pistol with ammo")
+	exec.apply_loadout({
+		"equipped_ranged_id": &"",
+		"equipped_melee_id": &"combat_knife",
+		"ranged_slot_weapon_ids": [],
+		"ranged_slot_indices": [],
+		"slot_mag_ammo": [],
+		"reserve_ammo": {},
+	}, {})
+	assert_true(exec.ranged_data == null, "companion executor clears ranged_data when unarmed")
+	assert_eq(exec.mag_ammo, 0, "companion executor zeroes mag_ammo when unarmed")
+	assert_eq(exec.reserve_ammo, 0, "companion executor zeroes reserve_ammo when unarmed")

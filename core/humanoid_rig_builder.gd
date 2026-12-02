@@ -394,16 +394,19 @@ static func attach_equipped_weapons(
 	melee_hand.rotation_degrees = Vector3(-16.0, 0.0, 0.0)
 	hand_mount.add_child(melee_hand)
 
-	var built_hand: Dictionary = build_ranged_weapon_mesh(ranged_id, installed_mods)
-	var ranged_hand := built_hand["root"] as Node3D
-	ranged_hand.rotation_degrees = Vector3(-84.0, 0.0, 0.0)
-	hand_mount.add_child(ranged_hand)
-	if muzzle_marker != null:
-		muzzle_marker.position = Vector3(0.0, float(built_hand["muzzle_z"]), -0.10)
+	var ranged_hand: Node3D = null
+	var ranged_back: Node3D = null
+	if ranged_id != &"":
+		var built_hand: Dictionary = build_ranged_weapon_mesh(ranged_id, installed_mods)
+		ranged_hand = built_hand["root"] as Node3D
+		ranged_hand.rotation_degrees = Vector3(-84.0, 0.0, 0.0)
+		hand_mount.add_child(ranged_hand)
+		if muzzle_marker != null:
+			muzzle_marker.position = Vector3(0.0, float(built_hand["muzzle_z"]), -0.10)
 
-	var built_back: Dictionary = build_ranged_weapon_mesh(ranged_id, installed_mods)
-	var ranged_back := built_back["root"] as Node3D
-	back_mount.add_child(ranged_back)
+		var built_back: Dictionary = build_ranged_weapon_mesh(ranged_id, installed_mods)
+		ranged_back = built_back["root"] as Node3D
+		back_mount.add_child(ranged_back)
 
 	return {
 		"melee_hand": melee_hand,

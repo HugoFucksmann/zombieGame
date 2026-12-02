@@ -297,7 +297,7 @@ func rebuild_weapon_meshes(
 	show_ranged: bool,
 	force_rebuild: bool = false
 ) -> void:
-	var r_id: StringName = ranged_data.weapon_id if ranged_data != null else &"pistol"
+	var r_id: StringName = ranged_data.weapon_id if ranged_data != null else &""
 	var m_id: StringName = melee_data.weapon_id if melee_data != null else &"combat_knife"
 	if force_rebuild or r_id != built_ranged_id or m_id != built_melee_id or weapon_meshes.is_empty():
 		built_ranged_id = r_id

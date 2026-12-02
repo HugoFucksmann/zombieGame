@@ -117,6 +117,7 @@ func reset_after_load() -> void:
 	_mode_commit_timer = 0.0
 	if not is_dead:
 		ai_state = CompanionStateMachine.AiState.HOLD_POSITION if current_order == EntityTags.ORDER_HOLD else CompanionStateMachine.AiState.FOLLOW
+		is_crouching = (current_order == EntityTags.ORDER_STEALTH)
 	_steering.reset_navigation(global_position)
 
 
@@ -129,7 +130,7 @@ func export_order_state() -> Dictionary:
 
 func import_order_state(data: Dictionary) -> void:
 	var ord_id: StringName = StringName(str(data.get("order_id", String(EntityTags.ORDER_FOLLOW))))
-	if ord_id == EntityTags.ORDER_FOLLOW or ord_id == EntityTags.ORDER_HOLD or ord_id == EntityTags.ORDER_STEALTH:
+	if EntityTags.is_valid_companion_order(ord_id):
 		current_order = ord_id
 	else:
 		current_order = EntityTags.ORDER_FOLLOW
@@ -139,6 +140,8 @@ func import_order_state(data: Dictionary) -> void:
 		hold_position = Vector3(float(arr[0]), float(arr[1]), float(arr[2]))
 	elif current_order == EntityTags.ORDER_HOLD:
 		hold_position = global_position
+	if char_id != &"":
+		EventBus.companion_order_changed.emit(char_id, current_order)
 
 
 func configure(
@@ -174,6 +177,8 @@ func configure(
 	var need_rebuild: bool = _combat.apply_loadout(loadout, _rig)
 	_combat.rebuild_weapon_meshes(_hand_mount, _back_mount, _muzzle_marker, _show_ranged, need_rebuild)
 	_update_label(display_name)
+	if char_id != &"":
+		EventBus.companion_order_changed.emit(char_id, current_order)
 
 
 func _update_label(display_name: String = "") -> void:

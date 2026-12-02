@@ -27,6 +27,7 @@ var _item_templates: Dictionary = {} # item_id -> Resource
 var _stats_cache: Dictionary = {} # char_id -> Dictionary
 
 var _companion_nodes: Dictionary = {} # char_id -> CompanionFollower3D
+var companion_orders: Dictionary = {} # char_id -> StringName
 var _companion_container: Node3D
 var _companion_ai_config: CompanionAiConfigData
 var _player_node: Node3D
@@ -42,6 +43,7 @@ func _ready() -> void:
 
 	EventBus.character_switch_requested.connect(switch_to_character)
 	EventBus.quick_switch_companion_requested.connect(quick_switch_companion)
+	EventBus.companion_order_changed.connect(_on_companion_order_changed)
 	EventBus.entity_died.connect(_on_entity_died)
 	EventBus.character_effective_stats_updated.connect(_on_character_stats_updated)
 	EventBus.character_vitals_updated.connect(_on_character_vitals_updated)
@@ -213,6 +215,71 @@ func quick_switch_companion() -> void:
 		EventBus.system_notification.emit("Ningún acompañante cerca (máx. %.0fm)" % MAX_SWITCH_DISTANCE)
 
 
+func get_companion_order(char_id: StringName) -> StringName:
+	return StringName(companion_orders.get(char_id, EntityTags.ORDER_FOLLOW))
+
+
+func set_companion_order(char_id: StringName, order_id: StringName, notify: bool = true) -> bool:
+	if not EntityTags.is_valid_companion_order(order_id):
+		return false
+	var targets: Array[StringName] = []
+	if char_id == &"":
+		targets = roster.companion_ids.duplicate()
+	elif roster.companion_ids.has(char_id):
+		targets.append(char_id)
+	else:
+		return false
+	if targets.is_empty():
+		return false
+
+	for cid: StringName in targets:
+		var hold_pos: Vector3 = Vector3.ZERO
+		if order_id == EntityTags.ORDER_HOLD:
+			if _companion_nodes.has(cid):
+				hold_pos = (_companion_nodes[cid] as Node3D).global_position
+			elif _player_node != null:
+				hold_pos = _player_node.global_position
+		companion_orders[cid] = order_id
+		EventBus.companion_order_requested.emit(cid, order_id, hold_pos)
+
+	if notify:
+		var label: String = _order_display_name(order_id)
+		if char_id == &"":
+			EventBus.system_notification.emit("Escuadrón: %s" % label)
+		else:
+			var cname: String = str(roster.members.get(targets[0], {}).get("name", String(targets[0])))
+			EventBus.system_notification.emit("%s: %s" % [cname, label])
+	roster_changed.emit()
+	return true
+
+
+func cycle_squad_order() -> StringName:
+	if roster.companion_ids.is_empty():
+		EventBus.system_notification.emit("No tenés acompañantes en expedición")
+		return &""
+	var cur_order: StringName = get_companion_order(roster.companion_ids[0])
+	var idx: int = EntityTags.ORDER_CYCLE.find(cur_order)
+	var next_order: StringName = EntityTags.ORDER_CYCLE[(idx + 1) % EntityTags.ORDER_CYCLE.size()]
+	set_companion_order(&"", next_order, false)
+	EventBus.system_notification.emit("Escuadrón: %s" % _order_display_name(next_order))
+	return next_order
+
+
+func _order_display_name(order_id: StringName) -> String:
+	match order_id:
+		EntityTags.ORDER_HOLD:
+			return "MANTENER POSICIÓN"
+		EntityTags.ORDER_STEALTH:
+			return "MODO SIGILO"
+		_:
+			return "SEGUIR AL LÍDER"
+
+
+func _on_companion_order_changed(char_id: StringName, order_id: StringName) -> void:
+	if roster.companion_ids.has(char_id) and EntityTags.is_valid_companion_order(order_id):
+		companion_orders[char_id] = order_id
+
+
 func _build_loadout_snapshot(char_id: StringName, inv: CharacterInventoryLogic) -> Dictionary:
 	var snap: Dictionary = inv.to_snapshot()
 	var rec: Dictionary = roster.members.get(char_id, {})
@@ -372,6 +439,8 @@ func kill_member_permanently(char_id: StringName) -> void:
 	if not res["died"]:
 		return
 	inventories.erase(char_id)
+	_stats_cache.erase(char_id)
+	companion_orders.erase(char_id)
 	EventBus.character_died_permanently.emit(char_id, roster.community_id)
 	var new_active: StringName = res["new_active"]
 	if new_active != &"" and new_active != char_id:
@@ -399,6 +468,7 @@ func _sync_companions_3d(swapped_prev_id: StringName = &"", swapped_prev_pos: Ve
 		if not roster.companion_ids.has(existing_id):
 			var node: Node = _companion_nodes[existing_id]
 			_companion_nodes.erase(existing_id)
+			companion_orders.erase(existing_id)
 			node.queue_free()
 
 	for i: int in roster.companion_ids.size():
@@ -478,13 +548,17 @@ func _on_character_weapons_sync(char_id: StringName, ranged_id: StringName, mele
 	var inv: CharacterInventoryLogic = get_inventory(char_id)
 	if inv == null:
 		return
+	var ui_dirty: bool = false
 	if ranged_slot_idx >= 0:
 		if not inv.select_ranged_slot(ranged_slot_idx) and ranged_id != &"":
 			inv.equip_ranged(ranged_id)
 	elif ranged_id != &"":
 		inv.equip_ranged(ranged_id)
 	if melee_id != &"" and melee_id != inv.get_equipped_melee_id():
-		inv.equip_melee(melee_id)
+		if inv.equip_melee(melee_id):
+			ui_dirty = true
+	if ui_dirty:
+		roster_changed.emit()
 
 
 func _on_medkit_use_requested(char_id: StringName, aura_radius: float) -> void:
@@ -578,6 +652,7 @@ func import_state(data: Dictionary) -> void:
 		if node != null and is_instance_valid(node):
 			node.queue_free()
 	_companion_nodes.clear()
+	companion_orders.clear()
 	inventories.clear()
 	_stats_cache.clear()
 	_base_rest_timer = 0.0
@@ -641,6 +716,9 @@ func import_state(data: Dictionary) -> void:
 		var ord_var: Variant = comp_ord_dict.get(String(cid), null)
 		if ord_var is Dictionary:
 			comp_n.import_order_state(ord_var as Dictionary)
+		else:
+			EventBus.companion_order_changed.emit(cid, comp_n.current_order)
+		companion_orders[cid] = comp_n.current_order
 		comp_n.reset_after_load()
 
 	EventBus.expedition_squad_changed.emit(roster.community_id, roster.active_char_id, roster.companion_ids)

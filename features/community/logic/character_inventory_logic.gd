@@ -300,12 +300,13 @@ func swap_ranged_slots() -> bool:
 	return true
 
 
-func equip_melee(melee_id: StringName) -> void:
+func equip_melee(melee_id: StringName) -> bool:
 	if melee_weapon != null and melee_weapon.item_id == melee_id:
-		return
+		return false
 	var inst: ItemInstanceLogic = backpack.find_first_instance_by_id(melee_id)
 	if inst != null:
-		equip_melee_from_backpack(inst.instance_id)
+		return equip_melee_from_backpack(inst.instance_id)
+	return false
 
 
 func equip_melee_from_backpack(instance_id: StringName) -> bool:

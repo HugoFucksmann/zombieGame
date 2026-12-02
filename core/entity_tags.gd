@@ -30,3 +30,8 @@ const NON_XP_TYPES: Array[StringName] = [TYPE_PLAYER, TYPE_SURVIVOR, TYPE_COMPAN
 const ORDER_FOLLOW: StringName = &"follow"
 const ORDER_HOLD: StringName = &"hold"
 const ORDER_STEALTH: StringName = &"stealth"
+const ORDER_CYCLE: Array[StringName] = [ORDER_FOLLOW, ORDER_HOLD, ORDER_STEALTH]
+
+
+static func is_valid_companion_order(order_id: StringName) -> bool:
+	return order_id == ORDER_FOLLOW or order_id == ORDER_HOLD or order_id == ORDER_STEALTH

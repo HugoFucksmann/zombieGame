@@ -18,6 +18,13 @@ func _ready() -> void:
 	EventBus.melee_outcome_triggered.connect(_on_melee_outcome_triggered)
 	EventBus.dodge_performed.connect(_on_dodge_performed)
 	EventBus.noise_emitted.connect(_on_noise_emitted)
+	EventBus.world_state_reset.connect(_on_world_state_reset)
+
+
+func _on_world_state_reset() -> void:
+	active_player_id = &""
+	_last_muzzle_frame_by_shooter.clear()
+	_pending_mid_tracers.clear()
 
 
 func _on_character_switched(new_active_id: StringName, _prev_id: StringName) -> void:
@@ -35,8 +42,8 @@ func _on_dodge_performed(entity_id: StringName, _direction: Vector3) -> void:
 			return
 
 
-func _on_noise_emitted(origin: Vector3, _radius: float, _source_id: StringName, noise_type: StringName) -> void:
-	if noise_type != &"footstep":
+func _on_noise_emitted(origin: Vector3, radius: float, _source_id: StringName, noise_type: StringName) -> void:
+	if noise_type != &"footstep" or radius < 2.5:
 		return
 	var scene_root: Node = get_tree().current_scene
 	if scene_root != null:

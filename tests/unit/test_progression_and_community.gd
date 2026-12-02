@@ -14,6 +14,7 @@ func run() -> void:
 	_test_etapa2_drag_drop_merge_swap_and_locked_rows()
 	_test_phase1_mod_mag_refund_and_slot_selection()
 	_test_paso_a_atomic_grid_duplicate_get_mag_and_vitals_flag()
+	_test_bloque2_unarmed_loadout_and_equip_melee_return()
 
 
 func _test_stat_roller_excludes_damage_reduction() -> void:
@@ -451,5 +452,28 @@ func _test_paso_a_atomic_grid_duplicate_get_mag_and_vitals_flag() -> void:
 	assert_true(gun_inv.add_item_to_backpack(&"machete", 1) == 1, "adds machete to backpack")
 	var updated_melees: Array = gun_inv.to_snapshot().get("melee_slot_weapon_ids", [])
 	assert_eq(updated_melees.size(), 2, "snapshot exports both equipped and backpack melee weapons")
+
+
+func _test_bloque2_unarmed_loadout_and_equip_melee_return() -> void:
+	var catalog := ClassCatalog.new()
+	catalog.load_defaults()
+	var templates: Dictionary = GameDataCatalog.load_all_item_templates()
+	var id_gen := IdGenerator.new()
+
+	var inv := CharacterInventoryLogic.new(&"c_b2", catalog.get_by_id(&"gunslinger"), templates, id_gen)
+	assert_true(inv.unequip_ranged_slot(0), "unequips only ranged weapon into backpack")
+	assert_eq(inv.get_equipped_ranged_id(), &"", "equipped_ranged_id becomes empty when both ranged slots empty")
+
+	var snap: Dictionary = inv.to_snapshot()
+	assert_true((snap.get("ranged_slot_weapon_ids", []) as Array).is_empty(), "snapshot exports empty ranged_slot_weapon_ids")
+	assert_true((snap.get("ranged_slot_indices", []) as Array).is_empty(), "snapshot exports empty ranged_slot_indices")
+
+	var cur_melee: StringName = inv.get_equipped_melee_id()
+	assert_false(inv.equip_melee(cur_melee), "equip_melee returns false when selecting already equipped melee")
+	assert_false(inv.equip_melee(&"fire_axe"), "equip_melee returns false when weapon is not in backpack")
+	assert_eq(inv.add_item_to_backpack(&"machete", 1), 1, "stores machete in backpack")
+	assert_true(inv.equip_melee(&"machete"), "equip_melee returns true when swapping to backpack melee")
+	assert_eq(inv.get_equipped_melee_id(), &"machete", "updates active melee_weapon to machete")
+	assert_eq(inv.backpack.get_total_count(cur_melee), 1, "previous melee moves cleanly back to backpack")
 
 

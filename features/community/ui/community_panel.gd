@@ -9,6 +9,7 @@ extends PanelContainer
 signal inspect_character_requested(char_id: StringName)
 signal switch_character_requested(char_id: StringName)
 signal toggle_companion_requested(char_id: StringName)
+signal companion_order_requested(char_id: StringName, order_id: StringName)
 signal simulate_permadeath_requested(char_id: StringName)
 signal tab_changed(tab_index: int)
 signal close_requested()
@@ -150,6 +151,7 @@ func _forward_tab_signals() -> void:
 	_roster_tab.inspect_character_requested.connect(_on_inspect_requested)
 	_roster_tab.switch_character_requested.connect(switch_character_requested.emit)
 	_roster_tab.toggle_companion_requested.connect(toggle_companion_requested.emit)
+	_roster_tab.companion_order_requested.connect(companion_order_requested.emit)
 	_roster_tab.simulate_permadeath_requested.connect(simulate_permadeath_requested.emit)
 
 	_inventory_tab.backpack_move_requested.connect(backpack_move_requested.emit)
@@ -212,7 +214,8 @@ func refresh(
 	switch_checks: Dictionary = {},
 	stats_cache: Dictionary = {},
 	base_stash: BaseStashLogic = null,
-	in_base: bool = true
+	in_base: bool = true,
+	companion_orders: Dictionary = {}
 ) -> void:
 	if _selected_char_id == &"" or not roster.is_alive(_selected_char_id):
 		_selected_char_id = roster.active_char_id
@@ -224,4 +227,4 @@ func refresh(
 		_inspected_chip.text = "Inspeccionando: %s · %s [%s]" % [str(sel_rec["name"]), sel_cls_name, sel_tag]
 
 	_inventory_tab.refresh(roster, _selected_char_id, inventories, base_stash, stats_cache, in_base)
-	_roster_tab.refresh(roster, class_names, switch_checks, _selected_char_id)
+	_roster_tab.refresh(roster, class_names, switch_checks, _selected_char_id, companion_orders)

@@ -7,6 +7,7 @@ extends VBoxContainer
 signal inspect_character_requested(char_id: StringName)
 signal switch_character_requested(char_id: StringName)
 signal toggle_companion_requested(char_id: StringName)
+signal companion_order_requested(char_id: StringName, order_id: StringName)
 signal simulate_permadeath_requested(char_id: StringName)
 
 var _roster_header: Label
@@ -84,7 +85,13 @@ func _make_portrait_avatar(class_id: StringName, px: float) -> Control:
 	return root
 
 
-func refresh(roster: CommunityRosterLogic, class_names: Dictionary, switch_checks: Dictionary, selected_char_id: StringName) -> void:
+func refresh(
+	roster: CommunityRosterLogic,
+	class_names: Dictionary,
+	switch_checks: Dictionary,
+	selected_char_id: StringName,
+	companion_orders: Dictionary = {}
+) -> void:
 	for c: Node in _roster_box.get_children():
 		c.queue_free()
 
@@ -176,6 +183,33 @@ func refresh(roster: CommunityRosterLogic, class_names: Dictionary, switch_check
 		hp_txt.custom_minimum_size = Vector2(74, 0)
 		hp_txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		hp_row.add_child(hp_txt)
+
+		if roster.companion_ids.has(cid):
+			var cur_ord: StringName = StringName(companion_orders.get(cid, EntityTags.ORDER_FOLLOW))
+			var ord_row := HBoxContainer.new()
+			ord_row.add_theme_constant_override("separation", 6)
+			info_v.add_child(ord_row)
+
+			var ord_lbl := Label.new()
+			ord_lbl.text = "Orden [G]:"
+			ord_lbl.add_theme_font_size_override("font_size", 11)
+			ord_lbl.modulate = Color(0.76, 0.78, 0.74, 0.90)
+			ord_row.add_child(ord_lbl)
+
+			var ord_specs: Array[Dictionary] = [
+				{"id": EntityTags.ORDER_FOLLOW, "label": "Seguir"},
+				{"id": EntityTags.ORDER_HOLD, "label": "Mantener"},
+				{"id": EntityTags.ORDER_STEALTH, "label": "Sigilo"},
+			]
+			for spec: Dictionary in ord_specs:
+				var oid: StringName = spec["id"] as StringName
+				var obtn := Button.new()
+				obtn.text = str(spec["label"])
+				obtn.custom_minimum_size = Vector2(74, 24)
+				obtn.add_theme_font_size_override("font_size", 11)
+				DarkThemeFactory.style_tactical_button(obtn, cur_ord == oid)
+				obtn.pressed.connect(func() -> void: companion_order_requested.emit(target_id, oid))
+				ord_row.add_child(obtn)
 
 		var btn_row := HBoxContainer.new()
 		btn_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER

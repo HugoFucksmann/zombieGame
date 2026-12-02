@@ -116,7 +116,7 @@ func _build_ui_overlay() -> void:
 	_status_hint = Label.new()
 	_status_hint.add_theme_font_size_override("font_size", 11)
 	_status_hint.modulate = Color(0.90, 0.89, 0.82, 0.94)
-	_status_hint.text = "[C] Menú  ·  [F] Relevo"
+	_status_hint.text = "[C] Menú  ·  [F] Relevo  ·  [G] Orden esc."
 	_status_bar.add_child(_status_hint)
 
 	_creator_panel = CharacterCreatorPanel.new()
@@ -153,6 +153,9 @@ func _build_ui_overlay() -> void:
 	_community_panel.toggle_companion_requested.connect(func(id: StringName) -> void:
 		_community.toggle_companion(id)
 		_refresh_community_ui()
+	)
+	_community_panel.companion_order_requested.connect(func(id: StringName, oid: StringName) -> void:
+		_community.set_companion_order(id, oid)
 	)
 	_community_panel.simulate_permadeath_requested.connect(func(id: StringName) -> void:
 		_community.kill_member_permanently(id)
@@ -293,6 +296,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_community_panel()
 	elif event.is_action_pressed(InputActions.SWITCH_COMPANION) and not _community_panel.visible:
 		_community.quick_switch_companion()
+	elif event.is_action_pressed(InputActions.COMPANION_ORDER_CYCLE) and not _community_panel.visible:
+		_community.cycle_squad_order()
 	elif event.is_action_pressed(InputActions.TOGGLE_MOUSE):
 		if _community_panel.visible:
 			_toggle_community_panel()
@@ -361,7 +366,8 @@ func _refresh_community_ui() -> void:
 		switch_checks,
 		_community.get_stats_cache(),
 		_community.base_stash,
-		_community.is_player_in_base()
+		_community.is_player_in_base(),
+		_community.companion_orders
 	)
 	var selected_id: StringName = _community_panel.get_selected_char_id()
 	var rec: Dictionary = _community.roster.members.get(selected_id, {})
@@ -375,7 +381,7 @@ func _refresh_community_ui() -> void:
 	var active_prog: CharacterProgressionLogic = _progression.get_profile(_community.roster.active_char_id)
 	var lvl_txt: String = "Nv.%d" % active_prog.level if active_prog != null else ""
 	var zone_txt: String = "BASE" if _community.is_player_in_base() else "EXPEDICIÓN"
-	_status_hint.text = "%s (%s) · %s · %d/2  |  [C] Menú  [F] Relevo  [F5/F9] Guardar/Cargar" % [
+	_status_hint.text = "%s (%s) · %s · %d/2  |  [C] Menú  [F] Relevo  [G] Orden  [F5/F9] Guardar/Cargar" % [
 		active_name.to_upper(),
 		lvl_txt,
 		zone_txt,

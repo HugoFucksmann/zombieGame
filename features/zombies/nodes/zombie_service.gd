@@ -336,6 +336,8 @@ func _clear_all_zombies() -> void:
 			_free_actors.append(actor)
 	_active_actors.clear()
 	_recent_melee_attacks.clear()
+	_aiming_shooters.clear()
+	sim.aim_focuses.clear()
 	sim.records.clear()
 	if _multimesh_renderer != null:
 		_multimesh_renderer.update_batches(sim.records, _all_variants)
