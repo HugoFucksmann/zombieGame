@@ -5,7 +5,8 @@ extends RefCounted
 ## Mantiene un presupuesto fijo de rayos por frame y distingue muros altos
 ## de rejas/barricadas bajas salteables mediante grupo + altura libre + aterrizaje seguro.
 
-const WAIST_RAY_Y: float = 0.55
+## Más bajo que la cintura real: así detecta también muros bajos de ~0,5 m (con 0,55 pasaba por encima).
+const WAIST_RAY_Y: float = 0.30
 const CHEST_RAY_Y: float = 1.40
 const PROBE_DISTANCE: float = 1.55
 const WHISKER_ANGLE_RAD: float = 0.56 # ~32 grados

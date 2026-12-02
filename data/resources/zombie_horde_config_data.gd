@@ -46,6 +46,24 @@ extends Resource
 @export var vault_arc_height: float = 0.55 # Legado: el vuelco de zombis ya no usa arco balístico
 ## Espera pegado al obstáculo antes de volcarse solo (obstáculos medios); baja con la multitud detrás.
 @export var hop_hesitation_sec: float = 0.30
+## Escalada de obstáculos altos: cada zombi apilado detrás suma `pile_height_per_zombie` de alcance (hasta `pile_max_count`).
+@export var pile_height_per_zombie: float = 0.35
+@export_range(1, 12, 1) var pile_max_count: int = 6
+## Alcance extra de los zombis ágiles (`agile_dodger`) al trepar solos.
+@export var agile_climb_bonus: float = 0.45
+## Espera pegado al obstáculo antes de trepar uno alto (los medios usan `hop_hesitation_sec`).
+@export var climb_hold_sec: float = 0.55
+## Un obstáculo alto alarga el vuelco hasta este múltiplo de `vault_duration`.
+@export var climb_duration_scale_max: float = 1.4
+## Caídas desde más de esta altura (m) siempre derriban y tardan más en levantarse.
+@export var hard_fall_height: float = 1.3
+## Ruido (radio en m) del choque contra un obstáculo, según su `obstacle_kind`: alerta a otros zombis.
+@export var barrier_noise_fence: float = 14.0
+@export var barrier_noise_barricade: float = 11.0
+@export var barrier_noise_vehicle: float = 9.0
+@export var barrier_noise_default: float = 10.0
+## Tiempo mínimo entre dos ruidos de choque (evita inundar el bus con una horda saltando).
+@export var barrier_noise_cooldown: float = 0.5
 @export_range(0.0, 1.0, 0.05) var vault_stumble_knockdown_chance: float = 0.85
 @export var vault_stumble_duration: float = 1.15
 @export var vault_cooldown_sec: float = 1.60

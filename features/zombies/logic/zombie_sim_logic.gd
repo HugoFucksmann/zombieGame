@@ -42,6 +42,10 @@ var config: ZombieHordeConfigData = ZombieHordeConfigData.new()
 var spatial_grid: ZombieSpatialGridLogic = ZombieSpatialGridLogic.new()
 var aim_focuses: Dictionary = {} # shooter_id -> {"origin": Vector3, "dir": Vector3}
 var last_step_ai_usec: int = 0
+## Choques contra obstáculos pendientes de emitir como ruido: {"origin": Vector3, "radius": float, "kind": StringName}.
+## El nodo de servicio los vacía con `drain_barrier_events()` y los publica por EventBus.
+var barrier_events: Array[Dictionary] = []
+var _barrier_noise_cooldown: float = 0.0
 
 var archetypes: Dictionary = {} # archetype_id -> ZombieArchetypeData
 var records: Dictionary = {} # zombie_id -> ZombieRecord
@@ -291,6 +295,7 @@ func step_all(
 ) -> Array[Dictionary]:
 	## Actualiza LODs, grilla espacial, IA y movimiento de MID/FAR; devuelve ataques completados.
 	var t_start_usec: int = Time.get_ticks_usec()
+	_barrier_noise_cooldown = maxf(0.0, _barrier_noise_cooldown - delta)
 	var completed_attacks: Array[Dictionary] = []
 	var near_candidates: Array[Dictionary] = []
 
@@ -518,13 +523,16 @@ func _step_zombie_ai(
 				rec.attack_windup_timer -= dt
 				if rec.attack_windup_timer <= 0.0:
 					rec.attack_pending = false
-					if to_t.length() <= arch.attack_range + 0.45 and rec.target_id != &"":
+					# El golpe solo daña si el objetivo REAL está al alcance (y sin pared de por medio):
+					# `target_pos` puede ser la última posición vista y no donde está ahora.
+					var live_pos: Variant = _live_target_pos_in_reach(rec, arch, targets, los_checker)
+					if live_pos != null and rec.target_id != &"":
 						var dmg: float = arch.attack_damage * (0.65 if rec.is_dismembered else 1.0)
 						attack_event = {
 							"zombie_id": rec.zombie_id,
 							"target_id": rec.target_id,
 							"damage": dmg,
-							"position": rec.target_pos + Vector3(0.0, 1.0, 0.0),
+							"position": (live_pos as Vector3) + Vector3(0.0, 1.0, 0.0),
 						}
 					rec.ai_state = ZombieStateMachine.AiState.CHASE
 			elif to_t.length() > arch.attack_range + 0.35:
@@ -586,7 +594,8 @@ func _step_zombie_ai(
 					if ZombieVaultLogic.should_trigger_vault(rec, arch, sensor, crowd_behind, pressing, dt, config):
 						var landing_pos: Vector3 = sensor.get("landing_pos", rec.position + goal_dir * 1.45)
 						var top_y: float = float(sensor.get("barrier_top_y", rec.position.y + 1.0))
-						ZombieVaultLogic.start_vault(rec, landing_pos, top_y, config)
+						ZombieVaultLogic.start_vault(rec, landing_pos, top_y, config, ZombieVaultLogic.duration_scale_for(arch, sensor, config))
+						_queue_barrier_impact(rec, StringName(str(sensor.get("obstacle_kind", ""))))
 						return {}
 			else:
 				rec.desired_velocity = Vector3.ZERO
@@ -684,6 +693,23 @@ func _step_zombie_ai(
 	return attack_event
 
 
+## Devuelve y vacía los choques contra obstáculos acumulados desde la última llamada.
+func drain_barrier_events() -> Array[Dictionary]:
+	var out: Array[Dictionary] = barrier_events
+	barrier_events = []
+	return out
+
+
+func _queue_barrier_impact(rec: ZombieRecord, kind: StringName) -> void:
+	if _barrier_noise_cooldown > 0.0:
+		return
+	var radius: float = ZombieVaultLogic.barrier_noise_radius(kind, config)
+	if radius <= 0.0:
+		return
+	_barrier_noise_cooldown = maxf(0.0, config.barrier_noise_cooldown)
+	barrier_events.append({"origin": rec.position, "radius": radius, "kind": kind})
+
+
 func _query_grid_if_active(rec: ZombieRecord, forward_dir: Vector3) -> Dictionary:
 	if rec.lod_tier == SimLod.Tier.FAR:
 		return {"separation": Vector3.ZERO, "behind_crowd_count": 0, "nearby_count": 0}
@@ -778,6 +804,26 @@ func _alert_nearby(source: ZombieRecord, pos: Vector3) -> void:
 		other.awareness = maxf(other.awareness, 0.6)
 		if other.ai_state == ZombieStateMachine.AiState.IDLE or other.ai_state == ZombieStateMachine.AiState.WANDER:
 			other.ai_state = ZombieStateMachine.AiState.INVESTIGATE
+
+
+## Posición real del objetivo del zombi si está al alcance del golpe y con línea de visión; si no, null.
+func _live_target_pos_in_reach(
+	rec: ZombieRecord,
+	arch: ZombieArchetypeData,
+	targets: Array[Dictionary],
+	los_checker: Callable
+) -> Variant:
+	for t: Dictionary in targets:
+		if t["id"] != rec.target_id:
+			continue
+		var pos: Vector3 = t["pos"]
+		var flat := Vector3(pos.x - rec.position.x, 0.0, pos.z - rec.position.z)
+		if flat.length() > arch.attack_range + 0.45:
+			return null
+		if los_checker.is_valid() and not bool(los_checker.call(rec.position, pos)):
+			return null
+		return pos
+	return null
 
 
 func _mark_dead(rec: ZombieRecord) -> void:

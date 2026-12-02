@@ -45,7 +45,6 @@ var _rig: Dictionary = {}
 var _hand_mount: Node3D
 var _back_mount: Node3D
 var _base_tint: Color = Color(0.3, 0.5, 0.4, 1.0)
-var _name_label: Label3D
 var _visual_root: Node3D
 var _muzzle_marker: Marker3D
 var _leader_node: Node3D
@@ -90,13 +89,6 @@ func _build_visuals() -> void:
 	_hand_mount = _rig["hand_mount"] as Node3D
 	_back_mount = _rig["back_mount"] as Node3D
 	_muzzle_marker = _rig["muzzle"] as Marker3D
-
-	_name_label = Label3D.new()
-	_name_label.position = Vector3(0.0, 2.08, 0.0)
-	_name_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_name_label.font_size = 28
-	_name_label.outline_size = 6
-	add_child(_name_label)
 
 
 func set_ai_config(cfg: CompanionAiConfigData) -> void:
@@ -146,7 +138,7 @@ func import_order_state(data: Dictionary) -> void:
 
 func configure(
 	p_char_id: StringName,
-	display_name: String,
+	_display_name: String, # El nombre y la vida se muestran en la UI, no sobre el personaje
 	tint: Color,
 	slot_index: int,
 	p_hp: float,
@@ -176,16 +168,8 @@ func configure(
 	_combat.melee_data = melee_data
 	var need_rebuild: bool = _combat.apply_loadout(loadout, _rig)
 	_combat.rebuild_weapon_meshes(_hand_mount, _back_mount, _muzzle_marker, _show_ranged, need_rebuild)
-	_update_label(display_name)
 	if char_id != &"":
 		EventBus.companion_order_changed.emit(char_id, current_order)
-
-
-func _update_label(display_name: String = "") -> void:
-	if _name_label == null:
-		return
-	var base_n: String = display_name if display_name != "" else _name_label.text.split(" ·")[0]
-	_name_label.text = "%s · %.0f/%.0f HP" % [base_n, current_hp, max_hp]
 
 
 func _physics_process(delta: float) -> void:
@@ -445,7 +429,6 @@ func _on_damage_requested(target_id: StringName, amount: float, _source_id: Stri
 	var mitigated: float = amount * (1.0 - clampf(_combat.damage_reduction, 0.0, 0.70))
 	current_hp = maxf(0.0, current_hp - mitigated)
 	_motion_driver.trigger_stagger(1.0)
-	_update_label()
 	EventBus.character_vitals_updated.emit(char_id, current_hp, max_hp)
 	EventBus.hit_confirmed.emit(char_id, mitigated, current_hp <= 0.0, hit_pos)
 	if current_hp <= 0.0:
@@ -478,7 +461,6 @@ func _on_character_healed(target_id: StringName, heal_amount: float, aura_radius
 			should_heal = true
 	if should_heal:
 		current_hp = minf(max_hp, current_hp + heal_amount)
-		_update_label()
 		EventBus.character_vitals_updated.emit(char_id, current_hp, max_hp)
 
 
@@ -487,7 +469,6 @@ func _on_effective_stats_updated(p_char_id: StringName, stats: Dictionary) -> vo
 		var next_v: Dictionary = _combat.apply_stats(stats, current_hp, max_hp)
 		current_hp = float(next_v["current_hp"])
 		max_hp = float(next_v["max_hp"])
-		_update_label()
 
 
 func _on_loadout_updated(p_char_id: StringName, loadout: Dictionary) -> void:

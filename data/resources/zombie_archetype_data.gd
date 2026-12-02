@@ -34,6 +34,8 @@ extends Resource
 @export var can_vault: bool = true
 ## Altura máxima (m) de obstáculo escalable que cruza SOLO, sin ayuda de la horda (obstáculos medios).
 @export var max_hop_height: float = 1.15
+## Techo duro (m): un obstáculo más alto que esto no se supera nunca, ni siquiera con pila de zombis.
+@export var max_climb_height: float = 2.1
 
 @export_group("Física y Recompensa")
 @export var body_radius: float = 0.36

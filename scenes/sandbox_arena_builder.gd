@@ -143,12 +143,15 @@ static func _build_base_perimeter(
 			camp_light.omni_range = 12.0
 			parent.add_child(camp_light)
 		else:
+			# Muro bajo del perímetro: obstáculo escalable (contrato de core/README.md)
 			_spawn_static_box(
 				parent,
 				pos + Vector3(0.0, 0.24, 0.0),
 				Vector3(3.2, 0.48, 0.45),
 				concrete_mat if (i % 2 == 0) else wood_mat,
-				-ang + PI * 0.5
+				-ang + PI * 0.5,
+				EntityTags.GROUP_CLIMBABLE_OBSTACLE,
+				EntityTags.OBSTACLE_KIND_BARRICADE
 			)
 
 	# Fogata/barril en campamento central y cartel identificador
@@ -239,7 +242,8 @@ static func _spawn_static_box(
 	size_vec: Vector3,
 	mat: Material,
 	yaw_rad: float,
-	group_tag: StringName = &""
+	group_tag: StringName = &"",
+	obstacle_kind: StringName = &""
 ) -> void:
 	var wall := StaticBody3D.new()
 	wall.collision_layer = 1
@@ -247,6 +251,8 @@ static func _spawn_static_box(
 	wall.rotation.y = yaw_rad
 	if group_tag != &"":
 		wall.add_to_group(group_tag)
+	if obstacle_kind != &"":
+		wall.set_meta(EntityTags.META_OBSTACLE_KIND, obstacle_kind)
 	parent.add_child(wall)
 	var w_col := CollisionShape3D.new()
 	var w_box := BoxShape3D.new()

@@ -69,7 +69,9 @@ static func compute_move_velocity(
 	var right_blocked: bool = bool(sensor.get("right_blocked", false))
 	var is_vaultable: bool = bool(sensor.get("is_vaultable", false))
 
-	if is_vaultable and center_blocked and arch.can_vault and not rec.is_dismembered:
+	# Cruzable: salteable clásico o escalable alto medido (dentro del techo duro de su arquetipo)
+	var crossable: bool = is_vaultable or ZombieVaultLogic.is_climb_candidate(arch, sensor)
+	if crossable and center_blocked and arch.can_vault and not rec.is_dismembered:
 		# Si es flanqueador y un costado está libre, intenta rodear la reja; si no, presiona contra ella
 		var is_flanker: bool = (rec.tactical_role != ZombieRecord.TacticalRole.FRONT)
 		# Un obstáculo medio no se esquiva: todos chocan contra él y se vuelcan por encima

@@ -54,7 +54,7 @@ func _ready() -> void:
 	_build_melee_feedback()
 
 	EventBus.aim_state_changed.connect(_on_aim_state_changed)
-	EventBus.hit_confirmed.connect(_on_hit_confirmed)
+	EventBus.damage_requested.connect(_on_damage_requested)
 	EventBus.melee_outcome_triggered.connect(_on_melee_outcome_triggered)
 	EventBus.combat_hud_updated.connect(_on_combat_hud_updated)
 	EventBus.player_stance_updated.connect(_on_player_stance_updated)
@@ -378,6 +378,14 @@ func _on_world_state_reset() -> void:
 		_reticle_canvas.queue_redraw()
 
 
+## True si el ID es el del personaje que controla el jugador (el que emite `combat_hud_updated`);
+## mientras no se conozca, se usa el personaje activo del retrato.
+func _is_player_entity(entity_id: StringName) -> bool:
+	if _last_entity_id != &"":
+		return entity_id == _last_entity_id
+	return _is_active_or_unset(entity_id)
+
+
 func _is_active_or_unset(char_id: StringName) -> bool:
 	var active: StringName = _squad_row.get_active_char_id()
 	return active == &"" or char_id == active
@@ -403,7 +411,11 @@ func _on_system_notification(message: String) -> void:
 	_notify_timer = 2.6
 
 
-func _on_aim_state_changed(_entity_id: StringName, is_aiming: bool, weapon_id: StringName, reticle_type: int) -> void:
+func _on_aim_state_changed(entity_id: StringName, is_aiming: bool, weapon_id: StringName, reticle_type: int) -> void:
+	# La mira es del personaje activo: los acompañantes también emiten este evento al apuntar
+	# y no deben encender, apagar ni cambiar la mira del jugador.
+	if not _is_player_entity(entity_id):
+		return
 	_reticle_canvas.is_aiming = is_aiming
 	_reticle_canvas.reticle_type = reticle_type
 	_reticle_canvas.queue_redraw()
@@ -411,7 +423,12 @@ func _on_aim_state_changed(_entity_id: StringName, is_aiming: bool, weapon_id: S
 		_update_weapon_icons(weapon_id, &"")
 
 
-func _on_hit_confirmed(_target_id: StringName, _amount: float, _killed: bool, _hit_pos: Vector3) -> void:
+## Marcador de impacto: solo cuando el golpe lo da el personaje activo (no los de acompañantes ni el daño recibido).
+func _on_damage_requested(target_id: StringName, amount: float, source_id: StringName, _hit_pos: Vector3, _is_melee: bool) -> void:
+	if amount <= 0.0 or target_id == source_id:
+		return
+	if source_id == &"" or not _is_player_entity(source_id):
+		return
 	_reticle_canvas.hit_flash = 1.0
 	_reticle_canvas.queue_redraw()
 

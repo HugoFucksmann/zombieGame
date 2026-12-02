@@ -21,6 +21,7 @@ func _run() -> void:
 	_add_box(root_node, Vector3(12.0, 1.5, 0.0), Vector3(3.0, 3.0, 0.28), EntityTags.GROUP_CLIMBABLE_OBSTACLE, EntityTags.OBSTACLE_KIND_FENCE)
 	_add_box(root_node, Vector3(18.0, 0.9, 0.0), Vector3(3.0, 1.8, 0.3), &"", EntityTags.OBSTACLE_KIND_WALL)
 	_add_box(root_node, Vector3(24.0, 0.48, 0.0), Vector3(3.0, 0.96, 0.28), EntityTags.GROUP_VAULTABLE_OBSTACLE, &"") # legado
+	_add_box(root_node, Vector3(30.0, 0.24, 0.0), Vector3(3.0, 0.48, 0.45), EntityTags.GROUP_CLIMBABLE_OBSTACLE, EntityTags.OBSTACLE_KIND_BARRICADE) # muro bajo del perímetro
 
 	await physics_frame
 	await physics_frame
@@ -51,6 +52,13 @@ func _run() -> void:
 
 	var legacy: Dictionary = _probe(space, 24.0, fwd)
 	_check(bool(legacy["climbable"]) and bool(legacy["is_vaultable"]), "grupo legado vaultable se trata como climbable")
+
+	# Muro bajo de 0,48 m: el rayo a 0,55 m pasaba por encima; el del sensor de zombis (0,30 m) lo detecta
+	var low_old: Dictionary = ObstacleProbeUtils.probe_forward_and_vault(space, Vector3(30.0, 0.0, 1.0), fwd, [], ObstacleProbeUtils.DEFAULT_PROBE_DIST, ObstacleProbeUtils.DEFAULT_WHISKER_RAD, 0.55)
+	_check(not bool(low_old["center_blocked"]), "muro de 0.48 m: un rayo a 0.55 m no lo ve")
+	var low_new: Dictionary = ObstacleProbeUtils.probe_forward_and_vault(space, Vector3(30.0, 0.0, 1.0), fwd, [], ObstacleProbeUtils.DEFAULT_PROBE_DIST, ObstacleProbeUtils.DEFAULT_WHISKER_RAD, ZombieObstacleSensor.WAIST_RAY_Y)
+	_check(bool(low_new["center_blocked"]) and bool(low_new["climbable"]), "muro de 0.48 m: el sensor de zombis lo detecta y es climbable")
+	_check(absf(float(low_new["barrier_height"]) - 0.48) < 0.05 and bool(low_new["vault_landing_ok"]) and bool(low_new["landing_free"]), "muro de 0.48 m: altura medida y aterrizaje válido")
 
 	var open: Dictionary = _probe(space, -10.0, fwd)
 	_check(not bool(open["center_blocked"]) and not bool(open["climbable"]), "sin obstáculo: nada bloqueado")

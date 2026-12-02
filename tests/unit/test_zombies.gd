@@ -20,6 +20,9 @@ func run() -> void:
 	_test_lost_sight_uses_last_seen_pos_and_gives_up()
 	_test_group_alert_on_sighting()
 	_test_tumble_trajectory_and_medium_obstacle_crossing()
+	_test_high_obstacle_climb_with_pile_and_hard_ceiling()
+	_test_barrier_impact_noise_events()
+	_test_attack_only_damages_target_actually_in_reach()
 
 
 func _test_tumble_trajectory_and_medium_obstacle_crossing() -> void:
@@ -68,6 +71,7 @@ func _test_tumble_trajectory_and_medium_obstacle_crossing() -> void:
 		var zid := StringName("z_hop_%d" % i)
 		var z := sim.spawn_zombie(zid, &"common", Vector3(float(i) * 6.0, 0.05, -2.5))
 		z.tactical_role = ZombieRecord.TacticalRole.FLANK_LEFT # un flanqueador tampoco lo esquiva
+		z.agile_dodger = false
 		z.ai_state = ZombieStateMachine.AiState.CHASE
 		z.target_id = &"p1"
 		z.alert_timer = 6.0
@@ -81,10 +85,148 @@ func _test_tumble_trajectory_and_medium_obstacle_crossing() -> void:
 	for _i: int in 4:
 		sim.step_all(0.1, Vector3.ZERO, targets, Callable(), sensors)
 	assert_eq(zs[0].ai_state, ZombieStateMachine.AiState.VAULTING, "lone zombie crosses a medium obstacle without a crowd")
-	assert_eq(zs[1].ai_state, ZombieStateMachine.AiState.CHASE, "obstacle above max_hop_height still needs crowd pressure")
+	assert_eq(zs[1].ai_state, ZombieStateMachine.AiState.CHASE, "obstacle above max_hop_height still needs a pile to climb")
 	sim.step_all(sim.config.vault_duration + 0.05, Vector3.ZERO, targets)
 	assert_eq(zs[0].ai_state, ZombieStateMachine.AiState.KNOCKED_DOWN, "zombie falls on the far side after the tumble")
 	assert_near(zs[0].position.z, -1.0, 0.05, "tumble lands on far side")
+
+
+func _test_high_obstacle_climb_with_pile_and_hard_ceiling() -> void:
+	var sim := ZombieSimLogic.new(707)
+	var arch := _make_common_arch() # max_hop 1.15, techo duro 2.1
+	sim.register_archetype(arch)
+	var cfg: ZombieHordeConfigData = sim.config
+	cfg.vault_stumble_knockdown_chance = 0.0
+
+	var make_sensor := func(h: float, climbable: bool) -> Dictionary:
+		return {
+			"center_blocked": true, "is_vaultable": false, "climbable": climbable,
+			"vault_landing_ok": true, "landing_free": true, "barrier_height": h,
+			"landing_pos": Vector3(0.0, 0.05, -1.0), "barrier_top_y": h,
+		}
+	# Intenta trepar durante `seconds`; devuelve true si en algún momento dispara el vuelco
+	var tries := func(rec: ZombieRecord, sensor: Dictionary, crowd: int, seconds: float) -> bool:
+		rec.barrier_pressure_timer = 0.0
+		var t: float = 0.0
+		while t < seconds:
+			if ZombieVaultLogic.should_trigger_vault(rec, arch, sensor, crowd, true, 0.1, cfg):
+				return true
+			t += 0.1
+		return false
+
+	var z := sim.spawn_zombie(&"z_climb", &"common", Vector3(0.0, 0.05, -2.0))
+	z.agile_dodger = false
+	var wall_1_8: Dictionary = make_sensor.call(1.8, true)
+	assert_false(tries.call(z, wall_1_8, 0, 3.0), "a lone non-agile zombie cannot climb a 1.8 m climbable")
+	assert_true(tries.call(z, wall_1_8, 2, 3.0), "a pile of zombies behind lets it climb the 1.8 m climbable")
+	z.agile_dodger = true
+	assert_false(tries.call(z, wall_1_8, 0, 3.0), "agility alone is not enough for 1.8 m")
+	assert_true(tries.call(z, wall_1_8, 1, 3.0), "agile zombie + 1 helper reaches 1.8 m")
+	z.agile_dodger = false
+
+	# Techo duro y tipo: ni con la pila máxima se supera lo muy alto ni lo no escalable
+	assert_false(tries.call(z, make_sensor.call(2.5, true), 12, 4.0), "above the hard ceiling nothing crosses, even with a full pile")
+	assert_false(tries.call(z, make_sensor.call(1.8, false), 12, 4.0), "non-climbable wall is never crossed")
+	assert_true(tries.call(z, make_sensor.call(2.1, true), 6, 3.0), "a full pile reaches exactly the hard ceiling")
+	assert_true(ZombieVaultLogic.is_climb_candidate(arch, make_sensor.call(1.8, true)), "1.8 m climbable is a climb candidate")
+	assert_false(ZombieVaultLogic.is_climb_candidate(arch, make_sensor.call(2.5, true)), "2.5 m is not a candidate")
+	assert_false(ZombieVaultLogic.is_climb_candidate(arch, make_sensor.call(1.8, false)), "smooth wall is not a candidate")
+
+	# Los altos tardan más y las caídas duras siempre derriban
+	assert_near(ZombieVaultLogic.duration_scale_for(arch, make_sensor.call(0.96, true), cfg), 1.0, 0.001, "medium obstacle uses base duration")
+	assert_near(ZombieVaultLogic.duration_scale_for(arch, make_sensor.call(2.1, true), cfg), cfg.climb_duration_scale_max, 0.001, "ceiling-height obstacle uses the longest tumble")
+	ZombieVaultLogic.start_vault(z, Vector3(0.0, 0.05, -1.0), 1.8, cfg, 1.2)
+	assert_near(z.vault_duration, cfg.vault_duration * 1.2, 0.001, "duration scale applied to the tumble")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	ZombieVaultLogic.step_vault(z, z.vault_duration + 0.1, rng, cfg)
+	assert_eq(z.ai_state, ZombieStateMachine.AiState.KNOCKED_DOWN, "hard fall from 1.8 m always knocks down")
+	assert_near(z.state_timer, cfg.vault_stumble_duration * 1.5, 0.001, "hard fall takes longer to recover from")
+
+
+func _test_attack_only_damages_target_actually_in_reach() -> void:
+	var sim := ZombieSimLogic.new(909)
+	sim.register_archetype(_make_common_arch())
+	var blocked := func(_a: Vector3, _b: Vector3) -> bool: return false
+	var clear := func(_a: Vector3, _b: Vector3) -> bool: return true
+
+	# Objetivo REAL lejos, pero la última posición vista (target_pos) a tiro del zombi:
+	# el golpe cae en el vacío y no debe dañar a nadie
+	var far_hits: int = 0
+	var z := sim.spawn_zombie(&"z_swing", &"common", Vector3(0.0, 0.0, -3.5))
+	z.ai_state = ZombieStateMachine.AiState.CHASE
+	z.target_id = &"p1"
+	z.target_pos = Vector3(0.0, 0.0, -2.0)
+	z.alert_timer = 6.0
+	var far_targets: Array[Dictionary] = [{"id": &"p1", "pos": Vector3(25.0, 0.0, 0.0)}]
+	for _i: int in 8:
+		far_hits += sim.step_all(0.1, Vector3.ZERO, far_targets, clear).size()
+	assert_eq(far_hits, 0, "swinging at the last seen spot never damages a target that is actually far away")
+
+	# Objetivo real al alcance pero con una pared en medio: tampoco daña
+	var z2 := sim.spawn_zombie(&"z_wall", &"common", Vector3(0.0, 0.0, -1.0))
+	z2.ai_state = ZombieStateMachine.AiState.ATTACK
+	z2.target_id = &"p2"
+	z2.target_pos = Vector3.ZERO
+	z2.alert_timer = 6.0
+	z2.attack_pending = true
+	z2.attack_windup_timer = 0.05
+	var near_targets: Array[Dictionary] = [{"id": &"p2", "pos": Vector3.ZERO}]
+	assert_eq(sim.step_all(0.1, Vector3.ZERO, near_targets, blocked).size(), 0, "no damage through a wall")
+
+	# Objetivo real al alcance y visible: sí daña, en la posición real
+	var z3 := sim.spawn_zombie(&"z_hit", &"common", Vector3(50.0, 0.0, -1.0))
+	z3.ai_state = ZombieStateMachine.AiState.ATTACK
+	z3.target_id = &"p3"
+	z3.target_pos = Vector3(50.0, 0.0, 0.0)
+	z3.alert_timer = 6.0
+	z3.attack_pending = true
+	z3.attack_windup_timer = 0.05
+	var hit_targets: Array[Dictionary] = [{"id": &"p3", "pos": Vector3(50.0, 0.0, 0.0)}]
+	var attacks: Array[Dictionary] = sim.step_all(0.1, Vector3(50.0, 0.0, 0.0), hit_targets, clear)
+	assert_eq(attacks.size(), 1, "target in reach and visible is damaged")
+	if attacks.size() == 1:
+		assert_eq(attacks[0]["target_id"], &"p3", "attack carries the right target")
+
+
+func _test_barrier_impact_noise_events() -> void:
+	var sim := ZombieSimLogic.new(808)
+	sim.register_archetype(_make_common_arch())
+	var cfg: ZombieHordeConfigData = sim.config
+	assert_near(ZombieVaultLogic.barrier_noise_radius(EntityTags.OBSTACLE_KIND_FENCE, cfg), cfg.barrier_noise_fence, 0.001, "fence impact radius")
+	assert_near(ZombieVaultLogic.barrier_noise_radius(EntityTags.OBSTACLE_KIND_VEHICLE, cfg), cfg.barrier_noise_vehicle, 0.001, "vehicle impact radius")
+	assert_near(ZombieVaultLogic.barrier_noise_radius(&"", cfg), cfg.barrier_noise_default, 0.001, "unknown kind uses default radius")
+	assert_true(cfg.barrier_noise_fence > cfg.barrier_noise_vehicle, "a metal fence rattles louder than a vehicle")
+
+	var targets: Array[Dictionary] = [{"id": &"p1", "pos": Vector3.ZERO}]
+	var sensors: Dictionary = {}
+	for i: int in 2:
+		var zid := StringName("z_noise_%d" % i)
+		var z := sim.spawn_zombie(zid, &"common", Vector3(float(i) * 3.0, 0.05, -2.5))
+		z.ai_state = ZombieStateMachine.AiState.CHASE
+		z.target_id = &"p1"
+		z.alert_timer = 6.0
+		sensors[zid] = {
+			"center_blocked": true, "left_blocked": false, "right_blocked": false,
+			"is_vaultable": true, "vault_landing_ok": true, "landing_free": true,
+			"landing_pos": Vector3(float(i) * 3.0, 0.05, -1.0),
+			"barrier_top_y": 0.96, "barrier_height": 0.96, "climbable": true,
+			"obstacle_kind": EntityTags.OBSTACLE_KIND_FENCE,
+		}
+	for _i: int in 4:
+		sim.step_all(0.1, Vector3.ZERO, targets, Callable(), sensors)
+	var events: Array[Dictionary] = sim.drain_barrier_events()
+	assert_eq(events.size(), 1, "two zombies tumbling at once emit a single impact (cooldown)")
+	assert_near(float(events[0]["radius"]), cfg.barrier_noise_fence, 0.001, "impact event carries the fence radius")
+	assert_eq(events[0]["kind"], EntityTags.OBSTACLE_KIND_FENCE, "impact event carries the obstacle kind")
+	assert_eq(sim.drain_barrier_events().size(), 0, "draining empties the queue")
+
+	# El ruido alerta a un zombi ocioso cercano (sin source_id: no lo fija como objetivo)
+	var idle := sim.spawn_zombie(&"z_idle_near", &"common", Vector3(10.0, 0.05, -2.5))
+	idle.ai_state = ZombieStateMachine.AiState.WANDER
+	sim.apply_noise(events[0]["origin"], float(events[0]["radius"]), &"")
+	assert_eq(idle.ai_state, ZombieStateMachine.AiState.INVESTIGATE, "impact noise draws idle zombies to the fence")
+	assert_eq(idle.target_id, &"", "impact noise does not set a target")
 
 
 func _test_group_alert_on_sighting() -> void:

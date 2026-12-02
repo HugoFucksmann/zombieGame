@@ -307,6 +307,17 @@ func _update_visual_pose(delta: float) -> void:
 		_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, 0.12, 6.0, delta)
 		return
 
+	# Presionando contra un obstáculo que va a superar: se abalanza con los brazos arriba arañando
+	if state == ZombieStateMachine.AiState.CHASE and _current_record.barrier_pressure_timer > 0.05 and not _current_record.is_dismembered:
+		_anim_phase += delta * 14.0
+		_visual_pivot.rotation.x = MathUtils.damp_float(_visual_pivot.rotation.x, -0.55, 14.0, delta)
+		_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, 0.0, 12.0, delta)
+		_left_arm.rotation.x = -2.2 + sin(_anim_phase) * 0.35
+		_right_arm.rotation.x = -2.0 - sin(_anim_phase) * 0.35
+		_left_leg.rotation.x = sin(_anim_phase * 0.6) * 0.35
+		_right_leg.rotation.x = -sin(_anim_phase * 0.6) * 0.35
+		return
+
 	if _current_record.is_dismembered:
 		# Arrastrándose lento pegado al suelo
 		_anim_phase += delta * (4.5 if velocity.length_squared() > 0.05 else 1.2)

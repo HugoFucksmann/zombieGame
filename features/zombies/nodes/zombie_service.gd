@@ -145,6 +145,9 @@ func _physics_process(delta: float) -> void:
 
 	var los_cb := Callable(self, "_check_line_of_sight")
 	var attacks: Array[Dictionary] = sim.step_all(delta, observer_pos, targets, los_cb, sensor_map)
+	# El choque contra una valla hace ruido y alerta a otros zombis (sin source_id: no señala a nadie)
+	for impact: Dictionary in sim.drain_barrier_events():
+		EventBus.noise_emitted.emit(impact["origin"], float(impact["radius"]), &"", &"barrier_impact")
 	for atk: Dictionary in attacks:
 		EventBus.damage_requested.emit(
 			atk["target_id"],
