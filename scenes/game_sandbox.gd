@@ -268,20 +268,20 @@ func _build_ui_overlay() -> void:
 	_status_bar.offset_left = 18
 	_status_bar.offset_top = 12
 	_status_bar.offset_right = 18
-	_status_bar.offset_bottom = 44
+	_status_bar.offset_bottom = 40
 	_status_bar.grow_horizontal = Control.GROW_DIRECTION_END
 	_status_bar.visible = false
 	_status_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status_bar.add_theme_stylebox_override(
 		"panel",
-		DarkThemeFactory.make_textured_style(DarkThemeFactory.TEX_HUD_PLATE_BG, Color(0.44, 0.46, 0.50, 0.90), 6)
+		DarkThemeFactory.make_sub_panel_style(8, Color(0.75, 0.78, 0.82, 0.78))
 	)
 	_ui_layer.add_child(_status_bar)
 
 	_status_hint = Label.new()
-	_status_hint.add_theme_font_size_override("font_size", 12)
-	_status_hint.modulate = Color(0.92, 0.90, 0.82, 1.0)
-	_status_hint.text = "SUPERVIVIENTE  ·  [C] Comunidad  [F] Relevo"
+	_status_hint.add_theme_font_size_override("font_size", 11)
+	_status_hint.modulate = Color(0.90, 0.89, 0.82, 0.94)
+	_status_hint.text = "[C] Menú  ·  [F] Relevo"
 	_status_bar.add_child(_status_hint)
 
 	_creator_panel = CharacterCreatorPanel.new()
@@ -296,8 +296,15 @@ func _build_ui_overlay() -> void:
 	_progression_panel = ProgressionPanel.new()
 	_progression_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_progression_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_progression_panel.set_view_mode(ProgressionPanel.ViewMode.SKILL_TREE)
 	_community_panel.get_right_slot().add_child(_progression_panel)
 
+	_community_panel.tab_changed.connect(func(tab_idx: int) -> void:
+		if tab_idx == CommunityPanel.TabIndex.ATTRIBUTES:
+			_progression_panel.set_view_mode(ProgressionPanel.ViewMode.ATTRIBUTES)
+		elif tab_idx == CommunityPanel.TabIndex.SKILLS:
+			_progression_panel.set_view_mode(ProgressionPanel.ViewMode.SKILL_TREE)
+	)
 	_community_panel.inspect_character_requested.connect(func(_id: StringName) -> void: _refresh_community_ui())
 	_community_panel.switch_character_requested.connect(func(id: StringName) -> void:
 		_community.switch_to_character(id)
@@ -349,16 +356,21 @@ func _build_ui_overlay() -> void:
 	_game_over_panel.add_child(go_center)
 
 	var go_card := PanelContainer.new()
-	go_card.custom_minimum_size = Vector2(460, 220)
-	go_card.add_theme_stylebox_override(
-		"panel",
-		DarkThemeFactory.make_dark_glass_style(0.90, Color(0.72, 0.24, 0.22, 0.96), 22)
-	)
+	go_card.custom_minimum_size = Vector2(460, 260)
+	go_card.add_theme_stylebox_override("panel", DarkThemeFactory.make_main_frame_style(24))
 	go_center.add_child(go_card)
 
 	var go_vbox := VBoxContainer.new()
-	go_vbox.add_theme_constant_override("separation", 14)
+	go_vbox.add_theme_constant_override("separation", 12)
 	go_card.add_child(go_vbox)
+
+	var go_skull := TextureRect.new()
+	go_skull.texture = DarkThemeFactory.get_item_icon(&"skull")
+	go_skull.custom_minimum_size = Vector2(44, 44)
+	go_skull.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	go_skull.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	go_skull.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	go_vbox.add_child(go_skull)
 
 	var go_title := Label.new()
 	go_title.text = "COMUNIDAD EXTINTA"
@@ -375,8 +387,8 @@ func _build_ui_overlay() -> void:
 
 	var retry_btn := Button.new()
 	retry_btn.text = "REINICIAR PARTIDA"
-	retry_btn.custom_minimum_size = Vector2(0, 40)
-	DarkThemeFactory.style_accent_button(retry_btn, Color(0.32, 0.10, 0.10, 0.96), Color(0.86, 0.34, 0.30, 0.98))
+	retry_btn.custom_minimum_size = Vector2(0, 42)
+	DarkThemeFactory.style_tactical_button(retry_btn, true)
 	retry_btn.pressed.connect(func() -> void: get_tree().reload_current_scene())
 	go_vbox.add_child(retry_btn)
 

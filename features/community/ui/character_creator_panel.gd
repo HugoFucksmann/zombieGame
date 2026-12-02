@@ -3,7 +3,7 @@ extends PanelContainer
 
 ## Pantalla inicial definitiva de creación del personaje principal:
 ## - Fondo atmosférico a pantalla completa con viñeta cinematográfica.
-## - Tarjeta táctica con emblema, ficha completa de clase/armas y barras de calidad Baldur's Gate.
+## - Marco 9-slice metálico, emblema transparente, retrato circular vivo de clase y preview de armas.
 
 signal character_confirmed(display_name: String, class_id: StringName, rolled_stats: Dictionary)
 
@@ -24,6 +24,9 @@ var _name_input: LineEdit
 var _class_list: ItemList
 var _class_badge: Label
 var _class_role_pill: Label
+var _class_portrait_rect: TextureRect
+var _ranged_preview_icon: TextureRect
+var _melee_preview_icon: TextureRect
 var _class_desc: Label
 var _class_kit_label: Label
 var _stats_box: VBoxContainer
@@ -62,10 +65,7 @@ func _build_ui() -> void:
 
 	var card := PanelContainer.new()
 	card.custom_minimum_size = Vector2(960, 610)
-	card.add_theme_stylebox_override(
-		"panel",
-		DarkThemeFactory.make_dark_glass_style(0.87, Color(0.58, 0.46, 0.27, 0.96), 24)
-	)
+	card.add_theme_stylebox_override("panel", DarkThemeFactory.make_main_frame_style(22))
 	center.add_child(card)
 
 	var root_vbox := VBoxContainer.new()
@@ -78,7 +78,7 @@ func _build_ui() -> void:
 	root_vbox.add_child(header)
 
 	var crest := TextureRect.new()
-	crest.texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_SURVIVAL_CREST)
+	crest.texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_UI_CREST_SANCTUARY)
 	crest.custom_minimum_size = Vector2(58, 58)
 	crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -91,12 +91,12 @@ func _build_ui() -> void:
 
 	var title := Label.new()
 	title.text = "DEADLINE SANCTUARY  //  SUPERVIVIENTE INICIAL"
-	title.add_theme_font_size_override("font_size", 23)
+	title.add_theme_font_size_override("font_size", 22)
 	title.modulate = Color(0.95, 0.80, 0.44, 1.0)
 	title_box.add_child(title)
 
 	var subtitle := Label.new()
-	subtitle.text = "Define tu clase táctica, arma principal y tirada 4d6 estilo Baldur's Gate antes de entrar en la zona."
+	subtitle.text = "Define tu clase táctica, equipamiento y tirada 4d6 estilo Baldur's Gate antes de entrar en la zona."
 	subtitle.add_theme_font_size_override("font_size", 13)
 	subtitle.modulate = Color(0.72, 0.74, 0.73, 1.0)
 	title_box.add_child(subtitle)
@@ -135,17 +135,14 @@ func _build_ui() -> void:
 	# Dos columnas principales
 	var cols := HBoxContainer.new()
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	cols.add_theme_constant_override("separation", 18)
+	cols.add_theme_constant_override("separation", 16)
 	root_vbox.add_child(cols)
 
-	# Izquierda: clases + ficha técnica
+	# Izquierda: clases + vista previa retrato/armas
 	var left_panel := PanelContainer.new()
 	left_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_panel.size_flags_stretch_ratio = 1.08
-	left_panel.add_theme_stylebox_override(
-		"panel",
-		DarkThemeFactory.make_dark_glass_style(0.70, Color(0.28, 0.30, 0.33, 0.92), 12)
-	)
+	left_panel.add_theme_stylebox_override("panel", DarkThemeFactory.make_sub_panel_style(12))
 	cols.add_child(left_panel)
 
 	var left_v := VBoxContainer.new()
@@ -161,7 +158,8 @@ func _build_ui() -> void:
 	_class_list = ItemList.new()
 	_class_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for cls: CharacterClassData in _classes:
-		_class_list.add_item("%s  ·  %s" % [cls.display_name, cls.specialty_label])
+		_class_list.add_item("%s  ·  %s" % [cls.display_name, cls.specialty_label], DarkThemeFactory.get_portrait_texture(cls.class_id))
+	_class_list.fixed_icon_size = Vector2i(26, 26)
 	if not _classes.is_empty():
 		_class_list.select(0)
 	_class_list.item_selected.connect(func(idx: int) -> void:
@@ -171,35 +169,82 @@ func _build_ui() -> void:
 	left_v.add_child(_class_list)
 
 	var desc_box := PanelContainer.new()
-	desc_box.add_theme_stylebox_override(
-		"panel",
-		DarkThemeFactory.make_dark_glass_style(0.84, Color(0.36, 0.33, 0.25, 0.90), 10)
-	)
+	desc_box.add_theme_stylebox_override("panel", DarkThemeFactory.make_sub_panel_style(10, Color(0.84, 0.85, 0.88, 0.96)))
 	left_v.add_child(desc_box)
 
+	var preview_row := HBoxContainer.new()
+	preview_row.add_theme_constant_override("separation", 12)
+	desc_box.add_child(preview_row)
+
+	# Retrato circular vivo + aro metálico
+	var portrait_frame := Control.new()
+	portrait_frame.custom_minimum_size = Vector2(72, 72)
+	portrait_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	preview_row.add_child(portrait_frame)
+
+	_class_portrait_rect = TextureRect.new()
+	_class_portrait_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_class_portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_class_portrait_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_class_portrait_rect.offset_left = 7
+	_class_portrait_rect.offset_top = 7
+	_class_portrait_rect.offset_right = -7
+	_class_portrait_rect.offset_bottom = -7
+	portrait_frame.add_child(_class_portrait_rect)
+
+	var ring := TextureRect.new()
+	ring.texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_HUD_PORTRAIT_RING)
+	ring.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ring.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ring.set_anchors_preset(Control.PRESET_FULL_RECT)
+	portrait_frame.add_child(ring)
+
 	var desc_v := VBoxContainer.new()
+	desc_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	desc_v.add_theme_constant_override("separation", 5)
-	desc_box.add_child(desc_v)
+	preview_row.add_child(desc_v)
 
 	_class_desc = Label.new()
 	_class_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_class_desc.custom_minimum_size = Vector2(0, 42)
-	_class_desc.add_theme_font_size_override("font_size", 13)
+	_class_desc.custom_minimum_size = Vector2(0, 38)
+	_class_desc.add_theme_font_size_override("font_size", 12)
 	desc_v.add_child(_class_desc)
 
+	var kit_row := HBoxContainer.new()
+	kit_row.add_theme_constant_override("separation", 8)
+	desc_v.add_child(kit_row)
+
+	var ranged_slot := PanelContainer.new()
+	ranged_slot.add_theme_stylebox_override("panel", DarkThemeFactory.make_slot_style(4))
+	kit_row.add_child(ranged_slot)
+
+	_ranged_preview_icon = TextureRect.new()
+	_ranged_preview_icon.custom_minimum_size = Vector2(36, 36)
+	_ranged_preview_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_ranged_preview_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ranged_slot.add_child(_ranged_preview_icon)
+
+	var melee_slot := PanelContainer.new()
+	melee_slot.add_theme_stylebox_override("panel", DarkThemeFactory.make_slot_style(4))
+	kit_row.add_child(melee_slot)
+
+	_melee_preview_icon = TextureRect.new()
+	_melee_preview_icon.custom_minimum_size = Vector2(36, 36)
+	_melee_preview_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_melee_preview_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	melee_slot.add_child(_melee_preview_icon)
+
 	_class_kit_label = Label.new()
+	_class_kit_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_class_kit_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_class_kit_label.add_theme_font_size_override("font_size", 12)
+	_class_kit_label.add_theme_font_size_override("font_size", 11)
 	_class_kit_label.modulate = Color(0.80, 0.86, 0.78, 1.0)
-	desc_v.add_child(_class_kit_label)
+	kit_row.add_child(_class_kit_label)
 
 	# Derecha: atributos tirados + resumen de calidad
 	var right_panel := PanelContainer.new()
 	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_panel.add_theme_stylebox_override(
-		"panel",
-		DarkThemeFactory.make_dark_glass_style(0.70, Color(0.28, 0.30, 0.33, 0.92), 12)
-	)
+	right_panel.add_theme_stylebox_override("panel", DarkThemeFactory.make_sub_panel_style(12))
 	cols.add_child(right_panel)
 
 	var right_v := VBoxContainer.new()
@@ -228,10 +273,7 @@ func _build_ui() -> void:
 	right_v.add_child(_stats_box)
 
 	var roll_card := PanelContainer.new()
-	roll_card.add_theme_stylebox_override(
-		"panel",
-		DarkThemeFactory.make_dark_glass_style(0.84, Color(0.36, 0.33, 0.25, 0.90), 10)
-	)
+	roll_card.add_theme_stylebox_override("panel", DarkThemeFactory.make_sub_panel_style(10, Color(0.84, 0.85, 0.88, 0.96)))
 	right_v.add_child(roll_card)
 
 	var roll_footer := HBoxContainer.new()
@@ -246,6 +288,7 @@ func _build_ui() -> void:
 	var reroll_btn := Button.new()
 	reroll_btn.text = "Tirar dados"
 	reroll_btn.custom_minimum_size = Vector2(150, 36)
+	DarkThemeFactory.style_tactical_button(reroll_btn, false)
 	reroll_btn.pressed.connect(_reroll_stats)
 	roll_footer.add_child(reroll_btn)
 
@@ -254,7 +297,7 @@ func _build_ui() -> void:
 	confirm_btn.text = "ENTRAR A LA ZONA CON ESTE SUPERVIVIENTE"
 	confirm_btn.custom_minimum_size = Vector2(0, 46)
 	confirm_btn.add_theme_font_size_override("font_size", 15)
-	DarkThemeFactory.style_accent_button(confirm_btn, Color(0.28, 0.20, 0.09, 0.98), Color(0.90, 0.70, 0.30, 1.0))
+	DarkThemeFactory.style_tactical_button(confirm_btn, true)
 	confirm_btn.pressed.connect(_on_confirm_pressed)
 	root_vbox.add_child(confirm_btn)
 
@@ -335,8 +378,12 @@ func _refresh_class_info() -> void:
 		_class_role_pill.text = "ROL: COMBATE TÁCTICO"
 		_class_role_pill.modulate = Color(0.72, 0.82, 0.88, 1.0)
 
+	_class_portrait_rect.texture = DarkThemeFactory.get_portrait_texture(cls.class_id)
+	_ranged_preview_icon.texture = DarkThemeFactory.get_weapon_icon(cls.preferred_weapon_id)
+	_melee_preview_icon.texture = DarkThemeFactory.get_weapon_icon(cls.starting_melee_id)
+
 	_class_desc.text = cls.description
-	_class_kit_label.text = "Armas permitidas: %s   ·   Melee: %s   ·   Botiquines: %d   ·   Chatarra: %d" % [
+	_class_kit_label.text = "Armas: %s  ·  Melee: %s\nBotiquines: %d  ·  Chatarra: %d" % [
 		GameDataCatalog.format_weapon_list(cls.allowed_ranged_ids),
 		GameDataCatalog.get_weapon_display_name(cls.starting_melee_id),
 		cls.starting_medkits,

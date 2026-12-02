@@ -76,8 +76,11 @@ func recruit_survivor(display_name: String, class_id: StringName, rolled_stats: 
 
 	EventBus.character_recruited.emit(char_id, roster.community_id, class_id)
 	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
+	var rec: Dictionary = roster.members.get(char_id, {})
+	EventBus.character_vitals_updated.emit(char_id, float(rec.get("hp", 100.0)), float(rec.get("max_hp", 100.0)))
 	if roster.active_char_id == char_id:
 		EventBus.character_switched.emit(char_id, &"")
+		EventBus.expedition_squad_changed.emit(roster.community_id, roster.active_char_id, roster.companion_ids)
 	roster_changed.emit()
 	return char_id
 

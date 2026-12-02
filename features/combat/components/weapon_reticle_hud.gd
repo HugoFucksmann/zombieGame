@@ -1,19 +1,19 @@
 class_name WeaponReticleHud
 extends CanvasLayer
 
-## HUD de combate realista oscuro:
+## HUD minimalista y realista oscuro:
 ## - Mira dinámica según las 6 familias de armas al apuntar con clic derecho.
-## - Placa táctica inferior izquierda con textura metálica, barras HP/Stamina, contador de munición y botiquines.
-## - Banner superior centrado para notificaciones tácticas y feedback melee.
-## - Brújula táctica superior vinculada a la cámara 3D activa.
+## - Retratos circulares en esquina inferior izquierda (activo + acompañantes) con aro radial de vida alrededor.
+## - Bloque compacto de arma activa (icono + cargador/reserva), stamina, melee y botiquines.
+## - Brújula táctica superior sutil y banner centrado para eventos/notificaciones.
 
 
 class CompassBar extends Control:
 	var yaw_deg: float = 0.0
 
 	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.035, 0.04, 0.048, 0.72), true)
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.42, 0.36, 0.25, 0.85), false, 1.0)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.025, 0.03, 0.036, 0.36), true)
+		draw_line(Vector2(0.0, size.y - 1.0), Vector2(size.x, size.y - 1.0), Color(0.45, 0.39, 0.28, 0.42), 1.0)
 
 		var cx: float = size.x * 0.5
 		var marks: Array[Dictionary] = [
@@ -35,11 +35,10 @@ class CompassBar extends Control:
 				continue
 			var x: float = cx + diff * px_per_deg
 			var is_major: bool = bool(m["major"])
-			var col: Color = Color(0.95, 0.80, 0.42, 0.96) if is_major else Color(0.72, 0.74, 0.72, 0.78)
-			draw_line(Vector2(x, 2.0), Vector2(x, 7.0 if is_major else 5.0), col, 1.5)
-			draw_string(font, Vector2(x - 12.0, 21.0), str(m["lbl"]), HORIZONTAL_ALIGNMENT_CENTER, 24.0, 11 if is_major else 9, col)
+			var col: Color = Color(0.95, 0.80, 0.42, 0.94) if is_major else Color(0.76, 0.78, 0.76, 0.72)
+			draw_line(Vector2(x, 2.0), Vector2(x, 7.0 if is_major else 5.0), col, 1.4)
+			draw_string(font, Vector2(x - 12.0, 20.0), str(m["lbl"]), HORIZONTAL_ALIGNMENT_CENTER, 24.0, 11 if is_major else 9, col)
 
-		# Puntero central
 		draw_line(Vector2(cx, 0.0), Vector2(cx, size.y), Color(0.96, 0.78, 0.34, 0.65), 1.4)
 
 
@@ -114,29 +113,41 @@ class ReticleCanvas extends Control:
 
 var _reticle_canvas: ReticleCanvas
 var _compass_bar: CompassBar
-var _hp_bar: ProgressBar
-var _hp_num_label: Label
+var _squad_row: HBoxContainer
 var _stamina_bar: ProgressBar
+var _ranged_icon: TextureRect
+var _melee_icon: TextureRect
 var _ammo_main_label: Label
 var _ammo_sub_label: Label
+var _melee_hint_label: Label
 var _medkit_label: Label
-var _weapon_label: Label
-var _mode_label: Label
+var _slot_hint_label: Label
 var _melee_event_panel: PanelContainer
 var _melee_event_label: Label
 var _melee_event_timer: float = 0.0
 var _notify_panel: PanelContainer
 var _notify_label: Label
 var _notify_timer: float = 0.0
+
 var _last_hp: float = -1.0
 var _last_entity_id: StringName = &""
+var _active_char_id: StringName = &""
+var _companion_ids: Array[StringName] = []
+var _char_classes: Dictionary = {} # char_id -> StringName
+var _char_vitals: Dictionary = {}  # char_id -> Vector2(hp, max_hp)
+var _squad_badges: Dictionary = {} # char_id -> Dictionary {root, hp_ring, hp_lbl}
+var _weapon_name_to_id: Dictionary = {} # String -> StringName
 
 
 func _ready() -> void:
 	layer = 10
+	for wid: StringName in GameDataCatalog.WEAPON_DISPLAY_NAMES.keys():
+		var disp: String = str(GameDataCatalog.WEAPON_DISPLAY_NAMES[wid])
+		_weapon_name_to_id[disp] = wid
+
 	_build_reticle()
 	_build_compass()
-	_build_status_panel()
+	_build_minimal_hud()
 	_build_melee_feedback()
 
 	EventBus.aim_state_changed.connect(_on_aim_state_changed)
@@ -144,6 +155,14 @@ func _ready() -> void:
 	EventBus.melee_outcome_triggered.connect(_on_melee_outcome_triggered)
 	EventBus.combat_hud_updated.connect(_on_combat_hud_updated)
 	EventBus.system_notification.connect(_on_system_notification)
+
+	EventBus.character_recruited.connect(_on_character_recruited)
+	EventBus.character_switched.connect(_on_character_switched)
+	EventBus.expedition_squad_changed.connect(_on_expedition_squad_changed)
+	EventBus.character_vitals_updated.connect(_on_character_vitals_updated)
+	EventBus.character_weapons_sync.connect(_on_character_weapons_sync)
+	EventBus.character_loadout_updated.connect(_on_character_loadout_updated)
+	EventBus.character_died_permanently.connect(_on_character_died_permanently)
 
 
 func _build_reticle() -> void:
@@ -156,140 +175,143 @@ func _build_reticle() -> void:
 func _build_compass() -> void:
 	_compass_bar = CompassBar.new()
 	_compass_bar.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_compass_bar.offset_left = -160
-	_compass_bar.offset_top = 12
-	_compass_bar.offset_right = 160
-	_compass_bar.offset_bottom = 38
+	_compass_bar.offset_left = -165
+	_compass_bar.offset_top = 10
+	_compass_bar.offset_right = 165
+	_compass_bar.offset_bottom = 34
 	_compass_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_compass_bar)
 
 
-func _build_status_panel() -> void:
-	var outer_plate := PanelContainer.new()
-	outer_plate.theme = DarkThemeFactory.get_survival_theme()
-	outer_plate.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	outer_plate.offset_left = 18
-	outer_plate.offset_top = -148
-	outer_plate.offset_right = 504
-	outer_plate.offset_bottom = -18
-	outer_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	outer_plate.add_theme_stylebox_override(
-		"panel",
-		DarkThemeFactory.make_textured_style(DarkThemeFactory.TEX_HUD_PLATE_BG, Color(0.50, 0.51, 0.54, 0.95), 4)
-	)
-	add_child(outer_plate)
+func _build_minimal_hud() -> void:
+	var root := HBoxContainer.new()
+	root.theme = DarkThemeFactory.get_survival_theme()
+	root.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	root.offset_left = 22
+	root.offset_top = -114
+	root.offset_right = 560
+	root.offset_bottom = -20
+	root.add_theme_constant_override("separation", 16)
+	root.alignment = BoxContainer.ALIGNMENT_BEGIN
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
 
-	var inner := PanelContainer.new()
-	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	inner.add_theme_stylebox_override(
-		"panel",
-		DarkThemeFactory.make_dark_glass_style(0.74, Color(0.46, 0.39, 0.27, 0.94), 10)
-	)
-	outer_plate.add_child(inner)
+	# 1. Círculos de retrato con aro radial de vida (activo + acompañantes)
+	_squad_row = HBoxContainer.new()
+	_squad_row.add_theme_constant_override("separation", 10)
+	_squad_row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_squad_row.size_flags_vertical = Control.SIZE_SHRINK_END
+	_squad_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_squad_row)
 
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 6)
-	inner.add_child(vbox)
+	# 2. Bloque minimalista de arma activa, munición, stamina y consumibles
+	var gear_col := VBoxContainer.new()
+	gear_col.size_flags_vertical = Control.SIZE_SHRINK_END
+	gear_col.add_theme_constant_override("separation", 5)
+	gear_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(gear_col)
 
-	# Fila superior: emblema + modo + botiquín
-	var top_row := HBoxContainer.new()
-	top_row.add_theme_constant_override("separation", 8)
-	vbox.add_child(top_row)
+	var ranged_row := HBoxContainer.new()
+	ranged_row.add_theme_constant_override("separation", 10)
+	ranged_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gear_col.add_child(ranged_row)
 
-	var crest := TextureRect.new()
-	crest.texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_SURVIVAL_CREST)
-	crest.custom_minimum_size = Vector2(24, 24)
-	crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_row.add_child(crest)
+	_ranged_icon = TextureRect.new()
+	_ranged_icon.custom_minimum_size = Vector2(64, 34)
+	_ranged_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_ranged_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_ranged_icon.texture = DarkThemeFactory.get_weapon_icon(&"assault_rifle")
+	_ranged_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ranged_row.add_child(_ranged_icon)
 
-	_mode_label = Label.new()
-	_mode_label.text = "MODO: EXPLORACIÓN / MELEE"
-	_mode_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_mode_label.add_theme_font_size_override("font_size", 12)
-	_mode_label.modulate = Color(0.92, 0.80, 0.46, 1.0)
-	top_row.add_child(_mode_label)
+	var ammo_stack := HBoxContainer.new()
+	ammo_stack.add_theme_constant_override("separation", 4)
+	ammo_stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ammo_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ranged_row.add_child(ammo_stack)
 
-	_medkit_label = Label.new()
-	_medkit_label.text = "BOTIQUÍN [H]: 0"
-	_medkit_label.add_theme_font_size_override("font_size", 12)
-	_medkit_label.modulate = Color(0.58, 0.88, 0.64, 1.0)
-	top_row.add_child(_medkit_label)
+	_ammo_main_label = Label.new()
+	_ammo_main_label.text = "30"
+	_ammo_main_label.add_theme_font_size_override("font_size", 24)
+	_ammo_main_label.add_theme_color_override("font_color", Color(0.97, 0.94, 0.84, 1.0))
+	_apply_text_outline(_ammo_main_label, 4)
+	ammo_stack.add_child(_ammo_main_label)
 
-	# Fila central: Barras HP/Stamina (izq) + Lectura de munición (der)
-	var mid_row := HBoxContainer.new()
-	mid_row.add_theme_constant_override("separation", 12)
-	vbox.add_child(mid_row)
+	_ammo_sub_label = Label.new()
+	_ammo_sub_label.text = "/ 90"
+	_ammo_sub_label.size_flags_vertical = Control.SIZE_SHRINK_END
+	_ammo_sub_label.add_theme_font_size_override("font_size", 13)
+	_ammo_sub_label.add_theme_color_override("font_color", Color(0.76, 0.78, 0.74, 0.94))
+	_apply_text_outline(_ammo_sub_label, 3)
+	ammo_stack.add_child(_ammo_sub_label)
 
-	var bars_col := VBoxContainer.new()
-	bars_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bars_col.add_theme_constant_override("separation", 5)
-	mid_row.add_child(bars_col)
-
-	var hp_line := HBoxContainer.new()
-	hp_line.add_theme_constant_override("separation", 6)
-	bars_col.add_child(hp_line)
-
-	_hp_bar = ProgressBar.new()
-	_hp_bar.min_value = 0.0
-	_hp_bar.max_value = 100.0
-	_hp_bar.value = 100.0
-	_hp_bar.show_percentage = false
-	_hp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_hp_bar.custom_minimum_size = Vector2(220, 15)
-	DarkThemeFactory.style_progress_bar(_hp_bar, Color(0.66, 0.16, 0.16, 0.96))
-	hp_line.add_child(_hp_bar)
-
-	_hp_num_label = Label.new()
-	_hp_num_label.text = "100/100"
-	_hp_num_label.custom_minimum_size = Vector2(64, 0)
-	_hp_num_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_hp_num_label.add_theme_font_size_override("font_size", 12)
-	hp_line.add_child(_hp_num_label)
+	_slot_hint_label = Label.new()
+	_slot_hint_label.text = "[1/Tab]"
+	_slot_hint_label.size_flags_vertical = Control.SIZE_SHRINK_END
+	_slot_hint_label.add_theme_font_size_override("font_size", 10)
+	_slot_hint_label.add_theme_color_override("font_color", Color(0.68, 0.70, 0.66, 0.80))
+	_apply_text_outline(_slot_hint_label, 2)
+	ranged_row.add_child(_slot_hint_label)
 
 	_stamina_bar = ProgressBar.new()
 	_stamina_bar.min_value = 0.0
 	_stamina_bar.max_value = 100.0
 	_stamina_bar.value = 100.0
 	_stamina_bar.show_percentage = false
-	_stamina_bar.custom_minimum_size = Vector2(0, 9)
-	DarkThemeFactory.style_progress_bar(_stamina_bar, Color(0.76, 0.58, 0.22, 0.96))
-	bars_col.add_child(_stamina_bar)
+	_stamina_bar.custom_minimum_size = Vector2(168, 6)
+	_stamina_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	DarkThemeFactory.style_progress_bar(_stamina_bar, Color(0.84, 0.64, 0.24, 0.96))
+	gear_col.add_child(_stamina_bar)
 
-	var ammo_card := PanelContainer.new()
-	ammo_card.custom_minimum_size = Vector2(128, 0)
-	ammo_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ammo_card.add_theme_stylebox_override(
-		"panel",
-		DarkThemeFactory.make_dark_glass_style(0.86, Color(0.38, 0.34, 0.26, 0.90), 6)
-	)
-	mid_row.add_child(ammo_card)
+	var sub_row := HBoxContainer.new()
+	sub_row.add_theme_constant_override("separation", 12)
+	sub_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gear_col.add_child(sub_row)
 
-	var ammo_v := VBoxContainer.new()
-	ammo_v.add_theme_constant_override("separation", 0)
-	ammo_card.add_child(ammo_v)
+	var melee_chip := HBoxContainer.new()
+	melee_chip.add_theme_constant_override("separation", 5)
+	melee_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sub_row.add_child(melee_chip)
 
-	_ammo_main_label = Label.new()
-	_ammo_main_label.text = "30 / 30"
-	_ammo_main_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_ammo_main_label.add_theme_font_size_override("font_size", 19)
-	_ammo_main_label.modulate = Color(0.96, 0.92, 0.76, 1.0)
-	ammo_v.add_child(_ammo_main_label)
+	_melee_icon = TextureRect.new()
+	_melee_icon.custom_minimum_size = Vector2(22, 22)
+	_melee_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_melee_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_melee_icon.texture = DarkThemeFactory.get_weapon_icon(&"crowbar")
+	_melee_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	melee_chip.add_child(_melee_icon)
 
-	_ammo_sub_label = Label.new()
-	_ammo_sub_label.text = "RES: --"
-	_ammo_sub_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_ammo_sub_label.add_theme_font_size_override("font_size", 11)
-	_ammo_sub_label.modulate = Color(0.72, 0.74, 0.72, 1.0)
-	ammo_v.add_child(_ammo_sub_label)
+	_melee_hint_label = Label.new()
+	_melee_hint_label.text = "[V]"
+	_melee_hint_label.add_theme_font_size_override("font_size", 11)
+	_melee_hint_label.add_theme_color_override("font_color", Color(0.84, 0.85, 0.82, 0.92))
+	_apply_text_outline(_melee_hint_label, 3)
+	melee_chip.add_child(_melee_hint_label)
 
-	# Fila inferior: Armas equipadas
-	_weapon_label = Label.new()
-	_weapon_label.text = "Melee [V]: Palanca  |  Fuego [1-6/Tab]: Rifle de Asalto"
-	_weapon_label.add_theme_font_size_override("font_size", 12)
-	_weapon_label.modulate = Color(0.84, 0.85, 0.82, 1.0)
-	vbox.add_child(_weapon_label)
+	var med_chip := HBoxContainer.new()
+	med_chip.add_theme_constant_override("separation", 5)
+	med_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sub_row.add_child(med_chip)
+
+	var med_icon := TextureRect.new()
+	med_icon.custom_minimum_size = Vector2(20, 20)
+	med_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	med_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	med_icon.texture = DarkThemeFactory.get_item_icon(&"medkit")
+	med_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	med_chip.add_child(med_icon)
+
+	_medkit_label = Label.new()
+	_medkit_label.text = "0 [H]"
+	_medkit_label.add_theme_font_size_override("font_size", 11)
+	_medkit_label.add_theme_color_override("font_color", Color(0.64, 0.90, 0.68, 0.96))
+	_apply_text_outline(_medkit_label, 3)
+	med_chip.add_child(_medkit_label)
+
+
+func _apply_text_outline(lbl: Label, outline_sz: int) -> void:
+	lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.025, 0.92))
+	lbl.add_theme_constant_override("outline_size", outline_sz)
 
 
 func _build_melee_feedback() -> void:
@@ -304,7 +326,7 @@ func _build_melee_feedback() -> void:
 	_melee_event_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_melee_event_panel.add_theme_stylebox_override(
 		"panel",
-		DarkThemeFactory.make_dark_glass_style(0.84, Color(0.82, 0.48, 0.18, 0.94), 6)
+		DarkThemeFactory.make_sub_panel_style(6, Color(1.0, 0.86, 0.72, 0.94))
 	)
 	add_child(_melee_event_panel)
 
@@ -317,15 +339,15 @@ func _build_melee_feedback() -> void:
 	_notify_panel = PanelContainer.new()
 	_notify_panel.theme = DarkThemeFactory.get_survival_theme()
 	_notify_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_notify_panel.offset_left = -280
-	_notify_panel.offset_top = 56
-	_notify_panel.offset_right = 280
-	_notify_panel.offset_bottom = 92
+	_notify_panel.offset_left = -260
+	_notify_panel.offset_top = 44
+	_notify_panel.offset_right = 260
+	_notify_panel.offset_bottom = 78
 	_notify_panel.visible = false
 	_notify_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_notify_panel.add_theme_stylebox_override(
 		"panel",
-		DarkThemeFactory.make_dark_glass_style(0.88, Color(0.76, 0.62, 0.28, 0.95), 8)
+		DarkThemeFactory.make_sub_panel_style(8, Color(0.94, 0.92, 0.86, 0.94))
 	)
 	add_child(_notify_panel)
 
@@ -334,6 +356,114 @@ func _build_melee_feedback() -> void:
 	_notify_label.add_theme_font_size_override("font_size", 13)
 	_notify_label.modulate = Color(0.96, 0.90, 0.66, 1.0)
 	_notify_panel.add_child(_notify_label)
+
+
+func _rebuild_squad_badges() -> void:
+	for c: Node in _squad_row.get_children():
+		c.queue_free()
+	_squad_badges.clear()
+
+	if _active_char_id == &"":
+		return
+
+	_add_portrait_badge(_active_char_id, true)
+	for comp_id: StringName in _companion_ids:
+		if comp_id != _active_char_id:
+			_add_portrait_badge(comp_id, false)
+
+
+func _add_portrait_badge(char_id: StringName, is_active: bool) -> void:
+	var size_px: float = 84.0 if is_active else 58.0
+	var root := Control.new()
+	root.custom_minimum_size = Vector2(size_px, size_px)
+	root.size_flags_vertical = Control.SIZE_SHRINK_END
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_squad_row.add_child(root)
+
+	# Fondo circular oscuro detrás del retrato
+	var inset: float = roundf(size_px * 0.11)
+	var portrait := TextureRect.new()
+	var cls_id: StringName = StringName(_char_classes.get(char_id, &"soldier"))
+	portrait.texture = DarkThemeFactory.get_portrait_texture(cls_id)
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.set_anchors_preset(Control.PRESET_FULL_RECT)
+	portrait.offset_left = inset
+	portrait.offset_top = inset
+	portrait.offset_right = -inset
+	portrait.offset_bottom = -inset
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(portrait)
+
+	# Aro metálico del retrato
+	var bezel := TextureRect.new()
+	bezel.texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_HUD_PORTRAIT_RING)
+	bezel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bezel.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	bezel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bezel.modulate = Color(1.0, 0.94, 0.82, 0.98) if is_active else Color(0.80, 0.82, 0.84, 0.90)
+	bezel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(bezel)
+
+	# Barra radial de vida alrededor del círculo
+	var hp_ring_tex: Texture2D = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_HUD_HP_RING)
+	var hp_ring := TextureProgressBar.new()
+	hp_ring.fill_mode = TextureProgressBar.FILL_CLOCKWISE
+	hp_ring.radial_initial_angle = 0.0
+	hp_ring.nine_patch_stretch = true
+	hp_ring.texture_under = hp_ring_tex
+	hp_ring.texture_progress = hp_ring_tex
+	hp_ring.tint_under = Color(0.08, 0.09, 0.11, 0.62)
+	hp_ring.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hp_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(hp_ring)
+
+	var hp_lbl: Label = null
+	if is_active:
+		hp_lbl = Label.new()
+		hp_lbl.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+		hp_lbl.offset_left = -24
+		hp_lbl.offset_top = -17
+		hp_lbl.offset_right = 24
+		hp_lbl.offset_bottom = 1
+		hp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		hp_lbl.add_theme_font_size_override("font_size", 11)
+		hp_lbl.add_theme_color_override("font_color", Color(0.97, 0.96, 0.92, 1.0))
+		_apply_text_outline(hp_lbl, 3)
+		hp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(hp_lbl)
+
+	_squad_badges[char_id] = {
+		"root": root,
+		"hp_ring": hp_ring,
+		"hp_lbl": hp_lbl,
+	}
+
+	var vit: Vector2 = _char_vitals.get(char_id, Vector2(100.0, 100.0)) as Vector2
+	_apply_badge_vitals(char_id, vit.x, vit.y)
+
+
+func _apply_badge_vitals(char_id: StringName, hp: float, max_hp: float) -> void:
+	if not _squad_badges.has(char_id):
+		return
+	var badge: Dictionary = _squad_badges[char_id]
+	var ring := badge.get("hp_ring") as TextureProgressBar
+	var lbl := badge.get("hp_lbl") as Label
+	var safe_max: float = maxf(1.0, max_hp)
+	var clamped_hp: float = clampf(hp, 0.0, safe_max)
+	var ratio: float = clamped_hp / safe_max
+	if ring != null:
+		ring.min_value = 0.0
+		ring.max_value = safe_max
+		ring.value = clamped_hp
+		var tint := Color(0.32, 0.86, 0.44, 0.98)
+		if ratio < 0.30:
+			tint = Color(0.92, 0.22, 0.22, 0.98)
+		elif ratio < 0.62:
+			tint = Color(0.94, 0.70, 0.22, 0.98)
+		ring.tint_progress = tint
+	if lbl != null:
+		lbl.text = "%.0f" % clamped_hp
 
 
 func _process(delta: float) -> void:
@@ -368,16 +498,70 @@ func _process(delta: float) -> void:
 			_notify_panel.visible = false
 
 
+func _on_character_recruited(char_id: StringName, _community_id: StringName, class_id: StringName) -> void:
+	_char_classes[char_id] = class_id
+
+
+func _on_character_switched(new_active_id: StringName, _previous_active_id: StringName) -> void:
+	_active_char_id = new_active_id
+	_rebuild_squad_badges()
+
+
+func _on_expedition_squad_changed(_community_id: StringName, active_id: StringName, companion_ids: Array[StringName]) -> void:
+	_active_char_id = active_id
+	_companion_ids = companion_ids.duplicate()
+	_rebuild_squad_badges()
+
+
+func _on_character_vitals_updated(char_id: StringName, current_hp: float, max_hp: float) -> void:
+	_char_vitals[char_id] = Vector2(current_hp, max_hp)
+	_apply_badge_vitals(char_id, current_hp, max_hp)
+
+
+func _on_character_weapons_sync(char_id: StringName, ranged_id: StringName, melee_id: StringName) -> void:
+	if _active_char_id == &"" or char_id == _active_char_id:
+		_update_weapon_icons(ranged_id, melee_id)
+
+
+func _on_character_loadout_updated(char_id: StringName, loadout_snapshot: Dictionary) -> void:
+	if _active_char_id == &"" or char_id == _active_char_id:
+		var r_id: StringName = StringName(str(loadout_snapshot.get("equipped_ranged_id", &"")))
+		var m_id: StringName = StringName(str(loadout_snapshot.get("equipped_melee_id", &"")))
+		_update_weapon_icons(r_id, m_id)
+
+
+func _on_character_died_permanently(dead_id: StringName, _community_id: StringName) -> void:
+	_char_classes.erase(dead_id)
+	_char_vitals.erase(dead_id)
+	_companion_ids.erase(dead_id)
+	if _active_char_id == dead_id:
+		_active_char_id = &""
+	_rebuild_squad_badges()
+
+
+func _update_weapon_icons(ranged_id: StringName, melee_id: StringName) -> void:
+	if ranged_id != &"":
+		var r_tex: Texture2D = DarkThemeFactory.get_weapon_icon(ranged_id)
+		if r_tex != null:
+			_ranged_icon.texture = r_tex
+	if melee_id != &"":
+		var m_tex: Texture2D = DarkThemeFactory.get_weapon_icon(melee_id)
+		if m_tex != null:
+			_melee_icon.texture = m_tex
+
+
 func _on_system_notification(message: String) -> void:
 	_notify_label.text = message
 	_notify_panel.visible = true
 	_notify_timer = 2.6
 
 
-func _on_aim_state_changed(_entity_id: StringName, is_aiming: bool, _weapon_id: StringName, reticle_type: int) -> void:
+func _on_aim_state_changed(_entity_id: StringName, is_aiming: bool, weapon_id: StringName, reticle_type: int) -> void:
 	_reticle_canvas.is_aiming = is_aiming
 	_reticle_canvas.reticle_type = reticle_type
 	_reticle_canvas.queue_redraw()
+	if weapon_id != &"":
+		_update_weapon_icons(weapon_id, &"")
 
 
 func _on_hit_confirmed(_target_id: StringName, _amount: float, _killed: bool, _hit_pos: Vector3) -> void:
@@ -407,7 +591,7 @@ func _on_combat_hud_updated(
 	stamina: float,
 	max_stamina: float,
 	ammo: int,
-	max_ammo: int,
+	_max_ammo: int,
 	reserve_ammo: int,
 	medkits: int,
 	ranged_slot_count: int,
@@ -424,9 +608,17 @@ func _on_combat_hud_updated(
 		_reticle_canvas.damage_vignette = 1.0
 	_last_hp = hp
 
-	_hp_bar.max_value = max_hp
-	_hp_bar.value = hp
-	_hp_num_label.text = "%.0f/%.0f" % [hp, max_hp]
+	# Respaldo automático si el HUD se usa en una escena aislada sin CommunityService
+	if _active_char_id == &"":
+		_active_char_id = p_entity_id
+		if not _char_classes.has(p_entity_id):
+			_char_classes[p_entity_id] = &"soldier"
+		_rebuild_squad_badges()
+
+	var badge_id: StringName = _active_char_id if _squad_badges.has(_active_char_id) else p_entity_id
+	_char_vitals[badge_id] = Vector2(hp, max_hp)
+	_apply_badge_vitals(badge_id, hp, max_hp)
+
 	_stamina_bar.max_value = max_stamina
 	_stamina_bar.value = stamina
 
@@ -435,12 +627,15 @@ func _on_combat_hud_updated(
 	_reticle_canvas.reticle_type = reticle_type
 	_reticle_canvas.queue_redraw()
 
-	_mode_label.text = ("MODO: APUNTANDO (%s)" % ranged_name.to_upper()) if is_aiming else "MODO: EXPLORACIÓN / MELEE"
-	_mode_label.modulate = Color(0.98, 0.84, 0.42, 1.0) if is_aiming else Color(0.76, 0.80, 0.74, 1.0)
+	_ammo_main_label.text = "RECARGA" if reloading else "%d" % ammo
+	_ammo_main_label.add_theme_color_override(
+		"font_color",
+		Color(0.95, 0.70, 0.28, 1.0) if reloading else Color(0.97, 0.94, 0.84, 1.0)
+	)
+	_ammo_sub_label.text = "/ %d" % reserve_ammo
+	_medkit_label.text = "%d [H]" % medkits
+	_slot_hint_label.text = "[1/Tab]" if ranged_slot_count <= 1 else "[1-%d/Tab]" % ranged_slot_count
 
-	_ammo_main_label.text = "RECARGA" if reloading else "%d / %d" % [ammo, max_ammo]
-	_ammo_main_label.modulate = Color(0.95, 0.70, 0.28, 1.0) if reloading else Color(0.96, 0.92, 0.78, 1.0)
-	_ammo_sub_label.text = "RESERVA: %d" % reserve_ammo
-	_medkit_label.text = "BOTIQUÍN [H]: %d" % medkits
-	var slot_hint: String = "[1/Tab]" if ranged_slot_count <= 1 else "[1-%d/Tab]" % ranged_slot_count
-	_weapon_label.text = "Melee [V]: %s   |   Fuego %s: %s" % [melee_name, slot_hint, ranged_name]
+	var r_id: StringName = StringName(_weapon_name_to_id.get(ranged_name, &""))
+	var m_id: StringName = StringName(_weapon_name_to_id.get(melee_name, &""))
+	_update_weapon_icons(r_id, m_id)
