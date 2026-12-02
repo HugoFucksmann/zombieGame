@@ -73,6 +73,13 @@ var _melee_shape: SphereShape3D
 var _prev_hp: float = 100.0
 var _last_flat_speed: float = 0.0
 var _last_sprinting: bool = false
+# Throttle del HUD: solo se emite cuando cambia algo visible (o por latido periódico).
+const HUD_HEARTBEAT_SEC: float = 0.25
+var _hud_key: Array = []
+var _stance_key: Array = []
+var _hud_heartbeat: float = 0.0
+# Diccionario reutilizado por frame para el motion driver (evita alocar uno nuevo cada tick).
+var _motion_state: Dictionary = {}
 
 var _char_vitals: Dictionary = {} # char_id -> {"hp": float, "stamina": float}
 var _stats_cache_by_char: Dictionary = {} # char_id -> Dictionary
@@ -333,17 +340,16 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 	var flat_vel := Vector3(velocity.x, 0.0, velocity.z)
 	var local_vx: float = flat_vel.dot(_visual_root.global_basis.x)
 	var local_vz: float = flat_vel.dot(_visual_root.global_basis.z)
-	_motion_driver.step(_rig, delta, {
-		"flat_speed": flat_spd,
-		"local_vel_x": local_vx,
-		"local_vel_z": local_vz,
-		"is_aiming": _is_aiming,
-		"is_crouching": is_crouching,
-		"is_sprinting": can_sprint,
-		"is_dodging": dodge.is_dodging(),
-		"is_reloading": weapon.is_reloading,
-		"melee_swing_t": swing_t,
-	})
+	_motion_state["flat_speed"] = flat_spd
+	_motion_state["local_vel_x"] = local_vx
+	_motion_state["local_vel_z"] = local_vz
+	_motion_state["is_aiming"] = _is_aiming
+	_motion_state["is_crouching"] = is_crouching
+	_motion_state["is_sprinting"] = can_sprint
+	_motion_state["is_dodging"] = dodge.is_dodging()
+	_motion_state["is_reloading"] = weapon.is_reloading
+	_motion_state["melee_swing_t"] = swing_t
+	_motion_driver.step(_rig, delta, _motion_state)
 
 	if _flashlight != null:
 		var has_laser: bool = _has_laser_light_mod()
@@ -353,7 +359,7 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 		_flashlight.spot_angle = 28.0 if has_laser else 34.0
 		_flashlight.light_color = Color(1.0, 0.96, 0.88, 1.0) if has_laser else Color(0.98, 0.94, 0.84, 1.0)
 
-	_emit_hud_snapshot()
+	_emit_hud_snapshot(delta)
 
 
 func _try_use_medkit() -> void:
@@ -771,15 +777,20 @@ func _has_laser_light_mod() -> bool:
 	return false
 
 
-func _emit_hud_snapshot() -> void:
+func _emit_hud_snapshot(delta: float = 0.0) -> void:
 	var weapon: RangedWeaponLogic = _active_weapon()
 	var melee: MeleeWeaponLogic = _active_melee()
 	var res: int = _get_reserve(weapon.data.weapon_id)
-	EventBus.combat_hud_updated.emit(
+
+	_hud_heartbeat += delta
+	var force: bool = _hud_heartbeat >= HUD_HEARTBEAT_SEC
+
+	# Stamina cuantizada a 0.5 para no re-emitir por cada micro-regeneración.
+	var hud_key: Array = [
 		entity_id,
 		health_component.logic.current_hp,
 		health_component.logic.max_hp,
-		stamina.current_stamina,
+		snappedf(stamina.current_stamina, 0.5),
 		stamina.max_stamina,
 		weapon.current_ammo,
 		weapon.effective_magazine_size,
@@ -790,9 +801,37 @@ func _emit_hud_snapshot() -> void:
 		_is_aiming,
 		weapon.data.reticle_type,
 		weapon.data.display_name,
-		melee.data.display_name
-	)
+		melee.data.display_name,
+	]
+	var hud_changed: bool = hud_key != _hud_key
+	if hud_changed or force:
+		_hud_key = hud_key
+		EventBus.combat_hud_updated.emit(
+			entity_id,
+			health_component.logic.current_hp,
+			health_component.logic.max_hp,
+			stamina.current_stamina,
+			stamina.max_stamina,
+			weapon.current_ammo,
+			weapon.effective_magazine_size,
+			res,
+			_medkits,
+			weapon_slots.size(),
+			weapon.is_reloading,
+			_is_aiming,
+			weapon.data.reticle_type,
+			weapon.data.display_name,
+			melee.data.display_name
+		)
+
 	var dodge_ready_ratio: float = 1.0
 	if not dodge.can_dodge():
 		dodge_ready_ratio = clampf(1.0 - dodge.cooldown_remaining / maxf(0.1, dodge.cooldown_duration), 0.0, 0.99)
-	EventBus.player_stance_updated.emit(entity_id, is_crouching, flashlight_on, dodge_ready_ratio)
+	# El HUD muestra el esquive en porcentaje entero: comparamos a esa resolución.
+	var stance_key: Array = [entity_id, is_crouching, flashlight_on, int(roundf(dodge_ready_ratio * 100.0))]
+	if stance_key != _stance_key or force:
+		_stance_key = stance_key
+		EventBus.player_stance_updated.emit(entity_id, is_crouching, flashlight_on, dodge_ready_ratio)
+
+	if force:
+		_hud_heartbeat = 0.0

@@ -15,6 +15,10 @@ var max_hp: float = 100.0
 var current_hp: float = 100.0
 var is_dead: bool = false
 
+const THREAT_SCAN_INTERVAL: float = 0.2
+var _threat_scan_timer: float = 0.0
+var _cached_threat: Node3D
+
 var _walk_speed_mult: float = 1.0
 var _sprint_speed_mult: float = 1.0
 var _damage_reduction: float = 0.0
@@ -195,7 +199,11 @@ func _physics_process(delta: float) -> void:
 			_leader_node = players[0] as Node3D
 		return
 
-	var threat: Node3D = _find_nearest_zombie(19.0)
+	_threat_scan_timer -= delta
+	if _threat_scan_timer <= 0.0 or not _is_threat_valid(_cached_threat):
+		_threat_scan_timer = THREAT_SCAN_INTERVAL
+		_cached_threat = _find_nearest_zombie(19.0)
+	var threat: Node3D = _cached_threat
 	var engaged: bool = false
 	var prev_engaged_ranged: bool = _engaged_ranged
 	_engaged_ranged = false
@@ -254,6 +262,10 @@ func _physics_process(delta: float) -> void:
 
 	var flat_spd: float = Vector2(velocity.x, velocity.z).length()
 	_anim_phase = HumanoidRigBuilder.animate_rig(_rig, delta, _anim_phase, flat_spd, _engaged_ranged, swing_t)
+
+
+func _is_threat_valid(node: Node3D) -> bool:
+	return node != null and is_instance_valid(node) and node.is_inside_tree() and node.visible
 
 
 func _find_nearest_zombie(max_dist: float) -> Node3D:
