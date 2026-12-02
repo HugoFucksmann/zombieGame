@@ -51,6 +51,14 @@ func remove_character(char_id: StringName) -> void:
 	_rebuild_badges()
 
 
+func clear_all() -> void:
+	_active_char_id = &""
+	_companion_ids.clear()
+	_char_classes.clear()
+	_char_vitals.clear()
+	_rebuild_badges()
+
+
 func update_from_hud(entity_id: StringName, hp: float, max_hp: float) -> void:
 	## Respaldo: si el HUD se usa en una escena aislada sin CommunityService, adopta al emisor como activo.
 	if _active_char_id == &"":

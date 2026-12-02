@@ -36,13 +36,18 @@ func _init(
 	p_char_id: StringName,
 	p_class_data: CharacterClassData,
 	p_templates: Dictionary = {},
-	p_id_gen: IdGenerator = null
+	p_id_gen: IdGenerator = null,
+	p_populate_starting_gear: bool = true
 ) -> void:
 	char_id = p_char_id
 	class_data = p_class_data
 	id_gen = p_id_gen if p_id_gen != null else IdGenerator.new()
 	templates = p_templates if not p_templates.is_empty() else GameDataCatalog.load_all_item_templates()
 	backpack = GridInventoryLogic.new(BASE_GRID_COLUMNS, BASE_GRID_ROWS, MAX_GRID_ROWS)
+
+	if not p_populate_starting_gear:
+		_refresh_backpack_rows()
+		return
 
 	if class_data != null:
 		# Equipo inicial por zona
@@ -440,6 +445,9 @@ func get_ammo_item_id_for_weapon(weapon_id: StringName) -> StringName:
 
 
 func get_mag(weapon_id: StringName) -> int:
+	var active_inst: ItemInstanceLogic = get_active_ranged_instance()
+	if active_inst != null and active_inst.item_id == weapon_id:
+		return active_inst.mag_ammo
 	if primary_weapon != null and primary_weapon.item_id == weapon_id:
 		return primary_weapon.mag_ammo
 	if secondary_weapon != null and secondary_weapon.item_id == weapon_id:
@@ -628,10 +636,67 @@ func to_dict() -> Dictionary:
 		armor_dict[str(slot_key)] = eq_inst.to_dict() if eq_inst != null else {}
 	return {
 		"char_id": String(char_id),
+		"class_id": String(class_data.class_id) if class_data != null else "",
 		"active_ranged_slot": active_ranged_slot,
+		"carry_stat_rows_bonus": _carry_stat_rows_bonus,
 		"equipped_armor": armor_dict,
 		"primary_weapon": primary_weapon.to_dict() if primary_weapon != null else {},
 		"secondary_weapon": secondary_weapon.to_dict() if secondary_weapon != null else {},
 		"melee_weapon": melee_weapon.to_dict() if melee_weapon != null else {},
 		"backpack": backpack.to_dict(),
 	}
+
+
+static func from_dict(
+	data: Dictionary,
+	p_class_data: CharacterClassData,
+	p_templates: Dictionary = {},
+	p_id_gen: IdGenerator = null
+) -> CharacterInventoryLogic:
+	var cid := StringName(str(data.get("char_id", "")))
+	var inv := CharacterInventoryLogic.new(cid, p_class_data, p_templates, p_id_gen, false)
+	inv._carry_stat_rows_bonus = maxi(0, int(data.get("carry_stat_rows_bonus", 0)))
+
+	var armor_raw: Variant = data.get("equipped_armor", {})
+	if armor_raw is Dictionary:
+		var armor_dict := armor_raw as Dictionary
+		for slot_key_var: Variant in armor_dict.keys():
+			var slot_idx: int = int(str(slot_key_var))
+			if not inv.equipped_armor.has(slot_idx):
+				continue
+			var eq_raw: Variant = armor_dict[slot_key_var]
+			if eq_raw is Dictionary and not (eq_raw as Dictionary).is_empty():
+				var eq_inst: ItemInstanceLogic = ItemInstanceLogic.from_dict(eq_raw as Dictionary)
+				if eq_inst != null and eq_inst.is_equipment(inv.templates):
+					inv.equipped_armor[slot_idx] = eq_inst
+
+	var prim_raw: Variant = data.get("primary_weapon", {})
+	if prim_raw is Dictionary and not (prim_raw as Dictionary).is_empty():
+		var prim_inst: ItemInstanceLogic = ItemInstanceLogic.from_dict(prim_raw as Dictionary)
+		if prim_inst != null and prim_inst.is_ranged_weapon(inv.templates):
+			inv.primary_weapon = prim_inst
+
+	var sec_raw: Variant = data.get("secondary_weapon", {})
+	if sec_raw is Dictionary and not (sec_raw as Dictionary).is_empty():
+		var sec_inst: ItemInstanceLogic = ItemInstanceLogic.from_dict(sec_raw as Dictionary)
+		if sec_inst != null and sec_inst.is_ranged_weapon(inv.templates):
+			inv.secondary_weapon = sec_inst
+
+	var mel_raw: Variant = data.get("melee_weapon", {})
+	if mel_raw is Dictionary and not (mel_raw as Dictionary).is_empty():
+		var mel_inst: ItemInstanceLogic = ItemInstanceLogic.from_dict(mel_raw as Dictionary)
+		if mel_inst != null and mel_inst.is_melee_weapon(inv.templates):
+			inv.melee_weapon = mel_inst
+
+	inv.active_ranged_slot = clampi(int(data.get("active_ranged_slot", 0)), 0, 1)
+	if inv.get_ranged_slot(inv.active_ranged_slot) == null:
+		if inv.primary_weapon != null:
+			inv.active_ranged_slot = 0
+		elif inv.secondary_weapon != null:
+			inv.active_ranged_slot = 1
+
+	var bp_raw: Variant = data.get("backpack", {})
+	if bp_raw is Dictionary:
+		inv.backpack.from_dict(bp_raw as Dictionary, inv.templates)
+	inv._refresh_backpack_rows()
+	return inv

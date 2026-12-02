@@ -275,3 +275,78 @@ func compute_effective_stats() -> Dictionary:
 		"allowed_secondary_categories": class_data.allowed_secondary_categories.duplicate(),
 		"starting_melee_id": class_data.starting_melee_id,
 	}
+
+
+func to_dict() -> Dictionary:
+	var rolled_out: Dictionary = {}
+	for k: Variant in rolled_base_stats.keys():
+		rolled_out[str(k)] = int(rolled_base_stats[k])
+
+	var skills_out: Dictionary = {}
+	for k: Variant in skill_ranks.keys():
+		var rank: int = int(skill_ranks[k])
+		if rank > 0:
+			skills_out[str(k)] = rank
+
+	var upgrades_out: Dictionary = {}
+	for k: Variant in stat_upgrade_levels.keys():
+		var lvl: int = int(stat_upgrade_levels[k])
+		if lvl > 0:
+			upgrades_out[str(k)] = lvl
+
+	return {
+		"char_id": String(char_id),
+		"class_id": String(class_data.class_id) if class_data != null else "soldier",
+		"level": level,
+		"xp": xp,
+		"xp_to_next": xp_to_next,
+		"available_skill_points": available_skill_points,
+		"available_stat_points": available_stat_points,
+		"rolled_base_stats": rolled_out,
+		"skill_ranks": skills_out,
+		"stat_upgrade_levels": upgrades_out,
+	}
+
+
+static func from_dict(data: Dictionary, p_class_data: CharacterClassData) -> CharacterProgressionLogic:
+	var cid := StringName(str(data.get("char_id", "")))
+	var rolled_in: Dictionary = {}
+	var raw_rolled: Variant = data.get("rolled_base_stats", {})
+	if raw_rolled is Dictionary:
+		for k: Variant in (raw_rolled as Dictionary).keys():
+			var s_id := StringName(str(k))
+			if s_id != &"":
+				rolled_in[s_id] = clampi(int((raw_rolled as Dictionary)[k]), 3, 18)
+
+	var prog := CharacterProgressionLogic.new(cid, p_class_data, rolled_in)
+	prog.level = clampi(int(data.get("level", 1)), 1, MAX_LEVEL)
+	prog.xp = maxi(0, int(data.get("xp", 0)))
+	prog.xp_to_next = maxi(1, int(data.get("xp_to_next", 100)))
+	prog.available_skill_points = maxi(0, int(data.get("available_skill_points", 0)))
+	prog.available_stat_points = maxi(0, int(data.get("available_stat_points", 0)))
+
+	prog.skill_ranks.clear()
+	var raw_skills: Variant = data.get("skill_ranks", {})
+	if raw_skills is Dictionary:
+		for k: Variant in (raw_skills as Dictionary).keys():
+			var skill_id := StringName(str(k))
+			var node: SkillNodeData = prog.find_skill_node(skill_id)
+			if node == null:
+				continue
+			var rank: int = clampi(int((raw_skills as Dictionary)[k]), 0, node.max_rank)
+			if rank > 0:
+				prog.skill_ranks[skill_id] = rank
+
+	prog.stat_upgrade_levels.clear()
+	var raw_upgrades: Variant = data.get("stat_upgrade_levels", {})
+	if raw_upgrades is Dictionary:
+		for k: Variant in (raw_upgrades as Dictionary).keys():
+			var stat_id := StringName(str(k))
+			if not StatDefinitionData.STAT_ORDER.has(stat_id):
+				continue
+			var lvl: int = maxi(0, int((raw_upgrades as Dictionary)[k]))
+			if lvl > 0:
+				prog.stat_upgrade_levels[stat_id] = lvl
+
+	return prog
+

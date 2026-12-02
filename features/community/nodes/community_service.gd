@@ -11,6 +11,8 @@ signal roster_changed()
 
 const MAX_SWITCH_DISTANCE: float = 25.0
 const BASE_ZONE_RADIUS: float = 22.0
+const BASE_REST_HEAL_INTERVAL: float = 5.0
+const BASE_REST_HEAL_AMOUNT: float = 2.0
 
 var roster: CommunityRosterLogic = CommunityRosterLogic.new()
 var base_stash: BaseStashLogic = BaseStashLogic.new()
@@ -27,6 +29,7 @@ var _stats_cache: Dictionary = {} # char_id -> Dictionary
 var _companion_nodes: Dictionary = {} # char_id -> CompanionFollower3D
 var _companion_container: Node3D
 var _player_node: Node3D
+var _base_rest_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -45,6 +48,22 @@ func _ready() -> void:
 	EventBus.character_weapons_sync.connect(_on_character_weapons_sync)
 	EventBus.medkit_use_requested.connect(_on_medkit_use_requested)
 	EventBus.loot_pickup_requested.connect(_on_loot_pickup_requested)
+
+
+func _process(delta: float) -> void:
+	if roster.get_alive_count() <= 0:
+		return
+	_base_rest_timer += delta
+	if _base_rest_timer < BASE_REST_HEAL_INTERVAL:
+		return
+	_base_rest_timer = 0.0
+	var healed_ids: Array[StringName] = roster.heal_base_members_list(BASE_REST_HEAL_AMOUNT)
+	if not healed_ids.is_empty():
+		for cid: StringName in healed_ids:
+			var rec: Dictionary = roster.members.get(cid, {})
+			if not rec.is_empty():
+				EventBus.character_vitals_updated.emit(cid, float(rec["hp"]), float(rec["max_hp"]))
+		roster_changed.emit()
 
 
 func _load_data_catalogs() -> void:
@@ -69,7 +88,7 @@ func recruit_survivor(display_name: String, class_id: StringName, rolled_stats: 
 	inventories[char_id] = inv
 
 	EventBus.character_recruited.emit(char_id, roster.community_id, class_id)
-	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
+	EventBus.character_loadout_updated.emit(char_id, _build_loadout_snapshot(char_id, inv))
 	var rec: Dictionary = roster.members.get(char_id, {})
 	EventBus.character_vitals_updated.emit(char_id, float(rec.get("hp", 100.0)), float(rec.get("max_hp", 100.0)))
 	if roster.active_char_id == char_id:
@@ -157,7 +176,7 @@ func switch_to_character(target_char_id: StringName) -> bool:
 
 	var new_inv: CharacterInventoryLogic = get_inventory(new_id)
 	if new_inv != null:
-		EventBus.character_loadout_updated.emit(new_id, new_inv.to_snapshot())
+		EventBus.character_loadout_updated.emit(new_id, _build_loadout_snapshot(new_id, new_inv))
 
 	var new_rec: Dictionary = roster.members.get(new_id, {})
 	if not new_rec.is_empty():
@@ -191,9 +210,17 @@ func quick_switch_companion() -> void:
 		EventBus.system_notification.emit("Ningún acompañante cerca (máx. %.0fm)" % MAX_SWITCH_DISTANCE)
 
 
+func _build_loadout_snapshot(char_id: StringName, inv: CharacterInventoryLogic) -> Dictionary:
+	var snap: Dictionary = inv.to_snapshot()
+	var rec: Dictionary = roster.members.get(char_id, {})
+	if rec.has("tint_color"):
+		snap["tint_color"] = rec["tint_color"]
+	return snap
+
+
 func _publish_inventory(char_id: StringName, inv: CharacterInventoryLogic) -> void:
 	## Notifica a los demás módulos (por EventBus) y a la UI que el inventario cambió.
-	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
+	EventBus.character_loadout_updated.emit(char_id, _build_loadout_snapshot(char_id, inv))
 	roster_changed.emit()
 
 
@@ -298,7 +325,7 @@ func _apply_medicine(char_id: StringName, inv: CharacterInventoryLogic, med: Med
 	var heal_eff: float = float(_stats_cache.get(char_id, {}).get("healing_efficiency_mult", 1.0))
 	var final_heal: float = med.heal_amount * heal_eff
 	var final_aura: float = aura_radius if (med.supports_medic_aura and char_id == roster.active_char_id) else 0.0
-	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
+	EventBus.character_loadout_updated.emit(char_id, _build_loadout_snapshot(char_id, inv))
 	if roster.is_in_base(char_id):
 		roster.heal_member(char_id, final_heal)
 		var rec: Dictionary = roster.members.get(char_id, {})
@@ -306,6 +333,7 @@ func _apply_medicine(char_id: StringName, inv: CharacterInventoryLogic, med: Med
 			EventBus.character_vitals_updated.emit(char_id, float(rec["hp"]), float(rec["max_hp"]))
 	EventBus.character_healed.emit(char_id, final_heal, final_aura)
 	EventBus.system_notification.emit("%s usado (+%.0f HP)" % [med.display_name, final_heal])
+	roster_changed.emit()
 
 
 func deposit_item_to_stash(char_id: StringName, instance_id: StringName, preferred_pos: Vector2i = Vector2i(-1, -1)) -> bool:
@@ -351,7 +379,7 @@ func kill_member_permanently(char_id: StringName) -> void:
 				_player_node.global_position = base_position + Vector3(0.0, 0.1, 0.0)
 		var new_inv: CharacterInventoryLogic = get_inventory(new_active)
 		if new_inv != null:
-			EventBus.character_loadout_updated.emit(new_active, new_inv.to_snapshot())
+			EventBus.character_loadout_updated.emit(new_active, _build_loadout_snapshot(new_active, new_inv))
 		var new_rec: Dictionary = roster.members.get(new_active, {})
 		if not new_rec.is_empty():
 			EventBus.character_vitals_updated.emit(new_active, float(new_rec["hp"]), float(new_rec["max_hp"]))
@@ -374,7 +402,7 @@ func _sync_companions_3d(swapped_prev_id: StringName = &"", swapped_prev_pos: Ve
 		var cid: StringName = roster.companion_ids[i]
 		var rec: Dictionary = roster.members[cid]
 		var inv: CharacterInventoryLogic = get_inventory(cid)
-		var loadout: Dictionary = inv.to_snapshot() if inv != null else {}
+		var loadout: Dictionary = _build_loadout_snapshot(cid, inv) if inv != null else {}
 		var r_id: StringName = inv.get_equipped_ranged_id() if inv != null else &"pistol"
 		var m_id: StringName = inv.get_equipped_melee_id() if inv != null else &"combat_knife"
 		var r_data: RangedWeaponData = _ranged_catalog.get(r_id, null) as RangedWeaponData
@@ -412,18 +440,23 @@ func _on_character_stats_updated(char_id: StringName, stats: Dictionary) -> void
 	_stats_cache[char_id] = stats
 	if not roster.members.has(char_id):
 		return
-	var new_max: float = float(stats.get("max_hp", 100.0))
-	var old_hp: float = float(roster.members[char_id]["hp"])
-	var old_max: float = float(roster.members[char_id]["max_hp"])
-	var next_hp: float = new_max if old_max == 100.0 and old_hp == 100.0 else clampf(old_hp + maxf(0.0, new_max - old_max), 1.0, new_max)
-	roster.set_member_vitals(char_id, next_hp, new_max)
+	var new_max: float = maxf(1.0, float(stats.get("max_hp", 100.0)))
+	if not roster.is_vitals_initialized(char_id):
+		roster.mark_vitals_initialized(char_id)
+		roster.set_member_vitals(char_id, new_max, new_max)
+		EventBus.character_vitals_updated.emit(char_id, new_max, new_max)
+	else:
+		var old_hp: float = float(roster.members[char_id]["hp"])
+		var old_max: float = float(roster.members[char_id]["max_hp"])
+		var next_hp: float = clampf(old_hp + maxf(0.0, new_max - old_max), 1.0, new_max)
+		roster.set_member_vitals(char_id, next_hp, new_max)
 
 	var inv: CharacterInventoryLogic = get_inventory(char_id)
 	if inv != null:
 		var prev_rows: int = inv.backpack.unlocked_rows
 		var new_rows: int = inv.update_grid_capacity(int(stats.get("carry_stat_rows_bonus", 0)))
 		if new_rows != prev_rows:
-			EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
+			EventBus.character_loadout_updated.emit(char_id, _build_loadout_snapshot(char_id, inv))
 	roster_changed.emit()
 
 
@@ -437,10 +470,16 @@ func _on_character_ammo_sync(char_id: StringName, weapon_id: StringName, mag_amm
 		inv.sync_ammo(weapon_id, mag_ammo, reserve_ammo)
 
 
-func _on_character_weapons_sync(char_id: StringName, ranged_id: StringName, melee_id: StringName) -> void:
+func _on_character_weapons_sync(char_id: StringName, ranged_id: StringName, melee_id: StringName, ranged_slot_idx: int = -1) -> void:
 	var inv: CharacterInventoryLogic = get_inventory(char_id)
-	if inv != null:
+	if inv == null:
+		return
+	if ranged_slot_idx >= 0:
+		if not inv.select_ranged_slot(ranged_slot_idx) and ranged_id != &"":
+			inv.equip_ranged(ranged_id)
+	elif ranged_id != &"":
 		inv.equip_ranged(ranged_id)
+	if melee_id != &"" and melee_id != inv.get_equipped_melee_id():
 		inv.equip_melee(melee_id)
 
 
@@ -477,12 +516,16 @@ func _on_loot_pickup_requested(pickup_id: StringName, char_id: StringName, picku
 		var ammo_mult: float = float(_stats_cache.get(char_id, {}).get("extra_ammo_mult", 1.0))
 		var final_amt: int = maxi(1, int(roundf(float(amount) * ammo_mult)))
 		var w_id: StringName = inv.get_equipped_ranged_id()
-		added = inv.add_ammo(w_id, final_amt)
-		remaining = maxi(0, amount - added)
-		if added > 0:
-			EventBus.system_notification.emit("+%d Munición (%s)" % [added, GameDataCatalog.get_weapon_display_name(w_id)])
+		if w_id == &"":
+			remaining = amount
+			EventBus.system_notification.emit("Sin arma a distancia equipada para guardar munición")
 		else:
-			EventBus.system_notification.emit("Mochila sin espacio para munición")
+			added = inv.add_ammo(w_id, final_amt)
+			remaining = maxi(0, amount - added)
+			if added > 0:
+				EventBus.system_notification.emit("+%d Munición (%s)" % [added, GameDataCatalog.get_weapon_display_name(w_id)])
+			else:
+				EventBus.system_notification.emit("Mochila sin espacio para munición")
 	elif _item_templates.has(pickup_type):
 		added = inv.add_item_to_backpack(pickup_type, amount)
 		remaining = maxi(0, amount - added)
@@ -493,9 +536,102 @@ func _on_loot_pickup_requested(pickup_id: StringName, char_id: StringName, picku
 			EventBus.system_notification.emit("Mochila sin espacio para %s" % item_name)
 
 	if added > 0:
-		EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
+		EventBus.character_loadout_updated.emit(char_id, _build_loadout_snapshot(char_id, inv))
 		EventBus.loot_collected.emit(char_id, pickup_type, added)
 	EventBus.loot_pickup_resolved.emit(pickup_id, remaining)
+
+
+func export_state() -> Dictionary:
+	var inv_out: Dictionary = {}
+	for cid: StringName in inventories.keys():
+		var inv: CharacterInventoryLogic = inventories[cid] as CharacterInventoryLogic
+		if inv != null:
+			inv_out[String(cid)] = inv.to_dict()
+
+	var comp_positions: Dictionary = {}
+	for cid: StringName in _companion_nodes.keys():
+		var comp_node: Node3D = _companion_nodes[cid] as Node3D
+		if comp_node != null and is_instance_valid(comp_node):
+			var p: Vector3 = comp_node.global_position
+			comp_positions[String(cid)] = [p.x, p.y, p.z]
+
+	return {
+		"id_counters": id_gen.export_counters(),
+		"base_position": [base_position.x, base_position.y, base_position.z],
+		"roster": roster.to_dict(),
+		"base_stash": base_stash.to_dict(),
+		"inventories": inv_out,
+		"companion_positions": comp_positions,
+	}
+
+
+func import_state(data: Dictionary) -> void:
+	for existing_id: StringName in _companion_nodes.keys():
+		var node: Node = _companion_nodes[existing_id] as Node
+		if node != null and is_instance_valid(node):
+			node.queue_free()
+	_companion_nodes.clear()
+	inventories.clear()
+	_stats_cache.clear()
+	_base_rest_timer = 0.0
+
+	var counters_raw: Variant = data.get("id_counters", {})
+	if counters_raw is Dictionary:
+		id_gen.import_counters(counters_raw as Dictionary)
+	else:
+		id_gen.reset()
+
+	var bp_raw: Variant = data.get("base_position", [0.0, 0.0, 0.0])
+	if bp_raw is Array and (bp_raw as Array).size() >= 3:
+		var bp := bp_raw as Array
+		base_position = Vector3(float(bp[0]), float(bp[1]), float(bp[2]))
+
+	var roster_raw: Variant = data.get("roster", {})
+	roster = CommunityRosterLogic.from_dict(roster_raw as Dictionary if roster_raw is Dictionary else {})
+
+	var stash_raw: Variant = data.get("base_stash", {})
+	base_stash = BaseStashLogic.new()
+	if stash_raw is Dictionary:
+		base_stash.from_dict(stash_raw as Dictionary, _item_templates)
+
+	var inv_raw: Variant = data.get("inventories", {})
+	var inv_dict: Dictionary = inv_raw as Dictionary if inv_raw is Dictionary else {}
+	for cid: StringName in roster.get_alive_ids():
+		var rec: Dictionary = roster.members.get(cid, {})
+		var cls_id: StringName = StringName(str(rec.get("class_id", "soldier")))
+		var cls_data: CharacterClassData = _class_catalog.get(cls_id, null) as CharacterClassData
+		var raw_char_inv: Variant = inv_dict.get(String(cid), null)
+		var inv: CharacterInventoryLogic
+		if raw_char_inv is Dictionary and not (raw_char_inv as Dictionary).is_empty():
+			inv = CharacterInventoryLogic.from_dict(raw_char_inv as Dictionary, cls_data, _item_templates, id_gen)
+		else:
+			inv = CharacterInventoryLogic.new(cid, cls_data, _item_templates, id_gen)
+		inventories[cid] = inv
+
+	for cid: StringName in roster.get_alive_ids():
+		var rec: Dictionary = roster.members[cid]
+		var cls_id: StringName = StringName(str(rec.get("class_id", "soldier")))
+		var inv: CharacterInventoryLogic = get_inventory(cid)
+		EventBus.character_recruited.emit(cid, roster.community_id, cls_id)
+		EventBus.character_vitals_updated.emit(cid, float(rec["hp"]), float(rec["max_hp"]))
+		if inv != null:
+			EventBus.character_loadout_updated.emit(cid, _build_loadout_snapshot(cid, inv))
+
+	if roster.active_char_id != &"":
+		EventBus.character_switched.emit(roster.active_char_id, &"")
+
+	_sync_companions_3d()
+	var comp_pos_raw: Variant = data.get("companion_positions", {})
+	if comp_pos_raw is Dictionary:
+		var comp_pos_dict := comp_pos_raw as Dictionary
+		for cid: StringName in _companion_nodes.keys():
+			var pos_var: Variant = comp_pos_dict.get(String(cid), null)
+			if pos_var is Array and (pos_var as Array).size() >= 3:
+				var p_arr := pos_var as Array
+				(_companion_nodes[cid] as Node3D).global_position = Vector3(float(p_arr[0]), float(p_arr[1]), float(p_arr[2]))
+
+	EventBus.expedition_squad_changed.emit(roster.community_id, roster.active_char_id, roster.companion_ids)
+	roster_changed.emit()
 
 
 func _on_entity_died(entity_id: StringName, _entity_type: StringName, _position: Vector3) -> void:

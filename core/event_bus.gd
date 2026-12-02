@@ -54,7 +54,7 @@ signal character_effective_stats_updated(char_id: StringName, stats_snapshot: Di
 # --- Almacén propio, armas y curación ---
 signal character_loadout_updated(char_id: StringName, loadout_snapshot: Dictionary)
 signal character_ammo_sync(char_id: StringName, weapon_id: StringName, mag_ammo: int, reserve_ammo: int)
-signal character_weapons_sync(char_id: StringName, ranged_id: StringName, melee_id: StringName)
+signal character_weapons_sync(char_id: StringName, ranged_id: StringName, melee_id: StringName, ranged_slot_idx: int)
 signal medkit_use_requested(char_id: StringName, aura_radius: float)
 signal character_healed(char_id: StringName, heal_amount: float, aura_radius: float)
 signal character_vitals_updated(char_id: StringName, current_hp: float, max_hp: float)
@@ -62,3 +62,10 @@ signal loot_pickup_requested(pickup_id: StringName, char_id: StringName, pickup_
 signal loot_pickup_resolved(pickup_id: StringName, remaining_amount: int)
 signal loot_collected(char_id: StringName, pickup_type: StringName, amount: int)
 signal system_notification(message: String)
+
+# --- Guardado y estado global ---
+signal save_game_requested(slot_name: String)
+signal load_game_requested(slot_name: String)
+signal save_game_completed(slot_name: String, success: bool, message: String)
+signal load_game_completed(slot_name: String, success: bool, message: String)
+signal world_state_reset()

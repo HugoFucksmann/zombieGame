@@ -59,6 +59,7 @@ func _ready() -> void:
 	EventBus.character_weapons_sync.connect(_on_character_weapons_sync)
 	EventBus.character_loadout_updated.connect(_on_character_loadout_updated)
 	EventBus.character_died_permanently.connect(_on_character_died_permanently)
+	EventBus.world_state_reset.connect(_on_world_state_reset)
 
 
 func _build_reticle() -> void:
@@ -319,7 +320,7 @@ func _on_character_vitals_updated(char_id: StringName, current_hp: float, max_hp
 	_squad_row.set_vitals(char_id, current_hp, max_hp)
 
 
-func _on_character_weapons_sync(char_id: StringName, ranged_id: StringName, melee_id: StringName) -> void:
+func _on_character_weapons_sync(char_id: StringName, ranged_id: StringName, melee_id: StringName, _ranged_slot_idx: int = -1) -> void:
 	if _is_active_or_unset(char_id):
 		_update_weapon_icons(ranged_id, melee_id)
 
@@ -333,6 +334,18 @@ func _on_character_loadout_updated(char_id: StringName, loadout_snapshot: Dictio
 
 func _on_character_died_permanently(dead_id: StringName, _community_id: StringName) -> void:
 	_squad_row.remove_character(dead_id)
+
+
+func _on_world_state_reset() -> void:
+	_squad_row.clear_all()
+	_last_hp = -1.0
+	_last_entity_id = &""
+	if _reticle_canvas != null:
+		_reticle_canvas.is_aiming = false
+		_reticle_canvas.is_reloading = false
+		_reticle_canvas.hit_flash = 0.0
+		_reticle_canvas.damage_vignette = 0.0
+		_reticle_canvas.queue_redraw()
 
 
 func _is_active_or_unset(char_id: StringName) -> bool:

@@ -17,6 +17,7 @@ func _ready() -> void:
 	EventBus.character_loadout_updated.connect(_on_character_loadout_updated)
 	EventBus.entity_died.connect(_on_entity_died)
 	EventBus.xp_awarded.connect(_on_xp_awarded)
+	EventBus.world_state_reset.connect(_on_world_state_reset)
 
 
 func register_character(char_id: StringName, class_id: StringName, rolled_stats: Dictionary = {}) -> CharacterProgressionLogic:
@@ -114,3 +115,46 @@ func _on_entity_died(entity_id: StringName, entity_type: StringName, _position: 
 
 func _on_xp_awarded(_char_id: StringName, amount: int) -> void:
 	grant_xp_to_active(amount)
+
+
+func _on_world_state_reset() -> void:
+	profiles.clear()
+	_equipment_cache.clear()
+	active_char_id = &""
+
+
+func export_state() -> Dictionary:
+	var profiles_out: Dictionary = {}
+	for cid: StringName in profiles.keys():
+		var prog: CharacterProgressionLogic = profiles[cid] as CharacterProgressionLogic
+		if prog != null:
+			profiles_out[String(cid)] = prog.to_dict()
+	return {
+		"active_char_id": String(active_char_id),
+		"profiles": profiles_out,
+	}
+
+
+func import_state(data: Dictionary) -> void:
+	profiles.clear()
+	_equipment_cache.clear()
+	active_char_id = StringName(str(data.get("active_char_id", "")))
+
+	var raw_profiles: Variant = data.get("profiles", {})
+	if not (raw_profiles is Dictionary):
+		return
+	var profiles_dict := raw_profiles as Dictionary
+	for k: Variant in profiles_dict.keys():
+		var entry: Variant = profiles_dict[k]
+		if not (entry is Dictionary):
+			continue
+		var p_dict := entry as Dictionary
+		if str(p_dict.get("char_id", "")).is_empty():
+			p_dict = p_dict.duplicate()
+			p_dict["char_id"] = str(k)
+		var cls_id := StringName(str(p_dict.get("class_id", "soldier")))
+		var cls_data: CharacterClassData = catalog.get_by_id(cls_id)
+		var prog: CharacterProgressionLogic = CharacterProgressionLogic.from_dict(p_dict, cls_data)
+		if prog != null and prog.char_id != &"":
+			profiles[prog.char_id] = prog
+

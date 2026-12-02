@@ -62,6 +62,10 @@ func set_reserve(weapon_id: StringName, amount: int) -> void:
 	reserve_ammo[weapon_id] = maxi(0, amount)
 
 
+func get_active_inventory_slot() -> int:
+	return _get_active_inventory_slot()
+
+
 func _get_active_inventory_slot() -> int:
 	if active_ranged_index >= 0 and active_ranged_index < _slot_inventory_indices.size():
 		return _slot_inventory_indices[active_ranged_index]

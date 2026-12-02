@@ -26,6 +26,8 @@ const USE_MEDKIT: StringName = &"use_medkit"
 const DODGE: StringName = &"dodge"
 const CROUCH: StringName = &"crouch"
 const TOGGLE_FLASHLIGHT: StringName = &"toggle_flashlight"
+const QUICK_SAVE: StringName = &"quick_save"
+const QUICK_LOAD: StringName = &"quick_load"
 
 
 static func ensure_registered() -> void:
@@ -50,6 +52,8 @@ static func ensure_registered() -> void:
 	_ensure_key(DODGE, [KEY_SPACE])
 	_ensure_key(CROUCH, [KEY_CTRL])
 	_ensure_key(TOGGLE_FLASHLIGHT, [KEY_T])
+	_ensure_key(QUICK_SAVE, [KEY_F5])
+	_ensure_key(QUICK_LOAD, [KEY_F9])
 
 	_ensure_mouse(PRIMARY_ATTACK, MOUSE_BUTTON_LEFT)
 	_ensure_mouse(AIM, MOUSE_BUTTON_RIGHT)

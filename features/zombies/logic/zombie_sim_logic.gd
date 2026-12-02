@@ -583,3 +583,63 @@ func _mark_dead(rec: ZombieRecord) -> void:
 	rec.knockback_velocity = Vector3.ZERO
 	rec.attack_pending = false
 	rec.dead_cleanup_timer = 0.0
+
+
+func to_dict(include_dead: bool = false) -> Dictionary:
+	var rec_out: Dictionary = {}
+	for z_id: StringName in records.keys():
+		var rec: ZombieRecord = records[z_id] as ZombieRecord
+		if rec == null:
+			continue
+		if rec.is_dead and not include_dead:
+			continue
+		rec_out[String(z_id)] = rec.to_dict()
+
+	return {
+		"near_radius": near_radius,
+		"mid_radius": mid_radius,
+		"max_near_active": max_near_active,
+		"hostility_enabled": hostility_enabled,
+		"safe_zone_center": [safe_zone_center.x, safe_zone_center.y, safe_zone_center.z],
+		"safe_zone_radius": safe_zone_radius,
+		"records": rec_out,
+	}
+
+
+func from_dict(data: Dictionary) -> void:
+	records.clear()
+	near_radius = maxf(5.0, float(data.get("near_radius", DEFAULT_NEAR_RADIUS)))
+	mid_radius = maxf(near_radius + 5.0, float(data.get("mid_radius", DEFAULT_MID_RADIUS)))
+	max_near_active = maxi(1, int(data.get("max_near_active", DEFAULT_MAX_NEAR_ACTIVE)))
+	hostility_enabled = bool(data.get("hostility_enabled", true))
+	safe_zone_radius = maxf(0.0, float(data.get("safe_zone_radius", 0.0)))
+
+	var szc: Variant = data.get("safe_zone_center", [0.0, 0.0, 0.0])
+	if szc is Array and (szc as Array).size() >= 3:
+		var a := szc as Array
+		safe_zone_center = Vector3(float(a[0]), float(a[1]), float(a[2]))
+	else:
+		safe_zone_center = Vector3.ZERO
+
+	var raw_records: Variant = data.get("records", {})
+	if raw_records is Dictionary:
+		var rec_dict := raw_records as Dictionary
+		for k: Variant in rec_dict.keys():
+			var item: Variant = rec_dict[k]
+			if not (item is Dictionary):
+				continue
+			var entry := item as Dictionary
+			if str(entry.get("zombie_id", "")).is_empty():
+				entry = entry.duplicate()
+				entry["zombie_id"] = str(k)
+			var rec: ZombieRecord = ZombieRecord.from_dict(entry)
+			if rec.zombie_id != &"":
+				records[rec.zombie_id] = rec
+	elif raw_records is Array:
+		for item: Variant in (raw_records as Array):
+			if not (item is Dictionary):
+				continue
+			var rec: ZombieRecord = ZombieRecord.from_dict(item as Dictionary)
+			if rec.zombie_id != &"":
+				records[rec.zombie_id] = rec
+

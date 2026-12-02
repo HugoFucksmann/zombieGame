@@ -96,6 +96,7 @@ func _ready() -> void:
 	EventBus.character_vitals_updated.connect(_on_character_vitals_updated)
 	EventBus.character_healed.connect(_on_character_healed)
 	EventBus.character_died_permanently.connect(_on_character_died_permanently)
+	EventBus.world_state_reset.connect(_on_world_state_reset)
 
 	_sync_equipped_visuals()
 	_emit_hud_snapshot()
@@ -357,7 +358,7 @@ func _handle_weapon_switch(frame: PlayerInputFrame) -> void:
 
 	if changed:
 		_rebuild_weapon_visuals()
-		EventBus.character_weapons_sync.emit(entity_id, _active_weapon().data.weapon_id, _active_melee().data.weapon_id)
+		EventBus.character_weapons_sync.emit(entity_id, _active_weapon().data.weapon_id, _active_melee().data.weapon_id, _arsenal.get_active_inventory_slot())
 
 
 func _execute_melee_attack(melee: MeleeWeaponLogic) -> void:
@@ -412,11 +413,15 @@ func _on_character_switched(new_active_id: StringName, previous_active_id: Strin
 		}
 
 	entity_id = new_active_id
+	_active_initialized_char_id = &""
 	_active_weapon().cancel_reload()
 	_arsenal.invalidate_loadout()
+	dodge.active_timer = 0.0
+	velocity = Vector3.ZERO
 	set_meta(EntityTags.META_ENTITY_ID, entity_id)
 	health_component.entity_id = entity_id
 	health_component.logic.is_dead = false
+	health_component.logic.invulnerable = false
 	_is_aiming = false
 	is_crouching = false
 	_camera_rig.set_aiming(false)
@@ -447,6 +452,10 @@ func _apply_loadout(loadout: Dictionary) -> void:
 	var result: Dictionary = _arsenal.apply_loadout(loadout, entity_id)
 	if bool(result["armor_changed"]) and not _rig.is_empty():
 		HumanoidRigBuilder.apply_equipped_armor(_rig, _arsenal.equipped_armor_ids)
+	if loadout.has("tint_color") and loadout["tint_color"] is Color and not _rig.is_empty():
+		var tint_col := loadout["tint_color"] as Color
+		HumanoidRigBuilder.set_rig_tint(_rig, tint_col)
+		_motion_driver.set_base_tint(tint_col)
 	_sync_melee_shape()
 	if bool(result["refresh_weapons"]):
 		_active_weapon().cancel_reload()
@@ -590,3 +599,110 @@ func _emit_hud_snapshot(delta: float = 0.0) -> void:
 
 	if force:
 		_hud_heartbeat = 0.0
+
+
+func _on_world_state_reset() -> void:
+	_char_vitals.clear()
+	_stats_cache_by_char.clear()
+	_loadout_cache_by_char.clear()
+	_active_initialized_char_id = &""
+	_arsenal.invalidate_loadout()
+	dodge.active_timer = 0.0
+	dodge.cooldown_remaining = 0.0
+	velocity = Vector3.ZERO
+	_is_aiming = false
+	is_crouching = false
+	flashlight_on = true
+	if _camera_rig != null:
+		_camera_rig.set_aiming(false)
+	if health_component != null:
+		health_component.logic.invulnerable = false
+		health_component.logic.is_dead = false
+	_hud_key.clear()
+	_stance_key.clear()
+
+
+func export_state() -> Dictionary:
+	var vitals_out: Dictionary = {}
+	for cid: StringName in _char_vitals.keys():
+		var entry: Dictionary = _char_vitals[cid] as Dictionary
+		vitals_out[String(cid)] = {
+			"hp": float(entry.get("hp", 100.0)),
+			"stamina": float(entry.get("stamina", stamina.max_stamina)),
+		}
+	if entity_id != &"" and health_component != null:
+		vitals_out[String(entity_id)] = {
+			"hp": health_component.logic.current_hp,
+			"stamina": stamina.current_stamina,
+		}
+
+	return {
+		"entity_id": String(entity_id),
+		"position": [global_position.x, global_position.y, global_position.z],
+		"body_yaw": _visual_root.rotation.y if _visual_root != null else 0.0,
+		"camera_yaw": _camera_rig.yaw if _camera_rig != null else 0.0,
+		"camera_pitch": _camera_rig.pitch if _camera_rig != null else -0.18,
+		"is_crouching": is_crouching,
+		"flashlight_on": flashlight_on,
+		"stamina": stamina.current_stamina,
+		"dodge_cooldown_remaining": dodge.cooldown_remaining,
+		"char_vitals": vitals_out,
+	}
+
+
+func import_state(data: Dictionary) -> void:
+	var pos_raw: Variant = data.get("position", [0.0, 0.1, 0.0])
+	if pos_raw is Array and (pos_raw as Array).size() >= 3:
+		var pa := pos_raw as Array
+		global_position = Vector3(float(pa[0]), float(pa[1]), float(pa[2]))
+
+	velocity = Vector3.ZERO
+	dodge.active_timer = 0.0
+	dodge.cooldown_remaining = maxf(0.0, float(data.get("dodge_cooldown_remaining", 0.0)))
+	if _visual_root != null:
+		_visual_root.rotation.y = float(data.get("body_yaw", 0.0))
+	if _camera_rig != null:
+		_camera_rig.yaw = float(data.get("camera_yaw", 0.0))
+		_camera_rig.pitch = clampf(
+			float(data.get("camera_pitch", -0.18)),
+			deg_to_rad(_camera_rig.min_pitch_deg),
+			deg_to_rad(_camera_rig.max_pitch_deg)
+		)
+		_camera_rig.set_aiming(false)
+		_camera_rig.update_rig(0.0, is_crouching, 0.0, false)
+
+	_is_aiming = false
+	is_crouching = bool(data.get("is_crouching", false))
+	flashlight_on = bool(data.get("flashlight_on", true))
+
+	var vitals_raw: Variant = data.get("char_vitals", {})
+	if vitals_raw is Dictionary:
+		var vd := vitals_raw as Dictionary
+		for k: Variant in vd.keys():
+			var item: Variant = vd[k]
+			if item is Dictionary:
+				var cid := StringName(str(k))
+				var entry := item as Dictionary
+				var existing: Dictionary = _char_vitals.get(cid, {})
+				_char_vitals[cid] = {
+					"hp": float(entry.get("hp", existing.get("hp", 100.0))),
+					"stamina": float(entry.get("stamina", existing.get("stamina", stamina.max_stamina))),
+				}
+
+	if entity_id != &"" and _char_vitals.has(entity_id):
+		var active_vit: Dictionary = _char_vitals[entity_id] as Dictionary
+		if health_component != null:
+			health_component.logic.is_dead = false
+			health_component.logic.invulnerable = false
+			health_component.logic.current_hp = clampf(float(active_vit.get("hp", health_component.logic.max_hp)), 1.0, health_component.logic.max_hp)
+			_prev_hp = health_component.logic.current_hp
+			EventBus.character_vitals_updated.emit(entity_id, health_component.logic.current_hp, health_component.logic.max_hp)
+		stamina.current_stamina = clampf(float(active_vit.get("stamina", stamina.max_stamina)), 0.0, stamina.max_stamina)
+	elif data.has("stamina"):
+		stamina.current_stamina = clampf(float(data.get("stamina", stamina.max_stamina)), 0.0, stamina.max_stamina)
+
+	_sync_equipped_visuals()
+	_hud_key.clear()
+	_stance_key.clear()
+	_emit_hud_snapshot(HUD_HEARTBEAT_SEC)
+

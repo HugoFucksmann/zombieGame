@@ -1,0 +1,12 @@
+{
+  "name": "zombiegame-godot-workspace",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node tools/aistudio_preview_server.mjs",
+    "build": "node --check tools/aistudio_preview_server.mjs",
+    "lint": "node --check tools/aistudio_preview_server.mjs",
+    "start": "node tools/aistudio_preview_server.mjs"
+  }
+}

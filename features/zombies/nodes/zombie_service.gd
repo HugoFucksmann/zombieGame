@@ -43,6 +43,7 @@ func _ready() -> void:
 	EventBus.melee_outcome_triggered.connect(_on_melee_outcome_triggered)
 	EventBus.damage_requested.connect(_on_damage_requested)
 	EventBus.shot_fired.connect(_on_shot_fired)
+	EventBus.world_state_reset.connect(_on_world_state_reset)
 
 
 func _load_defaults() -> void:
@@ -306,3 +307,45 @@ func _on_shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3,
 	EventBus.hit_confirmed.emit(z_id, applied_dmg, killed, hit_pos)
 	if killed:
 		EventBus.entity_died.emit(z_id, arch.entity_type, rec.position)
+
+
+func _clear_all_zombies() -> void:
+	for z_id: StringName in _active_actors.keys():
+		var actor: ZombieActor3D = _active_actors[z_id] as ZombieActor3D
+		if actor != null:
+			actor.deactivate()
+			_free_actors.append(actor)
+	_active_actors.clear()
+	_recent_melee_attacks.clear()
+	sim.records.clear()
+	if _multimesh_renderer != null:
+		_multimesh_renderer.update_batches(sim.records, _all_variants)
+
+
+func _on_world_state_reset() -> void:
+	_clear_all_zombies()
+
+
+func export_state() -> Dictionary:
+	return {
+		"id_counters": id_gen.export_counters(),
+		"sim": sim.to_dict(false),
+	}
+
+
+func import_state(data: Dictionary) -> void:
+	_clear_all_zombies()
+
+	var counters_raw: Variant = data.get("id_counters", {})
+	if counters_raw is Dictionary:
+		id_gen.import_counters(counters_raw as Dictionary)
+	else:
+		id_gen.reset()
+
+	var sim_raw: Variant = data.get("sim", {})
+	if sim_raw is Dictionary:
+		sim.from_dict(sim_raw as Dictionary)
+
+	if _multimesh_renderer != null:
+		_multimesh_renderer.update_batches(sim.records, _all_variants)
+

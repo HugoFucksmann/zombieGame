@@ -62,7 +62,9 @@ func add_item(inst: ItemInstanceLogic, templates: Dictionary, preferred_pos: Vec
 	var item_size: Vector2i = inst.get_grid_size(templates)
 	var max_stack: int = inst.get_max_stack(templates)
 
-	# Si es apilable y no pidió celda exacta, intentar fusionar primero con pilas existentes
+	# Si es apilable y no pidió celda exacta, intentar fusionar primero con pilas existentes (atómico si luego no entra el resto)
+	var merge_ops: Array[Dictionary] = []
+	var orig_stack: int = inst.stack_count
 	if max_stack > 1 and preferred_pos.x < 0:
 		var remaining: int = inst.stack_count
 		for existing: ItemInstanceLogic in items.values():
@@ -70,6 +72,7 @@ func add_item(inst: ItemInstanceLogic, templates: Dictionary, preferred_pos: Vec
 				var space: int = max_stack - existing.stack_count
 				var add_now: int = mini(space, remaining)
 				existing.stack_count += add_now
+				merge_ops.append({"inst": existing, "added": add_now})
 				remaining -= add_now
 				if remaining <= 0:
 					return true
@@ -82,6 +85,10 @@ func add_item(inst: ItemInstanceLogic, templates: Dictionary, preferred_pos: Vec
 	else:
 		target_pos = find_first_fit(item_size)
 		if target_pos.x < 0:
+			for op: Dictionary in merge_ops:
+				var ex := op["inst"] as ItemInstanceLogic
+				ex.stack_count -= int(op["added"])
+			inst.stack_count = orig_stack
 			return false
 
 	inst.grid_pos = target_pos
@@ -284,10 +291,17 @@ func from_dict(data: Dictionary, templates: Dictionary) -> void:
 	items.clear()
 	_cells.resize(columns * max_rows)
 	_cells.fill(&"")
-	var raw_items: Array = data.get("items", [])
+	var raw_items_var: Variant = data.get("items", [])
+	if not (raw_items_var is Array):
+		return
+	var raw_items: Array = raw_items_var as Array
 	for raw: Variant in raw_items:
 		if raw is Dictionary:
-			var inst := ItemInstanceLogic.from_dict(raw as Dictionary)
+			var inst: ItemInstanceLogic = ItemInstanceLogic.from_dict(raw as Dictionary)
+			if inst == null or items.has(inst.instance_id):
+				continue
+			if not templates.is_empty() and not templates.has(inst.item_id):
+				continue
 			var sz: Vector2i = inst.get_grid_size(templates)
 			if inst.grid_pos.x >= 0 and inst.grid_pos.y >= 0 and can_place_at(inst.grid_pos, sz):
 				items[inst.instance_id] = inst

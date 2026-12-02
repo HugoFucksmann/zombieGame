@@ -6,6 +6,7 @@ extends PanelContainer
 ## - Marco 9-slice metálico, emblema transparente, retrato circular vivo de clase y preview de armas.
 
 signal character_confirmed(display_name: String, class_id: StringName, rolled_stats: Dictionary)
+signal continue_save_requested()
 
 
 class VignetteOverlay extends Control:
@@ -33,6 +34,7 @@ var _stats_box: VBoxContainer
 var _total_label: Label
 var _roll_count: int = 0
 var _roll_count_label: Label
+var _continue_btn: Button
 
 
 func setup(classes: Array[CharacterClassData]) -> void:
@@ -293,13 +295,27 @@ func _build_ui() -> void:
 	roll_footer.add_child(reroll_btn)
 
 	# CTA principal
+	var cta_row := HBoxContainer.new()
+	cta_row.add_theme_constant_override("separation", 12)
+	root_vbox.add_child(cta_row)
+
+	_continue_btn = Button.new()
+	_continue_btn.text = "CONTINUAR PARTIDA GUARDADA"
+	_continue_btn.custom_minimum_size = Vector2(280, 46)
+	_continue_btn.add_theme_font_size_override("font_size", 14)
+	_continue_btn.visible = false
+	DarkThemeFactory.style_tactical_button(_continue_btn, false)
+	_continue_btn.pressed.connect(func() -> void: continue_save_requested.emit())
+	cta_row.add_child(_continue_btn)
+
 	var confirm_btn := Button.new()
 	confirm_btn.text = "ENTRAR A LA ZONA CON ESTE SUPERVIVIENTE"
+	confirm_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	confirm_btn.custom_minimum_size = Vector2(0, 46)
 	confirm_btn.add_theme_font_size_override("font_size", 15)
 	DarkThemeFactory.style_tactical_button(confirm_btn, true)
 	confirm_btn.pressed.connect(_on_confirm_pressed)
-	root_vbox.add_child(confirm_btn)
+	cta_row.add_child(confirm_btn)
 
 
 func _reroll_stats() -> void:
@@ -392,6 +408,16 @@ func _refresh_class_info() -> void:
 		cls.starting_equipment_ids.size(),
 		med_total,
 	]
+
+
+func set_continue_available(available: bool, info_text: String = "") -> void:
+	if _continue_btn == null:
+		return
+	_continue_btn.visible = available
+	if available and not info_text.is_empty():
+		_continue_btn.text = "CONTINUAR (%s)" % info_text
+	else:
+		_continue_btn.text = "CONTINUAR PARTIDA GUARDADA"
 
 
 func _on_confirm_pressed() -> void:

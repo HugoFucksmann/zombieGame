@@ -161,18 +161,30 @@ func to_dict() -> Dictionary:
 
 
 static func from_dict(data: Dictionary) -> ItemInstanceLogic:
+	if data.is_empty():
+		return null
+	var iid := StringName(str(data.get("instance_id", "")))
+	var it_id := StringName(str(data.get("item_id", "")))
+	if iid == &"" or it_id == &"":
+		return null
 	var inst := ItemInstanceLogic.new(
-		StringName(str(data.get("instance_id", ""))),
-		StringName(str(data.get("item_id", ""))),
+		iid,
+		it_id,
 		int(data.get("stack_count", 1)),
 		int(data.get("mag_ammo", 0))
 	)
-	var gp: Array = data.get("grid_pos", [-1, -1])
-	if gp.size() >= 2:
-		inst.grid_pos = Vector2i(int(gp[0]), int(gp[1]))
-	var mods_dict: Dictionary = data.get("installed_mods", {})
-	for k: Variant in mods_dict.keys():
-		var m_raw: Variant = mods_dict[k]
-		if m_raw is Dictionary:
-			inst.installed_mods[int(str(k))] = ItemInstanceLogic.from_dict(m_raw as Dictionary)
+	var gp_raw: Variant = data.get("grid_pos", [-1, -1])
+	if gp_raw is Array:
+		var gp := gp_raw as Array
+		if gp.size() >= 2:
+			inst.grid_pos = Vector2i(int(gp[0]), int(gp[1]))
+	var mods_raw: Variant = data.get("installed_mods", {})
+	if mods_raw is Dictionary:
+		var mods_dict := mods_raw as Dictionary
+		for k: Variant in mods_dict.keys():
+			var m_raw: Variant = mods_dict[k]
+			if m_raw is Dictionary:
+				var mod_inst: ItemInstanceLogic = ItemInstanceLogic.from_dict(m_raw as Dictionary)
+				if mod_inst != null:
+					inst.installed_mods[int(str(k))] = mod_inst
 	return inst

@@ -286,5 +286,6 @@ func _test_arsenal_secondary_slot_mods_and_slot_indices() -> void:
 	}
 	arsenal.apply_loadout(dual_pistol_loadout, &"c_dual")
 	assert_eq(arsenal.active_ranged_index, 1, "selects active_ranged_slot 1 even with duplicate weapon_id")
+	assert_eq(arsenal.get_active_inventory_slot(), 1, "exposes mapped inventory slot index 1")
 	assert_eq(arsenal.active_ranged().current_ammo, 4, "restores per-slot mag ammo for slot 1")
 	assert_true(arsenal.active_slot_has_mod(&"mod_red_dot"), "reads mods from active slot 1")

@@ -13,6 +13,7 @@ func run() -> void:
 	_test_community_roster_switching_and_permadeath()
 	_test_etapa2_drag_drop_merge_swap_and_locked_rows()
 	_test_phase1_mod_mag_refund_and_slot_selection()
+	_test_paso_a_atomic_grid_duplicate_get_mag_and_vitals_flag()
 
 
 func _test_stat_roller_excludes_damage_reduction() -> void:
@@ -405,4 +406,43 @@ func _test_phase1_mod_mag_refund_and_slot_selection() -> void:
 	assert_true(roster.is_in_base(&"c1"), "non-companion member rests in base")
 	assert_near(roster.heal_member(&"c1", 35.0), 35.0, 0.01, "heals resting base member directly")
 	assert_near(float(roster.members[&"c1"]["hp"]), 75.0, 0.01, "base member hp updated")
+
+
+func _test_paso_a_atomic_grid_duplicate_get_mag_and_vitals_flag() -> void:
+	var templates: Dictionary = GameDataCatalog.load_all_item_templates()
+	var id_gen := IdGenerator.new()
+
+	# 1) Atomicidad en add_item cuando el merge parcial deja remanente sin celda libre
+	var tiny_grid := GridInventoryLogic.new(1, 1, 1)
+	var existing_ammo := ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"ammo_pistol", 40)
+	assert_true(tiny_grid.add_item(existing_ammo, templates, Vector2i(0, 0)), "fills 1x1 grid with partial ammo stack")
+	var incoming_ammo := ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"ammo_pistol", 10)
+	assert_false(tiny_grid.add_item(incoming_ammo, templates), "rejects add_item atomically when remainder has no free cell")
+	assert_eq(existing_ammo.stack_count, 40, "rolls back existing stack_count on atomic failure")
+	assert_eq(incoming_ammo.stack_count, 10, "rolls back incoming stack_count on atomic failure")
+
+	# 2) get_mag con arma duplicada en slot 0 y slot 1 prioriza active_ranged_slot
+	var catalog := ClassCatalog.new()
+	catalog.load_defaults()
+	var gun_inv := CharacterInventoryLogic.new(&"c_dup", catalog.get_by_id(&"gunslinger"), templates, id_gen)
+	gun_inv.primary_weapon.mag_ammo = 11
+	var p2 := ItemInstanceLogic.new(id_gen.next_id(&"wpn"), &"pistol", 1, 3)
+	assert_true(gun_inv.backpack.add_item(p2, templates), "adds second pistol")
+	assert_true(gun_inv.equip_ranged_from_backpack(p2.instance_id, 1), "equips second pistol in slot 1")
+	assert_true(gun_inv.select_ranged_slot(1), "activates slot 1")
+	assert_eq(gun_inv.get_mag(&"pistol"), 3, "get_mag reads active secondary pistol instead of primary")
+
+	# 3) vitals_initialized y heal_base_members_list
+	var roster := CommunityRosterLogic.new()
+	var stats := StatRollerLogic.roll_all_stats()
+	roster.recruit_member(&"c0", "Leader", &"soldier", stats, Color.WHITE)
+	roster.recruit_member(&"c1", "MedicRest", &"sniper", stats, Color.WHITE)
+	assert_false(roster.is_vitals_initialized(&"c1"), "new member starts with vitals_initialized=false")
+	roster.mark_vitals_initialized(&"c1")
+	assert_true(roster.is_vitals_initialized(&"c1"), "marks vitals_initialized=true")
+	roster.set_member_vitals(&"c1", 60.0, 115.0)
+	var healed_ids: Array[StringName] = roster.heal_base_members_list(5.0)
+	assert_eq(healed_ids.size(), 1, "heal_base_members_list returns healed member IDs")
+	assert_eq(healed_ids[0], &"c1", "returns c1 as healed resting base member")
+
 

@@ -7,6 +7,7 @@ var _player: PlayerCombatController
 var _progression: ProgressionService
 var _community: CommunityService
 var _zombies: ZombieService
+var _save: SaveService
 
 var _ui_layer: CanvasLayer
 var _creator_panel: CharacterCreatorPanel
@@ -16,6 +17,7 @@ var _game_over_panel: PanelContainer
 var _reticle_hud: WeaponReticleHud
 var _status_bar: PanelContainer
 var _status_hint: Label
+var _load_last_btn: Button
 
 var _class_names: Dictionary = {}
 var _game_started: bool = false
@@ -71,6 +73,15 @@ func _ready() -> void:
 	for cls: CharacterClassData in _progression.catalog.get_all():
 		_class_names[cls.class_id] = "%s (%s)" % [cls.display_name, cls.specialty_label]
 
+	_save = SaveService.new()
+	_save.name = "SaveService"
+	add_child(_save)
+	_save.register_section(&"progression", Callable(_progression, "export_state"), Callable(_progression, "import_state"), 10)
+	_save.register_section(&"community", Callable(_community, "export_state"), Callable(_community, "import_state"), 20)
+	_save.register_section(&"player", Callable(_player, "export_state"), Callable(_player, "import_state"), 30)
+	_save.register_section(&"zombies", Callable(_zombies, "export_state"), Callable(_zombies, "import_state"), 40)
+	_save.summary_provider = Callable(self, "_build_save_summary")
+
 	_build_ui_overlay()
 
 	_community.roster_changed.connect(_refresh_community_ui)
@@ -79,6 +90,7 @@ func _ready() -> void:
 	EventBus.character_loadout_updated.connect(_on_character_data_live_updated)
 	EventBus.character_vitals_updated.connect(_on_character_vitals_live_updated)
 	EventBus.character_died_permanently.connect(_on_character_died_permanently)
+	EventBus.load_game_completed.connect(_on_load_game_completed)
 
 
 func _setup_lighting_and_arena() -> void:
@@ -292,6 +304,11 @@ func _build_ui_overlay() -> void:
 	_ui_layer.add_child(_creator_panel)
 	_creator_panel.setup(_progression.catalog.get_all())
 	_creator_panel.character_confirmed.connect(_on_main_character_confirmed)
+	_creator_panel.continue_save_requested.connect(func() -> void:
+		if _save != null:
+			_save.load_game("quicksave")
+	)
+	_update_creator_continue_state()
 
 	_community_panel = CommunityPanel.new()
 	_community_panel.visible = false
@@ -423,6 +440,17 @@ func _build_ui_overlay() -> void:
 	go_lbl.modulate = Color(0.84, 0.84, 0.82, 1.0)
 	go_vbox.add_child(go_lbl)
 
+	_load_last_btn = Button.new()
+	_load_last_btn.text = "CARGAR ÚLTIMO GUARDADO [F9]"
+	_load_last_btn.custom_minimum_size = Vector2(0, 42)
+	_load_last_btn.visible = false
+	DarkThemeFactory.style_tactical_button(_load_last_btn, false)
+	_load_last_btn.pressed.connect(func() -> void:
+		if _save != null:
+			_save.load_game("quicksave")
+	)
+	go_vbox.add_child(_load_last_btn)
+
 	var retry_btn := Button.new()
 	retry_btn.text = "REINICIAR PARTIDA"
 	retry_btn.custom_minimum_size = Vector2(0, 42)
@@ -437,6 +465,9 @@ func _on_main_character_confirmed(display_name: String, class_id: StringName, ro
 	if _reticle_hud != null:
 		_reticle_hud.visible = true
 	_game_started = true
+	if _save != null:
+		_save.playtime_sec = 0.0
+		_save.tracking_playtime = true
 
 	var main_id: StringName = _community.recruit_survivor(display_name, class_id, rolled_stats, Color(0.24, 0.36, 0.52, 1.0))
 	_progression.register_character(main_id, class_id, rolled_stats)
@@ -483,10 +514,17 @@ func _seed_starter_base_stash() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _save != null and event.is_action_pressed(InputActions.QUICK_LOAD):
+		if _game_started or _game_over_panel.visible:
+			_save.load_game("quicksave")
+			return
+
 	if not _game_started or _game_over_panel.visible:
 		return
 
-	if event.is_action_pressed(InputActions.TOGGLE_COMMUNITY_UI):
+	if _save != null and event.is_action_pressed(InputActions.QUICK_SAVE):
+		_save.save_game("quicksave")
+	elif event.is_action_pressed(InputActions.TOGGLE_COMMUNITY_UI):
 		_toggle_community_panel()
 	elif event.is_action_pressed(InputActions.SWITCH_COMPANION) and not _community_panel.visible:
 		_community.quick_switch_companion()
@@ -517,6 +555,10 @@ func _toggle_community_panel() -> void:
 func _on_character_died_permanently(_dead_id: StringName, _community_id: StringName) -> void:
 	if _community.roster.get_alive_count() <= 0:
 		_zombies.set_hostility_enabled(false)
+		if _save != null:
+			_save.tracking_playtime = false
+		if _load_last_btn != null and _save != null:
+			_load_last_btn.visible = _save.has_save("quicksave")
 		_game_over_panel.visible = true
 		_status_bar.visible = false
 		if _reticle_hud != null:
@@ -569,9 +611,57 @@ func _refresh_community_ui() -> void:
 	var active_prog: CharacterProgressionLogic = _progression.get_profile(_community.roster.active_char_id)
 	var lvl_txt: String = "Nv.%d" % active_prog.level if active_prog != null else ""
 	var zone_txt: String = "BASE" if _community.is_player_in_base() else "EXPEDICIÓN"
-	_status_hint.text = "%s (%s) · %s · %d/2  |  [C] Menú  [F] Relevo" % [
+	_status_hint.text = "%s (%s) · %s · %d/2  |  [C] Menú  [F] Relevo  [F5/F9] Guardar/Cargar" % [
 		active_name.to_upper(),
 		lvl_txt,
 		zone_txt,
 		_community.roster.companion_ids.size(),
 	]
+
+
+func _build_save_summary() -> Dictionary:
+	var active_rec: Dictionary = _community.roster.members.get(_community.roster.active_char_id, {})
+	var active_prog: CharacterProgressionLogic = _progression.get_profile(_community.roster.active_char_id)
+	return {
+		"active_name": str(active_rec.get("name", "Superviviente")),
+		"alive_count": _community.roster.get_alive_count(),
+		"level": active_prog.level if active_prog != null else 1,
+	}
+
+
+func _update_creator_continue_state() -> void:
+	if _creator_panel == null or _save == null:
+		return
+	if not _save.has_save("quicksave"):
+		_creator_panel.set_continue_available(false)
+		return
+	var slots: Array[Dictionary] = _save.list_saves()
+	var info: String = ""
+	for slot_info: Dictionary in slots:
+		if str(slot_info.get("slot_name", "")) == "quicksave":
+			var s: Dictionary = slot_info.get("summary", {}) as Dictionary
+			var aname: String = str(s.get("active_name", ""))
+			var lvl: int = int(s.get("level", 1))
+			var alive: int = int(s.get("alive_count", 0))
+			if not aname.is_empty():
+				info = "%s Nv.%d · %d sup." % [aname, lvl, alive]
+			break
+	_creator_panel.set_continue_available(true, info)
+
+
+func _on_load_game_completed(_slot_name: String, success: bool, _message: String) -> void:
+	if not success:
+		return
+	_creator_panel.visible = false
+	_game_over_panel.visible = false
+	_community_panel.visible = false
+	_status_bar.visible = true
+	if _reticle_hud != null:
+		_reticle_hud.visible = true
+	_game_started = true
+	if _save != null:
+		_save.tracking_playtime = true
+	_zombies.set_hostility_enabled(true)
+	_refresh_community_ui()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+

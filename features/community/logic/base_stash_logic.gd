@@ -65,4 +65,10 @@ func to_dict() -> Dictionary:
 
 
 func from_dict(data: Dictionary, templates: Dictionary) -> void:
-	grid.from_dict(data, templates)
+	var normalized: Dictionary = {
+		"columns": int(data.get("columns", STASH_COLUMNS)),
+		"max_rows": int(data.get("max_rows", STASH_ROWS)),
+		"unlocked_rows": int(data.get("unlocked_rows", STASH_ROWS)),
+		"items": data.get("items", []),
+	}
+	grid.from_dict(normalized, templates)
