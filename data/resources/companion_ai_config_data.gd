@@ -13,6 +13,8 @@ extends Resource
 @export var leader_threat_weight: float = 3.2
 @export var self_threat_weight: float = 2.0
 @export var current_target_stickiness: float = 4.5
+## Los zombis que aún no notaron a nadie solo se engagan dentro de este radio (defensa propia); más lejos se ignoran.
+@export var unalerted_engage_radius: float = 3.5
 
 @export_group("Bandas por Arma e Histéresis")
 @export var sniper_ideal_dist: float = 16.0

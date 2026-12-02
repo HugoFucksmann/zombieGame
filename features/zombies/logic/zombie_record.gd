@@ -75,6 +75,18 @@ var far_accum: float = 0.0
 var dead_cleanup_timer: float = 0.0
 
 
+## True si el zombi ya notó a alguien: investiga, persigue, ataca o conserva un objetivo.
+func is_alerted() -> bool:
+	if is_dead:
+		return false
+	return (
+		ai_state == ZombieStateMachine.AiState.INVESTIGATE
+		or ai_state == ZombieStateMachine.AiState.CHASE
+		or ai_state == ZombieStateMachine.AiState.ATTACK
+		or target_id != &""
+	)
+
+
 func to_dict() -> Dictionary:
 	return {
 		"zombie_id": String(zombie_id),

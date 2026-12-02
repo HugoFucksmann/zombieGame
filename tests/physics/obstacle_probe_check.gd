@@ -60,6 +60,10 @@ func _run() -> void:
 	_check(bool(low_new["center_blocked"]) and bool(low_new["climbable"]), "muro de 0.48 m: el sensor de zombis lo detecta y es climbable")
 	_check(absf(float(low_new["barrier_height"]) - 0.48) < 0.05 and bool(low_new["vault_landing_ok"]) and bool(low_new["landing_free"]), "muro de 0.48 m: altura medida y aterrizaje válido")
 
+	var low_comp: Dictionary = CompanionObstacleSensor.probe_environment(space, Vector3(30.0, 0.0, 1.0), fwd, [])
+	_check(bool(low_comp["center_blocked"]) and bool(low_comp["climbable"]), "muro de 0.48 m: el sensor de compañeros lo detecta y es climbable")
+	_check(bool(low_comp["is_vaultable"]) and bool(low_comp["vault_landing_ok"]) and bool(low_comp["landing_free"]), "muro de 0.48 m: el compañero puede saltarlo")
+
 	var open: Dictionary = _probe(space, -10.0, fwd)
 	_check(not bool(open["center_blocked"]) and not bool(open["climbable"]), "sin obstáculo: nada bloqueado")
 

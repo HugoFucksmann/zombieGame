@@ -154,6 +154,7 @@ func activate(rec: ZombieRecord, arch: ZombieArchetypeData, variant: ZombieVaria
 	visible = true
 	add_to_group(EntityTags.GROUP_ZOMBIE)
 	set_meta(EntityTags.META_ENTITY_ID, zombie_id)
+	set_meta(EntityTags.META_ALERTED, rec.is_alerted())
 
 	_apply_appearance(arch, variant, rec.is_dismembered)
 
@@ -170,6 +171,8 @@ func deactivate() -> void:
 	velocity = Vector3.ZERO
 	if has_meta(EntityTags.META_ENTITY_ID):
 		remove_meta(EntityTags.META_ENTITY_ID)
+	if has_meta(EntityTags.META_ALERTED):
+		remove_meta(EntityTags.META_ALERTED)
 
 
 func _apply_appearance(arch: ZombieArchetypeData, variant: ZombieVariantData, dismembered: bool) -> void:
@@ -211,6 +214,8 @@ func _update_dismember_pose(dismembered: bool) -> void:
 func step_physics(delta: float) -> void:
 	if not is_pooled_active or _current_record == null:
 		return
+
+	set_meta(EntityTags.META_ALERTED, _current_record.is_alerted())
 
 	if _current_record.is_dead:
 		collision_layer = 0

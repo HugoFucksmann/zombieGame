@@ -273,7 +273,8 @@ func _physics_process(delta: float) -> void:
 		if CompanionStateMachine.can_melee(ai_state):
 			if look_to.length_squared() > 0.001:
 				_visual_root.rotation.y = MathUtils.damp_angle(_visual_root.rotation.y, atan2(-look_to.x, -look_to.z), 14.0, delta)
-			if threat_dist <= _combat.get_melee_range() + 0.35:
+			# El golpe necesita línea de visión: no se golpea a través de paredes
+			if threat_dist <= _combat.get_melee_range() + 0.35 and has_los:
 				_combat.perform_melee(char_id, global_position, _cached_threat, look_to, _rng)
 		elif CompanionStateMachine.can_shoot(ai_state):
 			if look_to.length_squared() > 0.001:
@@ -406,7 +407,8 @@ func _refresh_threat_target(space_state: PhysicsDirectSpaceState3D, exclude_rids
 	var eye_pos: Vector3 = global_position + Vector3(0.0, 1.35, 0.0)
 	var nodes: Dictionary = {}
 	var candidates: Array[Dictionary] = CompanionObstacleSensor.gather_threat_candidates(
-		get_tree(), space_state, global_position, eye_pos, exclude_rids, engage_range, nodes
+		get_tree(), space_state, global_position, eye_pos, exclude_rids, engage_range, nodes,
+		_ai_config.unalerted_engage_radius
 	)
 	var winner: Dictionary = CompanionTacticsLogic.select_best_threat(
 		global_position, _leader_node.global_position, candidates, _cached_threat_id, engage_range, _ai_config
@@ -420,7 +422,8 @@ func _refresh_threat_target(space_state: PhysicsDirectSpaceState3D, exclude_rids
 
 
 func _is_threat_valid(node: Node3D) -> bool:
-	return node != null and is_instance_valid(node) and node.is_inside_tree() and node.visible
+	# Un zombi muerto sale del grupo `zombie` aunque su cuerpo siga visible en la animación de muerte
+	return node != null and is_instance_valid(node) and node.is_inside_tree() and node.visible and node.is_in_group(EntityTags.GROUP_ZOMBIE)
 
 
 func _on_damage_requested(target_id: StringName, amount: float, _source_id: StringName, hit_pos: Vector3, _is_melee: bool) -> void:

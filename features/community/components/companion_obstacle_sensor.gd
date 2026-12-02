@@ -8,6 +8,8 @@ extends RefCounted
 
 const MAX_LOS_CANDIDATES_PER_SCAN: int = 10
 const ENV_MASK: int = 1
+## Más bajo que la cintura real: detecta también muros bajos de ~0,5 m (con 0,55 pasaba por encima).
+const WAIST_RAY_Y: float = 0.30
 
 
 static func probe_environment(
@@ -23,7 +25,7 @@ static func probe_environment(
 		exclude_rids,
 		1.45,
 		0.56,
-		0.55,
+		WAIST_RAY_Y,
 		1.40,
 		ENV_MASK
 	)
@@ -53,7 +55,8 @@ static func gather_threat_candidates(
 	eye_pos: Vector3,
 	exclude_rids: Array[RID],
 	max_scan_range: float,
-	out_nodes: Dictionary
+	out_nodes: Dictionary,
+	unalerted_radius: float = INF
 ) -> Array[Dictionary]:
 	var candidates: Array[Dictionary] = []
 	out_nodes.clear()
@@ -68,8 +71,12 @@ static func gather_threat_candidates(
 		if z == null or not z.visible or not z.has_meta(EntityTags.META_ENTITY_ID):
 			continue
 		var d_sq: float = SimLod.flat_distance_sq(self_pos, z.global_position)
-		if d_sq <= max_sq:
-			raw.append({"node": z, "d_sq": d_sq})
+		if d_sq > max_sq:
+			continue
+		# Un zombi que no notó a nadie no es amenaza: dispararle haría ruido y despertaría a la horda
+		if not bool(z.get_meta(EntityTags.META_ALERTED, false)) and d_sq > unalerted_radius * unalerted_radius:
+			continue
+		raw.append({"node": z, "d_sq": d_sq})
 
 	raw.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return float(a["d_sq"]) < float(b["d_sq"])

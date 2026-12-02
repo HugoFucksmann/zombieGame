@@ -23,6 +23,23 @@ func run() -> void:
 	_test_high_obstacle_climb_with_pile_and_hard_ceiling()
 	_test_barrier_impact_noise_events()
 	_test_attack_only_damages_target_actually_in_reach()
+	_test_record_is_alerted_for_companion_filter()
+
+
+func _test_record_is_alerted_for_companion_filter() -> void:
+	var rec := ZombieRecord.new()
+	rec.ai_state = ZombieStateMachine.AiState.WANDER
+	assert_true(not rec.is_alerted(), "wandering zombie is not alerted")
+	rec.ai_state = ZombieStateMachine.AiState.IDLE
+	assert_true(not rec.is_alerted(), "idle zombie is not alerted")
+	for st in [ZombieStateMachine.AiState.INVESTIGATE, ZombieStateMachine.AiState.CHASE, ZombieStateMachine.AiState.ATTACK]:
+		rec.ai_state = st
+		assert_true(rec.is_alerted(), "investigating/chasing/attacking zombie is alerted")
+	rec.ai_state = ZombieStateMachine.AiState.WANDER
+	rec.target_id = &"player_1"
+	assert_true(rec.is_alerted(), "zombie holding a target is alerted")
+	rec.is_dead = true
+	assert_true(not rec.is_alerted(), "dead zombie is never alerted")
 
 
 func _test_tumble_trajectory_and_medium_obstacle_crossing() -> void:
