@@ -191,101 +191,79 @@ func quick_switch_companion() -> void:
 		EventBus.system_notification.emit("Ningún acompañante cerca (máx. %.0fm)" % MAX_SWITCH_DISTANCE)
 
 
-func move_backpack_item(char_id: StringName, instance_id: StringName, target_pos: Vector2i) -> bool:
-	var inv: CharacterInventoryLogic = get_inventory(char_id)
-	if inv == null or not inv.backpack.merge_or_move_item(instance_id, target_pos, inv.templates):
-		return false
+func _publish_inventory(char_id: StringName, inv: CharacterInventoryLogic) -> void:
+	## Notifica a los demás módulos (por EventBus) y a la UI que el inventario cambió.
 	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
 	roster_changed.emit()
+
+
+func _run_inventory_action(char_id: StringName, action: Callable, fail_message: String = "") -> bool:
+	## Ejecuta `action(inv) -> bool` sobre el inventario del personaje. Si tiene éxito publica el
+	## cambio; si falla, avisa con `fail_message` (si hay) y devuelve false.
+	var inv: CharacterInventoryLogic = get_inventory(char_id)
+	if inv == null or not bool(action.call(inv)):
+		if fail_message != "":
+			EventBus.system_notification.emit(fail_message)
+		return false
+	_publish_inventory(char_id, inv)
 	return true
+
+
+func move_backpack_item(char_id: StringName, instance_id: StringName, target_pos: Vector2i) -> bool:
+	return _run_inventory_action(char_id, func(inv: CharacterInventoryLogic) -> bool:
+		return inv.backpack.merge_or_move_item(instance_id, target_pos, inv.templates))
 
 
 func equip_armor_item(char_id: StringName, instance_id: StringName) -> bool:
-	var inv: CharacterInventoryLogic = get_inventory(char_id)
-	if inv == null or not inv.equip_armor_from_backpack(instance_id):
-		EventBus.system_notification.emit("No se pudo equipar la pieza en esa ranura")
-		return false
-	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
-	roster_changed.emit()
-	return true
+	return _run_inventory_action(char_id, func(inv: CharacterInventoryLogic) -> bool:
+		return inv.equip_armor_from_backpack(instance_id),
+		"No se pudo equipar la pieza en esa ranura")
 
 
 func unequip_armor_item(char_id: StringName, slot_key: int, preferred_pos: Vector2i = Vector2i(-1, -1)) -> bool:
-	var inv: CharacterInventoryLogic = get_inventory(char_id)
-	if inv == null or not inv.unequip_armor(slot_key, preferred_pos):
-		EventBus.system_notification.emit("Sin espacio o filas inferiores ocupadas para quitar este equipo")
-		return false
-	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
-	roster_changed.emit()
-	return true
+	return _run_inventory_action(char_id, func(inv: CharacterInventoryLogic) -> bool:
+		return inv.unequip_armor(slot_key, preferred_pos),
+		"Sin espacio o filas inferiores ocupadas para quitar este equipo")
 
 
 func equip_ranged_item(char_id: StringName, instance_id: StringName, slot_idx: int) -> bool:
-	var inv: CharacterInventoryLogic = get_inventory(char_id)
-	if inv == null or not inv.equip_ranged_from_backpack(instance_id, slot_idx):
-		EventBus.system_notification.emit("Arma incompatible con la clase o sin espacio para intercambio")
-		return false
-	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
-	roster_changed.emit()
-	return true
+	return _run_inventory_action(char_id, func(inv: CharacterInventoryLogic) -> bool:
+		return inv.equip_ranged_from_backpack(instance_id, slot_idx),
+		"Arma incompatible con la clase o sin espacio para intercambio")
 
 
 func unequip_ranged_item(char_id: StringName, slot_idx: int, preferred_pos: Vector2i = Vector2i(-1, -1)) -> bool:
-	var inv: CharacterInventoryLogic = get_inventory(char_id)
-	if inv == null or not inv.unequip_ranged_slot(slot_idx, preferred_pos):
-		EventBus.system_notification.emit("No hay espacio suficiente en la mochila")
-		return false
-	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
-	roster_changed.emit()
-	return true
+	return _run_inventory_action(char_id, func(inv: CharacterInventoryLogic) -> bool:
+		return inv.unequip_ranged_slot(slot_idx, preferred_pos),
+		"No hay espacio suficiente en la mochila")
 
 
 func select_ranged_slot(char_id: StringName, slot_idx: int) -> bool:
-	var inv: CharacterInventoryLogic = get_inventory(char_id)
-	if inv == null or not inv.select_ranged_slot(slot_idx):
-		return false
-	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
-	roster_changed.emit()
-	return true
+	return _run_inventory_action(char_id, func(inv: CharacterInventoryLogic) -> bool:
+		return inv.select_ranged_slot(slot_idx))
 
 
 func swap_ranged_slots(char_id: StringName) -> bool:
-	var inv: CharacterInventoryLogic = get_inventory(char_id)
-	if inv == null or not inv.swap_ranged_slots():
-		EventBus.system_notification.emit("Tu clase no permite intercambiar esas ranuras de arma")
-		return false
-	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
-	roster_changed.emit()
-	return true
+	return _run_inventory_action(char_id, func(inv: CharacterInventoryLogic) -> bool:
+		return inv.swap_ranged_slots(),
+		"Tu clase no permite intercambiar esas ranuras de arma")
 
 
 func equip_melee_item(char_id: StringName, instance_id: StringName) -> bool:
-	var inv: CharacterInventoryLogic = get_inventory(char_id)
-	if inv == null or not inv.equip_melee_from_backpack(instance_id):
-		return false
-	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
-	roster_changed.emit()
-	return true
+	return _run_inventory_action(char_id, func(inv: CharacterInventoryLogic) -> bool:
+		return inv.equip_melee_from_backpack(instance_id))
 
 
 func attach_weapon_mod(char_id: StringName, slot_idx: int, mod_instance_id: StringName) -> bool:
-	var inv: CharacterInventoryLogic = get_inventory(char_id)
-	if inv == null or not inv.attach_mod_to_ranged_slot(slot_idx, mod_instance_id):
-		EventBus.system_notification.emit("Mod incompatible con este arma o ranura")
-		return false
-	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
-	roster_changed.emit()
-	return true
+	return _run_inventory_action(char_id, func(inv: CharacterInventoryLogic) -> bool:
+		return inv.attach_mod_to_ranged_slot(slot_idx, mod_instance_id),
+		"Mod incompatible con este arma o ranura")
 
 
 func detach_weapon_mod(char_id: StringName, slot_idx: int, mod_slot_type: int, preferred_pos: Vector2i = Vector2i(-1, -1)) -> bool:
-	var inv: CharacterInventoryLogic = get_inventory(char_id)
-	if inv == null or not inv.detach_mod_from_ranged_slot(slot_idx, mod_slot_type, preferred_pos):
-		EventBus.system_notification.emit("No hay espacio libre en la mochila para guardar el mod")
-		return false
-	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
-	roster_changed.emit()
-	return true
+	return _run_inventory_action(char_id, func(inv: CharacterInventoryLogic) -> bool:
+		return inv.detach_mod_from_ranged_slot(slot_idx, mod_slot_type, preferred_pos),
+		"No hay espacio libre en la mochila para guardar el mod")
 
 
 func use_medicine_item(char_id: StringName, med_instance_id: StringName) -> bool:
@@ -295,40 +273,37 @@ func use_medicine_item(char_id: StringName, med_instance_id: StringName) -> bool
 	var med: MedicineData = inv.consume_medicine_instance(med_instance_id)
 	if med == null:
 		return false
-	var heal_eff: float = float(_stats_cache.get(char_id, {}).get("healing_efficiency_mult", 1.0))
-	var aura_r: float = float(_stats_cache.get(char_id, {}).get("field_medic_aura_radius", 0.0)) if med.supports_medic_aura else 0.0
-	var final_heal: float = med.heal_amount * heal_eff
-	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
-	EventBus.character_healed.emit(char_id, final_heal, aura_r)
-	EventBus.system_notification.emit("%s usado (+%.0f HP)" % [med.display_name, final_heal])
+	_apply_medicine(char_id, inv, med, float(_stats_cache.get(char_id, {}).get("field_medic_aura_radius", 0.0)))
 	roster_changed.emit()
 	return true
+
+
+func _apply_medicine(char_id: StringName, inv: CharacterInventoryLogic, med: MedicineData, aura_radius: float) -> void:
+	## Aplica una medicina ya consumida: cura escalada por eficiencia, aura solo si la medicina la soporta.
+	var heal_eff: float = float(_stats_cache.get(char_id, {}).get("healing_efficiency_mult", 1.0))
+	var final_heal: float = med.heal_amount * heal_eff
+	var final_aura: float = aura_radius if med.supports_medic_aura else 0.0
+	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
+	EventBus.character_healed.emit(char_id, final_heal, final_aura)
+	EventBus.system_notification.emit("%s usado (+%.0f HP)" % [med.display_name, final_heal])
 
 
 func deposit_item_to_stash(char_id: StringName, instance_id: StringName, preferred_pos: Vector2i = Vector2i(-1, -1)) -> bool:
 	if not is_player_in_base():
 		EventBus.system_notification.emit("Volvé al campamento base para usar el baúl")
 		return false
-	var inv: CharacterInventoryLogic = get_inventory(char_id)
-	if inv == null or not base_stash.deposit_from_character(inv, instance_id, preferred_pos):
-		EventBus.system_notification.emit("El baúl no tiene espacio libre en esa posición")
-		return false
-	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
-	roster_changed.emit()
-	return true
+	return _run_inventory_action(char_id, func(inv: CharacterInventoryLogic) -> bool:
+		return base_stash.deposit_from_character(inv, instance_id, preferred_pos),
+		"El baúl no tiene espacio libre en esa posición")
 
 
 func withdraw_item_from_stash(char_id: StringName, instance_id: StringName, preferred_pos: Vector2i = Vector2i(-1, -1)) -> bool:
 	if not is_player_in_base():
 		EventBus.system_notification.emit("Volvé al campamento base para retirar del baúl")
 		return false
-	var inv: CharacterInventoryLogic = get_inventory(char_id)
-	if inv == null or not base_stash.withdraw_to_character(inv, instance_id, preferred_pos):
-		EventBus.system_notification.emit("La mochila no tiene espacio libre para ese ítem")
-		return false
-	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
-	roster_changed.emit()
-	return true
+	return _run_inventory_action(char_id, func(inv: CharacterInventoryLogic) -> bool:
+		return base_stash.withdraw_to_character(inv, instance_id, preferred_pos),
+		"La mochila no tiene espacio libre para ese ítem")
 
 
 func move_stash_item(instance_id: StringName, target_pos: Vector2i) -> bool:
@@ -457,12 +432,7 @@ func _on_medkit_use_requested(char_id: StringName, aura_radius: float) -> void:
 	if med == null:
 		EventBus.system_notification.emit("Sin medicinas en la mochila de este personaje")
 		return
-	var heal_eff: float = float(_stats_cache.get(char_id, {}).get("healing_efficiency_mult", 1.0))
-	var final_heal: float = med.heal_amount * heal_eff
-	var final_aura: float = aura_radius if med.supports_medic_aura else 0.0
-	EventBus.character_loadout_updated.emit(char_id, inv.to_snapshot())
-	EventBus.character_healed.emit(char_id, final_heal, final_aura)
-	EventBus.system_notification.emit("%s usado (+%.0f HP)" % [med.display_name, final_heal])
+	_apply_medicine(char_id, inv, med, aura_radius)
 
 
 func _on_loot_collected(char_id: StringName, pickup_type: StringName, amount: int) -> void:
