@@ -18,19 +18,20 @@ static func update_stuck_detector(
 		rec.stuck_anchor_pos = rec.position
 		return false
 
-	rec.stuck_timer += dt
-	if rec.stuck_timer < config.stuck_timeout_sec:
-		return false
+	var progress: Dictionary = SteeringNavUtils.check_stuck_progress(
+		rec.position,
+		rec.stuck_anchor_pos,
+		rec.stuck_timer,
+		dt,
+		config.stuck_timeout_sec,
+		config.stuck_min_progress
+	)
+	rec.stuck_timer = float(progress["stuck_timer"])
+	rec.stuck_anchor_pos = progress["anchor_pos"] as Vector3
 
-	var moved_sq: float = SimLod.flat_distance_sq(rec.position, rec.stuck_anchor_pos)
-	rec.stuck_anchor_pos = rec.position
-	rec.stuck_timer = 0.0
-
-	if moved_sq < config.stuck_min_progress * config.stuck_min_progress:
-		if absf(rec.avoid_turn_dir) > 0.5:
-			rec.avoid_turn_dir = -rec.avoid_turn_dir
-		else:
-			rec.avoid_turn_dir = 1.0 if (posmod(rec.zombie_id.hash(), 2) == 0) else -1.0
+	if bool(progress["stalled"]):
+		var fallback_dir: float = 1.0 if (posmod(rec.zombie_id.hash(), 2) == 0) else -1.0
+		rec.avoid_turn_dir = SteeringNavUtils.flip_or_pick_turn_dir(rec.avoid_turn_dir, fallback_dir)
 		rec.avoid_commit_timer = maxf(rec.avoid_commit_timer, config.stuck_escape_duration)
 		rec.stuck_escape_timer = config.stuck_escape_duration
 		return true
@@ -83,10 +84,15 @@ static func compute_move_velocity(
 		if center_blocked or rec.avoid_commit_timer <= 0.0:
 			rec.avoid_turn_dir = turn_dir
 			rec.avoid_commit_timer = config.avoid_commit_duration
-		var steer_strength: float = config.avoid_steer_weight if center_blocked else (config.avoid_steer_weight * 0.65)
-		obstacle_steer = right_vec * (rec.avoid_turn_dir * steer_strength)
-	elif rec.stuck_escape_timer > 0.0 and absf(rec.avoid_turn_dir) > 0.1:
-		obstacle_steer = right_vec * (rec.avoid_turn_dir * config.avoid_steer_weight * 0.85)
+		obstacle_steer = SteeringNavUtils.compute_wall_avoid_steer(
+			flat_desired, center_blocked, left_blocked, right_blocked,
+			rec.avoid_turn_dir, config.avoid_steer_weight, rec.stuck_escape_timer
+		)
+	elif rec.stuck_escape_timer > 0.0:
+		obstacle_steer = SteeringNavUtils.compute_wall_avoid_steer(
+			flat_desired, false, false, false,
+			rec.avoid_turn_dir, config.avoid_steer_weight, rec.stuck_escape_timer
+		)
 
 	var sep_vec := Vector3(separation.x, 0.0, separation.z)
 	var sep_weight: float = config.mid_separation_weight if is_light_lod else config.near_separation_weight
@@ -140,14 +146,15 @@ static func enforce_safe_zone_on_wander(
 
 
 static func _pick_turn_dir(rec: ZombieRecord, left_blocked: bool, right_blocked: bool) -> float:
-	if left_blocked and not right_blocked:
-		return 1.0
-	if right_blocked and not left_blocked:
-		return -1.0
-	if rec.avoid_commit_timer > 0.0 and absf(rec.avoid_turn_dir) > 0.5:
-		return rec.avoid_turn_dir
+	var preferred: float = 1.0 if (posmod(rec.zombie_id.hash(), 2) == 0) else -1.0
 	if rec.tactical_role == ZombieRecord.TacticalRole.FLANK_LEFT:
-		return -1.0
-	if rec.tactical_role == ZombieRecord.TacticalRole.FLANK_RIGHT:
-		return 1.0
-	return 1.0 if (posmod(rec.zombie_id.hash(), 2) == 0) else -1.0
+		preferred = -1.0
+	elif rec.tactical_role == ZombieRecord.TacticalRole.FLANK_RIGHT:
+		preferred = 1.0
+	return SteeringNavUtils.pick_clear_turn_dir(
+		left_blocked,
+		right_blocked,
+		rec.avoid_turn_dir,
+		rec.avoid_commit_timer,
+		preferred
+	)

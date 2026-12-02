@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="CompanionAiConfigData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/companion_ai_config_data.gd" id="1_caic"]
+
+[resource]
+script = ExtResource("1_caic")
+threat_scan_interval = 0.18
+max_engage_range_cap = 48.0
+los_bonus_score = 28.0
+leader_threat_radius = 12.0
+leader_threat_weight = 3.2
+self_threat_weight = 2.0
+current_target_stickiness = 4.5
+sniper_ideal_dist = 16.0
+sniper_kite_enter_dist = 6.5
+rifle_ideal_dist = 11.0
+rifle_kite_enter_dist = 4.8
+smg_pistol_ideal_dist = 7.5
+smg_pistol_kite_enter_dist = 3.6
+shotgun_ideal_dist = 4.2
+shotgun_kite_enter_dist = 2.3
+kite_hysteresis_margin = 2.0
+melee_enter_margin = 0.45
+melee_hysteresis_margin = 1.6
+mode_commit_sec = 0.48
+ranged_band_tolerance = 2.0
+kite_speed_mult = 0.92
+melee_push_speed_mult = 1.12
+follow_stop_dist_idle = 1.15
+follow_stop_dist_combat = 2.20
+sprint_catchup_dist = 5.50
+sprint_catchup_mult = 1.28
+emergency_teleport_dist = 26.0
+leader_separation_radius = 1.65
+ally_separation_radius = 1.55
+separation_weight = 2.40
+friendly_fire_check_dist = 9.0
+friendly_fire_cone_half_width = 0.75
+friendly_fire_sidestep_commit_sec = 0.40
+friendly_fire_sidestep_weight = 1.35
+avoid_commit_duration = 0.62
+avoid_steer_weight = 1.65
+stuck_timeout_sec = 0.95
+stuck_min_progress = 0.40
+stuck_escape_duration = 0.85
+vault_duration = 0.48
+vault_arc_height = 0.58
+vault_cooldown_sec = 1.10
+auto_medkit_hp_ratio = 0.45
+auto_medkit_cooldown = 4.0

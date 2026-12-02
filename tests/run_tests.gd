@@ -9,6 +9,7 @@ func _init() -> void:
 		TestCore.new(),
 		TestCombatLogic.new(),
 		TestProgressionAndCommunity.new(),
+		TestCompanionAi.new(),
 		TestZombies.new(),
 		TestSaveAndSerialization.new(),
 	]

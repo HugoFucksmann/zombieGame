@@ -1,0 +1,157 @@
+class_name CompanionObstacleSensor
+extends RefCounted
+
+## Sonda física de acompañantes:
+## - Delega en ObstacleProbeUtils los rayos de muros, cercas salteables y LOS.
+## - Recolecta candidatos de amenaza en un presupuesto acotado de raycasts.
+## - Detecta aliados dentro del cono frontal de disparo (fuego amigo) y posiciones hermanas.
+
+const MAX_LOS_CANDIDATES_PER_SCAN: int = 10
+const ENV_MASK: int = 1
+
+
+static func probe_environment(
+	space_state: PhysicsDirectSpaceState3D,
+	pos: Vector3,
+	fwd: Vector3,
+	exclude_rids: Array[RID]
+) -> Dictionary:
+	return ObstacleProbeUtils.probe_forward_and_vault(
+		space_state,
+		pos,
+		fwd,
+		exclude_rids,
+		1.45,
+		0.56,
+		0.55,
+		1.40,
+		ENV_MASK
+	)
+
+
+static func has_los_to_node(
+	space_state: PhysicsDirectSpaceState3D,
+	eye_pos: Vector3,
+	target: Node3D,
+	exclude_rids: Array[RID]
+) -> bool:
+	if target == null or not is_instance_valid(target):
+		return false
+	return ObstacleProbeUtils.has_line_of_sight(
+		space_state,
+		eye_pos,
+		target.global_position + Vector3(0.0, 1.1, 0.0),
+		exclude_rids,
+		ENV_MASK
+	)
+
+
+static func gather_threat_candidates(
+	tree: SceneTree,
+	space_state: PhysicsDirectSpaceState3D,
+	self_pos: Vector3,
+	eye_pos: Vector3,
+	exclude_rids: Array[RID],
+	max_scan_range: float,
+	out_nodes: Dictionary
+) -> Array[Dictionary]:
+	var candidates: Array[Dictionary] = []
+	out_nodes.clear()
+	if tree == null:
+		return candidates
+
+	var max_sq: float = max_scan_range * max_scan_range
+	var raw: Array[Dictionary] = []
+	var zombies: Array[Node] = tree.get_nodes_in_group(EntityTags.GROUP_ZOMBIE)
+	for n: Node in zombies:
+		var z := n as Node3D
+		if z == null or not z.visible or not z.has_meta(EntityTags.META_ENTITY_ID):
+			continue
+		var d_sq: float = SimLod.flat_distance_sq(self_pos, z.global_position)
+		if d_sq <= max_sq:
+			raw.append({"node": z, "d_sq": d_sq})
+
+	raw.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a["d_sq"]) < float(b["d_sq"])
+	)
+
+	var los_checks: int = 0
+	for entry: Dictionary in raw:
+		var z: Node3D = entry["node"] as Node3D
+		var z_id: StringName = z.get_meta(EntityTags.META_ENTITY_ID) as StringName
+		var has_los: bool = false
+		if los_checks < MAX_LOS_CANDIDATES_PER_SCAN:
+			has_los = has_los_to_node(space_state, eye_pos, z, exclude_rids)
+			los_checks += 1
+		candidates.append({
+			"id": z_id,
+			"pos": z.global_position,
+			"has_los": has_los,
+		})
+		out_nodes[z_id] = z
+
+	return candidates
+
+
+static func is_friendly_fire_blocked(
+	tree: SceneTree,
+	self_node: Node3D,
+	self_pos: Vector3,
+	aim_dir: Vector3,
+	threat_dist: float,
+	max_check_dist: float,
+	cone_half_width: float
+) -> bool:
+	if tree == null:
+		return false
+	var flat_aim: Vector3 = MathUtils.flat_direction(aim_dir)
+	if flat_aim.length_squared() < 0.001:
+		return false
+	var right_vec := Vector3(-flat_aim.z, 0.0, flat_aim.x)
+	var limit_dist: float = minf(max_check_dist, maxf(0.5, threat_dist - 0.35))
+
+	for group_name: StringName in [EntityTags.GROUP_PLAYER, EntityTags.GROUP_COMPANION]:
+		for n: Node in tree.get_nodes_in_group(group_name):
+			var ally := n as Node3D
+			if ally == null or ally == self_node or not ally.visible:
+				continue
+			var rel := Vector3(ally.global_position.x - self_pos.x, 0.0, ally.global_position.z - self_pos.z)
+			var forward_proj: float = rel.dot(flat_aim)
+			if forward_proj <= 0.30 or forward_proj >= limit_dist:
+				continue
+			var lateral: float = absf(rel.dot(right_vec))
+			if lateral <= cone_half_width:
+				return true
+
+	return false
+
+
+static func get_other_companion_positions(tree: SceneTree, self_node: Node3D) -> Array[Vector3]:
+	var positions: Array[Vector3] = []
+	if tree == null:
+		return positions
+	for n: Node in tree.get_nodes_in_group(EntityTags.GROUP_COMPANION):
+		var ally := n as Node3D
+		if ally == null or ally == self_node or not ally.visible:
+			continue
+		positions.append(ally.global_position)
+	return positions
+
+
+static func find_ground_y(
+	space_state: PhysicsDirectSpaceState3D,
+	pos: Vector3,
+	exclude_rids: Array[RID]
+) -> float:
+	if space_state == null:
+		return pos.y
+	var hit: Dictionary = ObstacleProbeUtils.cast_env_ray(
+		space_state,
+		pos + Vector3(0.0, 1.2, 0.0),
+		pos + Vector3(0.0, -4.0, 0.0),
+		exclude_rids,
+		ENV_MASK
+	)
+	if not hit.is_empty():
+		return float((hit["position"] as Vector3).y)
+	return pos.y

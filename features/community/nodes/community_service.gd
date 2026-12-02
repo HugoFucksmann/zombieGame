@@ -28,6 +28,7 @@ var _stats_cache: Dictionary = {} # char_id -> Dictionary
 
 var _companion_nodes: Dictionary = {} # char_id -> CompanionFollower3D
 var _companion_container: Node3D
+var _companion_ai_config: CompanionAiConfigData
 var _player_node: Node3D
 var _base_rest_timer: float = 0.0
 
@@ -71,6 +72,8 @@ func _load_data_catalogs() -> void:
 	_ranged_catalog = GameDataCatalog.load_ranged_weapon_map()
 	_melee_catalog = GameDataCatalog.load_melee_weapon_map()
 	_item_templates = GameDataCatalog.load_all_item_templates()
+	var loaded_cfg: Resource = load("res://data/companion_ai_config.tres")
+	_companion_ai_config = loaded_cfg as CompanionAiConfigData if loaded_cfg is CompanionAiConfigData else CompanionAiConfigData.new()
 
 
 func bind_player_node(player_node: Node3D) -> void:
@@ -421,6 +424,7 @@ func _sync_companions_3d(swapped_prev_id: StringName = &"", swapped_prev_pos: Ve
 			elif _player_node != null:
 				comp_node.global_position = _player_node.global_position + Vector3(-2.1 + float(i) * 4.2, 0.0, 2.2)
 
+		comp_node.set_ai_config(_companion_ai_config)
 		comp_node.configure(
 			cid,
 			str(rec["name"]),
@@ -628,7 +632,9 @@ func import_state(data: Dictionary) -> void:
 			var pos_var: Variant = comp_pos_dict.get(String(cid), null)
 			if pos_var is Array and (pos_var as Array).size() >= 3:
 				var p_arr := pos_var as Array
-				(_companion_nodes[cid] as Node3D).global_position = Vector3(float(p_arr[0]), float(p_arr[1]), float(p_arr[2]))
+				var comp_n := _companion_nodes[cid] as CompanionFollower3D
+				comp_n.global_position = Vector3(float(p_arr[0]), float(p_arr[1]), float(p_arr[2]))
+				comp_n.reset_after_load()
 
 	EventBus.expedition_squad_changed.emit(roster.community_id, roster.active_char_id, roster.companion_ids)
 	roster_changed.emit()

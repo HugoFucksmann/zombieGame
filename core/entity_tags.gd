@@ -25,3 +25,8 @@ const TYPE_ZOMBIE_TANK: StringName = &"zombie_tank"
 
 ## Tipos de entidad aliada o neutral: su muerte no otorga XP.
 const NON_XP_TYPES: Array[StringName] = [TYPE_PLAYER, TYPE_SURVIVOR, TYPE_COMPANION, TYPE_TARGET_DUMMY]
+
+# Órdenes tácticas de acompañantes (contrato compartido para UI / EventBus / IA)
+const ORDER_FOLLOW: StringName = &"follow"
+const ORDER_HOLD: StringName = &"hold"
+const ORDER_STEALTH: StringName = &"stealth"

@@ -46,7 +46,7 @@ static func start_vault(
 	rec.ai_state = ZombieStateMachine.AiState.VAULTING
 	rec.vault_start = rec.position
 	rec.vault_end = landing_pos
-	rec.vault_peak_y = maxf(rec.position.y, maxf(landing_pos.y, barrier_top_y)) + config.vault_arc_height
+	rec.vault_peak_y = SteeringNavUtils.compute_vault_peak_y(rec.position.y, landing_pos.y, barrier_top_y, config.vault_arc_height)
 	rec.vault_progress = 0.0
 	rec.vault_duration = maxf(0.25, config.vault_duration)
 	rec.barrier_pressure_timer = 0.0
@@ -65,12 +65,7 @@ static func step_vault(
 ) -> bool:
 	var dur: float = maxf(0.20, rec.vault_duration)
 	rec.vault_progress = minf(1.0, rec.vault_progress + dt / dur)
-	var t: float = rec.vault_progress
-
-	var xz: Vector3 = rec.vault_start.lerp(rec.vault_end, t)
-	var base_y: float = lerpf(rec.vault_start.y, rec.vault_end.y, t)
-	var arc_lift: float = maxf(0.0, rec.vault_peak_y - base_y) * sin(t * PI)
-	rec.position = Vector3(xz.x, base_y + arc_lift, xz.z)
+	rec.position = SteeringNavUtils.compute_vault_arc_position(rec.vault_start, rec.vault_end, rec.vault_peak_y, rec.vault_progress)
 	rec.desired_velocity = Vector3.ZERO
 
 	if rec.vault_progress < 1.0:
