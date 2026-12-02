@@ -1,25 +1,29 @@
 # tests/
 
-Pruebas unitarias automáticas de la lógica pura (`core/` y `features/*/logic/`).
+Pruebas automáticas headless de la lógica pura (`core/` y `features/*/logic/`) y scripts de verificación física con Jolt.
 
-## Ejecución headless
+## Suite unitaria headless (`test_case_base.gd`)
 
 ```bash
 godot --headless --script res://tests/run_tests.gd
 ```
 
-Los archivos en `tests/unit/` siguen convenciones limpias compatibles con GUT o gdUnit4 cuando se añada el plugin en `addons/`.
+Cobertura en `tests/unit/`:
+- `test_core.gd`
+- `test_combat_logic.gd`
+- `test_progression_and_community.gd`
+- `test_companion_ai.gd`
+- `test_zombies.gd`
+- `test_save_and_serialization.gd`
 
 ## Verificación con física real
 
-`tests/physics/obstacle_probe_check.gd` comprueba `ObstacleProbeUtils` con cuerpos estáticos reales (necesita frames de física, por eso no está en `run_tests.gd`):
+Requieren simulación de frames físicos en Jolt (fuera de `run_tests.gd`):
 
-```
+- `tests/physics/obstacle_probe_check.gd`: valida `ObstacleProbeUtils` contra `StaticBody3D` reales.
+- `tests/physics/mid_move_check.gd`: valida que zombis `MID`/`FAR` crucen vallas escalables, rodeen muros cortos y respeten muros largos.
+
+```bash
 godot --headless --script res://tests/physics/obstacle_probe_check.gd
-```
-
-`tests/physics/mid_move_check.gd` comprueba con física real que los zombis MID/FAR cruzan vallas salteables, rodean muros cortos y no atraviesan muros largos:
-
-```
 godot --headless --script res://tests/physics/mid_move_check.gd
 ```

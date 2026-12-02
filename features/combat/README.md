@@ -1,18 +1,20 @@
 # features/combat/
 
-Sistema completo de combate y cámara en 3.ª persona estilo *State of Decay 2/3* (cámara más cercana).
+Combate y cámara en 3.ª persona cercana: movimiento, esquive, sigilo, melee, apuntado con zoom sobre el hombro, HUD y botín.
 
-## Mecánica de controles
+## Controles y flujo
 
-- **Exploración / Melee (por defecto)**:
-  - Cámara cercana en 3.ª persona.
-  - **Clic izquierdo**: golpe cuerpo a cuerpo con probabilidad de **desmembrar**, **derribar** y **muerte instantánea** según el arma (`MeleeWeaponData`, tecla `V` para alternar entre las 5 armas melee).
-- **Apuntar / Equipar arma a distancia (mantener clic derecho)**:
-  - Equipa/alza las armas permitidas por la clase (su arma principal + pistola; Médico/Mecánico/Pistolero solo pistola), hace zoom sobre el hombro y muestra la mira propia (`1–6` o `Tab`).
-  - **Clic izquierdo** (mientras se apunta): dispara consumiendo cargador y generando ruido; la ballesta dispara un virote físico (`CrossbowBoltProjectile`). **R** recarga desde la reserva personal; **H** usa botiquín propio.
+- **Exploración / Melee (por defecto)**: **Clic izquierdo** ejecuta golpe cuerpo a cuerpo (`MeleeWeaponData`, probabilidades de desmembrar, derribar y muerte instantánea). **V** alterna entre armas melee disponibles; **Espacio** esquiva; **Ctrl** agacha; **T** linterna.
+- **Apuntar / Disparo (mantener Clic derecho)**: Zoom sobre el hombro con mira por arma y disparo consumiendo cargador (**R** recarga desde reserva personal). **1–6** / **Tab** alternan entre las armas a distancia equipadas según las ranuras permitidas de la clase (primaria + secundaria). La ballesta lanza un proyectil físico (`CrossbowBoltProjectile`).
+- **Curación**: **H** solicita consumir una medicina de la mochila del personaje activo.
 
 ## Capas
 
 - `logic/`: `HealthLogic`, `StaminaLogic`, `DodgeLogic`, `RangedWeaponLogic`, `MeleeWeaponLogic`, `CombatCameraLogic`, `PlayerCombatStatsLogic`, `PlayerArsenalLogic`, `PlayerHudEmitterLogic`.
-- `components/`: `HealthComponent`, `CombatCameraRig`, `WeaponReticleHud` (con `HudReticleCanvas`, `HudCompassBar`, `SquadPortraitRow`), `PlayerCombatController`, `PlayerVisualRig`, `PlayerMeleeStrike`, `PlayerRangedShot`, `ShotTracer`, `MeleeSlashVfx`, `CrossbowBoltProjectile`, `CombatVfxService`, `SupplyLootSpawner`, `CombatTargetDummy`.
-- `scenes/`: `combat_test_range.tscn` / `combat_test_range.gd`.
+- `components/`: `PlayerCombatController` (`export_state`/`import_state`), `PlayerVisualRig`, `CombatCameraRig`, `HealthComponent`, `PlayerMeleeStrike`, `PlayerRangedShot`, `ShotTracer`, `MeleeSlashVfx`, `CrossbowBoltProjectile`, `CombatImpactVfx`, `CombatVfxService`, `SupplyLootSpawner`, `CombatTargetDummy`, `WeaponReticleHud` (`HudReticleCanvas`, `HudCompassBar`, `SquadPortraitRow`).
+- `scenes/`: `combat_test_range.tscn` / `combat_test_range.gd` (campo de tiro aislado con blancos y coberturas).
+
+## Eventos (`EventBus`)
+
+- **Escucha**: `character_switched`, `character_effective_stats_updated`, `character_loadout_updated`, `character_vitals_updated`, `character_healed`, `character_died_permanently`, `world_state_reset` (controlador); eventos de combate/botín en `WeaponReticleHud`, `CombatVfxService` y `SupplyLootSpawner`.
+- **Emite**: `aim_state_changed`, `melee_attack_performed`, `melee_outcome_triggered`, `shot_fired`, `mid_shot_hit`, `damage_requested`, `hit_confirmed`, `entity_died`, `noise_emitted`, `dodge_performed`, `player_stance_updated`, `combat_hud_updated`, `character_ammo_sync`, `character_weapons_sync`, `character_vitals_updated`, `medkit_use_requested`, `loot_pickup_requested`, `system_notification`.
