@@ -21,6 +21,8 @@ var _free_actors: Array[ZombieActor3D] = []
 var _active_actors: Dictionary = {} # zombie_id -> ZombieActor3D
 var _melee_catalog: Dictionary = {} # weapon_id -> MeleeWeaponData
 var _recent_melee_attacks: Dictionary = {} # attacker_id -> {"dir": Vector3, "knockback": float}
+var _obstacle_sensor: ZombieObstacleSensor = ZombieObstacleSensor.new()
+var _aiming_shooters: Dictionary = {} # shooter_id -> true
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -43,11 +45,15 @@ func _ready() -> void:
 	EventBus.melee_outcome_triggered.connect(_on_melee_outcome_triggered)
 	EventBus.damage_requested.connect(_on_damage_requested)
 	EventBus.shot_fired.connect(_on_shot_fired)
+	EventBus.aim_state_changed.connect(_on_aim_state_changed)
 	EventBus.world_state_reset.connect(_on_world_state_reset)
 
 
 func _load_defaults() -> void:
 	_melee_catalog = GameDataCatalog.load_melee_weapon_map()
+	var horde_cfg := load("res://data/zombies/horde_config.tres") as ZombieHordeConfigData
+	if horde_cfg != null:
+		sim.config = horde_cfg
 	var common := load("res://data/zombies/common_zombie.tres") as ZombieArchetypeData
 	var tank := load("res://data/zombies/tank_zombie.tres") as ZombieArchetypeData
 	if common != null:
@@ -116,12 +122,25 @@ func get_tier_summary() -> Dictionary:
 	return sim.get_counts_by_tier()
 
 
+func get_last_ai_step_usec() -> int:
+	return sim.last_step_ai_usec
+
+
 func _physics_process(delta: float) -> void:
 	var targets: Array[Dictionary] = _collect_targets()
 	var observer_pos: Vector3 = targets[0]["pos"] if not targets.is_empty() else Vector3.ZERO
+	_refresh_aim_focuses()
+
+	var space_state: PhysicsDirectSpaceState3D = _actor_container.get_world_3d().direct_space_state
+	var sensor_map: Dictionary = _obstacle_sensor.sample_batch(
+		space_state,
+		_active_actors,
+		sim.records,
+		sim.config.max_sensor_probes_per_frame
+	)
 
 	var los_cb := Callable(self, "_check_line_of_sight")
-	var attacks: Array[Dictionary] = sim.step_all(delta, observer_pos, targets, los_cb)
+	var attacks: Array[Dictionary] = sim.step_all(delta, observer_pos, targets, los_cb, sensor_map)
 	for atk: Dictionary in attacks:
 		EventBus.damage_requested.emit(
 			atk["target_id"],
@@ -322,7 +341,33 @@ func _clear_all_zombies() -> void:
 		_multimesh_renderer.update_batches(sim.records, _all_variants)
 
 
+func _on_aim_state_changed(entity_id: StringName, is_aiming: bool, _weapon_id: StringName, _reticle_type: int) -> void:
+	if is_aiming:
+		_aiming_shooters[entity_id] = true
+	else:
+		_aiming_shooters.erase(entity_id)
+		sim.clear_aim_focus(entity_id)
+
+
+func _refresh_aim_focuses() -> void:
+	if _aiming_shooters.is_empty():
+		return
+	for group_name: StringName in [EntityTags.GROUP_PLAYER, EntityTags.GROUP_COMPANION]:
+		for node: Node in get_tree().get_nodes_in_group(group_name):
+			var n3 := node as Node3D
+			if n3 == null or not n3.has_meta(EntityTags.META_ENTITY_ID):
+				continue
+			var sid: StringName = n3.get_meta(EntityTags.META_ENTITY_ID) as StringName
+			if not _aiming_shooters.has(sid):
+				continue
+			var dir_val: Variant = n3.get(&"aim_forward_dir")
+			var aim_dir: Vector3 = (dir_val as Vector3) if (dir_val is Vector3) else (-n3.global_basis.z)
+			sim.set_aim_focus(sid, n3.global_position, aim_dir)
+
+
 func _on_world_state_reset() -> void:
+	_aiming_shooters.clear()
+	sim.aim_focuses.clear()
 	_clear_all_zombies()
 
 

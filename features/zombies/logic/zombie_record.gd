@@ -3,6 +3,13 @@ extends RefCounted
 
 ## Registro de estado en memoria para un zombi individual (sin dependencia de nodos).
 
+enum TacticalRole {
+	FRONT = 0,
+	FLANK_LEFT = 1,
+	FLANK_RIGHT = 2,
+	ENCIRCLE = 3,
+}
+
 var zombie_id: StringName = &""
 var archetype_id: StringName = &"common"
 var variant_index: int = 0
@@ -33,6 +40,34 @@ var investigate_timer: float = 0.0
 
 var target_id: StringName = &""
 var target_pos: Vector3 = Vector3.ZERO
+
+# Táctica, evasión, atasco y salto sobre barricadas
+var tactical_role: TacticalRole = TacticalRole.FRONT
+var agile_dodger: bool = false
+var last_assigned_target_id: StringName = &""
+
+var avoid_turn_dir: float = 0.0
+var avoid_commit_timer: float = 0.0
+
+var sidestep_timer: float = 0.0
+var sidestep_cooldown: float = 0.0
+var sidestep_dir: float = 1.0
+
+var stuck_anchor_pos: Vector3 = Vector3.ZERO
+var stuck_timer: float = 0.0
+var stuck_escape_timer: float = 0.0
+
+var vault_start: Vector3 = Vector3.ZERO
+var vault_end: Vector3 = Vector3.ZERO
+var vault_peak_y: float = 0.0
+var vault_progress: float = 0.0
+var vault_duration: float = 0.0
+var vault_cooldown_timer: float = 0.0
+var barrier_pressure_timer: float = 0.0
+
+# Lecturas efímeras del tick (no requieren persistencia)
+var last_sensor: Dictionary = {}
+var last_crowd_behind: int = 0
 
 var mid_accum: float = 0.0
 var far_accum: float = 0.0
@@ -65,6 +100,24 @@ func to_dict() -> Dictionary:
 		"investigate_timer": investigate_timer,
 		"target_id": String(target_id),
 		"target_pos": _vec3_to_array(target_pos),
+		"tactical_role": int(tactical_role),
+		"agile_dodger": agile_dodger,
+		"last_assigned_target_id": String(last_assigned_target_id),
+		"avoid_turn_dir": avoid_turn_dir,
+		"avoid_commit_timer": avoid_commit_timer,
+		"sidestep_timer": sidestep_timer,
+		"sidestep_cooldown": sidestep_cooldown,
+		"sidestep_dir": sidestep_dir,
+		"stuck_anchor_pos": _vec3_to_array(stuck_anchor_pos),
+		"stuck_timer": stuck_timer,
+		"stuck_escape_timer": stuck_escape_timer,
+		"vault_start": _vec3_to_array(vault_start),
+		"vault_end": _vec3_to_array(vault_end),
+		"vault_peak_y": vault_peak_y,
+		"vault_progress": vault_progress,
+		"vault_duration": vault_duration,
+		"vault_cooldown_timer": vault_cooldown_timer,
+		"barrier_pressure_timer": barrier_pressure_timer,
 		"mid_accum": mid_accum,
 		"far_accum": far_accum,
 		"dead_cleanup_timer": dead_cleanup_timer,
@@ -92,7 +145,11 @@ static func from_dict(data: Dictionary) -> ZombieRecord:
 
 	var tier_int: int = clampi(int(data.get("lod_tier", int(SimLod.Tier.FAR))), int(SimLod.Tier.NEAR), int(SimLod.Tier.FAR))
 	rec.lod_tier = tier_int as SimLod.Tier
-	var state_int: int = clampi(int(data.get("ai_state", int(ZombieStateMachine.AiState.WANDER))), int(ZombieStateMachine.AiState.IDLE), int(ZombieStateMachine.AiState.DEAD))
+	var state_int: int = clampi(
+		int(data.get("ai_state", int(ZombieStateMachine.AiState.WANDER))),
+		int(ZombieStateMachine.AiState.IDLE),
+		int(ZombieStateMachine.AiState.VAULTING)
+	)
 	rec.ai_state = ZombieStateMachine.AiState.DEAD if rec.is_dead else (state_int as ZombieStateMachine.AiState)
 
 	rec.state_timer = maxf(0.0, float(data.get("state_timer", 0.0)))
@@ -109,6 +166,39 @@ static func from_dict(data: Dictionary) -> ZombieRecord:
 	rec.target_id = StringName(str(data.get("target_id", "")))
 	rec.target_pos = _array_to_vec3(data.get("target_pos", []))
 
+	var role_int: int = clampi(int(data.get("tactical_role", int(TacticalRole.FRONT))), int(TacticalRole.FRONT), int(TacticalRole.ENCIRCLE))
+	rec.tactical_role = role_int as TacticalRole
+	rec.agile_dodger = bool(data.get("agile_dodger", false))
+	rec.last_assigned_target_id = StringName(str(data.get("last_assigned_target_id", "")))
+
+	rec.avoid_turn_dir = clampf(float(data.get("avoid_turn_dir", 0.0)), -1.0, 1.0)
+	rec.avoid_commit_timer = maxf(0.0, float(data.get("avoid_commit_timer", 0.0)))
+
+	rec.sidestep_timer = maxf(0.0, float(data.get("sidestep_timer", 0.0)))
+	rec.sidestep_cooldown = maxf(0.0, float(data.get("sidestep_cooldown", 0.0)))
+	var sd: float = float(data.get("sidestep_dir", 1.0))
+	rec.sidestep_dir = -1.0 if sd < 0.0 else 1.0
+
+	rec.stuck_anchor_pos = _array_to_vec3(data.get("stuck_anchor_pos", [rec.position.x, rec.position.y, rec.position.z]))
+	rec.stuck_timer = maxf(0.0, float(data.get("stuck_timer", 0.0)))
+	rec.stuck_escape_timer = maxf(0.0, float(data.get("stuck_escape_timer", 0.0)))
+
+	rec.vault_start = _array_to_vec3(data.get("vault_start", []))
+	rec.vault_end = _array_to_vec3(data.get("vault_end", []))
+	rec.vault_peak_y = float(data.get("vault_peak_y", rec.position.y))
+	rec.vault_progress = clampf(float(data.get("vault_progress", 0.0)), 0.0, 1.0)
+	rec.vault_duration = maxf(0.0, float(data.get("vault_duration", 0.0)))
+	rec.vault_cooldown_timer = maxf(0.0, float(data.get("vault_cooldown_timer", 0.0)))
+	rec.barrier_pressure_timer = maxf(0.0, float(data.get("barrier_pressure_timer", 0.0)))
+
+	# Recuperación segura si se cargó un guardado en medio de VAULTING sin trayectoria válida
+	if rec.ai_state == ZombieStateMachine.AiState.VAULTING:
+		if rec.vault_duration <= 0.05 or rec.vault_start.distance_squared_to(rec.vault_end) < 0.04:
+			rec.ai_state = ZombieStateMachine.AiState.CHASE if rec.target_id != &"" else ZombieStateMachine.AiState.WANDER
+			rec.vault_progress = 0.0
+			rec.vault_duration = 0.0
+			rec.position.y = maxf(0.05, rec.position.y)
+
 	rec.mid_accum = maxf(0.0, float(data.get("mid_accum", 0.0)))
 	rec.far_accum = maxf(0.0, float(data.get("far_accum", 0.0)))
 	rec.dead_cleanup_timer = maxf(0.0, float(data.get("dead_cleanup_timer", 0.0)))
@@ -124,4 +214,3 @@ static func _array_to_vec3(raw: Variant) -> Vector3:
 		var a := raw as Array
 		return Vector3(float(a[0]), float(a[1]), float(a[2]))
 	return Vector3.ZERO
-

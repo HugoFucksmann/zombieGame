@@ -12,6 +12,7 @@ enum AiState {
 	KNOCKED_DOWN = 5,
 	GETTING_UP = 6,
 	DEAD = 7,
+	VAULTING = 8,
 }
 
 
@@ -20,7 +21,12 @@ static func can_move(state: AiState) -> bool:
 
 
 static func can_detect(state: AiState) -> bool:
-	return state != AiState.DEAD and state != AiState.KNOCKED_DOWN and state != AiState.GETTING_UP
+	return (
+		state != AiState.DEAD
+		and state != AiState.KNOCKED_DOWN
+		and state != AiState.GETTING_UP
+		and state != AiState.VAULTING
+	)
 
 
 static func state_name(state: AiState) -> String:
@@ -41,4 +47,6 @@ static func state_name(state: AiState) -> String:
 			return "Levantándose"
 		AiState.DEAD:
 			return "Muerto"
+		AiState.VAULTING:
+			return "Saltando"
 	return "?"

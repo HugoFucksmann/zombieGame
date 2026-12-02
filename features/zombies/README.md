@@ -1,20 +1,25 @@
 # features/zombies/
 
-Módulo de zombis y hordas con simulación escalable en 3 niveles (`SimLod.Tier`) para soportar 200+ entidades simultáneas.
+Módulo de zombis y hordas con simulación escalable en 3 niveles (`SimLod.Tier`) para soportar 200+ entidades simultáneas, comportamiento táctico grupal y desborde sobre barricadas bajas.
 
 ## Capas
 
 - `logic/`:
-  - `ZombieStateMachine` (`IDLE`, `WANDER`, `INVESTIGATE`, `CHASE`, `ATTACK`, `KNOCKED_DOWN`, `GETTING_UP`, `DEAD`).
-  - `ZombieRecord`: estado puro en memoria (posición, vida, desmembramiento, nivel LOD).
-  - `ZombieSimLogic`: simulación pura de detección (distancia, visión y ruido), desmembramiento (arrastrarse lento), derribo (caer y levantarse) y actualización por LOD (`NEAR`, `MID`, `FAR`).
+  - `ZombieStateMachine` (`IDLE`, `WANDER`, `INVESTIGATE`, `CHASE`, `ATTACK`, `KNOCKED_DOWN`, `GETTING_UP`, `DEAD`, `VAULTING`).
+  - `ZombieRecord`: estado puro persistible en memoria (posición, vida, desmembramiento, nivel LOD, rol táctico, agilidad, detección de atasco y trayectoria de salto).
+  - `ZombieSpatialGridLogic`: grilla hash 2D `O(N)` para separación anti-aglomeración (`NEAR`/`MID`) y conteo de presión colectiva detrás del frente.
+  - `ZombieTacticsLogic`: asignación equilibrada por `target_id` (frente, flancos, retaguardia), reasignación ante muerte/cambio de objetivo y quiebres laterales para ágiles.
+  - `ZombieSteeringLogic`: dirección táctica, rodeo de muros con ventana de compromiso, detector de atasco y preservación estricta de zona segura en `WANDER`.
+  - `ZombieVaultLogic`: arco cinemático de salto/desborde sobre rejas salteables (`GROUP_VAULTABLE_OBSTACLE`) y caída breve aleatoria al aterrizar.
+  - `ZombieSimLogic`: coordinador puro de LODs, detección, daño zonal, ruido y paso táctico de la horda.
 - `components/`:
-  - `ZombieActor3D`: `CharacterBody3D` pooled para nivel `NEAR` con variantes visuales y poses de arrastre/derribo.
+  - `ZombieObstacleSensor`: sondas escalonadas con presupuesto configurable por frame en rango `NEAR` para distinguir muros altos vs rejas salteables y validar aterrizaje libre.
+  - `ZombieActor3D`: `CharacterBody3D` pooled para nivel `NEAR` con variantes visuales, poses de arrastre/derribo/salto y caída al suelo si muere en el aire.
   - `ZombieMultiMeshRenderer`: renderizado por lotes `MultiMeshInstance3D` para nivel `MID` sin nodos ni colisiones.
 - `nodes/`:
-  - `ZombieService`: coordina el pool de `NEAR`, el lote `MID`, raycasts a distancia `MID`, daño `O(1)` y comunicación por `EventBus`.
+  - `ZombieService`: carga `horde_config.tres`, coordina el pool `NEAR`, el lote `MID`, raycasts a distancia `MID`, foco de apuntado y comunicación por `EventBus`.
 
 ## Eventos
 
-- **Escucha**: `EventBus.noise_emitted`, `EventBus.melee_outcome_triggered`, `EventBus.damage_requested`, `EventBus.shot_fired`.
+- **Escucha**: `EventBus.noise_emitted`, `EventBus.melee_attack_performed`, `EventBus.melee_outcome_triggered`, `EventBus.damage_requested`, `EventBus.shot_fired`, `EventBus.aim_state_changed`, `EventBus.world_state_reset`.
 - **Emite**: `EventBus.damage_requested` (ataques cuerpo a cuerpo de zombis), `EventBus.hit_confirmed`, `EventBus.entity_died` y `EventBus.zombie_state_changed`.

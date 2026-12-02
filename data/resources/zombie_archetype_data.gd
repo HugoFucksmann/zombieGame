@@ -28,6 +28,11 @@ extends Resource
 @export_range(0.0, 1.0, 0.05) var dismember_resistance: float = 0.0
 @export_range(0.0, 1.0, 0.05) var instant_kill_resistance: float = 0.0
 
+@export_group("Comportamiento Táctico")
+@export var can_flank: bool = true
+@export var can_sidestep: bool = true
+@export var can_vault: bool = true
+
 @export_group("Física y Recompensa")
 @export var body_radius: float = 0.36
 @export var body_height: float = 1.75

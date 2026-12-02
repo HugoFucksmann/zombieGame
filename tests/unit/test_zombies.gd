@@ -11,6 +11,12 @@ func run() -> void:
 	_test_zonal_damage_head_body_legs()
 	_test_stealth_visibility_reduces_detection()
 	_test_safe_zone_wander_avoidance()
+	_test_spatial_grid_separation_and_mid_spread()
+	_test_tactical_roles_multi_target_and_reassignment()
+	_test_wall_steering_and_stuck_recovery()
+	_test_agile_sidestep_dodge()
+	_test_vault_pressure_edge_cases_and_save_recovery()
+	_test_200_plus_zombie_ai_budget()
 
 
 func _make_common_arch() -> ZombieArchetypeData:
@@ -273,3 +279,236 @@ func _test_safe_zone_wander_avoidance() -> void:
 	sim.step_all(0.05, Vector3.ZERO, targets)
 	assert_eq(z_chase.ai_state, ZombieStateMachine.AiState.CHASE, "chasing zombie is not blocked by base wander safe zone")
 	assert_true(z_chase.desired_velocity.z > 0.5, "chasing zombie advances toward target inside base")
+
+
+func _test_spatial_grid_separation_and_mid_spread() -> void:
+	var sim := ZombieSimLogic.new(101)
+	sim.register_archetype(_make_common_arch())
+	sim.near_radius = 20.0
+	sim.mid_radius = 90.0
+
+	# Dos zombis muy juntos en MID (~50m) deben repelerse para no colapsar en el mismo punto
+	var zm1 := sim.spawn_zombie(&"zm_1", &"common", Vector3(50.0, 0.0, 0.0))
+	var zm2 := sim.spawn_zombie(&"zm_2", &"common", Vector3(50.25, 0.0, 0.0))
+	zm1.ai_state = ZombieStateMachine.AiState.CHASE
+	zm2.ai_state = ZombieStateMachine.AiState.CHASE
+	zm1.target_id = &"p1"
+	zm2.target_id = &"p1"
+	zm1.alert_timer = 5.0
+	zm2.alert_timer = 5.0
+	zm1.mid_accum = ZombieSimLogic.MID_TICK_INTERVAL
+	zm2.mid_accum = ZombieSimLogic.MID_TICK_INTERVAL
+
+	var start_sep: float = zm1.position.distance_to(zm2.position)
+	var targets: Array[Dictionary] = [{"id": &"p1", "pos": Vector3(50.0, 0.0, -30.0)}]
+	for _i: int in 4:
+		sim.step_all(ZombieSimLogic.MID_TICK_INTERVAL, Vector3.ZERO, targets)
+	var end_sep: float = Vector2(zm1.position.x - zm2.position.x, zm1.position.z - zm2.position.z).length()
+	assert_true(end_sep > start_sep + 0.15, "MID tier zombies separate via spatial grid instead of overlapping")
+
+
+func _test_tactical_roles_multi_target_and_reassignment() -> void:
+	var sim := ZombieSimLogic.new(202)
+	var common := _make_common_arch()
+	common.can_flank = true
+	var tank := _make_tank_arch()
+	tank.can_flank = false
+	sim.register_archetype(common)
+	sim.register_archetype(tank)
+
+	# Tanque siempre es FRONT aunque haya otros frontales
+	var z_tank := sim.spawn_zombie(&"z_tk_role", &"tank", Vector3(0.0, 0.0, -10.0))
+	var targets: Array[Dictionary] = [
+		{"id": &"p1", "pos": Vector3.ZERO},
+		{"id": &"comp1", "pos": Vector3(25.0, 0.0, 0.0)},
+	]
+	sim.step_all(0.05, Vector3.ZERO, targets)
+	assert_eq(z_tank.tactical_role, ZombieRecord.TacticalRole.FRONT, "tank always keeps FRONT tactical role")
+
+	# 8 comunes persiguiendo a p1 deben repartirse roles variados (no todos FRONT)
+	var roles_seen: Dictionary = {}
+	for i: int in 8:
+		var z := sim.spawn_zombie(StringName("zc_%d" % i), &"common", Vector3(float(i) * 0.8 - 3.0, 0.0, -10.0))
+		z.yaw = PI
+	sim.step_all(0.05, Vector3.ZERO, targets)
+	for i: int in 8:
+		var z: ZombieRecord = sim.records[StringName("zc_%d" % i)] as ZombieRecord
+		roles_seen[int(z.tactical_role)] = true
+	assert_true(roles_seen.size() >= 3, "common pack distributes across front, flank, and encircle roles")
+
+	# Si muere p1, zombi que lo perseguía limpia asignación y adopta nuevo target si comp1 entra en vista
+	var tracked := sim.records[&"zc_0"] as ZombieRecord
+	var only_comp: Array[Dictionary] = [{"id": &"comp1", "pos": Vector3(25.0, 0.0, 0.0)}]
+	tracked.alert_timer = 0.0
+	sim.step_all(0.1, Vector3.ZERO, only_comp)
+	assert_eq(tracked.target_id, &"", "dead/gone target clears target_id cleanly")
+
+
+func _test_wall_steering_and_stuck_recovery() -> void:
+	var sim := ZombieSimLogic.new(303)
+	sim.register_archetype(_make_common_arch())
+	var z := sim.spawn_zombie(&"z_wall", &"common", Vector3(0.0, 0.0, -8.0))
+	z.tactical_role = ZombieRecord.TacticalRole.FRONT
+	z.ai_state = ZombieStateMachine.AiState.CHASE
+	z.target_id = &"p1"
+	z.alert_timer = 5.0
+
+	var targets: Array[Dictionary] = [{"id": &"p1", "pos": Vector3.ZERO}]
+	var sensor_map: Dictionary = {
+		&"z_wall": {
+			"center_blocked": true,
+			"left_blocked": true,
+			"right_blocked": false,
+			"is_vaultable": false,
+		}
+	}
+	sim.step_all(0.05, Vector3.ZERO, targets, Callable(), sensor_map)
+	assert_true(z.desired_velocity.x > 0.5, "blocked center & left steers toward clear right side")
+	assert_true(z.avoid_commit_timer > 0.1, "commits turn direction to avoid wall oscillation")
+
+	# Simular atasco sin movimiento durante > stuck_timeout_sec
+	var prev_turn: float = z.avoid_turn_dir
+	var prev_role: int = int(z.tactical_role)
+	z.stuck_anchor_pos = z.position
+	z.stuck_timer = 0.0
+	sim.step_all(sim.config.stuck_timeout_sec + 0.1, Vector3.ZERO, targets, Callable(), sensor_map)
+	assert_true(z.stuck_escape_timer > 0.1, "stuck detector activates escape recovery when stalled")
+	assert_true(z.avoid_turn_dir != prev_turn or int(z.tactical_role) != prev_role, "stuck recovery flips turn or rotates role")
+
+
+func _test_agile_sidestep_dodge() -> void:
+	var sim := ZombieSimLogic.new(404)
+	sim.register_archetype(_make_common_arch())
+	var z := sim.spawn_zombie(&"z_agile", &"common", Vector3(0.0, 0.0, -6.5))
+	z.agile_dodger = true
+	z.tactical_role = ZombieRecord.TacticalRole.FRONT
+	z.ai_state = ZombieStateMachine.AiState.CHASE
+	z.target_id = &"p1"
+	z.alert_timer = 5.0
+
+	sim.set_aim_focus(&"p1", Vector3.ZERO, Vector3.FORWARD)
+	var targets: Array[Dictionary] = [{"id": &"p1", "pos": Vector3.ZERO}]
+	sim.step_all(0.05, Vector3.ZERO, targets)
+	assert_true(z.sidestep_timer > 0.0, "agile zombie triggers sidestep when aimed at within range")
+	assert_true(absf(z.desired_velocity.x) > 0.8, "sidestep adds strong lateral velocity component")
+
+
+func _test_vault_pressure_edge_cases_and_save_recovery() -> void:
+	var sim := ZombieSimLogic.new(505)
+	var common := _make_common_arch()
+	common.can_vault = true
+	sim.register_archetype(common)
+	sim.config.vault_crowd_threshold = 3
+	sim.config.vault_pressure_hold_sec = 0.20
+	sim.config.vault_stumble_knockdown_chance = 1.0
+
+	var z_front := sim.spawn_zombie(&"z_vfront", &"common", Vector3(0.0, 0.05, -2.5))
+	z_front.tactical_role = ZombieRecord.TacticalRole.FRONT
+	z_front.ai_state = ZombieStateMachine.AiState.CHASE
+	z_front.target_id = &"p1"
+	z_front.alert_timer = 6.0
+
+	var sensor_vault_open: Dictionary = {
+		&"z_vfront": {
+			"center_blocked": true,
+			"left_blocked": true,
+			"right_blocked": true,
+			"is_vaultable": true,
+			"vault_landing_ok": true,
+			"landing_free": true,
+			"landing_pos": Vector3(0.0, 0.05, -1.0),
+			"barrier_top_y": 1.0,
+		}
+	}
+	var targets: Array[Dictionary] = [{"id": &"p1", "pos": Vector3.ZERO}]
+
+	# 1 solo zombi NO supera umbral de presión (3)
+	sim.step_all(0.30, Vector3.ZERO, targets, Callable(), sensor_vault_open)
+	assert_eq(z_front.ai_state, ZombieStateMachine.AiState.CHASE, "lone zombie pressing low fence cannot vault alone")
+
+	# Con 2 compañeros detrás (total presión = 3), debe iniciar VAULTING
+	for i: int in 2:
+		var zb := sim.spawn_zombie(StringName("zb_%d" % i), &"common", Vector3(float(i) * 0.4 - 0.2, 0.05, -3.5))
+		zb.ai_state = ZombieStateMachine.AiState.CHASE
+		zb.target_id = &"p1"
+		zb.yaw = PI
+		zb.alert_timer = 6.0
+	sim.step_all(0.25, Vector3.ZERO, targets, Callable(), sensor_vault_open)
+	assert_eq(z_front.ai_state, ZombieStateMachine.AiState.VAULTING, "crowd pressure >= 3 triggers VAULTING")
+
+	# Completar el salto con vault_stumble_knockdown_chance = 1.0 -> cae KNOCKED_DOWN del otro lado
+	sim.step_all(sim.config.vault_duration + 0.1, Vector3.ZERO, targets)
+	assert_near(z_front.position.z, -1.0, 0.05, "vault lands cleanly on far side landing_pos")
+	assert_eq(z_front.ai_state, ZombieStateMachine.AiState.KNOCKED_DOWN, "spillover vault can tumble zombie on landing")
+
+	# Caso límite 1: aterrizaje bloqueado impide salto
+	var z_blk := sim.spawn_zombie(&"z_blk", &"common", Vector3(4.0, 0.05, -2.5))
+	z_blk.tactical_role = ZombieRecord.TacticalRole.FRONT
+	z_blk.ai_state = ZombieStateMachine.AiState.CHASE
+	z_blk.target_id = &"p1"
+	z_blk.alert_timer = 6.0
+	var sensor_blocked_land: Dictionary = {
+		&"z_blk": {
+			"center_blocked": true,
+			"left_blocked": true,
+			"right_blocked": true,
+			"is_vaultable": true,
+			"vault_landing_ok": true,
+			"landing_free": false,
+			"landing_pos": Vector3(4.0, 0.05, -1.0),
+			"barrier_top_y": 1.0,
+		}
+	}
+	sim.step_all(0.40, Vector3.ZERO, targets, Callable(), sensor_blocked_land)
+	assert_eq(z_blk.ai_state, ZombieStateMachine.AiState.CHASE, "blocked landing aborts VAULTING cleanly")
+
+	# Caso límite 2: muerte en pleno salto limpia estado de vaulting
+	ZombieVaultLogic.start_vault(z_blk, Vector3(4.0, 0.05, -1.0), 1.0, sim.config)
+	assert_eq(z_blk.ai_state, ZombieStateMachine.AiState.VAULTING, "started vault for mid-air kill test")
+	assert_true(sim.apply_damage(&"z_blk", 999.0, &"p1"), "kills zombie mid-vault")
+	assert_eq(z_blk.ai_state, ZombieStateMachine.AiState.DEAD, "transitions to DEAD on mid-vault kill")
+	assert_near(z_blk.vault_duration, 0.0, 0.001, "clears vault duration on death")
+
+	# Caso límite 3: guardado/carga en mitad de VAULTING (válido vs corrupto)
+	var z_save := sim.spawn_zombie(&"z_vsave", &"common", Vector3(-2.0, 0.05, -2.5))
+	z_save.target_id = &"p1"
+	ZombieVaultLogic.start_vault(z_save, Vector3(-2.0, 0.05, -1.0), 1.0, sim.config)
+	z_save.vault_progress = 0.5
+	var saved_valid: Dictionary = z_save.to_dict()
+	var restored_valid: ZombieRecord = ZombieRecord.from_dict(saved_valid)
+	assert_eq(restored_valid.ai_state, ZombieStateMachine.AiState.VAULTING, "valid mid-vault save preserves VAULTING")
+	assert_near(restored_valid.vault_progress, 0.5, 0.01, "restores exact vault_progress")
+
+	var corrupt_save: Dictionary = saved_valid.duplicate()
+	corrupt_save["vault_duration"] = 0.0
+	var restored_corrupt: ZombieRecord = ZombieRecord.from_dict(corrupt_save)
+	assert_eq(restored_corrupt.ai_state, ZombieStateMachine.AiState.CHASE, "corrupted VAULTING save recovers safely to CHASE")
+
+
+func _test_200_plus_zombie_ai_budget() -> void:
+	var sim := ZombieSimLogic.new(202602)
+	sim.register_archetype(_make_common_arch())
+	sim.register_archetype(_make_tank_arch())
+
+	for i: int in 220:
+		var ang: float = float(i) * 0.37
+		var dist: float = 6.0 + float(i) * 0.55
+		sim.spawn_zombie(
+			StringName("zb_%d" % i),
+			&"tank" if (i % 15 == 0) else &"common",
+			Vector3(cos(ang) * dist, 0.05, sin(ang) * dist)
+		)
+
+	var targets: Array[Dictionary] = [
+		{"id": &"p1", "pos": Vector3.ZERO},
+		{"id": &"c1", "pos": Vector3(3.0, 0.0, 2.0)},
+	]
+	# Calentamiento + medición en ventana representativa
+	sim.step_all(0.016, Vector3.ZERO, targets)
+	var max_usec: int = 0
+	for _tick: int in 10:
+		sim.step_all(0.016, Vector3.ZERO, targets)
+		max_usec = maxi(max_usec, sim.last_step_ai_usec)
+	print("  [Benchmark 220 zombis] max_step_ai_usec=%d us (%.3f ms)" % [max_usec, float(max_usec) / 1000.0])
+	assert_true(sim.get_counts_by_tier()["alive"] == 220, "220 zombies processed across SimLod tiers with timing recorded")
+

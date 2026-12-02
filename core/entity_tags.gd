@@ -9,6 +9,8 @@ extends RefCounted
 const GROUP_PLAYER: StringName = &"player"
 const GROUP_ZOMBIE: StringName = &"zombie"
 const GROUP_COMPANION: StringName = &"companion_actor"
+const GROUP_VAULTABLE_OBSTACLE: StringName = &"vaultable_obstacle"
+const GROUP_HIGH_OBSTACLE: StringName = &"high_obstacle"
 
 # Metadato con el ID de la entidad (set_meta / get_meta / has_meta)
 const META_ENTITY_ID: StringName = &"entity_id"

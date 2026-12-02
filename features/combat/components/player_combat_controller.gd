@@ -34,6 +34,7 @@ var is_dead: bool:
 		return health_component != null and health_component.logic.is_dead
 var flashlight_on: bool = true
 var stealth_visibility_mult: float = 1.0
+var aim_forward_dir: Vector3 = Vector3.FORWARD
 var _melee_anim_timer: float = 0.0
 var _capsule_col: CollisionShape3D
 var _capsule_shape: CapsuleShape3D
@@ -186,6 +187,7 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 			_execute_melee_attack(melee)
 
 	var cam_fwd: Vector3 = _camera_rig.get_forward_flat()
+	aim_forward_dir = cam_fwd
 	var cam_right: Vector3 = _camera_rig.get_right_flat()
 	var wish_dir: Vector3 = cam_right * frame.move_axes.x - cam_fwd * frame.move_axes.y
 	if wish_dir.length_squared() > 1.0:

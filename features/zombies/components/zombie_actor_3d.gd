@@ -39,6 +39,7 @@ var _gravity_strength: float = 24.0
 var _current_record: ZombieRecord
 var _current_arch: ZombieArchetypeData
 var _current_variant: ZombieVariantData
+var _was_vaulting: bool = false
 
 
 func _ready() -> void:
@@ -138,6 +139,7 @@ func activate(rec: ZombieRecord, arch: ZombieArchetypeData, variant: ZombieVaria
 	_anim_phase = randf() * TAU
 	_head_tilt = randf_range(-0.22, 0.22)
 	_flash_timer = 0.0
+	_was_vaulting = (rec.ai_state == ZombieStateMachine.AiState.VAULTING)
 
 	_visual_pivot.position = Vector3.ZERO
 	_visual_pivot.rotation = Vector3(0.0, rec.yaw, 0.0)
@@ -148,6 +150,7 @@ func activate(rec: ZombieRecord, arch: ZombieArchetypeData, variant: ZombieVaria
 	_right_leg.rotation = Vector3.ZERO
 
 	collision_layer = 4
+	collision_mask = 1 | 2 | 4
 	visible = true
 	add_to_group(EntityTags.GROUP_ZOMBIE)
 	set_meta(EntityTags.META_ENTITY_ID, zombie_id)
@@ -159,8 +162,10 @@ func deactivate() -> void:
 	is_pooled_active = false
 	zombie_id = &""
 	_current_record = null
+	_was_vaulting = false
 	visible = false
 	collision_layer = 0
+	collision_mask = 1 | 2 | 4
 	remove_from_group(EntityTags.GROUP_ZOMBIE)
 	velocity = Vector3.ZERO
 	if has_meta(EntityTags.META_ENTITY_ID):
@@ -209,12 +214,31 @@ func step_physics(delta: float) -> void:
 
 	if _current_record.is_dead:
 		collision_layer = 0
+		collision_mask = 1
 		if is_in_group(EntityTags.GROUP_ZOMBIE):
 			remove_from_group(EntityTags.GROUP_ZOMBIE)
+		# Si murió en pleno salto sobre una reja, deja caer el cuerpo hasta el suelo
+		if global_position.y > 0.06:
+			global_position.y = maxf(0.05, MathUtils.damp_float(global_position.y, 0.05, 10.0, delta))
+			_current_record.position.y = global_position.y
 		_visual_pivot.rotation.x = MathUtils.damp_float(_visual_pivot.rotation.x, -1.52, 14.0, delta)
 		_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, 0.22, 14.0, delta)
 		return
 
+	if _current_record.ai_state == ZombieStateMachine.AiState.VAULTING:
+		_was_vaulting = true
+		collision_mask = 0
+		velocity = Vector3.ZERO
+		global_position = _current_record.position
+		_update_visual_pose(delta)
+		return
+
+	if _was_vaulting:
+		_was_vaulting = false
+		global_position = _current_record.position
+		velocity = Vector3.ZERO
+
+	collision_mask = 1 | 2 | 4
 	var kb: Vector3 = _current_record.knockback_velocity
 	var target_vel: Vector3 = _current_record.desired_velocity
 	if ZombieStateMachine.can_move(_current_record.ai_state):
@@ -250,7 +274,15 @@ func _update_visual_pose(delta: float) -> void:
 	_visual_pivot.rotation.y = MathUtils.damp_angle(_visual_pivot.rotation.y, _current_record.yaw, 10.0, delta)
 
 	var state: ZombieStateMachine.AiState = _current_record.ai_state
-	if state == ZombieStateMachine.AiState.KNOCKED_DOWN:
+	if state == ZombieStateMachine.AiState.VAULTING:
+		_visual_pivot.rotation.x = MathUtils.damp_float(_visual_pivot.rotation.x, -0.58, 12.0, delta)
+		_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, 0.05, 12.0, delta)
+		_left_arm.rotation.x = -1.75
+		_right_arm.rotation.x = -1.55
+		_left_leg.rotation.x = 0.65
+		_right_leg.rotation.x = -0.55
+		return
+	elif state == ZombieStateMachine.AiState.KNOCKED_DOWN:
 		_visual_pivot.rotation.x = MathUtils.damp_float(_visual_pivot.rotation.x, -1.48, 14.0, delta)
 		_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, 0.24, 14.0, delta)
 		return

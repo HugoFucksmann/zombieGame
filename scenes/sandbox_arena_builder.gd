@@ -37,7 +37,17 @@ static func build(parent: Node3D, base_radius: float = 22.0) -> void:
 		{"pos": Vector3(-28.0, 1.35, -35.0), "size": Vector3(6.0, 2.7, 2.4), "mat": rust_mat, "rot": 0.2},
 	]
 	for spec: Dictionary in cover_specs:
-		_spawn_static_box(parent, spec["pos"], spec["size"], spec["mat"], float(spec["rot"]))
+		_spawn_static_box(
+			parent,
+			spec["pos"],
+			spec["size"],
+			spec["mat"],
+			float(spec["rot"]),
+			EntityTags.GROUP_HIGH_OBSTACLE
+		)
+
+	# Reja baja salteable de prueba frente al corredor norte con flancos abiertos en ambos extremos
+	_spawn_vaultable_fence(parent, Vector3(0.0, 0.0, -20.5), 7.4, rust_mat)
 
 	var dummy_positions: Array[Vector3] = [
 		Vector3(-6.0, 0.0, -3.5),
@@ -177,17 +187,64 @@ static func _build_base_perimeter(
 	parent.add_child(base_sign)
 
 
+static func _spawn_vaultable_fence(
+	parent: Node3D,
+	center_pos: Vector3,
+	width: float,
+	mat: Material
+) -> void:
+	var fence_height: float = 0.96
+	var wall := StaticBody3D.new()
+	wall.collision_layer = 1
+	wall.position = center_pos + Vector3(0.0, fence_height * 0.5, 0.0)
+	wall.add_to_group(EntityTags.GROUP_VAULTABLE_OBSTACLE)
+	parent.add_child(wall)
+
+	var col := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(width, fence_height, 0.28)
+	col.shape = box
+	wall.add_child(col)
+
+	var rail_mat := StandardMaterial3D.new()
+	rail_mat.albedo_color = Color(0.46, 0.48, 0.50, 1.0)
+	rail_mat.metallic = 0.65
+	rail_mat.roughness = 0.55
+
+	# Postes y travesaños visuales estilo reja metálica
+	for post_x: float in [-width * 0.48, 0.0, width * 0.48]:
+		var post_mi := MeshInstance3D.new()
+		var pm := BoxMesh.new()
+		pm.size = Vector3(0.14, fence_height, 0.14)
+		post_mi.mesh = pm
+		post_mi.position = Vector3(post_x, 0.0, 0.0)
+		post_mi.material_override = mat
+		wall.add_child(post_mi)
+
+	for bar_y: float in [-0.24, 0.16, 0.40]:
+		var bar_mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(width, 0.09, 0.08)
+		bar_mi.mesh = bm
+		bar_mi.position = Vector3(0.0, bar_y, 0.0)
+		bar_mi.material_override = rail_mat
+		wall.add_child(bar_mi)
+
+
 static func _spawn_static_box(
 	parent: Node3D,
 	pos: Vector3,
 	size_vec: Vector3,
 	mat: Material,
-	yaw_rad: float
+	yaw_rad: float,
+	group_tag: StringName = &""
 ) -> void:
 	var wall := StaticBody3D.new()
 	wall.collision_layer = 1
 	wall.position = pos
 	wall.rotation.y = yaw_rad
+	if group_tag != &"":
+		wall.add_to_group(group_tag)
 	parent.add_child(wall)
 	var w_col := CollisionShape3D.new()
 	var w_box := BoxShape3D.new()
