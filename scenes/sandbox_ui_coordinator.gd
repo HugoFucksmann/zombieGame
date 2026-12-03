@@ -194,8 +194,17 @@ func refresh_all() -> void:
 
 	if _community_panel != null:
 		var switch_checks: Dictionary = {}
+		var char_meta: Dictionary = {}
 		for cid: StringName in _community.roster.get_alive_ids():
 			switch_checks[cid] = _community.can_switch_to(cid)
+			var cid_prog: CharacterProgressionLogic = _progression.get_profile(cid)
+			if cid_prog != null:
+				char_meta[cid] = {
+					"level": cid_prog.level,
+					"skill_points": cid_prog.available_skill_points,
+					"stat_points": cid_prog.available_stat_points,
+				}
+		_community_panel.set_diorama_context(_community.inventories, char_meta)
 		_community_panel.refresh(
 			_community.roster,
 			_class_names,

@@ -1,7 +1,8 @@
 class_name MainMenuPanel
-extends PanelContainer
+extends Control
 
-## Pantalla inicial del juego (`CONTINUAR`, `NUEVA PARTIDA`, `OPCIONES`, `SALIR`).
+## Pantalla inicial horror AA (`CONTINUAR`, `NUEVA PARTIDA`, `OPCIONES`, `SALIR`).
+## Fondo atmosférico a pantalla completa con panel izquierdo ahumado y lectura mínima de texto.
 ## Aislada en `features/menus/`: solo depende de `res://core/`.
 
 signal continue_requested()
@@ -9,19 +10,11 @@ signal new_game_requested()
 signal options_requested()
 signal quit_requested()
 
-
-class _VignetteOverlay extends Control:
-	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.014, 0.018, 0.024, 0.30), true)
-		var bar_h: float = size.y * 0.11
-		draw_rect(Rect2(Vector2.ZERO, Vector2(size.x, bar_h)), Color(0.008, 0.010, 0.014, 0.42), true)
-		draw_rect(Rect2(Vector2(0.0, size.y - bar_h), Vector2(size.x, bar_h)), Color(0.008, 0.010, 0.014, 0.48), true)
-
-
-var _continue_btn: Button
-var _new_game_btn: Button
-var _save_status_badge: Label
-var _save_summary_label: Label
+var _continue_btn: UiChrome.HorrorMenuButton
+var _new_game_btn: UiChrome.HorrorMenuButton
+var _save_chip: HBoxContainer
+var _save_dot: ColorRect
+var _save_info_label: Label
 var _save_error_label: Label
 
 
@@ -29,194 +22,200 @@ func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	theme = DarkThemeFactory.get_survival_theme()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	offset_left = 0
-	offset_top = 0
-	offset_right = 0
-	offset_bottom = 0
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_ui()
 
 
 func _build_ui() -> void:
-	add_theme_stylebox_override("panel", DarkThemeFactory.make_screen_backdrop_style())
-	add_child(DarkThemeFactory.create_grain_overlay())
+	# Base oscura de respaldo
+	var base_bg := ColorRect.new()
+	base_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	base_bg.color = Color(0.020, 0.025, 0.032, 1.0)
+	base_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(base_bg)
 
-	var vignette := _VignetteOverlay.new()
-	vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(vignette)
+	# Escena horror a pantalla completa con niebla y brasa viva por shader
+	var bg_tex: Texture2D = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_UI_MAIN_MENU_BG)
+	if bg_tex != null:
+		var backdrop := TextureRect.new()
+		backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+		backdrop.texture = bg_tex
+		backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		backdrop.material = UiShaders.make_horror_backdrop_material(Vector2(0.79, 0.77), 0.25)
+		add_child(backdrop)
 
-	var outer_margin := MarginContainer.new()
-	outer_margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	outer_margin.add_theme_constant_override("margin_left", 96)
-	outer_margin.add_theme_constant_override("margin_top", 64)
-	outer_margin.add_theme_constant_override("margin_right", 96)
-	outer_margin.add_theme_constant_override("margin_bottom", 42)
-	add_child(outer_margin)
+	# Capa atmosférica (viñeta oscura, niebla fría y grano fílmico)
+	add_child(UiChrome.make_horror_atmosphere_layer(0.56, 0.0))
+
+	# Panel izquierdo ahumado con disolución orgánica hacia el mundo horror de la derecha
+	var smoky_left := ColorRect.new()
+	smoky_left.anchor_left = 0.0
+	smoky_left.anchor_top = 0.0
+	smoky_left.anchor_right = 0.46
+	smoky_left.anchor_bottom = 1.0
+	smoky_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	smoky_left.material = UiShaders.make_smoky_panel_material(
+		Color(0.032, 0.044, 0.056, 0.94),
+		0.48,
+		0.98,
+		0.16,
+		UiPalette.SMOKY_PANEL_TINT
+	)
+	add_child(smoky_left)
+
+	# Columna izquierda de navegación
+	var left_margin := MarginContainer.new()
+	left_margin.anchor_left = 0.0
+	left_margin.anchor_top = 0.0
+	left_margin.anchor_right = 0.36
+	left_margin.anchor_bottom = 1.0
+	left_margin.add_theme_constant_override("margin_left", 72)
+	left_margin.add_theme_constant_override("margin_top", 68)
+	left_margin.add_theme_constant_override("margin_right", 24)
+	left_margin.add_theme_constant_override("margin_bottom", 40)
+	left_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(left_margin)
 
 	var root_v := VBoxContainer.new()
-	root_v.add_theme_constant_override("separation", 20)
-	outer_margin.add_child(root_v)
+	root_v.add_theme_constant_override("separation", 18)
+	root_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left_margin.add_child(root_v)
 
-	# 1. Cabecera / Marca del juego
-	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 16)
-	root_v.add_child(header)
+	# 1. Marca del juego (tipografía limpia + acento brasa)
+	var brand_row := HBoxContainer.new()
+	brand_row.add_theme_constant_override("separation", 14)
+	brand_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_v.add_child(brand_row)
 
-	var accent_bar := ColorRect.new()
-	accent_bar.color = UiPalette.TEXT_TITLE
-	accent_bar.custom_minimum_size = Vector2(3, 56)
-	accent_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	accent_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	header.add_child(accent_bar)
+	var ember_bar := ColorRect.new()
+	ember_bar.color = UiPalette.HORROR_EMBER
+	ember_bar.custom_minimum_size = Vector2(3.0, 56.0)
+	ember_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ember_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	brand_row.add_child(ember_bar)
 
-	var title_v := VBoxContainer.new()
-	title_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_v.add_theme_constant_override("separation", 4)
-	header.add_child(title_v)
+	var brand_v := VBoxContainer.new()
+	brand_v.add_theme_constant_override("separation", 2)
+	brand_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	brand_row.add_child(brand_v)
 
 	var title := Label.new()
 	title.text = "DEADLINE SANCTUARY"
-	title.add_theme_font_size_override("font_size", 36)
+	title.add_theme_font_size_override("font_size", 34)
 	title.modulate = UiPalette.TEXT_TITLE
-	title_v.add_child(title)
+	DarkThemeFactory.apply_text_outline(title, 3)
+	brand_v.add_child(title)
 
-	var subtitle := Label.new()
-	subtitle.text = "SUPERVIVENCIA TÁCTICA  ·  COMUNIDAD  ·  MUNDO ABIERTO"
-	subtitle.add_theme_font_size_override("font_size", 13)
-	subtitle.modulate = UiPalette.TEXT_SECONDARY
-	title_v.add_child(subtitle)
+	var tag := Label.new()
+	tag.text = "SUPERVIVENCIA  ·  PERMADEATH"
+	tag.add_theme_font_size_override("font_size", 11)
+	tag.modulate = UiPalette.TEXT_SECONDARY
+	brand_v.add_child(tag)
 
-	var top_rule := ColorRect.new()
-	top_rule.color = UiPalette.SECTION_LINE
-	top_rule.custom_minimum_size = Vector2(0, 1)
-	top_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root_v.add_child(top_rule)
+	var top_spacer := Control.new()
+	top_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	top_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_v.add_child(top_spacer)
 
-	# 2. Cuerpo principal: columna de navegación a la izquierda + dossier de campaña a la derecha
-	var body := HBoxContainer.new()
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 48)
-	root_v.add_child(body)
+	# 2. Pila de acciones principales a la izquierda
+	var nav_v := VBoxContainer.new()
+	nav_v.custom_minimum_size = Vector2(330.0, 0.0)
+	nav_v.add_theme_constant_override("separation", 8)
+	root_v.add_child(nav_v)
 
-	var nav_col := VBoxContainer.new()
-	nav_col.custom_minimum_size = Vector2(360, 0)
-	nav_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	nav_col.add_theme_constant_override("separation", 12)
-	body.add_child(nav_col)
-
-	nav_col.add_child(UiChrome.make_section_header("DESPLIEGUE", "PC", 12))
-
-	_continue_btn = Button.new()
-	_continue_btn.text = "CONTINUAR"
-	_continue_btn.custom_minimum_size = Vector2(0, 48)
-	_continue_btn.add_theme_font_size_override("font_size", 15)
+	_continue_btn = UiChrome.HorrorMenuButton.new("CONTINUAR", &"action_continue", true, "", 50.0)
 	_continue_btn.visible = false
-	DarkThemeFactory.style_tactical_button(_continue_btn, true)
 	_continue_btn.pressed.connect(func() -> void: continue_requested.emit())
-	nav_col.add_child(_continue_btn)
+	nav_v.add_child(_continue_btn)
 
-	_new_game_btn = Button.new()
-	_new_game_btn.text = "NUEVA PARTIDA"
-	_new_game_btn.custom_minimum_size = Vector2(0, 46)
-	_new_game_btn.add_theme_font_size_override("font_size", 15)
-	DarkThemeFactory.style_tactical_button(_new_game_btn, true)
-	_new_game_btn.pressed.connect(func() -> void: new_game_requested.emit())
-	nav_col.add_child(_new_game_btn)
+	_save_chip = HBoxContainer.new()
+	_save_chip.add_theme_constant_override("separation", 8)
+	_save_chip.visible = false
+	_save_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	nav_v.add_child(_save_chip)
 
-	var options_btn := Button.new()
-	options_btn.text = "OPCIONES"
-	options_btn.custom_minimum_size = Vector2(0, 42)
-	options_btn.add_theme_font_size_override("font_size", 14)
-	DarkThemeFactory.style_tactical_button(options_btn, false)
-	options_btn.pressed.connect(func() -> void: options_requested.emit())
-	nav_col.add_child(options_btn)
+	var chip_pad := Control.new()
+	chip_pad.custom_minimum_size = Vector2(14.0, 1.0)
+	chip_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_save_chip.add_child(chip_pad)
 
-	var mid_rule := ColorRect.new()
-	mid_rule.color = Color(UiPalette.SECTION_LINE.r, UiPalette.SECTION_LINE.g, UiPalette.SECTION_LINE.b, 0.35)
-	mid_rule.custom_minimum_size = Vector2(0, 1)
-	mid_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	nav_col.add_child(mid_rule)
+	_save_dot = ColorRect.new()
+	_save_dot.custom_minimum_size = Vector2(6.0, 6.0)
+	_save_dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_save_dot.color = UiPalette.STATUS_OK
+	_save_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_save_chip.add_child(_save_dot)
 
-	var quit_btn := Button.new()
-	quit_btn.text = "SALIR"
-	quit_btn.custom_minimum_size = Vector2(0, 40)
-	quit_btn.add_theme_font_size_override("font_size", 14)
-	DarkThemeFactory.style_tactical_button(quit_btn, false)
-	quit_btn.pressed.connect(func() -> void: quit_requested.emit())
-	nav_col.add_child(quit_btn)
-
-	# Panel derecho: resumen de campaña guardada / briefing
-	var info_wrap := VBoxContainer.new()
-	info_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	info_wrap.add_theme_constant_override("separation", 12)
-	body.add_child(info_wrap)
-
-	var dossier := PanelContainer.new()
-	dossier.custom_minimum_size = Vector2(440, 220)
-	dossier.add_theme_stylebox_override("panel", DarkThemeFactory.make_dark_glass_style(0.66, UiPalette.BORDER_SUB, 22))
-	info_wrap.add_child(dossier)
-
-	var d_vbox := VBoxContainer.new()
-	d_vbox.add_theme_constant_override("separation", 12)
-	dossier.add_child(d_vbox)
-
-	var hdr := UiChrome.make_section_header("REGISTRO DE EXPEDICIÓN", "SIN PARTIDA", 12)
-	_save_status_badge = hdr.get_child(2) as Label
-	d_vbox.add_child(hdr)
-
-	_save_summary_label = Label.new()
-	_save_summary_label.text = "Ninguna comunidad activa en disco.\nInicia una nueva partida para reclutar tu superviviente inicial y asegurar tu base."
-	_save_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_save_summary_label.add_theme_font_size_override("font_size", 14)
-	_save_summary_label.modulate = UiPalette.TEXT_PRIMARY
-	d_vbox.add_child(_save_summary_label)
+	_save_info_label = Label.new()
+	_save_info_label.add_theme_font_size_override("font_size", 11)
+	_save_info_label.modulate = UiPalette.TEXT_SECONDARY
+	_save_chip.add_child(_save_info_label)
 
 	_save_error_label = Label.new()
 	_save_error_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_save_error_label.add_theme_font_size_override("font_size", 13)
+	_save_error_label.add_theme_font_size_override("font_size", 11)
 	_save_error_label.modulate = UiPalette.STATUS_DANGER
 	_save_error_label.visible = false
-	d_vbox.add_child(_save_error_label)
+	nav_v.add_child(_save_error_label)
 
-	dossier.add_child(UiChrome.CornerReticleFrame.new(12.0, UiPalette.BRACKET_ACCENT))
+	_new_game_btn = UiChrome.HorrorMenuButton.new("NUEVA PARTIDA", &"action_new_game", true, "", 48.0)
+	_new_game_btn.pressed.connect(func() -> void: new_game_requested.emit())
+	nav_v.add_child(_new_game_btn)
 
-	# 3. Pie de pantalla
-	var footer_row := HBoxContainer.new()
-	footer_row.add_theme_constant_override("separation", 16)
-	root_v.add_child(footer_row)
+	var options_btn := UiChrome.HorrorMenuButton.new("OPCIONES", &"action_options", false, "", 44.0)
+	options_btn.pressed.connect(func() -> void: options_requested.emit())
+	nav_v.add_child(options_btn)
 
-	var build_lbl := Label.new()
-	build_lbl.text = "GODOT 4.7  ·  PC"
-	build_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	build_lbl.add_theme_font_size_override("font_size", 11)
-	build_lbl.modulate = UiPalette.TEXT_MUTED
-	footer_row.add_child(build_lbl)
+	var rule := ColorRect.new()
+	rule.color = Color(UiPalette.SECTION_LINE.r, UiPalette.SECTION_LINE.g, UiPalette.SECTION_LINE.b, 0.30)
+	rule.custom_minimum_size = Vector2(0.0, 1.0)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	nav_v.add_child(rule)
 
-	footer_row.add_child(UiChrome.make_footer_bar([
-		{"key": "Clic", "label": "Seleccionar"},
-	]))
+	var quit_btn := UiChrome.HorrorMenuButton.new("SALIR", &"action_quit", false, "", 44.0)
+	quit_btn.pressed.connect(func() -> void: quit_requested.emit())
+	nav_v.add_child(quit_btn)
+
+	var bottom_spacer := Control.new()
+	bottom_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	bottom_spacer.size_flags_stretch_ratio = 0.55
+	bottom_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_v.add_child(bottom_spacer)
+
+	# 3. Pie mínimo
+	var footer := HBoxContainer.new()
+	footer.add_theme_constant_override("separation", 12)
+	footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_v.add_child(footer)
+
+	footer.add_child(UiChrome.make_keycap_hint("Clic", "Seleccionar"))
+
+	var ver_lbl := Label.new()
+	ver_lbl.text = "PC  ·  4.7"
+	ver_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ver_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ver_lbl.add_theme_font_size_override("font_size", 11)
+	ver_lbl.modulate = UiPalette.TEXT_MUTED
+	footer.add_child(ver_lbl)
 
 
 func set_continue_available(available: bool, info_text: String = "") -> void:
 	if _continue_btn != null:
 		_continue_btn.visible = available
 		_continue_btn.disabled = false
-		_continue_btn.text = "CONTINUAR" if info_text.is_empty() else "CONTINUAR · %s" % info_text
-		DarkThemeFactory.style_tactical_button(_continue_btn, true)
+		_continue_btn.set_label_text("CONTINUAR")
+		_continue_btn.set_primary(true)
 	if _new_game_btn != null:
-		DarkThemeFactory.style_tactical_button(_new_game_btn, not available)
-	if _save_status_badge != null:
-		_save_status_badge.text = "GUARDADO LISTO" if available else "SIN PARTIDA"
-		_save_status_badge.modulate = UiPalette.STATUS_OK if available else UiPalette.TEXT_MUTED
-	if _save_summary_label != null:
-		if available:
-			var detail: String = info_text if not info_text.is_empty() else "Ranura rápida disponible"
-			_save_summary_label.text = "Comunidad lista para reanudar:\n%s\n\nAdvertencia: la muerte de un superviviente es permanente." % detail
-		else:
-			_save_summary_label.text = "Ninguna comunidad activa en disco.\nInicia una nueva partida para reclutar tu superviviente inicial y asegurar tu base."
+		_new_game_btn.set_primary(not available)
+	if _save_chip != null and _save_info_label != null and _save_dot != null:
+		var clean_info: String = info_text.strip_edges()
+		_save_chip.visible = available and not clean_info.is_empty()
+		_save_dot.color = UiPalette.STATUS_OK
+		_save_info_label.text = clean_info
+		_save_info_label.modulate = UiPalette.TEXT_SECONDARY
 	if available:
 		clear_save_error()
 
@@ -225,14 +224,14 @@ func set_continue_incompatible(error_text: String) -> void:
 	if _continue_btn != null:
 		_continue_btn.visible = true
 		_continue_btn.disabled = true
-		_continue_btn.text = "GUARDADO INCOMPATIBLE"
+		_continue_btn.set_label_text("GUARDADO INCOMPATIBLE")
 	if _new_game_btn != null:
-		DarkThemeFactory.style_tactical_button(_new_game_btn, true)
-	if _save_status_badge != null:
-		_save_status_badge.text = "INCOMPATIBLE"
-		_save_status_badge.modulate = UiPalette.STATUS_DANGER
-	if _save_summary_label != null:
-		_save_summary_label.text = "El archivo de guardado encontrado no es compatible con esta versión."
+		_new_game_btn.set_primary(true)
+	if _save_chip != null and _save_info_label != null and _save_dot != null:
+		_save_chip.visible = true
+		_save_dot.color = UiPalette.STATUS_DANGER
+		_save_info_label.text = "Archivo incompatible"
+		_save_info_label.modulate = UiPalette.STATUS_DANGER
 	show_save_error(error_text)
 
 

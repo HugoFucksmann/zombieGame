@@ -219,7 +219,7 @@ func _draw() -> void:
 	var font: Font = ThemeDB.fallback_font
 	var half_gap: float = CELL_GAP * 0.5
 
-	# 1. Celdas base espaciadas y translúcidas (desbloqueadas vs bloqueadas por Capacidad de Carga)
+	# 1. Celdas base espaciadas y transparentes (desbloqueadas vs bloqueadas por Capacidad de Carga)
 	for y: int in max_r:
 		var is_unlocked: bool = (y < unlocked_r) and not locked_override
 		for x: int in cols:
@@ -228,12 +228,12 @@ func _draw() -> void:
 				Vector2(cell_size - CELL_GAP, cell_size - CELL_GAP)
 			)
 			if is_unlocked:
-				UiChrome.draw_tactical_slot(self, cell_rect, UiPalette.SLOT_SMOKY_BG, UiPalette.SLOT_SMOKY_BORDER, 1.0, false)
+				UiChrome.draw_tactical_slot(self, cell_rect, UiPalette.SLOT_GLASS_BG, UiPalette.SLOT_GLASS_BORDER, 1.0, false)
 			else:
-				draw_rect(cell_rect, UiPalette.SLOT_SMOKY_LOCKED_BG, true)
-				draw_rect(cell_rect, Color(0.18, 0.20, 0.23, 0.36), false, 1.0)
+				draw_rect(cell_rect, Color(0.032, 0.038, 0.046, 0.22), true)
+				draw_rect(cell_rect, Color(0.20, 0.22, 0.26, 0.24), false, 1.0)
 				var cc: Vector2 = cell_rect.get_center()
-				var tick_c := Color(0.38, 0.41, 0.46, 0.22)
+				var tick_c := Color(0.38, 0.42, 0.48, 0.16)
 				draw_line(cc + Vector2(-3.0, -3.0), cc + Vector2(3.0, 3.0), tick_c, 1.0)
 				draw_line(cc + Vector2(3.0, -3.0), cc + Vector2(-3.0, 3.0), tick_c, 1.0)
 
@@ -251,8 +251,8 @@ func _draw() -> void:
 			Vector2(float(sz.x) * cell_size - CELL_GAP, float(sz.y) * cell_size - CELL_GAP)
 		)
 		var is_sel: bool = (inst.instance_id == selected_instance_id)
-		var fill_col: Color = UiPalette.SLOT_SMOKY_SELECTED_BG if is_sel else UiPalette.SLOT_SMOKY_OCCUPIED_BG
-		var border_col: Color = UiPalette.SLOT_SMOKY_BORDER_ACTIVE if is_sel else Color(0.38, 0.41, 0.46, 0.88)
+		var fill_col: Color = UiPalette.SLOT_SMOKY_SELECTED_BG if is_sel else Color(0.095, 0.112, 0.132, 0.64)
+		var border_col: Color = UiPalette.SLOT_SMOKY_BORDER_ACTIVE if is_sel else Color(0.42, 0.47, 0.54, 0.80)
 
 		UiChrome.draw_tactical_slot(self, tile_rect, fill_col, border_col, 1.5 if is_sel else 1.0, is_sel)
 

@@ -87,73 +87,6 @@ static func make_footer_bar(hints: Array[Dictionary]) -> HBoxContainer:
 	return bar
 
 
-static func draw_recessed_slot(
-	canvas: Control,
-	rect: Rect2,
-	bg: Color,
-	border: Color,
-	border_w: float = 1.0,
-	active: bool = false,
-	stripe_color: Color = Color.TRANSPARENT,
-	key_badge: String = ""
-) -> void:
-	canvas.draw_rect(rect, bg, true)
-
-	# Sombra interior superior (efecto ranura tallada)
-	var shadow_h: float = minf(4.0, rect.size.y * 0.16)
-	canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x, shadow_h)), UiPalette.SLOT_INNER_SHADOW, true)
-
-	# Bisel sutil inferior
-	canvas.draw_line(
-		Vector2(rect.position.x + 1.0, rect.end.y - 1.0),
-		Vector2(rect.end.x - 1.0, rect.end.y - 1.0),
-		UiPalette.BORDER_BEVEL_LIGHT,
-		1.0
-	)
-
-	# Franja lateral de categoría
-	if stripe_color.a > 0.01:
-		var stripe_h: float = maxf(2.0, rect.size.y - 4.0)
-		canvas.draw_rect(
-			Rect2(rect.position + Vector2(1.0, 2.0), Vector2(2.0, stripe_h)),
-			Color(stripe_color.r, stripe_color.g, stripe_color.b, 0.85),
-			true
-		)
-
-	canvas.draw_rect(rect, border, false, border_w)
-
-	if active:
-		var t_len: float = minf(6.0, minf(rect.size.x, rect.size.y) * 0.24)
-		var tc: Color = UiPalette.TEXT_TITLE
-		var tl: Vector2 = rect.position
-		var tr := Vector2(rect.end.x, rect.position.y)
-		var bl := Vector2(rect.position.x, rect.end.y)
-		var br: Vector2 = rect.end
-		canvas.draw_line(tl, tl + Vector2(t_len, 0.0), tc, 1.5)
-		canvas.draw_line(tl, tl + Vector2(0.0, t_len), tc, 1.5)
-		canvas.draw_line(tr, tr + Vector2(-t_len, 0.0), tc, 1.5)
-		canvas.draw_line(tr, tr + Vector2(0.0, t_len), tc, 1.5)
-		canvas.draw_line(bl, bl + Vector2(t_len, 0.0), tc, 1.5)
-		canvas.draw_line(bl, bl + Vector2(0.0, -t_len), tc, 1.5)
-		canvas.draw_line(br, br + Vector2(-t_len, 0.0), tc, 1.5)
-		canvas.draw_line(br, br + Vector2(0.0, -t_len), tc, 1.5)
-
-	if not key_badge.is_empty():
-		var kw: float = maxf(15.0, float(key_badge.length()) * 7.0 + 7.0)
-		var kh: float = 14.0
-		var krect := Rect2(rect.end - Vector2(kw + 3.0, kh + 3.0), Vector2(kw, kh))
-		canvas.draw_rect(krect, UiPalette.KEYCAP_BG, true)
-		canvas.draw_rect(krect, UiPalette.KEYCAP_BORDER, false, 1.0)
-		canvas.draw_string(
-			ThemeDB.fallback_font,
-			krect.position + Vector2(1.0, kh - 3.5),
-			key_badge,
-			HORIZONTAL_ALIGNMENT_CENTER,
-			kw - 2.0,
-			9,
-			UiPalette.TEXT_TITLE
-		)
-
 
 static func draw_tactical_slot(
 	canvas: Control,
@@ -246,64 +179,6 @@ static func draw_tactical_slot(
 		)
 
 
-class TacticalTabButton extends Button:
-	var is_active_tab: bool = false
-	var has_left_divider: bool = false
-
-	func _init() -> void:
-		flat = true
-		focus_mode = Control.FOCUS_NONE
-		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		var empty_sb := StyleBoxEmpty.new()
-		empty_sb.content_margin_left = 16.0
-		empty_sb.content_margin_right = 16.0
-		empty_sb.content_margin_top = 8.0
-		empty_sb.content_margin_bottom = 8.0
-		add_theme_stylebox_override("normal", empty_sb)
-		add_theme_stylebox_override("hover", empty_sb)
-		add_theme_stylebox_override("pressed", empty_sb)
-		add_theme_stylebox_override("focus", empty_sb)
-
-	func set_active_tab(active: bool) -> void:
-		is_active_tab = active
-		add_theme_color_override("font_color", UiPalette.TEXT_TAB_ACTIVE if active else UiPalette.TEXT_TAB_INACTIVE)
-		add_theme_color_override("font_hover_color", UiPalette.TEXT_TITLE)
-		add_theme_color_override("font_pressed_color", UiPalette.TEXT_TITLE)
-		add_theme_color_override("icon_normal_color", UiPalette.TEXT_TAB_ACTIVE if active else UiPalette.TEXT_TAB_INACTIVE)
-		add_theme_color_override("icon_hover_color", UiPalette.TEXT_TITLE)
-		queue_redraw()
-
-	func _draw() -> void:
-		if has_left_divider:
-			draw_line(
-				Vector2(0.0, 9.0),
-				Vector2(0.0, size.y - 9.0),
-				UiPalette.TAB_DIVIDER,
-				1.0
-			)
-
-		if is_active_tab:
-			var top_c: Vector2 = Vector2(size.x * 0.5, 0.0)
-			# Haz de luz superior suave
-			var cone := PackedVector2Array([
-				Vector2(size.x * 0.14, 0.0),
-				Vector2(size.x * 0.86, 0.0),
-				Vector2(size.x * 0.98, size.y),
-				Vector2(size.x * 0.02, size.y),
-			])
-			var cols := PackedColorArray([
-				UiPalette.TAB_SPOTLIGHT,
-				UiPalette.TAB_SPOTLIGHT,
-				Color(UiPalette.TAB_SPOTLIGHT.r, UiPalette.TAB_SPOTLIGHT.g, UiPalette.TAB_SPOTLIGHT.b, 0.0),
-				Color(UiPalette.TAB_SPOTLIGHT.r, UiPalette.TAB_SPOTLIGHT.g, UiPalette.TAB_SPOTLIGHT.b, 0.0),
-			])
-			draw_polygon(cone, cols)
-			draw_line(Vector2(6.0, 1.0), Vector2(size.x - 6.0, 1.0), UiPalette.TAB_ACTIVE_TOP, 2.0)
-			draw_circle(top_c + Vector2(0.0, 1.5), 14.0, Color(1.0, 1.0, 1.0, 0.06))
-		elif is_hovered():
-			draw_rect(Rect2(Vector2(2.0, 2.0), size - Vector2(4.0, 4.0)), Color(1.0, 1.0, 1.0, 0.03), true)
-			draw_line(Vector2(10.0, 1.0), Vector2(size.x - 10.0, 1.0), Color(0.75, 0.80, 0.86, 0.28), 1.0)
-
 
 class SegmentedStatBar extends Control:
 	var min_value: float = 0.0
@@ -383,3 +258,251 @@ class CornerReticleFrame extends Control:
 		# Inferior derecho
 		draw_line(Vector2(size.x, size.y), Vector2(size.x - l, size.y), c, w)
 		draw_line(Vector2(size.x, size.y), Vector2(size.x, size.y - l), c, w)
+
+
+static func make_smoky_panel_layer(
+	base_col: Color = UiPalette.SMOKY_PANEL_DARK,
+	fade_start: float = 0.56,
+	fade_end: float = 0.98,
+	smoke_strength: float = 0.14
+) -> ColorRect:
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.material = UiShaders.make_smoky_panel_material(
+		base_col,
+		fade_start,
+		fade_end,
+		smoke_strength,
+		UiPalette.SMOKY_PANEL_TINT
+	)
+	return rect
+
+
+static func make_horror_atmosphere_layer(
+	vignette_strength: float = 0.62,
+	crimson_tint: float = 0.0
+) -> ColorRect:
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.material = UiShaders.make_horror_atmosphere_material(
+		vignette_strength,
+		UiPalette.HORROR_FOG_COLD,
+		0.024,
+		crimson_tint
+	)
+	return rect
+
+
+static func make_icon_button(
+	icon_id: StringName,
+	tooltip_txt: String,
+	size_px: Vector2 = Vector2(36.0, 36.0),
+	is_accent: bool = false
+) -> Button:
+	var btn := Button.new()
+	btn.icon = UiIcons.get_icon(icon_id, 32)
+	btn.expand_icon = true
+	btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	btn.tooltip_text = tooltip_txt
+	btn.custom_minimum_size = size_px
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	for state: String in ["normal", "hover", "pressed", "disabled"]:
+		var sb: StyleBoxFlat = DarkThemeFactory.make_button_style(is_accent, state)
+		sb.content_margin_left = 6.0
+		sb.content_margin_right = 6.0
+		sb.content_margin_top = 5.0
+		sb.content_margin_bottom = 5.0
+		btn.add_theme_stylebox_override(state, sb)
+		if state == "hover":
+			btn.add_theme_stylebox_override("focus", sb)
+	var txt_col: Color = UiPalette.TEXT_TITLE if is_accent else UiPalette.TEXT_PRIMARY
+	btn.add_theme_color_override("font_color", txt_col)
+	btn.add_theme_color_override("font_hover_color", UiPalette.TEXT_TITLE)
+	btn.add_theme_color_override("icon_normal_color", UiPalette.ICON_ACTIVE if is_accent else UiPalette.ICON_IDLE)
+	btn.add_theme_color_override("icon_hover_color", UiPalette.ICON_ACTIVE)
+	btn.add_theme_color_override("icon_pressed_color", UiPalette.ICON_ACTIVE)
+	return btn
+
+
+class IconRailButton extends Button:
+	var is_active_rail: bool = false
+	var badge_text: String = ""
+	var _icon_rect: TextureRect
+
+	func _init(p_icon_id: StringName, p_tooltip: String = "", p_size: float = 52.0) -> void:
+		flat = true
+		focus_mode = Control.FOCUS_NONE
+		tooltip_text = p_tooltip
+		custom_minimum_size = Vector2(p_size, p_size)
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
+		var empty_sb := StyleBoxEmpty.new()
+		add_theme_stylebox_override("normal", empty_sb)
+		add_theme_stylebox_override("hover", empty_sb)
+		add_theme_stylebox_override("pressed", empty_sb)
+		add_theme_stylebox_override("focus", empty_sb)
+
+		_icon_rect = TextureRect.new()
+		_icon_rect.texture = UiIcons.get_icon(p_icon_id, 48)
+		_icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_icon_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		var inset: float = maxf(10.0, roundf(p_size * 0.24))
+		_icon_rect.offset_left = inset
+		_icon_rect.offset_top = inset
+		_icon_rect.offset_right = -inset
+		_icon_rect.offset_bottom = -inset
+		_icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_icon_rect.modulate = UiPalette.ICON_IDLE
+		add_child(_icon_rect)
+
+	func set_active_rail(active: bool) -> void:
+		is_active_rail = active
+		if _icon_rect != null:
+			_icon_rect.modulate = UiPalette.ICON_ACTIVE if active else UiPalette.ICON_IDLE
+		queue_redraw()
+
+	func set_badge(text_val: String) -> void:
+		badge_text = text_val.strip_edges()
+		queue_redraw()
+
+	func _draw() -> void:
+		var rect := Rect2(Vector2.ZERO, size)
+		if is_active_rail:
+			draw_rect(rect, Color(0.76, 0.84, 0.94, 0.12), true)
+			draw_rect(Rect2(Vector2(0.0, 5.0), Vector2(3.0, size.y - 10.0)), UiPalette.RAIL_ACTIVE_BAR, true)
+			draw_rect(rect, Color(0.68, 0.76, 0.86, 0.28), false, 1.0)
+		elif is_hovered():
+			draw_rect(rect, Color(1.0, 1.0, 1.0, 0.055), true)
+			draw_rect(Rect2(Vector2(0.0, 10.0), Vector2(2.0, size.y - 20.0)), Color(0.82, 0.86, 0.92, 0.45), true)
+
+		if not badge_text.is_empty():
+			var r: float = 7.5 if badge_text.length() <= 1 else 9.0
+			var center := Vector2(size.x - r - 4.0, r + 4.0)
+			draw_circle(center, r, UiPalette.RAIL_ALERT_BG)
+			draw_arc(center, r, 0.0, TAU, 16, Color(0.98, 0.85, 0.85, 0.72), 1.0, true)
+			draw_string(
+				ThemeDB.fallback_font,
+				Vector2(center.x - r, center.y + 3.5),
+				badge_text,
+				HORIZONTAL_ALIGNMENT_CENTER,
+				r * 2.0,
+				9,
+				UiPalette.TEXT_TITLE
+			)
+
+
+class HorrorMenuButton extends Button:
+	var is_primary_action: bool = false
+	var key_hint: String = ""
+	var _icon_rect: TextureRect
+	var _label: Label
+	var _key_badge: PanelContainer
+
+	func _init(
+		p_text: String,
+		p_icon_id: StringName = &"",
+		p_primary: bool = false,
+		p_key_hint: String = "",
+		p_height: float = 46.0
+	) -> void:
+		is_primary_action = p_primary
+		key_hint = p_key_hint
+		flat = true
+		focus_mode = Control.FOCUS_ALL
+		custom_minimum_size = Vector2(0.0, p_height)
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
+		var empty_sb := StyleBoxEmpty.new()
+		add_theme_stylebox_override("normal", empty_sb)
+		add_theme_stylebox_override("hover", empty_sb)
+		add_theme_stylebox_override("pressed", empty_sb)
+		add_theme_stylebox_override("disabled", empty_sb)
+		add_theme_stylebox_override("focus", empty_sb)
+
+		var row := HBoxContainer.new()
+		row.set_anchors_preset(Control.PRESET_FULL_RECT)
+		row.offset_left = 14.0
+		row.offset_right = -12.0
+		row.add_theme_constant_override("separation", 12)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(row)
+
+		if p_icon_id != &"":
+			_icon_rect = TextureRect.new()
+			_icon_rect.texture = UiIcons.get_icon(p_icon_id, 40)
+			_icon_rect.custom_minimum_size = Vector2(20.0, 20.0)
+			_icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			_icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			_icon_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			_icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row.add_child(_icon_rect)
+
+		_label = Label.new()
+		_label.text = p_text
+		_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_label.add_theme_font_size_override("font_size", 15 if p_primary else 14)
+		_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(_label)
+
+		if not key_hint.is_empty():
+			_key_badge = UiChrome.make_keycap_badge(key_hint, 10)
+			row.add_child(_key_badge)
+
+		mouse_entered.connect(queue_redraw)
+		mouse_exited.connect(queue_redraw)
+		focus_entered.connect(queue_redraw)
+		focus_exited.connect(queue_redraw)
+		_sync_colors()
+
+	func set_label_text(p_text: String) -> void:
+		if _label != null:
+			_label.text = p_text
+
+	func set_primary(p_primary: bool) -> void:
+		is_primary_action = p_primary
+		if _label != null:
+			_label.add_theme_font_size_override("font_size", 15 if p_primary else 14)
+		_sync_colors()
+		queue_redraw()
+
+	func _sync_colors() -> void:
+		var col: Color = UiPalette.TEXT_TITLE if is_primary_action else UiPalette.TEXT_PRIMARY
+		if disabled:
+			col = UiPalette.TEXT_DISABLED
+		if _label != null and _label.modulate != col:
+			_label.modulate = col
+		if _icon_rect != null:
+			var icon_col: Color = col if not disabled else UiPalette.TEXT_DISABLED
+			if _icon_rect.modulate != icon_col:
+				_icon_rect.modulate = icon_col
+
+	func _draw() -> void:
+		_sync_colors()
+		var hot: bool = (not disabled) and (is_hovered() or has_focus())
+		var bar_col: Color = UiPalette.HORROR_EMBER if is_primary_action else UiPalette.RAIL_ACTIVE_BAR
+		if disabled:
+			draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.05, 0.06, 0.35), true)
+			return
+
+		var bg_left: Color = Color(0.14, 0.18, 0.22, 0.62) if hot else (Color(0.09, 0.12, 0.15, 0.42) if is_primary_action else Color(0.04, 0.05, 0.06, 0.24))
+		var bg_right: Color = Color(bg_left.r, bg_left.g, bg_left.b, 0.04)
+		var poly := PackedVector2Array([
+			Vector2.ZERO,
+			Vector2(size.x, 0.0),
+			size,
+			Vector2(0.0, size.y),
+		])
+		var cols := PackedColorArray([bg_left, bg_right, bg_right, bg_left])
+		draw_polygon(poly, cols)
+
+		if hot:
+			draw_rect(Rect2(Vector2(0.0, 2.0), Vector2(3.0, size.y - 4.0)), bar_col, true)
+			draw_line(Vector2(0.0, size.y - 1.0), Vector2(size.x * 0.72, size.y - 1.0), Color(bar_col.r, bar_col.g, bar_col.b, 0.35), 1.0)
+		elif is_primary_action:
+			draw_rect(Rect2(Vector2(0.0, 6.0), Vector2(2.0, size.y - 12.0)), Color(bar_col.r, bar_col.g, bar_col.b, 0.72), true)
+

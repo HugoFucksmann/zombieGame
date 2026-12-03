@@ -9,7 +9,7 @@ const TEX_ASPHALT_GROUND: String = "res://assets/textures/env/asphalt_ground_til
 const TEX_ENV_RUST_METAL: String = "res://assets/textures/env/hud_plate_bg.jpg"
 const TEX_ENV_CRATE_WOOD: String = "res://assets/textures/env/community_panel_bg.jpg"
 
-const TEX_UI_INVENTORY_BACKDROP: String = "res://assets/textures/ui/inventory_backdrop.jpg"
+const TEX_UI_MAIN_MENU_BG: String = "res://assets/textures/ui/main_menu_horror_bg.jpg"
 
 const DIR_PORTRAITS: String = "res://assets/textures/ui/portraits/"
 const DIR_ICONS: String = "res://assets/textures/ui/icons/"
@@ -19,7 +19,6 @@ const DIR_WEAPON_ICONS: String = "res://assets/textures/ui/icons/weapons/"
 static var _cached_theme: Theme
 static var _tex_cache: Dictionary = {} # String -> Texture2D
 static var _backdrop_cache: Dictionary = {} # String -> GradientTexture2D
-static var _grain_tex: NoiseTexture2D
 
 
 static func load_texture(res_path: String) -> Texture2D:
@@ -69,6 +68,13 @@ static func get_item_icon(icon_id: StringName) -> Texture2D:
 	return load_texture("%s%s.png" % [DIR_ICONS, iid])
 
 
+static func get_ui_icon(icon_id: StringName, size_px: int = 48) -> Texture2D:
+	var vec_tex: Texture2D = UiIcons.get_icon(icon_id, size_px)
+	if vec_tex != null:
+		return vec_tex
+	return get_item_icon(icon_id)
+
+
 static func get_screen_backdrop_texture(
 	center_col: Color = UiPalette.BG_SPOTLIGHT,
 	edge_col: Color = UiPalette.BG_OBSIDIAN
@@ -93,33 +99,6 @@ static func get_screen_backdrop_texture(
 	return tex
 
 
-static func get_grain_overlay_texture() -> NoiseTexture2D:
-	if _grain_tex != null:
-		return _grain_tex
-	var noise := FastNoiseLite.new()
-	noise.noise_type = FastNoiseLite.TYPE_VALUE
-	noise.seed = 42
-	noise.frequency = 0.42
-	noise.fractal_type = FastNoiseLite.FRACTAL_NONE
-
-	var ramp := Gradient.new()
-	ramp.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
-	ramp.colors = PackedColorArray([
-		Color(0.0, 0.0, 0.0, 0.045),
-		Color(0.5, 0.5, 0.5, 0.0),
-		Color(1.0, 1.0, 1.0, 0.032),
-	])
-
-	var tex := NoiseTexture2D.new()
-	tex.width = 256
-	tex.height = 256
-	tex.seamless = true
-	tex.noise = noise
-	tex.color_ramp = ramp
-	_grain_tex = tex
-	return tex
-
-
 static func make_screen_backdrop_style(
 	center_col: Color = UiPalette.BG_SPOTLIGHT,
 	edge_col: Color = UiPalette.BG_OBSIDIAN
@@ -127,25 +106,6 @@ static func make_screen_backdrop_style(
 	var sbt := StyleBoxTexture.new()
 	sbt.texture = get_screen_backdrop_texture(center_col, edge_col)
 	return sbt
-
-
-static func make_inventory_backdrop_style() -> StyleBoxTexture:
-	var tex: Texture2D = load_texture(TEX_UI_INVENTORY_BACKDROP)
-	if tex != null:
-		var sbt := StyleBoxTexture.new()
-		sbt.texture = tex
-		sbt.modulate_color = Color(0.96, 0.97, 0.99, 1.0)
-		return sbt
-	return make_screen_backdrop_style()
-
-
-static func create_grain_overlay() -> TextureRect:
-	var grain := TextureRect.new()
-	grain.texture = get_grain_overlay_texture()
-	grain.stretch_mode = TextureRect.STRETCH_TILE
-	grain.set_anchors_preset(Control.PRESET_FULL_RECT)
-	grain.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return grain
 
 
 static func make_flat_style(
@@ -222,6 +182,16 @@ static func make_dark_glass_style(
 	return make_flat_style(bg, border_col, margins, UiPalette.CORNER_RADIUS_PANEL, UiPalette.BORDER_THICKNESS)
 
 
+static func make_transparent_glass_style(
+	bg_alpha: float = 0.34,
+	border_alpha: float = 0.42,
+	margins: int = 10
+) -> StyleBoxFlat:
+	var bg := Color(UiPalette.SLOT_GLASS_BG.r, UiPalette.SLOT_GLASS_BG.g, UiPalette.SLOT_GLASS_BG.b, bg_alpha)
+	var brd := Color(UiPalette.SLOT_GLASS_BORDER.r, UiPalette.SLOT_GLASS_BORDER.g, UiPalette.SLOT_GLASS_BORDER.b, border_alpha)
+	return make_flat_style(bg, brd, margins, UiPalette.CORNER_RADIUS_PANEL, UiPalette.BORDER_THICKNESS)
+
+
 static func make_button_style(is_accent: bool, state: String) -> StyleBoxFlat:
 	var bg: Color = UiPalette.BTN_ACCENT_BG if is_accent else UiPalette.BTN_NORMAL_BG
 	var brd: Color = UiPalette.BTN_ACCENT_BORDER if is_accent else UiPalette.BTN_NORMAL_BORDER
@@ -253,29 +223,6 @@ static func make_button_style(is_accent: bool, state: String) -> StyleBoxFlat:
 		sb.shadow_offset = Vector2(0.0, 2.0)
 	return sb
 
-
-static func make_tab_style(is_active: bool, state: String) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	if is_active:
-		sb.bg_color = UiPalette.TAB_ACTIVE_BG
-		sb.border_color = UiPalette.TAB_ACTIVE_TOP
-		sb.border_width_top = 2
-		sb.border_width_left = 0
-		sb.border_width_right = 0
-		sb.border_width_bottom = 0
-	else:
-		sb.bg_color = UiPalette.TAB_HOVER_BG if state == "hover" else UiPalette.TAB_INACTIVE_BG
-		sb.border_color = UiPalette.BTN_HOVER_BORDER if state == "hover" else UiPalette.TAB_INACTIVE_BORDER
-		sb.border_width_top = 0
-		sb.border_width_left = 0
-		sb.border_width_right = 0
-		sb.border_width_bottom = 1
-	sb.set_corner_radius_all(UiPalette.CORNER_RADIUS_SLOT)
-	sb.content_margin_left = 12.0
-	sb.content_margin_top = 6.0
-	sb.content_margin_right = 12.0
-	sb.content_margin_bottom = 6.0
-	return sb
 
 
 static func get_survival_theme() -> Theme:
@@ -375,18 +322,6 @@ static func style_tactical_button(btn: Button, is_accent: bool = false) -> void:
 		btn.add_theme_color_override("font_color", UiPalette.TEXT_PRIMARY)
 		btn.add_theme_color_override("font_hover_color", UiPalette.TEXT_TITLE)
 
-
-static func style_tab_button(btn: Button, is_active: bool) -> void:
-	if btn == null:
-		return
-	btn.add_theme_stylebox_override("normal", make_tab_style(is_active, "normal"))
-	btn.add_theme_stylebox_override("hover", make_tab_style(is_active, "hover"))
-	btn.add_theme_stylebox_override("pressed", make_tab_style(true, "pressed"))
-	btn.add_theme_stylebox_override("focus", make_tab_style(is_active, "hover"))
-	btn.add_theme_color_override("font_color", UiPalette.TEXT_TAB_ACTIVE if is_active else UiPalette.TEXT_TAB_INACTIVE)
-	btn.add_theme_color_override("font_hover_color", UiPalette.TEXT_TITLE)
-	btn.add_theme_color_override("icon_normal_color", UiPalette.TEXT_TAB_ACTIVE if is_active else UiPalette.TEXT_TAB_INACTIVE)
-	btn.add_theme_color_override("icon_hover_color", UiPalette.TEXT_TITLE)
 
 
 static func style_progress_bar(

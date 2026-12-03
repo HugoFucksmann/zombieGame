@@ -20,11 +20,8 @@ const SLOT_HOVER_BG := Color(0.162, 0.178, 0.198, 0.98)
 const SLOT_SELECTED_BG := Color(0.185, 0.204, 0.228, 0.98)
 const SLOT_LOCKED_BG := Color(0.058, 0.064, 0.072, 0.92)
 
-const SLOT_SMOKY_BG := Color(0.088, 0.095, 0.106, 0.56)
 const SLOT_SMOKY_OCCUPIED_BG := Color(0.118, 0.128, 0.144, 0.72)
 const SLOT_SMOKY_SELECTED_BG := Color(0.168, 0.182, 0.204, 0.86)
-const SLOT_SMOKY_LOCKED_BG := Color(0.044, 0.048, 0.055, 0.34)
-const SLOT_SMOKY_BORDER := Color(0.285, 0.308, 0.340, 0.78)
 const SLOT_SMOKY_BORDER_ACTIVE := Color(0.86, 0.89, 0.94, 0.95)
 const SLOT_TAB_HEADER_BG := Color(0.235, 0.258, 0.288, 0.82)
 const SLOT_TAB_HEADER_ACTIVE_BG := Color(0.365, 0.398, 0.445, 0.94)
@@ -57,13 +54,6 @@ const BTN_ACCENT_HOVER_BG := Color(0.225, 0.250, 0.284, 0.99)
 const BTN_ACCENT_HOVER_BORDER := Color(0.86, 0.90, 0.95, 1.0)
 const BTN_ACCENT_PRESSED_BG := Color(0.138, 0.155, 0.178, 0.99)
 
-# Pestañas superiores (estilo barra táctica con indicador superior limpio)
-const TAB_ACTIVE_BG := Color(0.132, 0.144, 0.160, 0.98)
-const TAB_ACTIVE_TOP := Color(0.88, 0.91, 0.95, 1.0)
-const TAB_INACTIVE_BG := Color(0.078, 0.086, 0.096, 0.90)
-const TAB_INACTIVE_BORDER := Color(0.165, 0.180, 0.204, 0.88)
-const TAB_HOVER_BG := Color(0.114, 0.125, 0.140, 0.95)
-
 # Tipografía
 const TEXT_TITLE := Color(0.92, 0.94, 0.96, 1.0)
 const TEXT_SECTION := Color(0.82, 0.85, 0.89, 1.0)
@@ -71,8 +61,6 @@ const TEXT_PRIMARY := Color(0.86, 0.88, 0.91, 1.0)
 const TEXT_SECONDARY := Color(0.62, 0.66, 0.71, 1.0)
 const TEXT_MUTED := Color(0.46, 0.50, 0.55, 1.0)
 const TEXT_DISABLED := Color(0.38, 0.41, 0.45, 0.72)
-const TEXT_TAB_ACTIVE := Color(0.94, 0.96, 0.98, 1.0)
-const TEXT_TAB_INACTIVE := Color(0.54, 0.58, 0.63, 1.0)
 
 # Estados semánticos sobrios
 const STATUS_OK := Color(0.46, 0.78, 0.54, 1.0)
@@ -88,7 +76,6 @@ const SECTION_LINE := Color(0.28, 0.31, 0.36, 0.58)
 const KEYCAP_BG := Color(0.095, 0.105, 0.120, 0.96)
 const KEYCAP_BORDER := Color(0.34, 0.37, 0.43, 0.92)
 const TAB_DIVIDER := Color(0.24, 0.27, 0.31, 0.48)
-const TAB_SPOTLIGHT := Color(0.86, 0.90, 0.96, 0.16)
 const BRACKET_ACCENT := Color(0.62, 0.68, 0.76, 0.50)
 const BAR_TICK := Color(0.03, 0.035, 0.042, 0.52)
 const PANEL_DARK_GLASS := Color(0.068, 0.075, 0.086, 0.78)
@@ -98,3 +85,24 @@ const CORNER_RADIUS_PANEL := 2
 const CORNER_RADIUS_SLOT := 1
 const CORNER_RADIUS_BTN := 2
 const BORDER_THICKNESS := 1
+
+# Estética AA Horror / Paneles ahumados / Rail icónico / Inventario transparente
+const SMOKY_PANEL_DARK := Color(0.044, 0.058, 0.072, 0.90)
+const SMOKY_PANEL_TINT := Color(0.110, 0.155, 0.195, 1.0)
+const HORROR_FOG_COLD := Color(0.14, 0.21, 0.25, 0.14)
+const HORROR_EMBER := Color(0.92, 0.48, 0.18, 1.0)
+const HORROR_EMBER_SOFT := Color(0.86, 0.42, 0.16, 0.34)
+const HORROR_BLOOD := Color(0.76, 0.18, 0.16, 1.0)
+
+const RAIL_BG := Color(0.032, 0.038, 0.046, 0.88)
+const RAIL_ACTIVE_BAR := Color(0.92, 0.94, 0.98, 0.96)
+const RAIL_ALERT_BG := Color(0.78, 0.16, 0.14, 0.96)
+
+const SLOT_GLASS_BG := Color(0.055, 0.068, 0.082, 0.36)
+const SLOT_GLASS_HOVER := Color(0.110, 0.135, 0.162, 0.56)
+const SLOT_GLASS_BORDER := Color(0.32, 0.36, 0.42, 0.48)
+
+const ICON_IDLE := Color(0.68, 0.72, 0.78, 0.84)
+const ICON_ACTIVE := Color(0.95, 0.97, 0.99, 1.0)
+const ICON_GHOST := Color(0.55, 0.62, 0.68, 0.28)
+

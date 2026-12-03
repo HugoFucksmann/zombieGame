@@ -30,8 +30,10 @@ Zombis y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esce
 - `math_utils.gd` (`MathUtils`): suavizado independiente de FPS y utilidades vectoriales planas.
 - `steering_nav_utils.gd` (`SteeringNavUtils`): rodeo de muros, detección de atasco, separación y trayectorias de vuelco/zancada.
 - `obstacle_probe_utils.gd` (`ObstacleProbeUtils`): sondas físicas de cintura/pecho, obstáculos escalables y línea de visión (`LOS`).
-- `ui_palette.gd` (`UiPalette`): paleta centralizada oscura mate (carbón/obsidiana/acero) y tokens translúcidos de ranuras tácticas.
-- `ui_chrome.gd` (`UiChrome`): cabeceras editoriales con línea, badges keycap, pestañas con spotlight superior, barras graduadas segmentadas y ranuras tácticas (`draw_tactical_slot`).
+- `ui_palette.gd` (`UiPalette`): paleta centralizada oscura mate (carbón/obsidiana/acero), tokens ahumados horror y ranuras transparentes.
+- `ui_shaders.gd` (`UiShaders`): fábrica cacheada de shaders nativos 2D (`canvas_item`) para paneles ahumados, viñeta/niebla horror y fondos vivos.
+- `ui_icons.gd` (`UiIcons`): librería nativa de íconos vectoriales SVG cacheados a `ImageTexture` con transparencia alpha.
+- `ui_chrome.gd` (`UiChrome`): cabeceras editoriales con línea, badges keycap, rail icónico (`IconRailButton`), botones horror (`HorrorMenuButton`), barras graduadas segmentadas, capas ahumadas/atmosféricas y ranuras tácticas (`draw_tactical_slot`).
 - `ui_portrait_ring.gd` (`UiPortraitRing`): marco circular vectorial nativo con aro radial horario de vida opcional.
 - `dark_theme_factory.gd` (`DarkThemeFactory`): tema visual nativo (`StyleBoxFlat` + fondos oscuros atmosféricos) y carga segura de retratos, íconos, miniaturas y texturas de entorno 3D.
 - `humanoid_rig_builder.gd` (`HumanoidRigBuilder`): constructor procedural compartido de supervivientes, armadura y armas 3D.
