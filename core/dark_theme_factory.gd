@@ -167,7 +167,7 @@ static func make_main_frame_style(content_margin: int = 20) -> StyleBoxFlat:
 		content_margin,
 		UiPalette.CORNER_RADIUS_PANEL,
 		UiPalette.BORDER_THICKNESS,
-		10
+		16
 	)
 
 
@@ -202,11 +202,11 @@ static func make_slot_style(content_margin: int = 6, active: bool = false) -> St
 
 
 static func make_dark_glass_style(
-	bg_alpha: float = 0.86,
+	bg_alpha: float = 0.82,
 	border_col: Color = UiPalette.BORDER_SUB,
 	margins: int = 12
 ) -> StyleBoxFlat:
-	var bg := Color(UiPalette.HUD_PLATE_BG.r, UiPalette.HUD_PLATE_BG.g, UiPalette.HUD_PLATE_BG.b, bg_alpha)
+	var bg := Color(UiPalette.PANEL_DARK_GLASS.r, UiPalette.PANEL_DARK_GLASS.g, UiPalette.PANEL_DARK_GLASS.b, bg_alpha)
 	return make_flat_style(bg, border_col, margins, UiPalette.CORNER_RADIUS_PANEL, UiPalette.BORDER_THICKNESS)
 
 
@@ -231,10 +231,14 @@ static func make_button_style(is_accent: bool, state: String) -> StyleBoxFlat:
 	if is_accent and state != "disabled":
 		sb.border_width_top = 2
 	sb.set_corner_radius_all(UiPalette.CORNER_RADIUS_BTN)
-	sb.content_margin_left = 12.0
+	sb.content_margin_left = 14.0
 	sb.content_margin_top = 6.0
-	sb.content_margin_right = 12.0
+	sb.content_margin_right = 14.0
 	sb.content_margin_bottom = 6.0
+	if state == "hover":
+		sb.shadow_color = Color(0.0, 0.0, 0.0, 0.35)
+		sb.shadow_size = 4
+		sb.shadow_offset = Vector2(0.0, 2.0)
 	return sb
 
 

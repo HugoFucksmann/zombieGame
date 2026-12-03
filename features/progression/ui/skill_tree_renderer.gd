@@ -200,13 +200,14 @@ static func _draw_nodes(
 		var halo_col: Color = nds["halo_col"] as Color
 
 		if halo_col.a > 0.0:
-			var halo_pad: float = clampf(4.0 * zoom * 2.0, 1.8, 6.0)
-			canvas.draw_circle(c, radius + halo_pad, halo_col)
+			var halo_pad: float = clampf(4.2 * zoom * 2.0, 2.0, 7.5)
+			canvas.draw_circle(c, radius + halo_pad * 1.45, Color(halo_col.r, halo_col.g, halo_col.b, halo_col.a * 0.42))
+			canvas.draw_circle(c, radius + halo_pad * 0.72, halo_col)
 
 		if is_keystone:
 			var ks_outer: Color = SkillTreePalette.RING_KEYSTONE_OUTER if not pending_blocked else SkillTreePalette.RING_KEYSTONE_BLOCKED
 			var ks_inner: Color = SkillTreePalette.RING_KEYSTONE_INNER_ACTIVE if (owned or can_buy) else SkillTreePalette.RING_KEYSTONE_INNER_IDLE
-			canvas.draw_arc(c, radius + 3.0, 0.0, TAU, 24, ks_outer, maxf(2.2, 3.0 * zoom), true)
+			canvas.draw_arc(c, radius + 3.2, 0.0, TAU, 24, ks_outer, maxf(2.2, 3.0 * zoom), true)
 			canvas.draw_arc(c, radius + 0.8, 0.0, TAU, 24, ks_inner, maxf(1.2, 1.6 * zoom), true)
 		elif node.node_type == SkillNodeData.NodeType.CENTER:
 			canvas.draw_arc(c, radius + 3.0, 0.0, TAU, 8, SkillTreePalette.RING_CENTER_COLOR, 2.0, true)
@@ -222,10 +223,10 @@ static func _draw_nodes(
 		_draw_vector_node_shape(canvas, c, radius, node.node_type, owned, can_buy, tex_tint, zoom)
 
 		if sid == hovered_skill_id and sid != selected_skill_id:
-			canvas.draw_arc(c, radius + 4.2, 0.0, TAU, 28, SkillTreePalette.RING_HOVER_COLOR, 1.8, true)
+			canvas.draw_arc(c, radius + 4.4, 0.0, TAU, 28, SkillTreePalette.RING_HOVER_COLOR, 1.8, true)
 
 		if sid == selected_skill_id:
-			canvas.draw_arc(c, radius + 5.2, 0.0, TAU, 32, SkillTreePalette.RING_SELECTED_COLOR, 2.4, true)
+			canvas.draw_arc(c, radius + 5.6, 0.0, TAU, 32, SkillTreePalette.RING_SELECTED_COLOR, 2.4, true)
 
 		if pending_blocked:
 			var r_in: float = radius * 0.42

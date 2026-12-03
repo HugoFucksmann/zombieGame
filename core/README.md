@@ -31,6 +31,7 @@ Zombis y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esce
 - `steering_nav_utils.gd` (`SteeringNavUtils`): rodeo de muros, detección de atasco, separación y trayectorias de vuelco/zancada.
 - `obstacle_probe_utils.gd` (`ObstacleProbeUtils`): sondas físicas de cintura/pecho, obstáculos escalables y línea de visión (`LOS`).
 - `ui_palette.gd` (`UiPalette`): paleta centralizada oscura mate (carbón/obsidiana/acero) para toda la UI.
+- `ui_chrome.gd` (`UiChrome`): cabeceras editoriales con línea, badges keycap, pestañas con spotlight superior, barras graduadas segmentadas y ranuras con sombreado interior.
 - `ui_portrait_ring.gd` (`UiPortraitRing`): marco circular vectorial nativo con aro radial horario de vida opcional.
 - `dark_theme_factory.gd` (`DarkThemeFactory`): tema visual nativo (`StyleBoxFlat` + fondos procedurales) y carga segura de retratos, íconos, miniaturas y texturas de entorno 3D.
 - `humanoid_rig_builder.gd` (`HumanoidRigBuilder`): constructor procedural compartido de supervivientes, armadura y armas 3D.

@@ -119,13 +119,13 @@ func _build_ui_overlay() -> void:
 	_status_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status_bar.add_theme_stylebox_override(
 		"panel",
-		DarkThemeFactory.make_dark_glass_style(0.82, UiPalette.BORDER_SUB, 8)
+		DarkThemeFactory.make_dark_glass_style(0.76, UiPalette.BORDER_SUB, 9)
 	)
 	_ui_layer.add_child(_status_bar)
 
 	_status_hint = Label.new()
 	_status_hint.add_theme_font_size_override("font_size", 11)
-	_status_hint.modulate = Color(0.90, 0.89, 0.82, 0.94)
+	_status_hint.modulate = UiPalette.TEXT_PRIMARY
 	_status_hint.text = "[C] Menú  ·  [F] Relevo  ·  [G] Orden esc."
 	_status_bar.add_child(_status_hint)
 

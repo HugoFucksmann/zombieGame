@@ -2,7 +2,7 @@ class_name InventoryTab
 extends VBoxContainer
 
 ## Pestaña INVENTARIO del Centro de Mando: selector de superviviente, paper doll por zonas,
-## grilla de mochila (drag & drop), inspector de ítem y baúl de base.
+## grilla de mochila (drag & drop), inspector visual de ítem y baúl de base.
 ## No ejecuta cambios: emite señales `*_requested` que el servicio de comunidad atiende.
 
 signal inspect_character_requested(char_id: StringName)
@@ -26,6 +26,30 @@ const SRC_STASH: StringName = &"stash"
 const SRC_EQUIPPED: StringName = &"equipped"
 const NO_CELL: Vector2i = Vector2i(-1, -1)
 
+
+class _InspectorThumb extends Control:
+	var item_id: StringName = &""
+	var tmpl: Resource
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(54.0, 54.0)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func set_item(p_item_id: StringName, p_tmpl: Resource) -> void:
+		item_id = p_item_id
+		tmpl = p_tmpl
+		queue_redraw()
+
+	func _draw() -> void:
+		var rect := Rect2(Vector2.ZERO, size)
+		if item_id == &"" or tmpl == null:
+			UiChrome.draw_recessed_slot(self, rect, UiPalette.PANEL_RECESSED_BG, UiPalette.BORDER_RECESSED, 1.0)
+			return
+		var accent: Color = InventoryItemVisuals.get_category_color(tmpl)
+		UiChrome.draw_recessed_slot(self, rect, UiPalette.SLOT_SELECTED_BG, Color(accent.r, accent.g, accent.b, 0.72), 1.0, false, accent)
+		InventoryItemVisuals.draw_item_graphic(self, Rect2(Vector2(5, 5), size - Vector2(10, 10)), item_id, tmpl)
+
+
 var _selected_char_id: StringName = &""
 var _show_stash_mode: bool = false
 var _selected_item_id: StringName = &""
@@ -39,12 +63,13 @@ var _inv_char_strip: HBoxContainer
 var _inv_selected_header: Label
 var _paper_doll: PaperDollPreview
 var _stash_toggle_btn: Button
-var _grid_title_label: Label
+var _grid_size_badge: Label
 var _backpack_grid_view: InventoryGridView
 var _stash_grid_view: InventoryGridView
 var _stash_side_box: VBoxContainer
 var _stash_status_label: Label
-var _inspector_box: PanelContainer
+var _inspector_box: VBoxContainer
+var _inspector_thumb: _InspectorThumb
 var _inspector_title: Label
 var _inspector_body: Label
 var _inspector_actions: VBoxContainer
@@ -55,27 +80,27 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	add_theme_constant_override("separation", 8)
+	add_theme_constant_override("separation", 12)
 
-	# Tira superior de selector de superviviente + acceso al Baúl de Base
+	# Tira superior limpia de selector de superviviente + Baúl de Base
 	var strip_panel := PanelContainer.new()
-	strip_panel.add_theme_stylebox_override("panel", DarkThemeFactory.make_sub_panel_style(6))
+	strip_panel.add_theme_stylebox_override("panel", DarkThemeFactory.make_dark_glass_style(0.54, UiPalette.BORDER_RECESSED, 8))
 	add_child(strip_panel)
 
 	var strip_row := HBoxContainer.new()
-	strip_row.add_theme_constant_override("separation", 8)
+	strip_row.add_theme_constant_override("separation", 10)
 	strip_panel.add_child(strip_row)
 
 	_inv_selected_header = Label.new()
 	_inv_selected_header.text = "EQUIPO"
-	_inv_selected_header.custom_minimum_size = Vector2(165, 0)
+	_inv_selected_header.custom_minimum_size = Vector2(178, 0)
 	_inv_selected_header.add_theme_font_size_override("font_size", 12)
 	_inv_selected_header.modulate = UiPalette.TEXT_SECTION
 	strip_row.add_child(_inv_selected_header)
 
 	var strip_scroll := ScrollContainer.new()
 	strip_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	strip_scroll.custom_minimum_size = Vector2(0, 40)
+	strip_scroll.custom_minimum_size = Vector2(0, 42)
 	strip_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	strip_row.add_child(strip_scroll)
 
@@ -85,7 +110,7 @@ func _build() -> void:
 
 	_stash_toggle_btn = Button.new()
 	_stash_toggle_btn.text = "BAÚL DE BASE (10x8)"
-	_stash_toggle_btn.custom_minimum_size = Vector2(170, 34)
+	_stash_toggle_btn.custom_minimum_size = Vector2(182, 36)
 	DarkThemeFactory.style_tactical_button(_stash_toggle_btn, false)
 	_stash_toggle_btn.pressed.connect(func() -> void:
 		_show_stash_mode = not _show_stash_mode
@@ -93,101 +118,114 @@ func _build() -> void:
 	)
 	strip_row.add_child(_stash_toggle_btn)
 
-	# Workspace 2 columnas: Izq = Personaje 3D + Paper Doll + 7 Stats | Der = Grilla D2 + Inspector / Baúl
+	# Workspace 2 columnas abiertas sobre el fondo oscuro: Paper Doll (izq) | Mochila + Inspector / Baúl (der)
 	var workspace := HBoxContainer.new()
 	workspace.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	workspace.add_theme_constant_override("separation", 10)
+	workspace.add_theme_constant_override("separation", 24)
 	add_child(workspace)
 
-	var doll_panel := PanelContainer.new()
-	doll_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	doll_panel.size_flags_stretch_ratio = 0.96
-	doll_panel.add_theme_stylebox_override("panel", DarkThemeFactory.make_sub_panel_style(8))
-	workspace.add_child(doll_panel)
-
 	_paper_doll = PaperDollPreview.new()
-	_paper_doll.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_paper_doll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_paper_doll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	doll_panel.add_child(_paper_doll)
+	_paper_doll.size_flags_stretch_ratio = 1.02
+	workspace.add_child(_paper_doll)
 	_connect_paper_doll_signals()
 
 	# Columna derecha: Mochila D2 + Inspector / Baúl Compartido
-	var grid_panel := PanelContainer.new()
-	grid_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid_panel.size_flags_stretch_ratio = 1.04
-	grid_panel.add_theme_stylebox_override("panel", DarkThemeFactory.make_sub_panel_style(8))
-	workspace.add_child(grid_panel)
-
-	var grid_v := VBoxContainer.new()
-	grid_v.add_theme_constant_override("separation", 8)
-	grid_panel.add_child(grid_v)
-
-	var hdr_row := HBoxContainer.new()
-	grid_v.add_child(hdr_row)
-
-	_grid_title_label = Label.new()
-	_grid_title_label.text = "MOCHILA DIABLO 2 (8x4) · ARRASTRÁ ÍTEMS SIN ROTACIÓN"
-	_grid_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_grid_title_label.add_theme_font_size_override("font_size", 11)
-	_grid_title_label.modulate = UiPalette.TEXT_SECTION
-	hdr_row.add_child(_grid_title_label)
+	var grid_col := VBoxContainer.new()
+	grid_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	grid_col.size_flags_stretch_ratio = 1.08
+	grid_col.add_theme_constant_override("separation", 10)
+	workspace.add_child(grid_col)
 
 	var content_row := HBoxContainer.new()
 	content_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	content_row.add_theme_constant_override("separation", 10)
-	grid_v.add_child(content_row)
+	content_row.add_theme_constant_override("separation", 18)
+	grid_col.add_child(content_row)
+
+	# Subcolumna Mochila
+	var bp_col := VBoxContainer.new()
+	bp_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	bp_col.add_theme_constant_override("separation", 8)
+	content_row.add_child(bp_col)
+
+	var bp_hdr := UiChrome.make_section_header("MOCHILA", "8x4 · MÁX 8x6", 11)
+	_grid_size_badge = bp_hdr.get_child(2) as Label
+	bp_col.add_child(bp_hdr)
 
 	var backpack_scroll := ScrollContainer.new()
 	backpack_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	backpack_scroll.custom_minimum_size = Vector2(312, 0)
-	content_row.add_child(backpack_scroll)
+	backpack_scroll.custom_minimum_size = Vector2(368, 0)
+	bp_col.add_child(backpack_scroll)
 
 	_backpack_grid_view = InventoryGridView.new()
 	backpack_scroll.add_child(_backpack_grid_view)
 	_connect_grid_signals(_backpack_grid_view)
 
 	# Panel Inspector (visible cuando Baúl está cerrado)
-	_inspector_box = PanelContainer.new()
+	_inspector_box = VBoxContainer.new()
 	_inspector_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_inspector_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_inspector_box.add_theme_stylebox_override("panel", DarkThemeFactory.make_recessed_panel_style(8))
+	_inspector_box.add_theme_constant_override("separation", 8)
 	content_row.add_child(_inspector_box)
 
+	_inspector_box.add_child(UiChrome.make_section_header("INSPECTOR", "", 11))
+
+	var insp_card := PanelContainer.new()
+	insp_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	insp_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	insp_card.add_theme_stylebox_override("panel", DarkThemeFactory.make_dark_glass_style(0.64, UiPalette.BORDER_RECESSED, 12))
+	_inspector_box.add_child(insp_card)
+
 	var insp_v := VBoxContainer.new()
-	insp_v.add_theme_constant_override("separation", 6)
-	_inspector_box.add_child(insp_v)
+	insp_v.add_theme_constant_override("separation", 10)
+	insp_card.add_child(insp_v)
+
+	var insp_head := HBoxContainer.new()
+	insp_head.add_theme_constant_override("separation", 10)
+	insp_v.add_child(insp_head)
+
+	_inspector_thumb = _InspectorThumb.new()
+	insp_head.add_child(_inspector_thumb)
 
 	_inspector_title = Label.new()
-	_inspector_title.text = "INSPECTOR DE ÍTEM"
-	_inspector_title.add_theme_font_size_override("font_size", 12)
+	_inspector_title.text = "SELECCIONÁ UN ÍTEM"
+	_inspector_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_inspector_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_inspector_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_inspector_title.add_theme_font_size_override("font_size", 13)
 	_inspector_title.modulate = UiPalette.TEXT_TITLE
-	insp_v.add_child(_inspector_title)
+	insp_head.add_child(_inspector_title)
+
+	insp_v.add_child(HSeparator.new())
 
 	_inspector_body = Label.new()
-	_inspector_body.text = "Hacé clic en un ítem de la mochila o del personaje para ver sus detalles.\n\nArrastrá ítems entre la grilla, las zonas de armadura, las armas y los sockets de mods.\nDoble clic o clic derecho para equipar/usar rápido."
+	_inspector_body.text = "Hacé clic en un ítem de la mochila o del personaje para inspeccionar sus atributos.\n\nArrastrá ítems entre la grilla, las zonas de armadura, armas y sockets de mods."
 	_inspector_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_inspector_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_inspector_body.add_theme_font_size_override("font_size", 11)
+	_inspector_body.add_theme_font_size_override("font_size", 12)
 	_inspector_body.modulate = UiPalette.TEXT_SECONDARY
 	insp_v.add_child(_inspector_body)
 
 	_inspector_actions = VBoxContainer.new()
-	_inspector_actions.add_theme_constant_override("separation", 5)
+	_inspector_actions.add_theme_constant_override("separation", 6)
 	insp_v.add_child(_inspector_actions)
 
 	# Panel Baúl Base (visible lado a lado con la Mochila al activar Baúl)
 	_stash_side_box = VBoxContainer.new()
 	_stash_side_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_stash_side_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_stash_side_box.add_theme_constant_override("separation", 4)
+	_stash_side_box.add_theme_constant_override("separation", 6)
 	_stash_side_box.visible = false
 	content_row.add_child(_stash_side_box)
+
+	_stash_side_box.add_child(UiChrome.make_section_header("BAÚL DE BASE", "10x8", 11))
 
 	_stash_status_label = Label.new()
 	_stash_status_label.text = "BAÚL COMPARTIDO (10x8)"
 	_stash_status_label.add_theme_font_size_override("font_size", 11)
-	_stash_status_label.modulate = Color(0.68, 0.88, 0.72, 1.0)
+	_stash_status_label.modulate = UiPalette.STATUS_OK
 	_stash_side_box.add_child(_stash_status_label)
 
 	var stash_scroll := ScrollContainer.new()
@@ -232,7 +270,7 @@ func _connect_paper_doll_signals() -> void:
 		if inst != null and _last_inv != null:
 			_selected_item_id = inst.instance_id
 			_selected_item_source = SRC_EQUIPPED
-			_refresh_inspector(inst)
+			_refresh_inspector(inst, SRC_EQUIPPED)
 	)
 
 
@@ -274,7 +312,7 @@ func _apply_right_pane_mode() -> void:
 	_inspector_box.visible = not _show_stash_mode
 	_stash_side_box.visible = _show_stash_mode
 	DarkThemeFactory.style_tactical_button(_stash_toggle_btn, _show_stash_mode)
-	var bp_cell: float = 31.0 if _show_stash_mode else 38.0
+	var bp_cell: float = 34.0 if _show_stash_mode else 44.0
 	if _last_inv != null:
 		_backpack_grid_view.configure(
 			SRC_BACKPACK,
@@ -335,11 +373,15 @@ func _refresh_inspector(inst: ItemInstanceLogic, src_kind: StringName = SRC_BACK
 		c.queue_free()
 
 	if inst == null or _last_inv == null:
-		_inspector_title.text = "INSPECTOR DE ÍTEM"
+		if _inspector_thumb != null:
+			_inspector_thumb.set_item(&"", null)
+		_inspector_title.text = "SELECCIONÁ UN ÍTEM"
 		_inspector_body.text = "Seleccioná un ítem para ver sus estadísticas o arrastralo a las ranuras del personaje."
 		return
 
 	var tmpl: Resource = inst.get_template(_last_inv.templates)
+	if _inspector_thumb != null:
+		_inspector_thumb.set_item(inst.item_id, tmpl)
 	_inspector_title.text = GameDataCatalog.get_item_display_name(inst.item_id, _last_inv.templates).to_upper()
 	_inspector_body.text = InventoryItemVisuals.build_item_tooltip(inst, _last_inv.templates, _last_inv.class_data)
 
@@ -361,7 +403,7 @@ func _refresh_inspector(inst: ItemInstanceLogic, src_kind: StringName = SRC_BACK
 				ranged_equip_requested.emit(_selected_char_id, inst.instance_id, 1)
 			)
 	elif tmpl is MeleeWeaponData:
-		_add_action_button("Equipar en Melee", true, func() -> void:
+		_add_action_button("Equipar en Melee [V]", true, func() -> void:
 			melee_equip_requested.emit(_selected_char_id, inst.instance_id)
 		)
 	elif tmpl is WeaponModData:
@@ -387,7 +429,7 @@ func _refresh_inspector(inst: ItemInstanceLogic, src_kind: StringName = SRC_BACK
 func _add_action_button(label_txt: String, is_accent: bool, cb: Callable) -> void:
 	var btn := Button.new()
 	btn.text = label_txt
-	btn.custom_minimum_size = Vector2(0, 30)
+	btn.custom_minimum_size = Vector2(0, 32)
 	DarkThemeFactory.style_tactical_button(btn, is_accent)
 	btn.pressed.connect(cb)
 	_inspector_actions.add_child(btn)
@@ -415,7 +457,7 @@ func refresh(
 		chip_btn.text = str(rec_chip["name"])
 		chip_btn.icon = DarkThemeFactory.get_portrait_texture(StringName(rec_chip.get("class_id", &"soldier")))
 		chip_btn.expand_icon = true
-		chip_btn.custom_minimum_size = Vector2(108, 34)
+		chip_btn.custom_minimum_size = Vector2(114, 34)
 		DarkThemeFactory.style_tactical_button(chip_btn, cid == _selected_char_id)
 		chip_btn.pressed.connect(func() -> void:
 			_selected_char_id = target_id
@@ -435,20 +477,21 @@ func refresh(
 	var char_name_str: String = str(sel_rec.get("name", String(_selected_char_id)))
 	var char_stats: Dictionary = stats_cache.get(_selected_char_id, {}) as Dictionary
 	_paper_doll.refresh(_selected_char_id, char_name_str, tint_col, inv, char_stats, inv.templates)
-	_grid_title_label.text = "MOCHILA %dx%d (MÁX %dx%d) · ARRASTRÁ SIN ROTACIÓN" % [
-		inv.backpack.columns,
-		inv.backpack.unlocked_rows,
-		inv.backpack.columns,
-		inv.backpack.max_rows,
-	]
+	if _grid_size_badge != null:
+		_grid_size_badge.text = "%dx%d · MÁX %dx%d" % [
+			inv.backpack.columns,
+			inv.backpack.unlocked_rows,
+			inv.backpack.columns,
+			inv.backpack.max_rows,
+		]
 	if base_stash != null:
-		_stash_grid_view.configure(SRC_STASH, base_stash.grid, inv.templates, _selected_char_id, inv.class_data, 26.0, not in_base, _selected_item_id)
+		_stash_grid_view.configure(SRC_STASH, base_stash.grid, inv.templates, _selected_char_id, inv.class_data, 30.0, not in_base, _selected_item_id)
 	if in_base:
-		_stash_status_label.text = "BAÚL DE BASE (10x8) · ARRASTRÁ PARA GUARDAR/RETIRAR"
-		_stash_status_label.modulate = Color(0.68, 0.88, 0.72, 1.0)
+		_stash_status_label.text = "EN CAMPAMENTO · ARRASTRÁ PARA GUARDAR O RETIRAR"
+		_stash_status_label.modulate = UiPalette.STATUS_OK
 	else:
 		_stash_status_label.text = "BAÚL BLOQUEADO · VOLVÉ AL CAMPAMENTO BASE"
-		_stash_status_label.modulate = Color(0.88, 0.48, 0.42, 1.0)
+		_stash_status_label.modulate = UiPalette.STATUS_DANGER
 
 	_apply_right_pane_mode()
 	_refresh_inspector_by_id(_selected_item_id, _selected_item_source)

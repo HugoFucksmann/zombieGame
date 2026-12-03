@@ -10,6 +10,7 @@ signal slot_clicked(slot_card: EquipDropSlot)
 
 var slot_kind: StringName = &"armor_slot"
 var slot_title: String = ""
+var key_badge: String = ""
 var armor_slot_key: int = 0
 var ranged_slot_idx: int = 0
 var mod_slot_type: int = 0
@@ -151,49 +152,62 @@ func _draw() -> void:
 	var rect := Rect2(Vector2.ZERO, size)
 	var font: Font = ThemeDB.fallback_font
 	var tmpl: Resource = bound_inst.get_template(templates) if bound_inst != null else null
-	var accent: Color = InventoryItemVisuals.get_category_color(tmpl) if bound_inst != null else UiPalette.TEXT_MUTED
+	var accent: Color = InventoryItemVisuals.get_category_color(tmpl) if bound_inst != null else Color.TRANSPARENT
 
 	var bg: Color = UiPalette.SLOT_BG
 	var brd: Color = UiPalette.BORDER_SLOT
+	var stripe: Color = Color.TRANSPARENT
 	if slot_kind == &"mod_socket" and not socket_supported:
 		bg = UiPalette.SLOT_LOCKED_BG
 		brd = UiPalette.BORDER_SLOT_LOCKED
 	elif bound_inst != null:
-		bg = UiPalette.SLOT_SELECTED_BG.lerp(accent, 0.14) if is_active_weapon else UiPalette.SLOT_BG.lerp(accent, 0.11)
-		brd = UiPalette.BORDER_SELECTED if is_active_weapon else Color(accent.r, accent.g, accent.b, 0.68)
+		bg = UiPalette.SLOT_SELECTED_BG if is_active_weapon else Color(0.140, 0.153, 0.172, 0.97)
+		brd = UiPalette.BORDER_SELECTED if is_active_weapon else Color(accent.r, accent.g, accent.b, 0.50)
+		stripe = accent
 
 	if _hovering:
 		bg = Color(0.14, 0.34, 0.20, 0.90) if _hover_valid else Color(0.38, 0.13, 0.13, 0.90)
 		brd = UiPalette.STATUS_OK if _hover_valid else UiPalette.STATUS_DANGER
 
-	draw_rect(rect, bg, true)
-	draw_rect(rect, brd, false, 1.5 if is_active_weapon or _hovering else 1.0)
+	UiChrome.draw_recessed_slot(
+		self,
+		rect,
+		bg,
+		brd,
+		1.5 if is_active_weapon or _hovering else 1.0,
+		is_active_weapon,
+		stripe,
+		key_badge if not compact_mode else ""
+	)
 
 	if compact_mode:
 		if bound_inst != null:
-			InventoryItemVisuals.draw_item_graphic(self, Rect2(Vector2(2, 2), size - Vector2(4, 10)), bound_inst.item_id, tmpl)
+			InventoryItemVisuals.draw_item_graphic(self, Rect2(Vector2(3, 2), size - Vector2(6, 12)), bound_inst.item_id, tmpl)
 			draw_string(font, Vector2(2.0, size.y - 3.0), InventoryItemVisuals.get_short_code(bound_inst.item_id, tmpl), HORIZONTAL_ALIGNMENT_CENTER, size.x - 4.0, 8, UiPalette.TEXT_TITLE)
 		else:
 			var lbl_col: Color = UiPalette.TEXT_SECONDARY if socket_supported else UiPalette.TEXT_DISABLED
 			draw_string(font, Vector2(2.0, size.y * 0.60), slot_title, HORIZONTAL_ALIGNMENT_CENTER, size.x - 4.0, 9, lbl_col)
 		return
 
-	draw_string(font, Vector2(6.0, 13.0), slot_title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 12.0, 9, UiPalette.TEXT_TITLE if is_active_weapon else UiPalette.TEXT_SECONDARY)
+	# Etiqueta superior tipo pestaña de ranura
+	var hdr_col: Color = UiPalette.TEXT_TITLE if is_active_weapon else UiPalette.TEXT_SECONDARY
+	draw_string(font, Vector2(8.0, 14.0), slot_title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 16.0, 9, hdr_col)
+
 	if bound_inst != null:
-		var icon_rect := Rect2(Vector2(6.0, 17.0), Vector2(minf(46.0, size.x * 0.34), size.y - 23.0))
+		var icon_rect := Rect2(Vector2(8.0, 18.0), Vector2(minf(52.0, size.x * 0.34), size.y - 24.0))
 		InventoryItemVisuals.draw_item_graphic(self, icon_rect, bound_inst.item_id, tmpl)
-		var txt_x: float = icon_rect.end.x + 6.0
-		var txt_w: float = size.x - txt_x - 6.0
+		var txt_x: float = icon_rect.end.x + 8.0
+		var txt_w: float = size.x - txt_x - (22.0 if not key_badge.is_empty() else 8.0)
 		var item_name: String = GameDataCatalog.get_item_display_name(bound_inst.item_id, templates)
-		draw_string(font, Vector2(txt_x, 32.0), item_name, HORIZONTAL_ALIGNMENT_LEFT, txt_w, 10, UiPalette.TEXT_TITLE)
+		draw_string(font, Vector2(txt_x, 34.0), item_name, HORIZONTAL_ALIGNMENT_LEFT, txt_w, 11, UiPalette.TEXT_TITLE)
 		if tmpl is RangedWeaponData:
 			var eff: Dictionary = bound_inst.compute_effective_ranged_stats(templates, false)
-			draw_string(font, Vector2(txt_x, 46.0), "Daño %.0f · %d/%d" % [float(eff["damage"]), bound_inst.mag_ammo, int(eff["magazine_size"])], HORIZONTAL_ALIGNMENT_LEFT, txt_w, 9, Color(0.76, 0.86, 0.78, 0.95))
+			draw_string(font, Vector2(txt_x, 50.0), "Daño %.0f · %d/%d" % [float(eff["damage"]), bound_inst.mag_ammo, int(eff["magazine_size"])], HORIZONTAL_ALIGNMENT_LEFT, txt_w, 10, Color(0.76, 0.86, 0.78, 0.95))
 		elif tmpl is EquipmentData:
 			var clean: Dictionary = (tmpl as EquipmentData).get_sanitized_modifiers()
 			var dr_p: int = int(roundf(float(clean[&"damage_reduction_pct"]) * 100.0))
-			draw_string(font, Vector2(txt_x, 46.0), "Red. Daño +%d%%" % dr_p, HORIZONTAL_ALIGNMENT_LEFT, txt_w, 9, Color(0.70, 0.84, 0.92, 0.95))
+			draw_string(font, Vector2(txt_x, 50.0), "Red. Daño +%d%%" % dr_p, HORIZONTAL_ALIGNMENT_LEFT, txt_w, 10, Color(0.70, 0.84, 0.92, 0.95))
 		elif tmpl is MeleeWeaponData:
-			draw_string(font, Vector2(txt_x, 46.0), "Daño %.0f · Sin mods" % (tmpl as MeleeWeaponData).damage, HORIZONTAL_ALIGNMENT_LEFT, txt_w, 9, Color(0.76, 0.78, 0.82, 0.90))
+			draw_string(font, Vector2(txt_x, 50.0), "Daño %.0f · Sin mods" % (tmpl as MeleeWeaponData).damage, HORIZONTAL_ALIGNMENT_LEFT, txt_w, 10, UiPalette.TEXT_SECONDARY)
 	else:
-		draw_string(font, Vector2(6.0, size.y * 0.65), "Vacío (arrastrar)", HORIZONTAL_ALIGNMENT_CENTER, size.x - 12.0, 10, Color(0.42, 0.45, 0.48, 0.78))
+		draw_string(font, Vector2(8.0, size.y * 0.62), "Vacío", HORIZONTAL_ALIGNMENT_CENTER, size.x - 16.0, 10, UiPalette.TEXT_MUTED)

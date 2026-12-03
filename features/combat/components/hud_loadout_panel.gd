@@ -4,7 +4,7 @@ extends VBoxContainer
 ## Bloque inferior izquierdo del HUD de combate:
 ## muestra icono/munición del arma activa, barra de stamina, melee, botiquines y estado de postura/linterna/esquive.
 
-var _stamina_bar: ProgressBar
+var _stamina_bar: UiChrome.SegmentedStatBar
 var _ranged_icon: TextureRect
 var _melee_icon: TextureRect
 var _ammo_main_label: Label
@@ -56,14 +56,8 @@ func _build_ui() -> void:
 	_slot_hint_label.size_flags_vertical = Control.SIZE_SHRINK_END
 	ranged_row.add_child(_slot_hint_label)
 
-	_stamina_bar = ProgressBar.new()
-	_stamina_bar.min_value = 0.0
-	_stamina_bar.max_value = 100.0
-	_stamina_bar.value = 100.0
-	_stamina_bar.show_percentage = false
-	_stamina_bar.custom_minimum_size = Vector2(168, 6)
-	_stamina_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	DarkThemeFactory.style_progress_bar(_stamina_bar, UiPalette.STAMINA_BAR_FILL)
+	_stamina_bar = UiChrome.SegmentedStatBar.new(0.0, 100.0, 100.0, UiPalette.STAMINA_BAR_FILL, 5)
+	_stamina_bar.custom_minimum_size = Vector2(176, 8)
 	add_child(_stamina_bar)
 
 	var sub_row := HBoxContainer.new()
@@ -160,8 +154,7 @@ func update_combat_readout(
 	melee_id: StringName
 ) -> void:
 	if _stamina_bar != null:
-		_stamina_bar.max_value = max_stamina
-		_stamina_bar.value = stamina
+		_stamina_bar.set_values(0.0, maxf(1.0, max_stamina), stamina, UiPalette.STAMINA_BAR_FILL, 5)
 
 	if _ammo_main_label != null:
 		if ranged_slot_count <= 0:

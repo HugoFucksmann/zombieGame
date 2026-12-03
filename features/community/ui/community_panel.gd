@@ -1,7 +1,8 @@
 class_name CommunityPanel
 extends PanelContainer
 
-## Centro de Mando por pestañas (tecla C):
+## Centro de Mando a pantalla completa (tecla C):
+## - Barra superior iluminada estilo táctico con pestañas [Q/E] y título editorial.
 ## - Pestaña 0: INVENTARIO (`InventoryTab`: paper doll + grilla D2 drag & drop + mods + baúl de base).
 ## - Pestaña 1: COMUNIDAD (`CommunityRosterTab`: roster con retratos, barra de vida, relevo y acompañantes).
 ## - Pestaña 2 / 3: HABILIDADES y ATRIBUTOS (alojan el slot de progresión desacoplado).
@@ -36,10 +37,18 @@ enum TabIndex {
 	ATTRIBUTES = 3,
 }
 
+const TAB_TITLES: Array[String] = [
+	"INVENTARIO",
+	"COMUNIDAD",
+	"HABILIDADES",
+	"ATRIBUTOS",
+]
+
 var _selected_char_id: StringName = &""
 var _active_tab: int = TabIndex.INVENTORY
 
-var _tab_buttons: Array[Button] = []
+var _tab_buttons: Array[UiChrome.TacticalTabButton] = []
+var _section_title_label: Label
 var _inspected_chip: Label
 
 var _inventory_tab: InventoryTab
@@ -53,59 +62,55 @@ func _ready() -> void:
 	_select_tab(_active_tab)
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event is InputEventKey:
+		var ek := event as InputEventKey
+		if ek.pressed and not ek.echo and not (get_viewport().gui_get_focus_owner() is LineEdit):
+			if ek.keycode == KEY_Q:
+				_select_tab(posmod(_active_tab - 1, _tab_buttons.size()))
+				get_viewport().set_input_as_handled()
+			elif ek.keycode == KEY_E:
+				_select_tab(posmod(_active_tab + 1, _tab_buttons.size()))
+				get_viewport().set_input_as_handled()
+
+
 func _build_ui() -> void:
 	theme = DarkThemeFactory.get_survival_theme()
-	set_anchors_preset(Control.PRESET_CENTER)
-	custom_minimum_size = Vector2(1160, 670)
-	offset_left = -580
-	offset_top = -335
-	offset_right = 580
-	offset_bottom = 335
-	add_theme_stylebox_override("panel", DarkThemeFactory.make_main_frame_style(18))
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	offset_left = 0
+	offset_top = 0
+	offset_right = 0
+	offset_bottom = 0
+	add_theme_stylebox_override("panel", DarkThemeFactory.make_screen_backdrop_style())
+
+	add_child(DarkThemeFactory.create_grain_overlay())
+
+	var outer_margin := MarginContainer.new()
+	outer_margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	outer_margin.add_theme_constant_override("margin_left", 42)
+	outer_margin.add_theme_constant_override("margin_top", 22)
+	outer_margin.add_theme_constant_override("margin_right", 42)
+	outer_margin.add_theme_constant_override("margin_bottom", 20)
+	add_child(outer_margin)
 
 	var root_v := VBoxContainer.new()
-	root_v.add_theme_constant_override("separation", 8)
-	add_child(root_v)
+	root_v.add_theme_constant_override("separation", 12)
+	outer_margin.add_child(root_v)
 
-	# 1. Cabecera limpia con barra lateral + personaje inspeccionado + cerrar
+	# 1. Cabecera editorial: pestañas tácticas iluminadas a la izq + título grande a la der
 	var top_bar := HBoxContainer.new()
-	top_bar.add_theme_constant_override("separation", 10)
+	top_bar.add_theme_constant_override("separation", 16)
+	top_bar.custom_minimum_size = Vector2(0, 52)
 	root_v.add_child(top_bar)
 
-	var accent_bar := ColorRect.new()
-	accent_bar.color = UiPalette.TEXT_TITLE
-	accent_bar.custom_minimum_size = Vector2(3, 34)
-	accent_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top_bar.add_child(accent_bar)
+	var tab_cluster := HBoxContainer.new()
+	tab_cluster.add_theme_constant_override("separation", 6)
+	tab_cluster.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top_bar.add_child(tab_cluster)
 
-	var title_stack := VBoxContainer.new()
-	title_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_stack.add_theme_constant_override("separation", 1)
-	top_bar.add_child(title_stack)
-
-	var title := Label.new()
-	title.text = "DEADLINE SANCTUARY  //  CENTRO DE MANDO"
-	title.add_theme_font_size_override("font_size", 16)
-	title.modulate = UiPalette.TEXT_TITLE
-	title_stack.add_child(title)
-
-	_inspected_chip = Label.new()
-	_inspected_chip.text = "Superviviente seleccionado"
-	_inspected_chip.add_theme_font_size_override("font_size", 12)
-	_inspected_chip.modulate = UiPalette.TEXT_SECONDARY
-	title_stack.add_child(_inspected_chip)
-
-	var close_btn := Button.new()
-	close_btn.text = "Cerrar [C]"
-	close_btn.custom_minimum_size = Vector2(104, 32)
-	DarkThemeFactory.style_tactical_button(close_btn, false)
-	close_btn.pressed.connect(func() -> void: close_requested.emit())
-	top_bar.add_child(close_btn)
-
-	# 2. Barra de 4 pestañas ordenadas con estilo táctico plano
-	var tab_bar := HBoxContainer.new()
-	tab_bar.add_theme_constant_override("separation", 6)
-	root_v.add_child(tab_bar)
+	tab_cluster.add_child(UiChrome.make_keycap_badge("Q", 10))
 
 	var tab_specs: Array[Dictionary] = [
 		{"idx": TabIndex.INVENTORY, "label": "INVENTARIO", "icon": DarkThemeFactory.get_item_icon(&"backpack")},
@@ -115,20 +120,58 @@ func _build_ui() -> void:
 	]
 	for spec: Dictionary in tab_specs:
 		var t_idx: int = int(spec["idx"])
-		var btn := Button.new()
+		var btn := UiChrome.TacticalTabButton.new()
 		btn.text = str(spec["label"])
 		btn.icon = spec["icon"] as Texture2D
 		btn.expand_icon = true
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 34)
+		btn.has_left_divider = (t_idx > 0)
+		btn.custom_minimum_size = Vector2(138, 40)
 		btn.add_theme_font_size_override("font_size", 13)
 		btn.pressed.connect(func() -> void: _select_tab(t_idx))
-		tab_bar.add_child(btn)
+		tab_cluster.add_child(btn)
 		_tab_buttons.append(btn)
 
-	root_v.add_child(HSeparator.new())
+	tab_cluster.add_child(UiChrome.make_keycap_badge("E", 10))
 
-	# 3. Contenedor de pestañas
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_bar.add_child(spacer)
+
+	var title_stack := VBoxContainer.new()
+	title_stack.add_theme_constant_override("separation", 1)
+	title_stack.alignment = BoxContainer.ALIGNMENT_CENTER
+	top_bar.add_child(title_stack)
+
+	_section_title_label = Label.new()
+	_section_title_label.text = "INVENTARIO"
+	_section_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_section_title_label.add_theme_font_size_override("font_size", 26)
+	_section_title_label.modulate = UiPalette.TEXT_TITLE
+	title_stack.add_child(_section_title_label)
+
+	_inspected_chip = Label.new()
+	_inspected_chip.text = "DEADLINE SANCTUARY · Superviviente seleccionado"
+	_inspected_chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_inspected_chip.add_theme_font_size_override("font_size", 11)
+	_inspected_chip.modulate = UiPalette.TEXT_SECONDARY
+	title_stack.add_child(_inspected_chip)
+
+	var close_btn := Button.new()
+	close_btn.text = "VOLVER"
+	close_btn.custom_minimum_size = Vector2(98, 34)
+	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	DarkThemeFactory.style_tactical_button(close_btn, false)
+	close_btn.pressed.connect(func() -> void: close_requested.emit())
+	top_bar.add_child(close_btn)
+
+	var header_rule := ColorRect.new()
+	header_rule.color = UiPalette.SECTION_LINE
+	header_rule.custom_minimum_size = Vector2(0, 1)
+	header_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_v.add_child(header_rule)
+
+	# 2. Contenedor principal de pestañas
 	var tab_stage := Control.new()
 	tab_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tab_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -142,6 +185,21 @@ func _build_ui() -> void:
 	tab_stage.add_child(_roster_tab)
 	_build_progression_tab(tab_stage)
 	_forward_tab_signals()
+
+	# 3. Barra inferior de atajos keycap
+	var footer_rule := ColorRect.new()
+	footer_rule.color = Color(UiPalette.SECTION_LINE.r, UiPalette.SECTION_LINE.g, UiPalette.SECTION_LINE.b, 0.35)
+	footer_rule.custom_minimum_size = Vector2(0, 1)
+	footer_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_v.add_child(footer_rule)
+
+	var footer := UiChrome.make_footer_bar([
+		{"key": "Q / E", "label": "Cambiar pestaña"},
+		{"key": "Arrastrar", "label": "Mover / Equipar"},
+		{"key": "Clic Der.", "label": "Acción rápida"},
+		{"key": "C / ESC", "label": "Volver al juego"},
+	])
+	root_v.add_child(footer)
 
 
 func _forward_tab_signals() -> void:
@@ -194,7 +252,9 @@ func _select_tab(tab_idx: int) -> void:
 	if _progression_tab != null:
 		_progression_tab.visible = (_active_tab == TabIndex.SKILLS or _active_tab == TabIndex.ATTRIBUTES)
 	for i: int in _tab_buttons.size():
-		DarkThemeFactory.style_tab_button(_tab_buttons[i], i == _active_tab)
+		_tab_buttons[i].set_active_tab(i == _active_tab)
+	if _section_title_label != null and _active_tab >= 0 and _active_tab < TAB_TITLES.size():
+		_section_title_label.text = TAB_TITLES[_active_tab]
 	tab_changed.emit(_active_tab)
 
 
@@ -223,7 +283,7 @@ func refresh(
 	if not sel_rec.is_empty():
 		var sel_cls_name: String = str(class_names.get(sel_rec["class_id"], sel_rec["class_id"]))
 		var sel_tag: String = "ACTIVO" if _selected_char_id == roster.active_char_id else ("ACOMPAÑANTE" if roster.companion_ids.has(_selected_char_id) else "EN BASE")
-		_inspected_chip.text = "Inspeccionando: %s · %s [%s]" % [str(sel_rec["name"]), sel_cls_name, sel_tag]
+		_inspected_chip.text = "%s · %s [%s]" % [str(sel_rec["name"]), sel_cls_name, sel_tag]
 
 	_inventory_tab.refresh(roster, _selected_char_id, inventories, base_stash, stats_cache, in_base)
 	_roster_tab.refresh(roster, class_names, switch_checks, _selected_char_id, companion_orders)

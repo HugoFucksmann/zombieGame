@@ -25,17 +25,17 @@ func _init() -> void:
 	add_child(go_center)
 
 	var go_card := PanelContainer.new()
-	go_card.custom_minimum_size = Vector2(460, 260)
-	go_card.add_theme_stylebox_override("panel", DarkThemeFactory.make_main_frame_style(24))
+	go_card.custom_minimum_size = Vector2(520, 300)
+	go_card.add_theme_stylebox_override("panel", DarkThemeFactory.make_main_frame_style(26))
 	go_center.add_child(go_card)
 
 	var go_vbox := VBoxContainer.new()
-	go_vbox.add_theme_constant_override("separation", 12)
+	go_vbox.add_theme_constant_override("separation", 14)
 	go_card.add_child(go_vbox)
 
 	var go_skull := TextureRect.new()
 	go_skull.texture = DarkThemeFactory.get_item_icon(&"skull")
-	go_skull.custom_minimum_size = Vector2(44, 44)
+	go_skull.custom_minimum_size = Vector2(48, 48)
 	go_skull.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	go_skull.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	go_skull.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -44,27 +44,27 @@ func _init() -> void:
 	var go_title := Label.new()
 	go_title.text = "COMUNIDAD EXTINTA"
 	go_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	go_title.add_theme_font_size_override("font_size", 22)
-	go_title.modulate = Color(0.92, 0.34, 0.30, 1.0)
+	go_title.add_theme_font_size_override("font_size", 24)
+	go_title.modulate = UiPalette.STATUS_DANGER
 	go_vbox.add_child(go_title)
 
 	var go_lbl := Label.new()
 	go_lbl.text = "Todos los supervivientes han caído.\nLa muerte permanente ha cerrado esta expedición."
 	go_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	go_lbl.modulate = Color(0.84, 0.84, 0.82, 1.0)
+	go_lbl.modulate = UiPalette.TEXT_PRIMARY
 	go_vbox.add_child(go_lbl)
 
 	_load_error_label = Label.new()
 	_load_error_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_load_error_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_load_error_label.add_theme_font_size_override("font_size", 12)
-	_load_error_label.modulate = Color(0.96, 0.44, 0.36, 1.0)
+	_load_error_label.modulate = UiPalette.STATUS_DANGER
 	_load_error_label.visible = false
 	go_vbox.add_child(_load_error_label)
 
 	_load_last_btn = Button.new()
 	_load_last_btn.text = "CARGAR ÚLTIMO GUARDADO [F9]"
-	_load_last_btn.custom_minimum_size = Vector2(0, 42)
+	_load_last_btn.custom_minimum_size = Vector2(0, 44)
 	_load_last_btn.visible = false
 	DarkThemeFactory.style_tactical_button(_load_last_btn, false)
 	_load_last_btn.pressed.connect(func() -> void: load_save_requested.emit())
@@ -72,10 +72,16 @@ func _init() -> void:
 
 	var retry_btn := Button.new()
 	retry_btn.text = "REINICIAR PARTIDA"
-	retry_btn.custom_minimum_size = Vector2(0, 42)
+	retry_btn.custom_minimum_size = Vector2(0, 44)
 	DarkThemeFactory.style_tactical_button(retry_btn, true)
 	retry_btn.pressed.connect(func() -> void: retry_requested.emit())
 	go_vbox.add_child(retry_btn)
+
+	go_vbox.add_child(UiChrome.make_footer_bar([
+		{"key": "F9", "label": "Carga rápida"},
+	]))
+
+	go_card.add_child(UiChrome.CornerReticleFrame.new(12.0, Color(0.86, 0.32, 0.30, 0.65)))
 
 
 func show_load_error(message: String) -> void:

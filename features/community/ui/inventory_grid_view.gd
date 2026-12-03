@@ -221,12 +221,12 @@ func _draw() -> void:
 		var is_unlocked: bool = (y < unlocked_r) and not locked_override
 		for x: int in cols:
 			var cell_rect := Rect2(Vector2(float(x) * cell_size, float(y) * cell_size), Vector2(cell_size, cell_size))
-			var bg_col: Color = UiPalette.SLOT_BG if is_unlocked else UiPalette.SLOT_LOCKED_BG
-			var brd_col: Color = UiPalette.BORDER_SLOT if is_unlocked else UiPalette.BORDER_SLOT_LOCKED
-			draw_rect(cell_rect, bg_col, true)
-			draw_rect(cell_rect, brd_col, false, 1.0)
-			if not is_unlocked:
-				draw_line(cell_rect.position + Vector2(3, 3), cell_rect.end - Vector2(3, 3), Color(0.24, 0.16, 0.16, 0.35), 1.0)
+			if is_unlocked:
+				UiChrome.draw_recessed_slot(self, cell_rect, UiPalette.SLOT_BG, UiPalette.BORDER_SLOT, 1.0)
+			else:
+				draw_rect(cell_rect, UiPalette.SLOT_LOCKED_BG, true)
+				draw_rect(cell_rect, UiPalette.BORDER_SLOT_LOCKED, false, 1.0)
+				draw_line(cell_rect.position + Vector2(5, 5), cell_rect.end - Vector2(5, 5), Color(0.28, 0.20, 0.20, 0.26), 1.0)
 
 	if grid_logic == null:
 		return
@@ -243,29 +243,29 @@ func _draw() -> void:
 			Vector2(float(sz.x) * cell_size - 3.0, float(sz.y) * cell_size - 3.0)
 		)
 		var is_sel: bool = (inst.instance_id == selected_instance_id)
-		var fill_col: Color = UiPalette.SLOT_SELECTED_BG.lerp(accent, 0.16) if is_sel else UiPalette.SLOT_BG.lerp(accent, 0.11)
-		var border_col: Color = UiPalette.BORDER_SELECTED if is_sel else Color(accent.r, accent.g, accent.b, 0.65)
+		var fill_col: Color = UiPalette.SLOT_SELECTED_BG if is_sel else Color(0.145, 0.158, 0.176, 0.98)
+		var border_col: Color = UiPalette.BORDER_SELECTED if is_sel else Color(accent.r, accent.g, accent.b, 0.45)
 
-		draw_rect(tile_rect, fill_col, true)
-		draw_rect(tile_rect, border_col, false, 1.5 if is_sel else 1.0)
+		UiChrome.draw_recessed_slot(self, tile_rect, fill_col, border_col, 1.5 if is_sel else 1.0, is_sel, accent)
 
-		InventoryItemVisuals.draw_item_graphic(self, tile_rect, inst.item_id, tmpl)
+		var icon_rect := Rect2(tile_rect.position + Vector2(3.0, 10.0), tile_rect.size - Vector2(6.0, 18.0))
+		InventoryItemVisuals.draw_item_graphic(self, icon_rect, inst.item_id, tmpl)
 
 		# Etiqueta corta en esquina superior izquierda
 		var code: String = InventoryItemVisuals.get_short_code(inst.item_id, tmpl)
-		draw_string(font, tile_rect.position + Vector2(4.0, 11.0), code, HORIZONTAL_ALIGNMENT_LEFT, tile_rect.size.x - 6.0, 9, UiPalette.TEXT_TITLE)
+		draw_string(font, tile_rect.position + Vector2(6.0, 11.0), code, HORIZONTAL_ALIGNMENT_LEFT, tile_rect.size.x - 10.0, 9, UiPalette.TEXT_SECONDARY)
 
 		# Pila / cargador en esquina inferior derecha
 		if inst.stack_count > 1:
-			draw_string(font, Vector2(tile_rect.position.x + 2.0, tile_rect.end.y - 3.0), "x%d" % inst.stack_count, HORIZONTAL_ALIGNMENT_RIGHT, tile_rect.size.x - 5.0, 10, UiPalette.TEXT_TITLE)
+			draw_string(font, Vector2(tile_rect.position.x + 4.0, tile_rect.end.y - 4.0), "x%d" % inst.stack_count, HORIZONTAL_ALIGNMENT_RIGHT, tile_rect.size.x - 8.0, 10, UiPalette.TEXT_TITLE)
 		elif tmpl is RangedWeaponData:
-			draw_string(font, Vector2(tile_rect.position.x + 2.0, tile_rect.end.y - 3.0), "%d" % inst.mag_ammo, HORIZONTAL_ALIGNMENT_RIGHT, tile_rect.size.x - 5.0, 10, UiPalette.TEXT_SECONDARY)
+			draw_string(font, Vector2(tile_rect.position.x + 4.0, tile_rect.end.y - 4.0), "%d" % inst.mag_ammo, HORIZONTAL_ALIGNMENT_RIGHT, tile_rect.size.x - 8.0, 10, UiPalette.TEXT_SECONDARY)
 			# Pips de mods instalados
 			var pip_i: int = 0
 			for m_slot: Variant in inst.installed_mods.keys():
-				var px: float = tile_rect.position.x + 5.0 + float(pip_i) * 7.0
-				var py: float = tile_rect.end.y - 6.0
-				draw_circle(Vector2(px, py), 2.5, Color(0.38, 0.88, 0.92, 1.0))
+				var px: float = tile_rect.position.x + 7.0 + float(pip_i) * 7.0
+				var py: float = tile_rect.end.y - 7.0
+				draw_circle(Vector2(px, py), 2.3, Color(0.38, 0.88, 0.92, 0.95))
 				pip_i += 1
 
 	# 3. Preview verde/rojo al arrastrar encima
@@ -274,7 +274,7 @@ func _draw() -> void:
 			Vector2(float(_hover_cell.x) * cell_size + 1.0, float(_hover_cell.y) * cell_size + 1.0),
 			Vector2(float(_hover_size.x) * cell_size - 2.0, float(_hover_size.y) * cell_size - 2.0)
 		)
-		var h_fill := Color(0.22, 0.72, 0.34, 0.30) if _hover_valid else Color(0.82, 0.22, 0.22, 0.32)
-		var h_brd := Color(0.36, 0.92, 0.48, 0.95) if _hover_valid else Color(0.96, 0.32, 0.30, 0.95)
+		var h_fill := Color(0.18, 0.62, 0.30, 0.28) if _hover_valid else Color(0.78, 0.20, 0.20, 0.30)
+		var h_brd := UiPalette.STATUS_OK if _hover_valid else UiPalette.STATUS_DANGER
 		draw_rect(preview_rect, h_fill, true)
 		draw_rect(preview_rect, h_brd, false, 2.0)

@@ -16,28 +16,30 @@ func _init() -> void:
 
 
 func _build_ui() -> void:
-	add_theme_stylebox_override("panel", DarkThemeFactory.make_recessed_panel_style(10))
+	add_theme_stylebox_override("panel", DarkThemeFactory.make_dark_glass_style(0.68, UiPalette.BORDER_SUB, 12))
 
 	var detail_row := HBoxContainer.new()
-	detail_row.add_theme_constant_override("separation", 12)
+	detail_row.add_theme_constant_override("separation", 14)
 	add_child(detail_row)
 
 	_node_detail_label = Label.new()
 	_node_detail_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_node_detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_node_detail_label.custom_minimum_size = Vector2(0, 52)
+	_node_detail_label.custom_minimum_size = Vector2(0, 56)
 	_node_detail_label.add_theme_font_size_override("font_size", 12)
 	detail_row.add_child(_node_detail_label)
 
 	_invest_skill_btn = Button.new()
 	_invest_skill_btn.text = "Invertir (+1 fijo)"
-	_invest_skill_btn.custom_minimum_size = Vector2(146, 44)
+	_invest_skill_btn.custom_minimum_size = Vector2(162, 46)
 	DarkThemeFactory.style_tactical_button(_invest_skill_btn, true)
 	_invest_skill_btn.pressed.connect(func() -> void:
 		if _selected_skill_id != &"":
 			invest_requested.emit(_selected_skill_id)
 	)
 	detail_row.add_child(_invest_skill_btn)
+
+	add_child(UiChrome.CornerReticleFrame.new(8.0, UiPalette.BRACKET_ACCENT))
 
 
 func refresh(prog: CharacterProgressionLogic, skill_id: StringName) -> void:

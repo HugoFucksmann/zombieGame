@@ -20,7 +20,6 @@ const SLOT_HOVER_BG := Color(0.162, 0.178, 0.198, 0.98)
 const SLOT_SELECTED_BG := Color(0.185, 0.204, 0.228, 0.98)
 const SLOT_LOCKED_BG := Color(0.058, 0.064, 0.072, 0.92)
 
-const HUD_PLATE_BG := Color(0.068, 0.076, 0.086, 0.86)
 const ALERT_DANGER_BG := Color(0.24, 0.085, 0.085, 0.95)
 const ALERT_WARN_BG := Color(0.19, 0.145, 0.075, 0.94)
 
@@ -72,6 +71,18 @@ const STATUS_WARN := Color(0.86, 0.68, 0.34, 1.0)
 const STATUS_DANGER := Color(0.86, 0.32, 0.30, 1.0)
 const XP_BAR_FILL := Color(0.76, 0.62, 0.30, 0.96)
 const STAMINA_BAR_FILL := Color(0.82, 0.64, 0.28, 0.96)
+
+# Detalles de profundidad, líneas editoriales, keycaps y retículas
+const BORDER_BEVEL_LIGHT := Color(1.0, 1.0, 1.0, 0.055)
+const SLOT_INNER_SHADOW := Color(0.0, 0.0, 0.0, 0.36)
+const SECTION_LINE := Color(0.28, 0.31, 0.36, 0.58)
+const KEYCAP_BG := Color(0.095, 0.105, 0.120, 0.96)
+const KEYCAP_BORDER := Color(0.34, 0.37, 0.43, 0.92)
+const TAB_DIVIDER := Color(0.24, 0.27, 0.31, 0.48)
+const TAB_SPOTLIGHT := Color(0.86, 0.90, 0.96, 0.16)
+const BRACKET_ACCENT := Color(0.62, 0.68, 0.76, 0.50)
+const BAR_TICK := Color(0.03, 0.035, 0.042, 0.52)
+const PANEL_DARK_GLASS := Color(0.068, 0.075, 0.086, 0.78)
 
 # Geometría común
 const CORNER_RADIUS_PANEL := 2

@@ -2,9 +2,9 @@ class_name ProgressionPanel
 extends VBoxContainer
 
 ## Panel de progresión estilo Path of Exile / Diablo 2:
-## - Cabecera de XP/nivel + puntos disponibles.
+## - Cabecera limpia de XP/nivel + puntos disponibles.
 ## - Modo Habilidades: SkillTreeCanvas interactivo + inspector inferior.
-## - Modo Atributos: ProgressionAttributesView con barras y resumen efectivo.
+## - Modo Atributos: ProgressionAttributesView con barras graduadas y resumen efectivo.
 
 signal skill_invest_requested(char_id: StringName, skill_id: StringName)
 signal stat_invest_requested(char_id: StringName, stat_id: StringName)
@@ -17,9 +17,9 @@ enum ViewMode {
 }
 
 var _header_label: Label
-var _xp_bar: ProgressBar
+var _xp_bar: UiChrome.SegmentedStatBar
 var _points_label: Label
-var _left_panel: PanelContainer
+var _left_box: VBoxContainer
 var _attributes_view: ProgressionAttributesView
 var _tree_canvas: SkillTreeCanvas
 var _node_inspector: SkillNodeInspector
@@ -36,16 +36,16 @@ func _ready() -> void:
 
 
 func _build_layout() -> void:
-	add_theme_constant_override("separation", 8)
+	add_theme_constant_override("separation", 10)
 	add_child(_build_top_bar())
 
 	var columns := HBoxContainer.new()
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	columns.add_theme_constant_override("separation", 12)
+	columns.add_theme_constant_override("separation", 16)
 	add_child(columns)
 
-	_left_panel = _build_skill_tree_panel()
-	columns.add_child(_left_panel)
+	_left_box = _build_skill_tree_box()
+	columns.add_child(_left_box)
 
 	_attributes_view = ProgressionAttributesView.new()
 	_attributes_view.stat_invest_requested.connect(func(stat_id: StringName) -> void:
@@ -57,14 +57,14 @@ func _build_layout() -> void:
 
 func _build_top_bar() -> PanelContainer:
 	var top_bar_panel := PanelContainer.new()
-	top_bar_panel.add_theme_stylebox_override("panel", DarkThemeFactory.make_sub_panel_style(10))
+	top_bar_panel.add_theme_stylebox_override("panel", DarkThemeFactory.make_dark_glass_style(0.58, UiPalette.BORDER_RECESSED, 12))
 
 	var top_v := VBoxContainer.new()
-	top_v.add_theme_constant_override("separation", 6)
+	top_v.add_theme_constant_override("separation", 8)
 	top_bar_panel.add_child(top_v)
 
 	var top_row := HBoxContainer.new()
-	top_row.add_theme_constant_override("separation", 8)
+	top_row.add_theme_constant_override("separation", 12)
 	top_v.add_child(top_row)
 
 	_header_label = Label.new()
@@ -84,28 +84,23 @@ func _build_top_bar() -> PanelContainer:
 		var xp_btn := Button.new()
 		xp_btn.text = "+50 XP"
 		xp_btn.tooltip_text = "Otorgar 50 XP de prueba al personaje activo"
+		xp_btn.custom_minimum_size = Vector2(78, 28)
 		DarkThemeFactory.style_tactical_button(xp_btn, false)
 		xp_btn.pressed.connect(func() -> void: test_xp_requested.emit())
 		top_row.add_child(xp_btn)
 
-	_xp_bar = ProgressBar.new()
+	_xp_bar = UiChrome.SegmentedStatBar.new(0.0, 100.0, 0.0, UiPalette.XP_BAR_FILL, 10)
 	_xp_bar.custom_minimum_size = Vector2(0, 10)
-	_xp_bar.show_percentage = false
-	DarkThemeFactory.style_progress_bar(_xp_bar, UiPalette.XP_BAR_FILL)
 	top_v.add_child(_xp_bar)
 
 	return top_bar_panel
 
 
-func _build_skill_tree_panel() -> PanelContainer:
-	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", DarkThemeFactory.make_sub_panel_style(10))
-
+func _build_skill_tree_box() -> VBoxContainer:
 	var left_vbox := VBoxContainer.new()
-	left_vbox.add_theme_constant_override("separation", 8)
-	panel.add_child(left_vbox)
+	left_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_vbox.add_theme_constant_override("separation", 10)
 
 	_tree_canvas = SkillTreeCanvas.new()
 	_tree_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -119,22 +114,22 @@ func _build_skill_tree_panel() -> PanelContainer:
 	)
 	left_vbox.add_child(_node_inspector)
 
-	return panel
+	return left_vbox
 
 
 func set_view_mode(mode: int) -> void:
 	_view_mode = mode
-	if _left_panel == null or _attributes_view == null:
+	if _left_box == null or _attributes_view == null:
 		return
 	match _view_mode:
 		ViewMode.SKILL_TREE:
-			_left_panel.visible = true
+			_left_box.visible = true
 			_attributes_view.visible = false
 		ViewMode.ATTRIBUTES:
-			_left_panel.visible = false
+			_left_box.visible = false
 			_attributes_view.visible = true
 		_:
-			_left_panel.visible = true
+			_left_box.visible = true
 			_attributes_view.visible = true
 
 
@@ -154,9 +149,8 @@ func refresh(prog: CharacterProgressionLogic, char_name: String, is_active: bool
 		cap_tag,
 		active_tag,
 	]
-	_xp_bar.max_value = prog.xp_to_next
-	_xp_bar.value = prog.xp
-	_points_label.text = "XP %d/%d  ·  Árbol: %d  ·  Stats: %d" % [
+	_xp_bar.set_values(0.0, float(maxi(1, prog.xp_to_next)), float(prog.xp), UiPalette.XP_BAR_FILL, 10)
+	_points_label.text = "XP %d/%d   ·   Árbol: %d pts   ·   Atributos: %d pts" % [
 		prog.xp,
 		prog.xp_to_next,
 		prog.available_skill_points,

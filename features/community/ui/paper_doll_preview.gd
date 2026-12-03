@@ -35,13 +35,13 @@ func _ready() -> void:
 func _build_ui() -> void:
 	var root_v := VBoxContainer.new()
 	root_v.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root_v.add_theme_constant_override("separation", 6)
+	root_v.add_theme_constant_override("separation", 10)
 	add_child(root_v)
 
 	# Fila principal: Armadura (izq) | Personaje 3D (centro) | Armas & Mods (der)
 	var main_row := HBoxContainer.new()
 	main_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	main_row.add_theme_constant_override("separation", 8)
+	main_row.add_theme_constant_override("separation", 14)
 	root_v.add_child(main_row)
 
 	main_row.add_child(_build_armor_column())
@@ -55,14 +55,10 @@ func _build_ui() -> void:
 
 func _build_armor_column() -> VBoxContainer:
 	var armor_col := VBoxContainer.new()
-	armor_col.custom_minimum_size = Vector2(142, 0)
-	armor_col.add_theme_constant_override("separation", 6)
+	armor_col.custom_minimum_size = Vector2(162, 0)
+	armor_col.add_theme_constant_override("separation", 8)
 
-	var armor_hdr := Label.new()
-	armor_hdr.text = "EQUIPAMIENTO"
-	armor_hdr.add_theme_font_size_override("font_size", 11)
-	armor_hdr.modulate = UiPalette.TEXT_SECTION
-	armor_col.add_child(armor_hdr)
+	armor_col.add_child(UiChrome.make_section_header("ARMADURA", "", 11))
 
 	for slot_key: int in [
 		EquipmentData.EquipSlot.HEAD,
@@ -73,7 +69,7 @@ func _build_armor_column() -> VBoxContainer:
 		var slot_card := _create_slot_card(
 			&"armor_slot",
 			EquipmentData.get_slot_label(slot_key as EquipmentData.EquipSlot).to_upper(),
-			Vector2(142, 74)
+			Vector2(162, 78)
 		)
 		slot_card.armor_slot_key = slot_key
 		slot_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -85,19 +81,16 @@ func _build_armor_column() -> VBoxContainer:
 
 func _build_weapons_column() -> VBoxContainer:
 	var weapons_col := VBoxContainer.new()
-	weapons_col.custom_minimum_size = Vector2(204, 0)
-	weapons_col.add_theme_constant_override("separation", 5)
+	weapons_col.custom_minimum_size = Vector2(232, 0)
+	weapons_col.add_theme_constant_override("separation", 6)
 
 	var wpn_hdr_row := HBoxContainer.new()
-	wpn_hdr_row.add_theme_constant_override("separation", 4)
+	wpn_hdr_row.add_theme_constant_override("separation", 6)
 	weapons_col.add_child(wpn_hdr_row)
 
-	var wpn_hdr := Label.new()
-	wpn_hdr.text = "ARMAS Y MODS"
-	wpn_hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	wpn_hdr.add_theme_font_size_override("font_size", 11)
-	wpn_hdr.modulate = UiPalette.TEXT_SECTION
-	wpn_hdr_row.add_child(wpn_hdr)
+	var hdr := UiChrome.make_section_header("ARMAMENTO", "", 11)
+	hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wpn_hdr_row.add_child(hdr)
 
 	var swap_btn := Button.new()
 	swap_btn.text = "⇄"
@@ -107,15 +100,18 @@ func _build_weapons_column() -> VBoxContainer:
 	swap_btn.pressed.connect(func() -> void: ranged_swap_requested.emit())
 	wpn_hdr_row.add_child(swap_btn)
 
-	_primary_slot = _create_ranged_slot_card(0, "PRIMARIA [1]")
+	_primary_slot = _create_ranged_slot_card(0, "PRIMARIA")
+	_primary_slot.key_badge = "1"
 	weapons_col.add_child(_primary_slot)
 	weapons_col.add_child(_build_mod_socket_row(0))
 
-	_secondary_slot = _create_ranged_slot_card(1, "SECUNDARIA [2]")
+	_secondary_slot = _create_ranged_slot_card(1, "SECUNDARIA")
+	_secondary_slot.key_badge = "2"
 	weapons_col.add_child(_secondary_slot)
 	weapons_col.add_child(_build_mod_socket_row(1))
 
-	_melee_slot = _create_slot_card(&"melee_slot", "MELEE (SIN MODS)", Vector2(204, 58), false)
+	_melee_slot = _create_slot_card(&"melee_slot", "MELEE", Vector2(232, 64), false)
+	_melee_slot.key_badge = "V"
 	weapons_col.add_child(_melee_slot)
 
 	return weapons_col
@@ -123,12 +119,12 @@ func _build_weapons_column() -> VBoxContainer:
 
 func _build_stats_panel() -> PanelContainer:
 	var stats_panel := PanelContainer.new()
-	stats_panel.add_theme_stylebox_override("panel", DarkThemeFactory.make_recessed_panel_style(6))
+	stats_panel.add_theme_stylebox_override("panel", DarkThemeFactory.make_dark_glass_style(0.58, UiPalette.BORDER_RECESSED, 10))
 
 	var stats_grid := GridContainer.new()
 	stats_grid.columns = 4
-	stats_grid.add_theme_constant_override("h_separation", 8)
-	stats_grid.add_theme_constant_override("v_separation", 2)
+	stats_grid.add_theme_constant_override("h_separation", 12)
+	stats_grid.add_theme_constant_override("v_separation", 4)
 	stats_panel.add_child(stats_grid)
 
 	for _i: int in 7:
@@ -160,14 +156,14 @@ func _create_slot_card(
 
 
 func _create_ranged_slot_card(slot_idx: int, title_txt: String) -> EquipDropSlot:
-	var card := _create_slot_card(&"ranged_slot", title_txt, Vector2(204, 62))
+	var card := _create_slot_card(&"ranged_slot", title_txt, Vector2(232, 68))
 	card.ranged_slot_idx = slot_idx
 	return card
 
 
 func _build_mod_socket_row(ranged_slot_idx: int) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
+	row.add_theme_constant_override("separation", 5)
 	var socket_specs: Array[Dictionary] = [
 		{"type": WeaponModData.ModSlotType.MUZZLE, "lbl": "Boca"},
 		{"type": WeaponModData.ModSlotType.OPTIC, "lbl": "Mira"},
@@ -176,7 +172,7 @@ func _build_mod_socket_row(ranged_slot_idx: int) -> HBoxContainer:
 	]
 	for spec: Dictionary in socket_specs:
 		var m_type: int = int(spec["type"])
-		var sock := _create_slot_card(&"mod_socket", str(spec["lbl"]), Vector2(46, 36))
+		var sock := _create_slot_card(&"mod_socket", str(spec["lbl"]), Vector2(52, 38))
 		sock.ranged_slot_idx = ranged_slot_idx
 		sock.mod_slot_type = m_type
 		sock.compact_mode = true

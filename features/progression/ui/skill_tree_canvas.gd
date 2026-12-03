@@ -35,20 +35,21 @@ var pan_offset: Vector2:
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(380, 300)
+	custom_minimum_size = Vector2(420, 320)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
 	_build_overlay_controls()
+	add_child(UiChrome.CornerReticleFrame.new(12.0, UiPalette.BRACKET_ACCENT))
 
 
 func _build_overlay_controls() -> void:
 	_controls_bar = HBoxContainer.new()
-	_controls_bar.add_theme_constant_override("separation", 4)
+	_controls_bar.add_theme_constant_override("separation", 5)
 	_controls_bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_controls_bar.offset_left = -224.0
-	_controls_bar.offset_top = 8.0
-	_controls_bar.offset_right = -8.0
-	_controls_bar.offset_bottom = 34.0
+	_controls_bar.offset_left = -244.0
+	_controls_bar.offset_top = 10.0
+	_controls_bar.offset_right = -10.0
+	_controls_bar.offset_bottom = 38.0
 	_controls_bar.alignment = BoxContainer.ALIGNMENT_END
 	_controls_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_controls_bar)
@@ -62,12 +63,12 @@ func _build_overlay_controls() -> void:
 	_controls_bar.add_child(btn_zoom_in)
 
 	var btn_fit := _make_overlay_btn("Todo", "Ver el árbol completo")
-	btn_fit.custom_minimum_size = Vector2(52, 24)
+	btn_fit.custom_minimum_size = Vector2(56, 26)
 	btn_fit.pressed.connect(fit_tree)
 	_controls_bar.add_child(btn_fit)
 
 	var btn_start := _make_overlay_btn("Inicio", "Centrar en el inicio de tu clase")
-	btn_start.custom_minimum_size = Vector2(58, 24)
+	btn_start.custom_minimum_size = Vector2(62, 26)
 	btn_start.pressed.connect(center_on_start)
 	_controls_bar.add_child(btn_start)
 
@@ -76,7 +77,7 @@ func _make_overlay_btn(text_val: String, tip: String) -> Button:
 	var btn := Button.new()
 	btn.text = text_val
 	btn.tooltip_text = tip
-	btn.custom_minimum_size = Vector2(28, 24)
+	btn.custom_minimum_size = Vector2(30, 26)
 	btn.add_theme_font_size_override("font_size", 11)
 	DarkThemeFactory.style_tactical_button(btn, false)
 	return btn
