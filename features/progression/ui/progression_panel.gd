@@ -225,9 +225,10 @@ func _refresh_selected_node_detail() -> void:
 		SkillNodeData.NodeType.CENTER:
 			t_name = "Centro"
 
-	var cat_txt: String = ""
+	var scope_txt: String = "ESPECIAL" if node.node_scope == SkillNodeData.NodeScope.SPECIAL else "COMÚN"
+	var cat_txt: String = " · %s" % scope_txt
 	if node.weapon_category >= 0:
-		cat_txt = " · Solo %s" % RangedWeaponData.get_category_label(node.weapon_category as RangedWeaponData.WeaponCategory)
+		cat_txt += " · Solo %s" % RangedWeaponData.get_category_label(node.weapon_category as RangedWeaponData.WeaponCategory)
 
 	var bp_txt: String = ""
 	if not node.unlocked_blueprints.is_empty():

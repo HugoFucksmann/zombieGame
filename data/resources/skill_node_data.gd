@@ -13,6 +13,11 @@ enum NodeType {
 	CENTER = 4,
 }
 
+enum NodeScope {
+	COMMON = 0,
+	SPECIAL = 1,
+}
+
 @export var skill_id: StringName = &""
 @export var display_name: String = ""
 @export var branch_name: String = "General"
@@ -20,6 +25,7 @@ enum NodeType {
 @export var tier: int = 1
 @export var max_rank: int = 1
 @export var node_type: NodeType = NodeType.NORMAL
+@export var node_scope: NodeScope = NodeScope.COMMON
 @export var graph_pos: Vector2 = Vector2.ZERO
 @export var neighbor_ids: Array[StringName] = []
 

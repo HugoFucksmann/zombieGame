@@ -1,19 +1,20 @@
-[gd_resource type="Resource" script_class="SkillTreeData" load_steps=129 format=3]
+[gd_resource type="Resource" script_class="SkillTreeData" load_steps=141 format=3]
 
 [ext_resource type="Script" path="res://data/resources/skill_tree_data.gd" id="1_tree"]
 [ext_resource type="Script" path="res://data/resources/skill_node_data.gd" id="2_node"]
 
 [sub_resource type="Resource" id="Skill_1"]
 script = ExtResource("2_node")
-skill_id = &"hex_0"
-display_name = "Vértice Balístico"
+skill_id = &"hex1_0"
+display_name = "Núcleo Balístico"
 branch_name = "Centro"
-description = "+4% daño a distancia global y +3% recarga global (provisorio)."
-tier = 1
+description = "+4% daño a distancia global y +4% recarga global (provisorio)."
+tier = 5
 max_rank = 1
 node_type = 4
+node_scope = 0
 graph_pos = Vector2(62.5, -108.3)
-neighbor_ids = Array[StringName]([&"hex_1", &"hex_5", &"zone_dist_3"])
+neighbor_ids = Array[StringName]([&"hex1_1", &"hex1_5", &"zone_dist_3"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -22,21 +23,22 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "ranged_damage_mult": 0.04,
-"reload_speed_mult": 0.03
+"reload_speed_mult": 0.04
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_2"]
 script = ExtResource("2_node")
-skill_id = &"hex_1"
-display_name = "Vértice Cinético"
+skill_id = &"hex1_1"
+display_name = "Núcleo Cinético"
 branch_name = "Centro"
 description = "+4% stamina máxima y +2% movilidad (provisorio)."
-tier = 1
+tier = 5
 max_rank = 1
 node_type = 4
+node_scope = 0
 graph_pos = Vector2(125.0, 0.0)
-neighbor_ids = Array[StringName]([&"hex_0", &"hex_2", &"zone_mob_3"])
+neighbor_ids = Array[StringName]([&"hex1_0", &"hex1_2", &"zone_mob_3"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -51,15 +53,16 @@ unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_3"]
 script = ExtResource("2_node")
-skill_id = &"hex_2"
-display_name = "Vértice Sanitario"
+skill_id = &"hex1_2"
+display_name = "Núcleo Sanitario"
 branch_name = "Centro"
 description = "+6% eficacia de curación y +4% vida máxima (provisorio)."
-tier = 1
+tier = 5
 max_rank = 1
 node_type = 4
+node_scope = 0
 graph_pos = Vector2(62.5, 108.3)
-neighbor_ids = Array[StringName]([&"hex_1", &"hex_3", &"zone_med_3"])
+neighbor_ids = Array[StringName]([&"hex1_1", &"hex1_3", &"zone_med_3"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -74,15 +77,16 @@ unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_4"]
 script = ExtResource("2_node")
-skill_id = &"hex_3"
-display_name = "Vértice Marcial"
+skill_id = &"hex1_3"
+display_name = "Núcleo Marcial"
 branch_name = "Centro"
-description = "+5% daño melee y +4% regeneración de stamina (provisorio)."
-tier = 1
+description = "+5% daño melee y +5% regeneración de stamina (provisorio)."
+tier = 5
 max_rank = 1
 node_type = 4
+node_scope = 0
 graph_pos = Vector2(-62.5, 108.3)
-neighbor_ids = Array[StringName]([&"hex_2", &"hex_4", &"zone_mel_3"])
+neighbor_ids = Array[StringName]([&"hex1_2", &"hex1_4", &"zone_mel_3"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -91,21 +95,22 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "melee_damage_mult": 0.05,
-"stamina_regen_mult": 0.04
+"stamina_regen_mult": 0.05
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_5"]
 script = ExtResource("2_node")
-skill_id = &"hex_4"
-display_name = "Vértice Blindado"
+skill_id = &"hex1_4"
+display_name = "Núcleo Blindado"
 branch_name = "Centro"
 description = "+6% vida máxima y +2% reducción de daño (provisorio)."
-tier = 1
+tier = 5
 max_rank = 1
 node_type = 4
+node_scope = 0
 graph_pos = Vector2(-125.0, 0.0)
-neighbor_ids = Array[StringName]([&"hex_3", &"hex_5", &"zone_res_3"])
+neighbor_ids = Array[StringName]([&"hex1_3", &"hex1_5", &"zone_res_3"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -120,15 +125,16 @@ unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_6"]
 script = ExtResource("2_node")
-skill_id = &"hex_5"
-display_name = "Vértice Estructural"
+skill_id = &"hex1_5"
+display_name = "Núcleo Logístico"
 branch_name = "Centro"
-description = "+5% vida máxima y +4% stamina máxima (provisorio)."
-tier = 1
+description = "+5% vida máxima y +6% munición recogida (provisorio)."
+tier = 5
 max_rank = 1
 node_type = 4
+node_scope = 0
 graph_pos = Vector2(-62.5, -108.3)
-neighbor_ids = Array[StringName]([&"hex_4", &"hex_0", &"zone_mec_3"])
+neighbor_ids = Array[StringName]([&"hex1_4", &"hex1_0", &"zone_mec_3"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -137,21 +143,22 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "max_hp_mult": 0.05,
-"max_stamina_mult": 0.04
+"extra_ammo_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_7"]
 script = ExtResource("2_node")
-skill_id = &"ring_0"
-display_name = "Enlace: Soldado"
-branch_name = "Anillo"
-description = "+4% vida máxima (provisorio)."
-tier = 1
+skill_id = &"hex2_0"
+display_name = "Vértice Distancia"
+branch_name = "2.º Hexágono"
+description = "+5% daño a distancia global y -5% dispersión (provisorio)."
+tier = 3
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(0.0, -620.0)
-neighbor_ids = Array[StringName]([&"ring_1", &"ring_11", &"start_soldier"])
+node_scope = 0
+graph_pos = Vector2(307.5, -532.6)
+neighbor_ids = Array[StringName]([&"hex2_mid_0", &"hex2_mid_1", &"zone_dist_1", &"soldier_r3", &"sniper_l3"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -159,21 +166,23 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_hp_mult": 0.04
+"ranged_damage_mult": 0.05,
+"spread_reduction_mult": 0.05
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_8"]
 script = ExtResource("2_node")
-skill_id = &"ring_1"
-display_name = "Enlace: Distancia"
-branch_name = "Anillo"
-description = "+4% daño a distancia global (provisorio)."
-tier = 1
+skill_id = &"hex2_1"
+display_name = "Vértice Movilidad"
+branch_name = "2.º Hexágono"
+description = "+3% movilidad y -5% cooldown de esquive (provisorio)."
+tier = 3
 max_rank = 1
-node_type = 0
-graph_pos = Vector2(310.0, -536.9)
-neighbor_ids = Array[StringName]([&"ring_0", &"ring_2", &"zone_dist_1"])
+node_type = 1
+node_scope = 0
+graph_pos = Vector2(615.0, 0.0)
+neighbor_ids = Array[StringName]([&"hex2_mid_1", &"hex2_mid_2", &"zone_mob_1", &"sniper_r3", &"hunter_l3"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -181,21 +190,23 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.04
+"mobility_mult": 0.03,
+"dodge_cooldown_reduction": 0.05
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_9"]
 script = ExtResource("2_node")
-skill_id = &"ring_2"
-display_name = "Enlace: Francotirador"
-branch_name = "Anillo"
-description = "+4% regeneración de stamina (provisorio)."
-tier = 1
+skill_id = &"hex2_2"
+display_name = "Vértice Médico"
+branch_name = "2.º Hexágono"
+description = "+8% eficacia de curación y +4% vida máxima (provisorio)."
+tier = 3
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(536.9, -310.0)
-neighbor_ids = Array[StringName]([&"ring_1", &"ring_3", &"start_sniper"])
+node_scope = 0
+graph_pos = Vector2(307.5, 532.6)
+neighbor_ids = Array[StringName]([&"hex2_mid_2", &"hex2_mid_3", &"zone_med_1", &"hunter_r3", &"raider_l3"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -203,21 +214,23 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"stamina_regen_mult": 0.04
+"healing_efficiency_mult": 0.08,
+"max_hp_mult": 0.04
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_10"]
 script = ExtResource("2_node")
-skill_id = &"ring_3"
-display_name = "Enlace: Movilidad"
-branch_name = "Anillo"
-description = "+2% movilidad (provisorio)."
-tier = 1
+skill_id = &"hex2_3"
+display_name = "Vértice Melee"
+branch_name = "2.º Hexágono"
+description = "+6% daño melee y +6% velocidad melee (provisorio)."
+tier = 3
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(620.0, 0.0)
-neighbor_ids = Array[StringName]([&"ring_2", &"ring_4", &"zone_mob_1"])
+node_scope = 0
+graph_pos = Vector2(-307.5, 532.6)
+neighbor_ids = Array[StringName]([&"hex2_mid_3", &"hex2_mid_4", &"zone_mel_1", &"raider_r3", &"breacher_l3"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -225,21 +238,23 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"mobility_mult": 0.02
+"melee_damage_mult": 0.06,
+"melee_speed_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_11"]
 script = ExtResource("2_node")
-skill_id = &"ring_4"
-display_name = "Enlace: Cazador"
-branch_name = "Anillo"
-description = "+4% stamina máxima (provisorio)."
-tier = 1
+skill_id = &"hex2_4"
+display_name = "Vértice Resistencia"
+branch_name = "2.º Hexágono"
+description = "+1 fila de carga y +3% reducción de daño (provisorio)."
+tier = 3
 max_rank = 1
-node_type = 0
-graph_pos = Vector2(536.9, 310.0)
-neighbor_ids = Array[StringName]([&"ring_3", &"ring_5", &"start_hunter"])
+node_type = 1
+node_scope = 0
+graph_pos = Vector2(-615.0, 0.0)
+neighbor_ids = Array[StringName]([&"hex2_mid_4", &"hex2_mid_5", &"zone_res_1", &"breacher_r3", &"gunslinger_l3"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -247,21 +262,23 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_stamina_mult": 0.04
+"carry_grid_rows": 1,
+"damage_reduction_pct": 0.03
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_12"]
 script = ExtResource("2_node")
-skill_id = &"ring_5"
-display_name = "Enlace: Médico"
-branch_name = "Anillo"
-description = "+6% eficacia de curación (provisorio)."
-tier = 1
+skill_id = &"hex2_5"
+display_name = "Vértice Mecánico"
+branch_name = "2.º Hexágono"
+description = "+6% vida máxima y +6% stamina máxima (provisorio)."
+tier = 3
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(310.0, 536.9)
-neighbor_ids = Array[StringName]([&"ring_4", &"ring_6", &"zone_med_1"])
+node_scope = 0
+graph_pos = Vector2(-307.5, -532.6)
+neighbor_ids = Array[StringName]([&"hex2_mid_0", &"hex2_mid_5", &"zone_mec_1", &"soldier_l3", &"gunslinger_r3"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -269,21 +286,23 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"healing_efficiency_mult": 0.06
+"max_hp_mult": 0.06,
+"max_stamina_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_13"]
 script = ExtResource("2_node")
-skill_id = &"ring_6"
-display_name = "Enlace: Asaltante"
-branch_name = "Anillo"
-description = "+4% stamina máxima (provisorio)."
-tier = 1
+skill_id = &"hex2_mid_0"
+display_name = "Enlace Norte"
+branch_name = "2.º Hexágono"
+description = "+5% daño a distancia global y +5% vida máxima (provisorio)."
+tier = 3
 max_rank = 1
-node_type = 0
-graph_pos = Vector2(0.0, 620.0)
-neighbor_ids = Array[StringName]([&"ring_5", &"ring_7", &"start_raider"])
+node_type = 1
+node_scope = 0
+graph_pos = Vector2(0.0, -565.0)
+neighbor_ids = Array[StringName]([&"hex2_5", &"hex2_0", &"soldier_hub"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -291,21 +310,23 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_stamina_mult": 0.04
+"ranged_damage_mult": 0.05,
+"max_hp_mult": 0.05
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_14"]
 script = ExtResource("2_node")
-skill_id = &"ring_7"
-display_name = "Enlace: Melee"
-branch_name = "Anillo"
-description = "+5% daño melee (provisorio)."
-tier = 1
+skill_id = &"hex2_mid_1"
+display_name = "Enlace Noreste"
+branch_name = "2.º Hexágono"
+description = "+5% regeneración de stamina y -5% retroceso (provisorio)."
+tier = 3
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(-310.0, 536.9)
-neighbor_ids = Array[StringName]([&"ring_6", &"ring_8", &"zone_mel_1"])
+node_scope = 0
+graph_pos = Vector2(489.3, -282.5)
+neighbor_ids = Array[StringName]([&"hex2_0", &"hex2_1", &"sniper_hub"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -313,21 +334,23 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"melee_damage_mult": 0.05
+"stamina_regen_mult": 0.05,
+"recoil_reduction_mult": 0.05
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_15"]
 script = ExtResource("2_node")
-skill_id = &"ring_8"
-display_name = "Enlace: Breacher"
-branch_name = "Anillo"
-description = "+4% vida máxima (provisorio)."
-tier = 1
+skill_id = &"hex2_mid_2"
+display_name = "Enlace Sureste"
+branch_name = "2.º Hexágono"
+description = "-8% ruido de disparo y +5% stamina máxima (provisorio)."
+tier = 3
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(-536.9, 310.0)
-neighbor_ids = Array[StringName]([&"ring_7", &"ring_9", &"start_breacher"])
+node_scope = 0
+graph_pos = Vector2(489.3, 282.5)
+neighbor_ids = Array[StringName]([&"hex2_1", &"hex2_2", &"hunter_hub"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -335,21 +358,23 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_hp_mult": 0.04
+"noise_reduction_mult": 0.08,
+"max_stamina_mult": 0.05
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_16"]
 script = ExtResource("2_node")
-skill_id = &"ring_9"
-display_name = "Enlace: Resistencia"
-branch_name = "Anillo"
-description = "+2% reducción de daño (provisorio)."
-tier = 1
+skill_id = &"hex2_mid_3"
+display_name = "Enlace Sur"
+branch_name = "2.º Hexágono"
+description = "+6% velocidad de recarga global y +3% movilidad (provisorio)."
+tier = 3
 max_rank = 1
-node_type = 0
-graph_pos = Vector2(-620.0, 0.0)
-neighbor_ids = Array[StringName]([&"ring_8", &"ring_10", &"zone_res_1"])
+node_type = 1
+node_scope = 0
+graph_pos = Vector2(0.0, 565.0)
+neighbor_ids = Array[StringName]([&"hex2_2", &"hex2_3", &"raider_hub"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -357,21 +382,23 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"damage_reduction_pct": 0.02
+"reload_speed_mult": 0.06,
+"mobility_mult": 0.03
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_17"]
 script = ExtResource("2_node")
-skill_id = &"ring_10"
-display_name = "Enlace: Pistolero"
-branch_name = "Anillo"
-description = "-4% cooldown de esquive (provisorio)."
-tier = 1
+skill_id = &"hex2_mid_4"
+display_name = "Enlace Suroeste"
+branch_name = "2.º Hexágono"
+description = "+6% vida máxima y +5% daño melee (provisorio)."
+tier = 3
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(-536.9, -310.0)
-neighbor_ids = Array[StringName]([&"ring_9", &"ring_11", &"start_gunslinger"])
+node_scope = 0
+graph_pos = Vector2(-489.3, 282.5)
+neighbor_ids = Array[StringName]([&"hex2_3", &"hex2_4", &"breacher_hub"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -379,21 +406,23 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"dodge_cooldown_reduction": 0.04
+"max_hp_mult": 0.06,
+"melee_damage_mult": 0.05
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_18"]
 script = ExtResource("2_node")
-skill_id = &"ring_11"
-display_name = "Enlace: Mecánico"
-branch_name = "Anillo"
-description = "+4% vida máxima y +3% stamina máxima (provisorio)."
-tier = 1
+skill_id = &"hex2_mid_5"
+display_name = "Enlace Noroeste"
+branch_name = "2.º Hexágono"
+description = "-5% cooldown de esquive y +8% munición recogida (provisorio)."
+tier = 3
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(-310.0, -536.9)
-neighbor_ids = Array[StringName]([&"ring_10", &"ring_0", &"zone_mec_1"])
+node_scope = 0
+graph_pos = Vector2(-489.3, -282.5)
+neighbor_ids = Array[StringName]([&"hex2_4", &"hex2_5", &"gunslinger_hub"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -401,8 +430,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_hp_mult": 0.04,
-"max_stamina_mult": 0.03
+"dodge_cooldown_reduction": 0.05,
+"extra_ammo_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -412,11 +441,12 @@ skill_id = &"zone_dist_1"
 display_name = "Balística General"
 branch_name = "Distancia"
 description = "+6% daño a distancia global (provisorio)."
-tier = 2
+tier = 3
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(247.5, -428.7)
-neighbor_ids = Array[StringName]([&"ring_1", &"zone_dist_2"])
+node_scope = 0
+graph_pos = Vector2(245.0, -424.4)
+neighbor_ids = Array[StringName]([&"hex2_0", &"zone_dist_2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -433,11 +463,12 @@ script = ExtResource("2_node")
 skill_id = &"zone_dist_2"
 display_name = "Recarga Mecánica"
 branch_name = "Distancia"
-description = "+6% velocidad de recarga global (provisorio)."
-tier = 2
+description = "+8% velocidad de recarga global y -6% retroceso (provisorio)."
+tier = 4
 max_rank = 1
-node_type = 0
-graph_pos = Vector2(185.0, -320.4)
+node_type = 1
+node_scope = 0
+graph_pos = Vector2(184.0, -318.7)
 neighbor_ids = Array[StringName]([&"zone_dist_1", &"zone_dist_3", &"zone_dist_a1"])
 is_starting_node = false
 starting_class_id = &""
@@ -446,7 +477,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"reload_speed_mult": 0.06
+"reload_speed_mult": 0.08,
+"recoil_reduction_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -455,12 +487,13 @@ script = ExtResource("2_node")
 skill_id = &"zone_dist_3"
 display_name = "Arma Secundaria"
 branch_name = "Distancia"
-description = "+8% daño con pistola y -5% dispersión (provisorio)."
-tier = 2
+description = "+8% daño con pistola y -6% dispersión (provisorio)."
+tier = 4
 max_rank = 1
 node_type = 0
+node_scope = 0
 graph_pos = Vector2(122.5, -212.2)
-neighbor_ids = Array[StringName]([&"zone_dist_2", &"hex_0"])
+neighbor_ids = Array[StringName]([&"zone_dist_2", &"hex1_0"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -469,7 +502,7 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "pistol_damage_mult": 0.08,
-"spread_reduction_mult": 0.05
+"spread_reduction_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -478,11 +511,12 @@ script = ExtResource("2_node")
 skill_id = &"zone_dist_a1"
 display_name = "Ojo Calibrado"
 branch_name = "Distancia"
-description = "+5% daño a distancia global y +5% recarga global (provisorio)."
-tier = 3
+description = "+6% daño a distancia global y +8% munición recogida (provisorio)."
+tier = 4
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(236.5, -258.0)
+node_scope = 1
+graph_pos = Vector2(235.1, -256.6)
 neighbor_ids = Array[StringName]([&"zone_dist_2", &"zone_dist_a2"])
 is_starting_node = false
 starting_class_id = &""
@@ -491,8 +525,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.05,
-"reload_speed_mult": 0.05
+"ranged_damage_mult": 0.06,
+"extra_ammo_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -502,10 +536,11 @@ skill_id = &"zone_dist_a2"
 display_name = "Mira Letal"
 branch_name = "Distancia"
 description = "+10% daño por headshot (provisorio)."
-tier = 3
+tier = 5
 max_rank = 1
 node_type = 1
-graph_pos = Vector2(300.0, -305.3)
+node_scope = 1
+graph_pos = Vector2(298.6, -303.8)
 neighbor_ids = Array[StringName]([&"zone_dist_a1", &"zone_dist_ka"])
 is_starting_node = false
 starting_class_id = &""
@@ -523,11 +558,12 @@ script = ExtResource("2_node")
 skill_id = &"zone_dist_ka"
 display_name = "Disparo Perforante"
 branch_name = "Distancia"
-description = "Los disparos perforan 1 zombi y +5% daño a distancia global (provisorio)."
-tier = 4
+description = "Los proyectiles perforan +1 zombi en línea (provisorio)."
+tier = 5
 max_rank = 1
 node_type = 2
-graph_pos = Vector2(358.9, -365.2)
+node_scope = 1
+graph_pos = Vector2(357.5, -363.8)
 neighbor_ids = Array[StringName]([&"zone_dist_a2"])
 is_starting_node = false
 starting_class_id = &""
@@ -547,11 +583,12 @@ skill_id = &"zone_mob_1"
 display_name = "Zancada Ágil"
 branch_name = "Movilidad"
 description = "+3% movilidad unificada (provisorio)."
-tier = 2
+tier = 3
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(495.0, 0.0)
-neighbor_ids = Array[StringName]([&"ring_3", &"zone_mob_2"])
+node_scope = 0
+graph_pos = Vector2(490.0, 0.0)
+neighbor_ids = Array[StringName]([&"hex2_1", &"zone_mob_2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -568,11 +605,12 @@ script = ExtResource("2_node")
 skill_id = &"zone_mob_2"
 display_name = "Pulmón de Acero"
 branch_name = "Movilidad"
-description = "+8% regeneración de stamina (provisorio)."
-tier = 2
+description = "+10% regeneración de stamina y +5% stamina máxima (provisorio)."
+tier = 4
 max_rank = 1
-node_type = 0
-graph_pos = Vector2(370.0, 0.0)
+node_type = 1
+node_scope = 0
+graph_pos = Vector2(368.0, 0.0)
 neighbor_ids = Array[StringName]([&"zone_mob_1", &"zone_mob_3", &"zone_mob_a1"])
 is_starting_node = false
 starting_class_id = &""
@@ -581,7 +619,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"stamina_regen_mult": 0.08
+"stamina_regen_mult": 0.1,
+"max_stamina_mult": 0.05
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -591,11 +630,12 @@ skill_id = &"zone_mob_3"
 display_name = "Esquive Instintivo"
 branch_name = "Movilidad"
 description = "-6% cooldown de esquive (provisorio)."
-tier = 2
+tier = 4
 max_rank = 1
 node_type = 0
+node_scope = 0
 graph_pos = Vector2(245.0, 0.0)
-neighbor_ids = Array[StringName]([&"zone_mob_2", &"hex_1"])
+neighbor_ids = Array[StringName]([&"zone_mob_2", &"hex1_1"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -612,11 +652,12 @@ script = ExtResource("2_node")
 skill_id = &"zone_mob_a1"
 display_name = "Resistencia Aeróbica"
 branch_name = "Movilidad"
-description = "+6% stamina máxima (provisorio)."
-tier = 3
+description = "+6% stamina máxima y +2% movilidad (provisorio)."
+tier = 4
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(341.7, 75.8)
+node_scope = 1
+graph_pos = Vector2(339.8, 75.3)
 neighbor_ids = Array[StringName]([&"zone_mob_2", &"zone_mob_a2"])
 is_starting_node = false
 starting_class_id = &""
@@ -625,7 +666,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_stamina_mult": 0.06
+"max_stamina_mult": 0.06,
+"mobility_mult": 0.02
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -634,11 +676,12 @@ script = ExtResource("2_node")
 skill_id = &"zone_mob_a2"
 display_name = "Paso Fantasma"
 branch_name = "Movilidad"
-description = "+4% movilidad y +6% regeneración de stamina (provisorio)."
-tier = 3
+description = "+4% movilidad y -6% cooldown de esquive (provisorio)."
+tier = 5
 max_rank = 1
 node_type = 1
-graph_pos = Vector2(414.4, 107.2)
+node_scope = 1
+graph_pos = Vector2(412.4, 106.7)
 neighbor_ids = Array[StringName]([&"zone_mob_a1", &"zone_mob_ka"])
 is_starting_node = false
 starting_class_id = &""
@@ -648,7 +691,7 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "mobility_mult": 0.04,
-"stamina_regen_mult": 0.06
+"dodge_cooldown_reduction": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -657,11 +700,12 @@ script = ExtResource("2_node")
 skill_id = &"zone_mob_ka"
 display_name = "Adrenalina Letal"
 branch_name = "Movilidad"
-description = "+10 de stamina al lograr una baja propia (provisorio)."
-tier = 4
+description = "Cada baja propia restaura +10 de stamina al instante (provisorio)."
+tier = 5
 max_rank = 1
 node_type = 2
-graph_pos = Vector2(495.7, 128.2)
+node_scope = 1
+graph_pos = Vector2(493.8, 127.7)
 neighbor_ids = Array[StringName]([&"zone_mob_a2"])
 is_starting_node = false
 starting_class_id = &""
@@ -680,11 +724,12 @@ skill_id = &"zone_med_1"
 display_name = "Curación Clínica"
 branch_name = "Médico"
 description = "+10% eficacia de curación (provisorio)."
-tier = 2
+tier = 3
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(247.5, 428.7)
-neighbor_ids = Array[StringName]([&"ring_5", &"zone_med_2"])
+node_scope = 0
+graph_pos = Vector2(245.0, 424.4)
+neighbor_ids = Array[StringName]([&"hex2_2", &"zone_med_2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -702,10 +747,11 @@ skill_id = &"zone_med_2"
 display_name = "Manos Firmes"
 branch_name = "Médico"
 description = "+10% velocidad al curar (provisorio, pendiente de animación)."
-tier = 2
+tier = 4
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(185.0, 320.4)
+node_scope = 0
+graph_pos = Vector2(184.0, 318.7)
 neighbor_ids = Array[StringName]([&"zone_med_1", &"zone_med_3", &"zone_med_a1"])
 is_starting_node = false
 starting_class_id = &""
@@ -723,12 +769,13 @@ script = ExtResource("2_node")
 skill_id = &"zone_med_3"
 display_name = "Triaje Avanzado"
 branch_name = "Médico"
-description = "+10% eficacia de curación (provisorio)."
-tier = 2
+description = "+10% eficacia de curación y +4% vida máxima (provisorio)."
+tier = 4
 max_rank = 1
-node_type = 0
+node_type = 1
+node_scope = 0
 graph_pos = Vector2(122.5, 212.2)
-neighbor_ids = Array[StringName]([&"zone_med_2", &"hex_2"])
+neighbor_ids = Array[StringName]([&"zone_med_2", &"hex1_2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -736,7 +783,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"healing_efficiency_mult": 0.1
+"healing_efficiency_mult": 0.1,
+"max_hp_mult": 0.04
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -746,10 +794,11 @@ skill_id = &"zone_med_a1"
 display_name = "Sutura Rápida"
 branch_name = "Médico"
 description = "+6% vida máxima (provisorio)."
-tier = 3
+tier = 4
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(105.2, 333.8)
+node_scope = 1
+graph_pos = Vector2(104.6, 331.9)
 neighbor_ids = Array[StringName]([&"zone_med_2", &"zone_med_a2"])
 is_starting_node = false
 starting_class_id = &""
@@ -767,11 +816,12 @@ script = ExtResource("2_node")
 skill_id = &"zone_med_a2"
 display_name = "Médico de Campo"
 branch_name = "Médico"
-description = "+10 curación base y +10% eficacia de curación (provisorio)."
-tier = 3
+description = "+10 de curación base y +10% eficacia de curación (provisorio)."
+tier = 5
 max_rank = 1
 node_type = 1
-graph_pos = Vector2(114.4, 412.4)
+node_scope = 1
+graph_pos = Vector2(113.8, 410.5)
 neighbor_ids = Array[StringName]([&"zone_med_a1", &"zone_med_ka"])
 is_starting_node = false
 starting_class_id = &""
@@ -790,11 +840,12 @@ script = ExtResource("2_node")
 skill_id = &"zone_med_ka"
 display_name = "Aura Médica"
 branch_name = "Médico"
-description = "Botiquines curan al escuadrón cercano y +10% curación (provisorio)."
-tier = 4
+description = "Los botiquines irradian curación a aliados cercanos en un radio de 4.5 m (provisorio)."
+tier = 5
 max_rank = 1
 node_type = 2
-graph_pos = Vector2(136.8, 493.4)
+node_scope = 1
+graph_pos = Vector2(136.3, 491.5)
 neighbor_ids = Array[StringName]([&"zone_med_a2"])
 is_starting_node = false
 starting_class_id = &""
@@ -814,11 +865,12 @@ skill_id = &"zone_mel_1"
 display_name = "Golpe Contundente"
 branch_name = "Melee"
 description = "+8% daño melee (provisorio)."
-tier = 2
+tier = 3
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(-247.5, 428.7)
-neighbor_ids = Array[StringName]([&"ring_7", &"zone_mel_2"])
+node_scope = 0
+graph_pos = Vector2(-245.0, 424.4)
+neighbor_ids = Array[StringName]([&"hex2_3", &"zone_mel_2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -835,11 +887,12 @@ script = ExtResource("2_node")
 skill_id = &"zone_mel_2"
 display_name = "Barrido Amplio"
 branch_name = "Melee"
-description = "+10% arco de ataque melee (provisorio)."
-tier = 2
+description = "+10% arco de ataque melee y +6% velocidad melee (provisorio)."
+tier = 4
 max_rank = 1
-node_type = 0
-graph_pos = Vector2(-185.0, 320.4)
+node_type = 1
+node_scope = 0
+graph_pos = Vector2(-184.0, 318.7)
 neighbor_ids = Array[StringName]([&"zone_mel_1", &"zone_mel_3", &"zone_mel_a1"])
 is_starting_node = false
 starting_class_id = &""
@@ -848,7 +901,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"melee_arc_mult": 0.1
+"melee_arc_mult": 0.1,
+"melee_speed_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -858,11 +912,12 @@ skill_id = &"zone_mel_3"
 display_name = "Economía de Esfuerzo"
 branch_name = "Melee"
 description = "-8% gasto de stamina en melee (provisorio)."
-tier = 2
+tier = 4
 max_rank = 1
 node_type = 0
+node_scope = 0
 graph_pos = Vector2(-122.5, 212.2)
-neighbor_ids = Array[StringName]([&"zone_mel_2", &"hex_3"])
+neighbor_ids = Array[StringName]([&"zone_mel_2", &"hex1_3"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -880,10 +935,11 @@ skill_id = &"zone_mel_a1"
 display_name = "Esgrima Ligera"
 branch_name = "Melee"
 description = "+8% velocidad de ataque melee (provisorio)."
-tier = 3
+tier = 4
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(-236.5, 258.0)
+node_scope = 1
+graph_pos = Vector2(-235.1, 256.6)
 neighbor_ids = Array[StringName]([&"zone_mel_2", &"zone_mel_a2"])
 is_starting_node = false
 starting_class_id = &""
@@ -902,10 +958,11 @@ skill_id = &"zone_mel_a2"
 display_name = "Corte Brutal"
 branch_name = "Melee"
 description = "+10% daño melee y +15% desmembramiento (provisorio)."
-tier = 3
+tier = 5
 max_rank = 1
 node_type = 1
-graph_pos = Vector2(-300.0, 305.3)
+node_scope = 1
+graph_pos = Vector2(-298.6, 303.8)
 neighbor_ids = Array[StringName]([&"zone_mel_a1", &"zone_mel_ka"])
 is_starting_node = false
 starting_class_id = &""
@@ -924,11 +981,12 @@ script = ExtResource("2_node")
 skill_id = &"zone_mel_ka"
 display_name = "Impacto de Derribo"
 branch_name = "Melee"
-description = "Potencia el derribo melee y +8% daño melee (provisorio)."
-tier = 4
+description = "Los golpes melee aplican derribo contundente (+30% fuerza, +8% daño melee) (provisorio)."
+tier = 5
 max_rank = 1
 node_type = 2
-graph_pos = Vector2(-358.9, 365.2)
+node_scope = 1
+graph_pos = Vector2(-357.5, 363.8)
 neighbor_ids = Array[StringName]([&"zone_mel_a2"])
 is_starting_node = false
 starting_class_id = &""
@@ -948,11 +1006,12 @@ skill_id = &"zone_res_1"
 display_name = "Vitalidad Pura"
 branch_name = "Resistencia"
 description = "+8% vida máxima (provisorio)."
-tier = 2
+tier = 3
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(-495.0, 0.0)
-neighbor_ids = Array[StringName]([&"ring_9", &"zone_res_2"])
+node_scope = 0
+graph_pos = Vector2(-490.0, 0.0)
+neighbor_ids = Array[StringName]([&"hex2_4", &"zone_res_2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -969,11 +1028,12 @@ script = ExtResource("2_node")
 skill_id = &"zone_res_2"
 display_name = "Piel Curtida"
 branch_name = "Resistencia"
-description = "+4% reducción de daño (provisorio)."
-tier = 2
+description = "+4% reducción de daño y +5% vida máxima (provisorio)."
+tier = 4
 max_rank = 1
-node_type = 0
-graph_pos = Vector2(-370.0, 0.0)
+node_type = 1
+node_scope = 0
+graph_pos = Vector2(-368.0, 0.0)
 neighbor_ids = Array[StringName]([&"zone_res_1", &"zone_res_3", &"zone_res_a1"])
 is_starting_node = false
 starting_class_id = &""
@@ -982,7 +1042,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"damage_reduction_pct": 0.04
+"damage_reduction_pct": 0.04,
+"max_hp_mult": 0.05
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -992,11 +1053,12 @@ skill_id = &"zone_res_3"
 display_name = "Arnés Reforzado"
 branch_name = "Resistencia"
 description = "+1 fila de capacidad de carga (provisorio)."
-tier = 2
+tier = 4
 max_rank = 1
 node_type = 0
+node_scope = 0
 graph_pos = Vector2(-245.0, 0.0)
-neighbor_ids = Array[StringName]([&"zone_res_2", &"hex_4"])
+neighbor_ids = Array[StringName]([&"zone_res_2", &"hex1_4"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -1014,10 +1076,11 @@ skill_id = &"zone_res_a1"
 display_name = "Coraza Interna"
 branch_name = "Resistencia"
 description = "+6% vida máxima (provisorio)."
-tier = 3
+tier = 4
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(-341.7, -75.8)
+node_scope = 1
+graph_pos = Vector2(-339.8, -75.3)
 neighbor_ids = Array[StringName]([&"zone_res_2", &"zone_res_a2"])
 is_starting_node = false
 starting_class_id = &""
@@ -1036,10 +1099,11 @@ skill_id = &"zone_res_a2"
 display_name = "Bastión Personal"
 branch_name = "Resistencia"
 description = "+4% reducción de daño y +6% vida máxima (provisorio)."
-tier = 3
+tier = 5
 max_rank = 1
 node_type = 1
-graph_pos = Vector2(-414.4, -107.2)
+node_scope = 1
+graph_pos = Vector2(-412.4, -106.7)
 neighbor_ids = Array[StringName]([&"zone_res_a1", &"zone_res_ka"])
 is_starting_node = false
 starting_class_id = &""
@@ -1058,11 +1122,12 @@ script = ExtResource("2_node")
 skill_id = &"zone_res_ka"
 display_name = "Menos Interrupción"
 branch_name = "Resistencia"
-description = "Reduce interrupciones por golpe (pendiente, final de cadena)."
-tier = 4
+description = "Reduce interrupciones por golpe recibido (pendiente, final de cadena)."
+tier = 5
 max_rank = 1
 node_type = 2
-graph_pos = Vector2(-495.7, -128.2)
+node_scope = 1
+graph_pos = Vector2(-493.8, -127.7)
 neighbor_ids = Array[StringName]([&"zone_res_a2"])
 is_starting_node = false
 starting_class_id = &""
@@ -1081,11 +1146,12 @@ skill_id = &"zone_mec_1"
 display_name = "Obra Ligera"
 branch_name = "Mecánico"
 description = "+10% velocidad de obra (provisorio, pendiente de soporte en base)."
-tier = 2
+tier = 3
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(-247.5, -428.7)
-neighbor_ids = Array[StringName]([&"ring_11", &"zone_mec_2"])
+node_scope = 0
+graph_pos = Vector2(-245.0, -424.4)
+neighbor_ids = Array[StringName]([&"hex2_5", &"zone_mec_2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -1103,10 +1169,11 @@ skill_id = &"zone_mec_2"
 display_name = "Mantenimiento"
 branch_name = "Mecánico"
 description = "+10% eficacia de reparación (provisorio, pendiente de soporte en base)."
-tier = 2
+tier = 4
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(-185.0, -320.4)
+node_scope = 0
+graph_pos = Vector2(-184.0, -318.7)
 neighbor_ids = Array[StringName]([&"zone_mec_1", &"zone_mec_3", &"zone_mec_a1"])
 is_starting_node = false
 starting_class_id = &""
@@ -1125,11 +1192,12 @@ skill_id = &"zone_mec_3"
 display_name = "Obra Pesada"
 branch_name = "Mecánico"
 description = "+10% velocidad de obra (provisorio, pendiente de soporte en base)."
-tier = 2
+tier = 4
 max_rank = 1
 node_type = 0
+node_scope = 0
 graph_pos = Vector2(-122.5, -212.2)
-neighbor_ids = Array[StringName]([&"zone_mec_2", &"hex_5"])
+neighbor_ids = Array[StringName]([&"zone_mec_2", &"hex1_5"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -1147,10 +1215,11 @@ skill_id = &"zone_mec_a1"
 display_name = "Soldadura Rápida"
 branch_name = "Mecánico"
 description = "+10% reparación (provisorio, pendiente de soporte en base)."
-tier = 3
+tier = 4
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(-105.2, -333.8)
+node_scope = 1
+graph_pos = Vector2(-104.6, -331.9)
 neighbor_ids = Array[StringName]([&"zone_mec_2", &"zone_mec_a2"])
 is_starting_node = false
 starting_class_id = &""
@@ -1169,10 +1238,11 @@ skill_id = &"zone_mec_a2"
 display_name = "Ingeniería Táctica"
 branch_name = "Mecánico"
 description = "+15% velocidad de obra (provisorio, pendiente de soporte en base)."
-tier = 3
+tier = 5
 max_rank = 1
 node_type = 1
-graph_pos = Vector2(-114.4, -412.4)
+node_scope = 1
+graph_pos = Vector2(-113.8, -410.5)
 neighbor_ids = Array[StringName]([&"zone_mec_a1", &"zone_mec_ka"])
 is_starting_node = false
 starting_class_id = &""
@@ -1191,10 +1261,11 @@ skill_id = &"zone_mec_ka"
 display_name = "Construcciones Mejores"
 branch_name = "Mecánico"
 description = "Estructuras reforzadas de base (pendiente, final de cadena)."
-tier = 4
+tier = 5
 max_rank = 1
 node_type = 2
-graph_pos = Vector2(-136.8, -493.4)
+node_scope = 1
+graph_pos = Vector2(-136.3, -491.5)
 neighbor_ids = Array[StringName]([&"zone_mec_a2"])
 is_starting_node = false
 starting_class_id = &""
@@ -1216,8 +1287,9 @@ description = "Inicio gratuito de Soldado."
 tier = 0
 max_rank = 1
 node_type = 3
-graph_pos = Vector2(0.0, -715.0)
-neighbor_ids = Array[StringName]([&"ring_0", &"soldier_t1"])
+node_scope = 0
+graph_pos = Vector2(0.0, -1310.0)
+neighbor_ids = Array[StringName]([&"soldier_l1", &"soldier_r1"])
 is_starting_node = true
 starting_class_id = &"soldier"
 weapon_category = -1
@@ -1229,105 +1301,16 @@ unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_56"]
 script = ExtResource("2_node")
-skill_id = &"soldier_t1"
-display_name = "Disciplina de Infantería"
-branch_name = "Soldado"
-description = "+6% daño con rifle de asalto (provisorio)."
+skill_id = &"soldier_l1"
+display_name = "Vigor de Infantería"
+branch_name = "Soldado · Común"
+description = "+5% vida máxima (provisorio)."
 tier = 1
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(0.0, -810.0)
-neighbor_ids = Array[StringName]([&"start_soldier", &"soldier_t2"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = 4
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"ranged_damage_mult": 0.06
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_57"]
-script = ExtResource("2_node")
-skill_id = &"soldier_t2"
-display_name = "Recarga Táctica"
-branch_name = "Soldado"
-description = "+5% velocidad de recarga con rifle de asalto y +4% vida máxima (provisorio)."
-tier = 1
-max_rank = 1
-node_type = 0
-graph_pos = Vector2(0.0, -905.0)
-neighbor_ids = Array[StringName]([&"soldier_t1", &"soldier_t3"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = 4
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"reload_speed_mult": 0.05,
-"max_hp_mult": 0.04
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_58"]
-script = ExtResource("2_node")
-skill_id = &"soldier_t3"
-display_name = "Control de Ráfaga"
-branch_name = "Soldado"
-description = "+8% daño con rifle de asalto y -8% retroceso (provisorio)."
-tier = 2
-max_rank = 1
-node_type = 1
-graph_pos = Vector2(0.0, -1000.0)
-neighbor_ids = Array[StringName]([&"soldier_t2", &"soldier_a1", &"soldier_b1"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = 4
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"ranged_damage_mult": 0.08,
-"recoil_reduction_mult": 0.08
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_59"]
-script = ExtResource("2_node")
-skill_id = &"soldier_a1"
-display_name = "Cadencia Estable"
-branch_name = "Soldado · Fuego Sostenido"
-description = "+6% daño con rifle de asalto (provisorio)."
-tier = 3
-max_rank = 1
-node_type = 0
-graph_pos = Vector2(-159.6, -1068.1)
-neighbor_ids = Array[StringName]([&"soldier_t3", &"soldier_a2"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = 4
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"ranged_damage_mult": 0.06
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_60"]
-script = ExtResource("2_node")
-skill_id = &"soldier_a2"
-display_name = "Empuñadura Firme"
-branch_name = "Soldado · Fuego Sostenido"
-description = "-10% dispersión y -8% retroceso (provisorio)."
-tier = 3
-max_rank = 1
-node_type = 0
-graph_pos = Vector2(-223.2, -1148.5)
-neighbor_ids = Array[StringName]([&"soldier_a1", &"soldier_a3"])
+node_scope = 0
+graph_pos = Vector2(-178.8, -1196.7)
+neighbor_ids = Array[StringName]([&"start_soldier", &"soldier_l2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -1335,22 +1318,166 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"spread_reduction_mult": 0.1,
-"recoil_reduction_mult": 0.08
+"max_hp_mult": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_57"]
+script = ExtResource("2_node")
+skill_id = &"soldier_l2"
+display_name = "Paso Firme"
+branch_name = "Soldado · Común"
+description = "+5% stamina máxima y +4% regeneración de stamina (provisorio)."
+tier = 2
+max_rank = 1
+node_type = 0
+node_scope = 0
+graph_pos = Vector2(-244.0, -1016.1)
+neighbor_ids = Array[StringName]([&"soldier_l1", &"soldier_l3", &"soldier_hub"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"max_stamina_mult": 0.05,
+"stamina_regen_mult": 0.04
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_58"]
+script = ExtResource("2_node")
+skill_id = &"soldier_l3"
+display_name = "Coraza de Patrulla"
+branch_name = "Soldado · Común"
+description = "+3% reducción de daño y +5% vida máxima (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 1
+node_scope = 0
+graph_pos = Vector2(-264.9, -791.9)
+neighbor_ids = Array[StringName]([&"soldier_l2", &"hex2_5"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"damage_reduction_pct": 0.03,
+"max_hp_mult": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_59"]
+script = ExtResource("2_node")
+skill_id = &"soldier_r1"
+display_name = "Puntería Básica"
+branch_name = "Soldado · Común"
+description = "+5% daño a distancia global (provisorio)."
+tier = 1
+max_rank = 1
+node_type = 0
+node_scope = 0
+graph_pos = Vector2(178.8, -1196.7)
+neighbor_ids = Array[StringName]([&"start_soldier", &"soldier_r2"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_60"]
+script = ExtResource("2_node")
+skill_id = &"soldier_r2"
+display_name = "Control de Retroceso"
+branch_name = "Soldado · Común"
+description = "-8% retroceso y -6% dispersión (provisorio)."
+tier = 2
+max_rank = 1
+node_type = 0
+node_scope = 0
+graph_pos = Vector2(244.0, -1016.1)
+neighbor_ids = Array[StringName]([&"soldier_r1", &"soldier_r3", &"soldier_hub"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"recoil_reduction_mult": 0.08,
+"spread_reduction_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_61"]
 script = ExtResource("2_node")
-skill_id = &"soldier_a3"
-display_name = "Cargador de Combate"
-branch_name = "Soldado · Fuego Sostenido"
-description = "+10% recarga con rifle de asalto y +10% munición recogida (provisorio)."
-tier = 4
+skill_id = &"soldier_r3"
+display_name = "Abastecimiento"
+branch_name = "Soldado · Común"
+description = "+6% recarga global y +10% munición recogida (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+graph_pos = Vector2(264.9, -791.9)
+neighbor_ids = Array[StringName]([&"soldier_r2", &"hex2_0"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"reload_speed_mult": 0.06,
+"extra_ammo_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_62"]
+script = ExtResource("2_node")
+skill_id = &"soldier_hub"
+display_name = "Entrenamiento Táctico"
+branch_name = "Soldado · Unión"
+description = "+6% vida máxima, +6% recarga global y -6% retroceso (provisorio)."
+tier = 2
 max_rank = 1
 node_type = 1
-graph_pos = Vector2(-272.7, -1230.1)
-neighbor_ids = Array[StringName]([&"soldier_a2", &"soldier_ka"])
+node_scope = 0
+graph_pos = Vector2(0.0, -965.0)
+neighbor_ids = Array[StringName]([&"soldier_l2", &"soldier_r2", &"hex2_mid_0", &"soldier_a1", &"soldier_b1"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"max_hp_mult": 0.06,
+"reload_speed_mult": 0.06,
+"recoil_reduction_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_63"]
+script = ExtResource("2_node")
+skill_id = &"soldier_a1"
+display_name = "Cadencia de Asalto"
+branch_name = "Soldado · Fuego Sostenido"
+description = "+8% daño con rifle de asalto (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 1
+graph_pos = Vector2(-85.8, -890.9)
+neighbor_ids = Array[StringName]([&"soldier_hub", &"soldier_a2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = 4
@@ -1358,12 +1485,35 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"reload_speed_mult": 0.1,
-"extra_ammo_mult": 0.1
+"ranged_damage_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_62"]
+[sub_resource type="Resource" id="Skill_64"]
+script = ExtResource("2_node")
+skill_id = &"soldier_a2"
+display_name = "Cargador de Combate"
+branch_name = "Soldado · Fuego Sostenido"
+description = "+12% recarga y +8% daño con rifle de asalto (provisorio)."
+tier = 4
+max_rank = 1
+node_type = 1
+node_scope = 1
+graph_pos = Vector2(-119.0, -796.2)
+neighbor_ids = Array[StringName]([&"soldier_a1", &"soldier_ka"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = 4
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"reload_speed_mult": 0.12,
+"ranged_damage_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_65"]
 script = ExtResource("2_node")
 skill_id = &"soldier_ka"
 display_name = "Cargador Letal"
@@ -1372,8 +1522,9 @@ description = "Los primeros 8 disparos tras recargar hacen +30% de daño con rif
 tier = 5
 max_rank = 1
 node_type = 2
-graph_pos = Vector2(-315.2, -1312.7)
-neighbor_ids = Array[StringName]([&"soldier_a3"])
+node_scope = 1
+graph_pos = Vector2(-129.4, -698.1)
+neighbor_ids = Array[StringName]([&"soldier_a2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = 4
@@ -1386,62 +1537,42 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_63"]
+[sub_resource type="Resource" id="Skill_66"]
 script = ExtResource("2_node")
 skill_id = &"soldier_b1"
-display_name = "Blindaje de Campo"
+display_name = "Cañón Pesado"
 branch_name = "Soldado · Infantería de Choque"
-description = "+6% vida máxima (provisorio)."
+description = "+8% daño con rifle de asalto y -6% retroceso (provisorio)."
 tier = 3
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(159.6, -1068.1)
-neighbor_ids = Array[StringName]([&"soldier_t3", &"soldier_b2"])
+node_scope = 1
+graph_pos = Vector2(85.8, -890.9)
+neighbor_ids = Array[StringName]([&"soldier_hub", &"soldier_b2"])
 is_starting_node = false
 starting_class_id = &""
-weapon_category = -1
+weapon_category = 4
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_hp_mult": 0.06
+"ranged_damage_mult": 0.08,
+"recoil_reduction_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_64"]
+[sub_resource type="Resource" id="Skill_67"]
 script = ExtResource("2_node")
 skill_id = &"soldier_b2"
-display_name = "Marcha Forzada"
-branch_name = "Soldado · Infantería de Choque"
-description = "+6% stamina máxima y +4% regeneración de stamina (provisorio)."
-tier = 3
-max_rank = 1
-node_type = 0
-graph_pos = Vector2(223.2, -1148.5)
-neighbor_ids = Array[StringName]([&"soldier_b1", &"soldier_b3"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"max_stamina_mult": 0.06,
-"stamina_regen_mult": 0.04
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_65"]
-script = ExtResource("2_node")
-skill_id = &"soldier_b3"
 display_name = "Trinchera Viva"
 branch_name = "Soldado · Infantería de Choque"
-description = "+8% vida máxima y +3% reducción de daño (provisorio)."
+description = "+10% vida máxima y +4% reducción de daño (provisorio)."
 tier = 4
 max_rank = 1
 node_type = 1
-graph_pos = Vector2(272.7, -1230.1)
-neighbor_ids = Array[StringName]([&"soldier_b2", &"soldier_kb"])
+node_scope = 1
+graph_pos = Vector2(119.0, -796.2)
+neighbor_ids = Array[StringName]([&"soldier_b1", &"soldier_kb"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -1449,22 +1580,23 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_hp_mult": 0.08,
-"damage_reduction_pct": 0.03
+"max_hp_mult": 0.1,
+"damage_reduction_pct": 0.04
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_66"]
+[sub_resource type="Resource" id="Skill_68"]
 script = ExtResource("2_node")
 skill_id = &"soldier_kb"
 display_name = "Posición Firme"
 branch_name = "Soldado · Infantería de Choque"
-description = "-25% de daño recibido mientras no corrés (provisorio)."
+description = "-25% de daño recibido mientras no estás corriendo (provisorio)."
 tier = 5
 max_rank = 1
 node_type = 2
-graph_pos = Vector2(315.2, -1312.7)
-neighbor_ids = Array[StringName]([&"soldier_b3"])
+node_scope = 1
+graph_pos = Vector2(129.4, -698.1)
+neighbor_ids = Array[StringName]([&"soldier_b2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -1476,7 +1608,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_67"]
+[sub_resource type="Resource" id="Skill_69"]
 script = ExtResource("2_node")
 skill_id = &"start_sniper"
 display_name = "Origen: Francotirador"
@@ -1485,8 +1617,9 @@ description = "Inicio gratuito de Francotirador."
 tier = 0
 max_rank = 1
 node_type = 3
-graph_pos = Vector2(619.2, -357.5)
-neighbor_ids = Array[StringName]([&"ring_2", &"sniper_t1"])
+node_scope = 0
+graph_pos = Vector2(1134.5, -655.0)
+neighbor_ids = Array[StringName]([&"sniper_l1", &"sniper_r1"])
 is_starting_node = true
 starting_class_id = &"sniper"
 weapon_category = -1
@@ -1496,107 +1629,18 @@ pending_note = ""
 bonuses_per_rank = {}
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_68"]
-script = ExtResource("2_node")
-skill_id = &"sniper_t1"
-display_name = "Calibre Pesado"
-branch_name = "Francotirador"
-description = "+6% daño con rifle de precisión (provisorio)."
-tier = 1
-max_rank = 1
-node_type = 0
-graph_pos = Vector2(701.5, -405.0)
-neighbor_ids = Array[StringName]([&"start_sniper", &"sniper_t2"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = 1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"ranged_damage_mult": 0.06
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_69"]
-script = ExtResource("2_node")
-skill_id = &"sniper_t2"
-display_name = "Cerrojo Ágil"
-branch_name = "Francotirador"
-description = "+5% recarga con rifle de precisión y +4% stamina máxima (provisorio)."
-tier = 1
-max_rank = 1
-node_type = 0
-graph_pos = Vector2(783.8, -452.5)
-neighbor_ids = Array[StringName]([&"sniper_t1", &"sniper_t3"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = 1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"reload_speed_mult": 0.05,
-"max_stamina_mult": 0.04
-}
-unlocked_blueprints = Array[StringName]([])
-
 [sub_resource type="Resource" id="Skill_70"]
 script = ExtResource("2_node")
-skill_id = &"sniper_t3"
-display_name = "Ojo de Halcón"
-branch_name = "Francotirador"
-description = "+8% daño con rifle de precisión y -10% dispersión (provisorio)."
-tier = 2
-max_rank = 1
-node_type = 1
-graph_pos = Vector2(866.0, -500.0)
-neighbor_ids = Array[StringName]([&"sniper_t2", &"sniper_a1", &"sniper_b1"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = 1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"ranged_damage_mult": 0.08,
-"spread_reduction_mult": 0.1
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_71"]
-script = ExtResource("2_node")
-skill_id = &"sniper_a1"
-display_name = "Cañón Estriado"
-branch_name = "Francotirador · Tiro Letal"
-description = "+8% daño con rifle de precisión (provisorio)."
-tier = 3
+skill_id = &"sniper_l1"
+display_name = "Calma de Tirador"
+branch_name = "Francotirador · Común"
+description = "+5% stamina máxima (provisorio)."
+tier = 1
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(845.2, -672.3)
-neighbor_ids = Array[StringName]([&"sniper_t3", &"sniper_a2"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = 1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"ranged_damage_mult": 0.08
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_72"]
-script = ExtResource("2_node")
-skill_id = &"sniper_a2"
-display_name = "Mira Teleobjetivo"
-branch_name = "Francotirador · Tiro Letal"
-description = "+8% daño por headshot (provisorio)."
-tier = 3
-max_rank = 1
-node_type = 0
-graph_pos = Vector2(883.0, -767.6)
-neighbor_ids = Array[StringName]([&"sniper_a1", &"sniper_a3"])
+node_scope = 0
+graph_pos = Vector2(947.0, -753.2)
+neighbor_ids = Array[StringName]([&"start_sniper", &"sniper_l2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -1604,21 +1648,166 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"headshot_damage_mult": 0.08
+"max_stamina_mult": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_71"]
+script = ExtResource("2_node")
+skill_id = &"sniper_l2"
+display_name = "Silencio Operativo"
+branch_name = "Francotirador · Común"
+description = "-10% ruido de disparo y +5% regeneración de stamina (provisorio)."
+tier = 2
+max_rank = 1
+node_type = 0
+node_scope = 0
+graph_pos = Vector2(758.0, -719.3)
+neighbor_ids = Array[StringName]([&"sniper_l1", &"sniper_l3", &"sniper_hub"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"noise_reduction_mult": 0.1,
+"stamina_regen_mult": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_72"]
+script = ExtResource("2_node")
+skill_id = &"sniper_l3"
+display_name = "Despliegue Ágil"
+branch_name = "Francotirador · Común"
+description = "+3% movilidad y -5% cooldown de esquive (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+graph_pos = Vector2(553.3, -625.4)
+neighbor_ids = Array[StringName]([&"sniper_l2", &"hex2_0"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"mobility_mult": 0.03,
+"dodge_cooldown_reduction": 0.05
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_73"]
 script = ExtResource("2_node")
-skill_id = &"sniper_a3"
-display_name = "Munición Match"
-branch_name = "Francotirador · Tiro Letal"
-description = "+10% recarga con rifle de precisión y +10% munición recogida (provisorio)."
-tier = 4
+skill_id = &"sniper_r1"
+display_name = "Óptica Común"
+branch_name = "Francotirador · Común"
+description = "-8% dispersión (provisorio)."
+tier = 1
+max_rank = 1
+node_type = 0
+node_scope = 0
+graph_pos = Vector2(1125.8, -443.5)
+neighbor_ids = Array[StringName]([&"start_sniper", &"sniper_r2"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"spread_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_74"]
+script = ExtResource("2_node")
+skill_id = &"sniper_r2"
+display_name = "Balística de Largo Alcance"
+branch_name = "Francotirador · Común"
+description = "+6% daño a distancia global y -6% retroceso (provisorio)."
+tier = 2
 max_rank = 1
 node_type = 1
-graph_pos = Vector2(929.0, -851.2)
-neighbor_ids = Array[StringName]([&"sniper_a2", &"sniper_ka"])
+node_scope = 0
+graph_pos = Vector2(1002.0, -296.8)
+neighbor_ids = Array[StringName]([&"sniper_r1", &"sniper_r3", &"sniper_hub"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.06,
+"recoil_reduction_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_75"]
+script = ExtResource("2_node")
+skill_id = &"sniper_r3"
+display_name = "Cargador Ordenado"
+branch_name = "Francotirador · Común"
+description = "+6% recarga global y +10% munición recogida (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+graph_pos = Vector2(818.2, -166.5)
+neighbor_ids = Array[StringName]([&"sniper_r2", &"hex2_1"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"reload_speed_mult": 0.06,
+"extra_ammo_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_76"]
+script = ExtResource("2_node")
+skill_id = &"sniper_hub"
+display_name = "Ojo de Halcón"
+branch_name = "Francotirador · Unión"
+description = "+6% daño a distancia global, -8% dispersión y -8% ruido (provisorio)."
+tier = 2
+max_rank = 1
+node_type = 1
+node_scope = 0
+graph_pos = Vector2(835.7, -482.5)
+neighbor_ids = Array[StringName]([&"sniper_l2", &"sniper_r2", &"hex2_mid_1", &"sniper_a1", &"sniper_b1"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.06,
+"spread_reduction_mult": 0.08,
+"noise_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_77"]
+script = ExtResource("2_node")
+skill_id = &"sniper_a1"
+display_name = "Calibre Pesado"
+branch_name = "Francotirador · Tiro Letal"
+description = "+10% daño con rifle de precisión (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 1
+graph_pos = Vector2(728.6, -519.7)
+neighbor_ids = Array[StringName]([&"sniper_hub", &"sniper_a2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = 1
@@ -1626,22 +1815,46 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"reload_speed_mult": 0.1,
-"extra_ammo_mult": 0.1
+"ranged_damage_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_74"]
+[sub_resource type="Resource" id="Skill_78"]
+script = ExtResource("2_node")
+skill_id = &"sniper_a2"
+display_name = "Mira Teleobjetivo"
+branch_name = "Francotirador · Tiro Letal"
+description = "+12% daño por headshot y +8% recarga con rifle de precisión (provisorio)."
+tier = 4
+max_rank = 1
+node_type = 1
+node_scope = 1
+graph_pos = Vector2(630.0, -501.1)
+neighbor_ids = Array[StringName]([&"sniper_a1", &"sniper_ka"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = 1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"headshot_damage_mult": 0.12,
+"reload_speed_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_79"]
 script = ExtResource("2_node")
 skill_id = &"sniper_ka"
 display_name = "Primer Impacto Letal"
 branch_name = "Francotirador · Tiro Letal"
-description = "El primer disparo contra objetivo ileso hace +40% de daño en headshot (provisorio)."
+description = "El primer headshot contra un zombi con vida completa inflige +40% daño extra (provisorio)."
 tier = 5
 max_rank = 1
 node_type = 2
-graph_pos = Vector2(979.3, -929.3)
-neighbor_ids = Array[StringName]([&"sniper_a3"])
+node_scope = 1
+graph_pos = Vector2(539.9, -461.1)
+neighbor_ids = Array[StringName]([&"sniper_a2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = 1
@@ -1653,62 +1866,42 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_75"]
+[sub_resource type="Resource" id="Skill_80"]
 script = ExtResource("2_node")
 skill_id = &"sniper_b1"
-display_name = "Respiración Lenta"
+display_name = "Cerrojo Silenciado"
 branch_name = "Francotirador · Vigilante Silencioso"
-description = "+6% stamina máxima (provisorio)."
+description = "+8% daño con rifle de precisión y -10% ruido (provisorio)."
 tier = 3
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(1004.9, -395.8)
-neighbor_ids = Array[StringName]([&"sniper_t3", &"sniper_b2"])
+node_scope = 1
+graph_pos = Vector2(814.4, -371.2)
+neighbor_ids = Array[StringName]([&"sniper_hub", &"sniper_b2"])
 is_starting_node = false
 starting_class_id = &""
-weapon_category = -1
+weapon_category = 1
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_stamina_mult": 0.06
+"ranged_damage_mult": 0.08,
+"noise_reduction_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_76"]
+[sub_resource type="Resource" id="Skill_81"]
 script = ExtResource("2_node")
 skill_id = &"sniper_b2"
-display_name = "Silenciador Táctico"
-branch_name = "Francotirador · Vigilante Silencioso"
-description = "-12% ruido de disparo y -8% retroceso (provisorio)."
-tier = 3
-max_rank = 1
-node_type = 0
-graph_pos = Vector2(1106.3, -380.9)
-neighbor_ids = Array[StringName]([&"sniper_b1", &"sniper_b3"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"noise_reduction_mult": 0.12,
-"recoil_reduction_mult": 0.08
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_77"]
-script = ExtResource("2_node")
-skill_id = &"sniper_b3"
 display_name = "Posición Oculta"
 branch_name = "Francotirador · Vigilante Silencioso"
-description = "+8% regeneración de stamina y -12% ruido (provisorio)."
+description = "+8% stamina máxima y -15% ruido de disparo (provisorio)."
 tier = 4
 max_rank = 1
 node_type = 1
-graph_pos = Vector2(1201.7, -378.9)
-neighbor_ids = Array[StringName]([&"sniper_b2", &"sniper_kb"])
+node_scope = 1
+graph_pos = Vector2(749.0, -295.0)
+neighbor_ids = Array[StringName]([&"sniper_b1", &"sniper_kb"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -1716,22 +1909,23 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"stamina_regen_mult": 0.08,
-"noise_reduction_mult": 0.12
+"max_stamina_mult": 0.08,
+"noise_reduction_mult": 0.15
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_78"]
+[sub_resource type="Resource" id="Skill_82"]
 script = ExtResource("2_node")
 skill_id = &"sniper_kb"
 display_name = "Mira Inmóvil"
 branch_name = "Francotirador · Vigilante Silencioso"
-description = "Al quedarte quieto 1.2s ganás +20% daño con rifle de precisión y -35% ruido (provisorio)."
+description = "Al permanecer quieto 1.2s ganás +20% de daño con rifle de precisión y -35% ruido (provisorio)."
 tier = 5
 max_rank = 1
 node_type = 2
-graph_pos = Vector2(1294.4, -383.4)
-neighbor_ids = Array[StringName]([&"sniper_b3"])
+node_scope = 1
+graph_pos = Vector2(669.3, -237.0)
+neighbor_ids = Array[StringName]([&"sniper_b2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = 1
@@ -1744,7 +1938,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_79"]
+[sub_resource type="Resource" id="Skill_83"]
 script = ExtResource("2_node")
 skill_id = &"start_hunter"
 display_name = "Origen: Cazador"
@@ -1753,8 +1947,9 @@ description = "Inicio gratuito de Cazador."
 tier = 0
 max_rank = 1
 node_type = 3
-graph_pos = Vector2(619.2, 357.5)
-neighbor_ids = Array[StringName]([&"ring_4", &"hunter_t1"])
+node_scope = 0
+graph_pos = Vector2(1134.5, 655.0)
+neighbor_ids = Array[StringName]([&"hunter_l1", &"hunter_r1"])
 is_starting_node = true
 starting_class_id = &"hunter"
 weapon_category = -1
@@ -1764,107 +1959,18 @@ pending_note = ""
 bonuses_per_rank = {}
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_80"]
-script = ExtResource("2_node")
-skill_id = &"hunter_t1"
-display_name = "Punta Dentada"
-branch_name = "Cazador"
-description = "+6% daño con arco/ballesta (provisorio)."
-tier = 1
-max_rank = 1
-node_type = 0
-graph_pos = Vector2(701.5, 405.0)
-neighbor_ids = Array[StringName]([&"start_hunter", &"hunter_t2"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = 3
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"ranged_damage_mult": 0.06
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_81"]
-script = ExtResource("2_node")
-skill_id = &"hunter_t2"
-display_name = "Tensión Rápida"
-branch_name = "Cazador"
-description = "+6% recarga con arco/ballesta y +2% movilidad (provisorio)."
-tier = 1
-max_rank = 1
-node_type = 0
-graph_pos = Vector2(783.8, 452.5)
-neighbor_ids = Array[StringName]([&"hunter_t1", &"hunter_t3"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = 3
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"reload_speed_mult": 0.06,
-"mobility_mult": 0.02
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_82"]
-script = ExtResource("2_node")
-skill_id = &"hunter_t3"
-display_name = "Instinto de Acecho"
-branch_name = "Cazador"
-description = "+8% daño con arco/ballesta y -10% ruido (provisorio)."
-tier = 2
-max_rank = 1
-node_type = 1
-graph_pos = Vector2(866.0, 500.0)
-neighbor_ids = Array[StringName]([&"hunter_t2", &"hunter_a1", &"hunter_b1"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = 3
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"ranged_damage_mult": 0.08,
-"noise_reduction_mult": 0.1
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_83"]
-script = ExtResource("2_node")
-skill_id = &"hunter_a1"
-display_name = "Cuerda Reforzada"
-branch_name = "Cazador · Cazador Furtivo"
-description = "+8% daño con arco/ballesta (provisorio)."
-tier = 3
-max_rank = 1
-node_type = 0
-graph_pos = Vector2(1004.9, 395.8)
-neighbor_ids = Array[StringName]([&"hunter_t3", &"hunter_a2"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = 3
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"ranged_damage_mult": 0.08
-}
-unlocked_blueprints = Array[StringName]([])
-
 [sub_resource type="Resource" id="Skill_84"]
 script = ExtResource("2_node")
-skill_id = &"hunter_a2"
-display_name = "Virote Preciso"
-branch_name = "Cazador · Cazador Furtivo"
-description = "-12% dispersión y +6% headshot (provisorio)."
-tier = 3
+skill_id = &"hunter_l1"
+display_name = "Resistencia de Campo"
+branch_name = "Cazador · Común"
+description = "+5% regeneración de stamina (provisorio)."
+tier = 1
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(1106.3, 380.9)
-neighbor_ids = Array[StringName]([&"hunter_a1", &"hunter_a3"])
+node_scope = 0
+graph_pos = Vector2(1125.8, 443.5)
+neighbor_ids = Array[StringName]([&"start_hunter", &"hunter_l2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -1872,22 +1978,190 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"spread_reduction_mult": 0.12,
-"headshot_damage_mult": 0.06
+"stamina_regen_mult": 0.05
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_85"]
 script = ExtResource("2_node")
-skill_id = &"hunter_a3"
-display_name = "Carcaj Eficiente"
+skill_id = &"hunter_l2"
+display_name = "Paso de Bosque"
+branch_name = "Cazador · Común"
+description = "+3% movilidad y +5% vida máxima (provisorio)."
+tier = 2
+max_rank = 1
+node_type = 1
+node_scope = 0
+graph_pos = Vector2(1002.0, 296.8)
+neighbor_ids = Array[StringName]([&"hunter_l1", &"hunter_l3", &"hunter_hub"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"mobility_mult": 0.03,
+"max_hp_mult": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_86"]
+script = ExtResource("2_node")
+skill_id = &"hunter_l3"
+display_name = "Primeros Auxilios"
+branch_name = "Cazador · Común"
+description = "+8% eficacia de curación y +4% stamina máxima (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+graph_pos = Vector2(818.2, 166.5)
+neighbor_ids = Array[StringName]([&"hunter_l2", &"hex2_1"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"healing_efficiency_mult": 0.08,
+"max_stamina_mult": 0.04
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_87"]
+script = ExtResource("2_node")
+skill_id = &"hunter_r1"
+display_name = "Senda Silenciosa"
+branch_name = "Cazador · Común"
+description = "-10% ruido y -5% dispersión (provisorio)."
+tier = 1
+max_rank = 1
+node_type = 0
+node_scope = 0
+graph_pos = Vector2(947.0, 753.2)
+neighbor_ids = Array[StringName]([&"start_hunter", &"hunter_r2"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"noise_reduction_mult": 0.1,
+"spread_reduction_mult": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_88"]
+script = ExtResource("2_node")
+skill_id = &"hunter_r2"
+display_name = "Puntería Instintiva"
+branch_name = "Cazador · Común"
+description = "+5% daño a distancia global y +6% recarga global (provisorio)."
+tier = 2
+max_rank = 1
+node_type = 0
+node_scope = 0
+graph_pos = Vector2(758.0, 719.3)
+neighbor_ids = Array[StringName]([&"hunter_r1", &"hunter_r3", &"hunter_hub"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.05,
+"reload_speed_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_89"]
+script = ExtResource("2_node")
+skill_id = &"hunter_r3"
+display_name = "Recolección Experta"
+branch_name = "Cazador · Común"
+description = "+12% munición recogida y -4% cooldown de esquive (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+graph_pos = Vector2(553.3, 625.4)
+neighbor_ids = Array[StringName]([&"hunter_r2", &"hex2_2"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"extra_ammo_mult": 0.12,
+"dodge_cooldown_reduction": 0.04
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_90"]
+script = ExtResource("2_node")
+skill_id = &"hunter_hub"
+display_name = "Instinto de Acecho"
+branch_name = "Cazador · Unión"
+description = "+4% movilidad, -8% ruido y +6% daño a distancia global (provisorio)."
+tier = 2
+max_rank = 1
+node_type = 1
+node_scope = 0
+graph_pos = Vector2(835.7, 482.5)
+neighbor_ids = Array[StringName]([&"hunter_l2", &"hunter_r2", &"hex2_mid_2", &"hunter_a1", &"hunter_b1"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"mobility_mult": 0.04,
+"noise_reduction_mult": 0.08,
+"ranged_damage_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_91"]
+script = ExtResource("2_node")
+skill_id = &"hunter_a1"
+display_name = "Punta Dentada"
 branch_name = "Cazador · Cazador Furtivo"
-description = "+10% recarga con arco/ballesta y +12% munición recogida (provisorio)."
+description = "+10% daño con arco/ballesta (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 1
+graph_pos = Vector2(814.4, 371.2)
+neighbor_ids = Array[StringName]([&"hunter_hub", &"hunter_a2"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = 3
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_92"]
+script = ExtResource("2_node")
+skill_id = &"hunter_a2"
+display_name = "Tiro Furtivo"
+branch_name = "Cazador · Cazador Furtivo"
+description = "+10% recarga con arco/ballesta y -12% dispersión (provisorio)."
 tier = 4
 max_rank = 1
 node_type = 1
-graph_pos = Vector2(1201.7, 378.9)
-neighbor_ids = Array[StringName]([&"hunter_a2", &"hunter_ka"])
+node_scope = 1
+graph_pos = Vector2(749.0, 295.0)
+neighbor_ids = Array[StringName]([&"hunter_a1", &"hunter_ka"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = 3
@@ -1896,21 +2170,22 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "reload_speed_mult": 0.1,
-"extra_ammo_mult": 0.12
+"spread_reduction_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_86"]
+[sub_resource type="Resource" id="Skill_93"]
 script = ExtResource("2_node")
 skill_id = &"hunter_ka"
 display_name = "Emboscada Silenciosa"
 branch_name = "Cazador · Cazador Furtivo"
-description = "+35% de daño y +25% muerte instantánea contra zombis sin alerta (provisorio)."
+description = "+35% daño y +25% ejecución instantánea contra zombis que no te detectaron (provisorio)."
 tier = 5
 max_rank = 1
 node_type = 2
-graph_pos = Vector2(1294.4, 383.4)
-neighbor_ids = Array[StringName]([&"hunter_a3"])
+node_scope = 1
+graph_pos = Vector2(669.3, 237.0)
+neighbor_ids = Array[StringName]([&"hunter_a2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = 3
@@ -1923,62 +2198,42 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_87"]
+[sub_resource type="Resource" id="Skill_94"]
 script = ExtResource("2_node")
 skill_id = &"hunter_b1"
-display_name = "Paso de Bosque"
+display_name = "Cuerda Ligera"
 branch_name = "Cazador · Rastreador Veloz"
-description = "+3% movilidad (provisorio)."
+description = "+8% daño y +8% recarga con arco/ballesta (provisorio)."
 tier = 3
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(845.2, 672.3)
-neighbor_ids = Array[StringName]([&"hunter_t3", &"hunter_b2"])
+node_scope = 1
+graph_pos = Vector2(728.6, 519.7)
+neighbor_ids = Array[StringName]([&"hunter_hub", &"hunter_b2"])
 is_starting_node = false
 starting_class_id = &""
-weapon_category = -1
+weapon_category = 3
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"mobility_mult": 0.03
+"ranged_damage_mult": 0.08,
+"reload_speed_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_88"]
+[sub_resource type="Resource" id="Skill_95"]
 script = ExtResource("2_node")
 skill_id = &"hunter_b2"
-display_name = "Zancada Ligera"
+display_name = "Zancada de Caza"
 branch_name = "Cazador · Rastreador Veloz"
-description = "+6% regeneración de stamina y -4% cooldown esquive (provisorio)."
-tier = 3
-max_rank = 1
-node_type = 0
-graph_pos = Vector2(883.0, 767.6)
-neighbor_ids = Array[StringName]([&"hunter_b1", &"hunter_b3"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"stamina_regen_mult": 0.06,
-"dodge_cooldown_reduction": 0.04
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_89"]
-script = ExtResource("2_node")
-skill_id = &"hunter_b3"
-display_name = "Superviviente Nato"
-branch_name = "Cazador · Rastreador Veloz"
-description = "+6% vida máxima y +3% movilidad (provisorio)."
+description = "+4% movilidad y +8% regeneración de stamina (provisorio)."
 tier = 4
 max_rank = 1
 node_type = 1
-graph_pos = Vector2(929.0, 851.2)
-neighbor_ids = Array[StringName]([&"hunter_b2", &"hunter_kb"])
+node_scope = 1
+graph_pos = Vector2(630.0, 501.1)
+neighbor_ids = Array[StringName]([&"hunter_b1", &"hunter_kb"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -1986,22 +2241,23 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_hp_mult": 0.06,
-"mobility_mult": 0.03
+"mobility_mult": 0.04,
+"stamina_regen_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_90"]
+[sub_resource type="Resource" id="Skill_96"]
 script = ExtResource("2_node")
 skill_id = &"hunter_kb"
 display_name = "Paso Ligero"
 branch_name = "Cazador · Rastreador Veloz"
-description = "Cada baja con arco/ballesta da +15% movilidad por 3s y +8 stamina (provisorio)."
+description = "Cada baja con arco/ballesta otorga +15% movilidad por 3s y +8 stamina (provisorio)."
 tier = 5
 max_rank = 1
 node_type = 2
-graph_pos = Vector2(979.3, 929.3)
-neighbor_ids = Array[StringName]([&"hunter_b3"])
+node_scope = 1
+graph_pos = Vector2(539.9, 461.1)
+neighbor_ids = Array[StringName]([&"hunter_b2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = 3
@@ -2014,7 +2270,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_91"]
+[sub_resource type="Resource" id="Skill_97"]
 script = ExtResource("2_node")
 skill_id = &"start_raider"
 display_name = "Origen: Asaltante"
@@ -2023,8 +2279,9 @@ description = "Inicio gratuito de Asaltante."
 tier = 0
 max_rank = 1
 node_type = 3
-graph_pos = Vector2(0.0, 715.0)
-neighbor_ids = Array[StringName]([&"ring_6", &"raider_t1"])
+node_scope = 0
+graph_pos = Vector2(0.0, 1310.0)
+neighbor_ids = Array[StringName]([&"raider_l1", &"raider_r1"])
 is_starting_node = true
 starting_class_id = &"raider"
 weapon_category = -1
@@ -2034,107 +2291,18 @@ pending_note = ""
 bonuses_per_rank = {}
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_92"]
+[sub_resource type="Resource" id="Skill_98"]
 script = ExtResource("2_node")
-skill_id = &"raider_t1"
-display_name = "Ráfaga Cerrada"
-branch_name = "Asaltante"
-description = "+6% daño con subfusil (provisorio)."
+skill_id = &"raider_l1"
+display_name = "Impulso Inicial"
+branch_name = "Asaltante · Común"
+description = "+5% stamina máxima (provisorio)."
 tier = 1
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(0.0, 810.0)
-neighbor_ids = Array[StringName]([&"start_raider", &"raider_t2"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = 5
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"ranged_damage_mult": 0.06
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_93"]
-script = ExtResource("2_node")
-skill_id = &"raider_t2"
-display_name = "Cambio Relámpago"
-branch_name = "Asaltante"
-description = "+6% recarga con subfusil y +4% stamina máxima (provisorio)."
-tier = 1
-max_rank = 1
-node_type = 0
-graph_pos = Vector2(0.0, 905.0)
-neighbor_ids = Array[StringName]([&"raider_t1", &"raider_t3"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = 5
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"reload_speed_mult": 0.06,
-"max_stamina_mult": 0.04
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_94"]
-script = ExtResource("2_node")
-skill_id = &"raider_t3"
-display_name = "Ritmo de Brecha"
-branch_name = "Asaltante"
-description = "+8% daño con subfusil y -8% retroceso (provisorio)."
-tier = 2
-max_rank = 1
-node_type = 1
-graph_pos = Vector2(0.0, 1000.0)
-neighbor_ids = Array[StringName]([&"raider_t2", &"raider_a1", &"raider_b1"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = 5
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"ranged_damage_mult": 0.08,
-"recoil_reduction_mult": 0.08
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_95"]
-script = ExtResource("2_node")
-skill_id = &"raider_a1"
-display_name = "Cañón Corto"
-branch_name = "Asaltante · Tormenta de Plomo"
-description = "+7% daño con subfusil (provisorio)."
-tier = 3
-max_rank = 1
-node_type = 0
-graph_pos = Vector2(159.6, 1068.1)
-neighbor_ids = Array[StringName]([&"raider_t3", &"raider_a2"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = 5
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"ranged_damage_mult": 0.07
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_96"]
-script = ExtResource("2_node")
-skill_id = &"raider_a2"
-display_name = "Control en Carrera"
-branch_name = "Asaltante · Tormenta de Plomo"
-description = "-10% dispersión y -8% retroceso (provisorio)."
-tier = 3
-max_rank = 1
-node_type = 0
-graph_pos = Vector2(223.2, 1148.5)
-neighbor_ids = Array[StringName]([&"raider_a1", &"raider_a3"])
+node_scope = 0
+graph_pos = Vector2(178.8, 1196.7)
+neighbor_ids = Array[StringName]([&"start_raider", &"raider_l2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -2142,22 +2310,190 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"spread_reduction_mult": 0.1,
-"recoil_reduction_mult": 0.08
+"max_stamina_mult": 0.05
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_97"]
+[sub_resource type="Resource" id="Skill_99"]
 script = ExtResource("2_node")
-skill_id = &"raider_a3"
+skill_id = &"raider_l2"
+display_name = "Evasión Urbana"
+branch_name = "Asaltante · Común"
+description = "-5% cooldown de esquive y +2% movilidad (provisorio)."
+tier = 2
+max_rank = 1
+node_type = 0
+node_scope = 0
+graph_pos = Vector2(244.0, 1016.1)
+neighbor_ids = Array[StringName]([&"raider_l1", &"raider_l3", &"raider_hub"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"dodge_cooldown_reduction": 0.05,
+"mobility_mult": 0.02
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_100"]
+script = ExtResource("2_node")
+skill_id = &"raider_l3"
+display_name = "Furia Cercana"
+branch_name = "Asaltante · Común"
+description = "+6% daño melee y +5% vida máxima (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+graph_pos = Vector2(264.9, 791.9)
+neighbor_ids = Array[StringName]([&"raider_l2", &"hex2_2"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"melee_damage_mult": 0.06,
+"max_hp_mult": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_101"]
+script = ExtResource("2_node")
+skill_id = &"raider_r1"
+display_name = "Disparo al Vuelo"
+branch_name = "Asaltante · Común"
+description = "-8% retroceso y -6% dispersión (provisorio)."
+tier = 1
+max_rank = 1
+node_type = 0
+node_scope = 0
+graph_pos = Vector2(-178.8, 1196.7)
+neighbor_ids = Array[StringName]([&"start_raider", &"raider_r2"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"recoil_reduction_mult": 0.08,
+"spread_reduction_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_102"]
+script = ExtResource("2_node")
+skill_id = &"raider_r2"
+display_name = "Suministro de Asalto"
+branch_name = "Asaltante · Común"
+description = "+6% recarga global y +12% munición recogida (provisorio)."
+tier = 2
+max_rank = 1
+node_type = 1
+node_scope = 0
+graph_pos = Vector2(-244.0, 1016.1)
+neighbor_ids = Array[StringName]([&"raider_r1", &"raider_r3", &"raider_hub"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"reload_speed_mult": 0.06,
+"extra_ammo_mult": 0.12
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_103"]
+script = ExtResource("2_node")
+skill_id = &"raider_r3"
+display_name = "Presión Constante"
+branch_name = "Asaltante · Común"
+description = "+5% daño a distancia global y +5% regeneración de stamina (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+graph_pos = Vector2(-264.9, 791.9)
+neighbor_ids = Array[StringName]([&"raider_r2", &"hex2_3"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.05,
+"stamina_regen_mult": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_104"]
+script = ExtResource("2_node")
+skill_id = &"raider_hub"
+display_name = "Ritmo de Brecha"
+branch_name = "Asaltante · Unión"
+description = "+6% stamina máxima, +3% movilidad y +6% recarga global (provisorio)."
+tier = 2
+max_rank = 1
+node_type = 1
+node_scope = 0
+graph_pos = Vector2(0.0, 965.0)
+neighbor_ids = Array[StringName]([&"raider_l2", &"raider_r2", &"hex2_mid_3", &"raider_a1", &"raider_b1"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"max_stamina_mult": 0.06,
+"mobility_mult": 0.03,
+"reload_speed_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_105"]
+script = ExtResource("2_node")
+skill_id = &"raider_a1"
+display_name = "Ráfaga Cerrada"
+branch_name = "Asaltante · Tormenta de Plomo"
+description = "+9% daño con subfusil (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 1
+graph_pos = Vector2(85.8, 890.9)
+neighbor_ids = Array[StringName]([&"raider_hub", &"raider_a2"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = 5
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.09
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_106"]
+script = ExtResource("2_node")
+skill_id = &"raider_a2"
 display_name = "Tambor Extendido"
 branch_name = "Asaltante · Tormenta de Plomo"
-description = "+12% recarga con subfusil y +12% munición recogida (provisorio)."
+description = "+12% recarga con subfusil y -10% retroceso (provisorio)."
 tier = 4
 max_rank = 1
 node_type = 1
-graph_pos = Vector2(272.7, 1230.1)
-neighbor_ids = Array[StringName]([&"raider_a2", &"raider_ka"])
+node_scope = 1
+graph_pos = Vector2(119.0, 796.2)
+neighbor_ids = Array[StringName]([&"raider_a1", &"raider_ka"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = 5
@@ -2166,21 +2502,22 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "reload_speed_mult": 0.12,
-"extra_ammo_mult": 0.12
+"recoil_reduction_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_98"]
+[sub_resource type="Resource" id="Skill_107"]
 script = ExtResource("2_node")
 skill_id = &"raider_ka"
 display_name = "Ráfaga Frenética"
 branch_name = "Asaltante · Tormenta de Plomo"
-description = "A corta distancia (<8m) los disparos con subfusil hacen hasta +25% de daño (provisorio)."
+description = "A menos de 8 m, los disparos con subfusil escalan hasta +25% de daño (provisorio)."
 tier = 5
 max_rank = 1
 node_type = 2
-graph_pos = Vector2(315.2, 1312.7)
-neighbor_ids = Array[StringName]([&"raider_a3"])
+node_scope = 1
+graph_pos = Vector2(129.4, 698.1)
+neighbor_ids = Array[StringName]([&"raider_a2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = 5
@@ -2192,62 +2529,42 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_99"]
+[sub_resource type="Resource" id="Skill_108"]
 script = ExtResource("2_node")
 skill_id = &"raider_b1"
-display_name = "Carrera Ligera"
+display_name = "Cañón Corto"
 branch_name = "Asaltante · Asalto Móvil"
-description = "+6% stamina máxima (provisorio)."
+description = "+8% daño con subfusil y -8% dispersión (provisorio)."
 tier = 3
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(-159.6, 1068.1)
-neighbor_ids = Array[StringName]([&"raider_t3", &"raider_b2"])
+node_scope = 1
+graph_pos = Vector2(-85.8, 890.9)
+neighbor_ids = Array[StringName]([&"raider_hub", &"raider_b2"])
 is_starting_node = false
 starting_class_id = &""
-weapon_category = -1
+weapon_category = 5
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_stamina_mult": 0.06
+"ranged_damage_mult": 0.08,
+"spread_reduction_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_100"]
+[sub_resource type="Resource" id="Skill_109"]
 script = ExtResource("2_node")
 skill_id = &"raider_b2"
-display_name = "Impulso Evasivo"
-branch_name = "Asaltante · Asalto Móvil"
-description = "+3% movilidad y -4% cooldown de esquive (provisorio)."
-tier = 3
-max_rank = 1
-node_type = 0
-graph_pos = Vector2(-223.2, 1148.5)
-neighbor_ids = Array[StringName]([&"raider_b1", &"raider_b3"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"mobility_mult": 0.03,
-"dodge_cooldown_reduction": 0.04
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_101"]
-script = ExtResource("2_node")
-skill_id = &"raider_b3"
 display_name = "Blindaje Móvil"
 branch_name = "Asaltante · Asalto Móvil"
-description = "+6% vida máxima y +6% regeneración de stamina (provisorio)."
+description = "+8% vida máxima y -6% cooldown de esquive (provisorio)."
 tier = 4
 max_rank = 1
 node_type = 1
-graph_pos = Vector2(-272.7, 1230.1)
-neighbor_ids = Array[StringName]([&"raider_b2", &"raider_kb"])
+node_scope = 1
+graph_pos = Vector2(-119.0, 796.2)
+neighbor_ids = Array[StringName]([&"raider_b1", &"raider_kb"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -2255,22 +2572,23 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_hp_mult": 0.06,
-"stamina_regen_mult": 0.06
+"max_hp_mult": 0.08,
+"dodge_cooldown_reduction": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_102"]
+[sub_resource type="Resource" id="Skill_110"]
 script = ExtResource("2_node")
 skill_id = &"raider_kb"
 display_name = "Táctica Evasiva"
 branch_name = "Asaltante · Asalto Móvil"
-description = "-20% de daño recibido al correr o esquivar y +10% recarga con subfusil (provisorio)."
+description = "Recibís -20% daño mientras corrés o esquivás y +10% recarga con subfusil (provisorio)."
 tier = 5
 max_rank = 1
 node_type = 2
-graph_pos = Vector2(-315.2, 1312.7)
-neighbor_ids = Array[StringName]([&"raider_b3"])
+node_scope = 1
+graph_pos = Vector2(-129.4, 698.1)
+neighbor_ids = Array[StringName]([&"raider_b2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = 5
@@ -2283,7 +2601,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_103"]
+[sub_resource type="Resource" id="Skill_111"]
 script = ExtResource("2_node")
 skill_id = &"start_breacher"
 display_name = "Origen: Breacher"
@@ -2292,8 +2610,9 @@ description = "Inicio gratuito de Breacher."
 tier = 0
 max_rank = 1
 node_type = 3
-graph_pos = Vector2(-619.2, 357.5)
-neighbor_ids = Array[StringName]([&"ring_8", &"breacher_t1"])
+node_scope = 0
+graph_pos = Vector2(-1134.5, 655.0)
+neighbor_ids = Array[StringName]([&"breacher_l1", &"breacher_r1"])
 is_starting_node = true
 starting_class_id = &"breacher"
 weapon_category = -1
@@ -2303,107 +2622,18 @@ pending_note = ""
 bonuses_per_rank = {}
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_104"]
+[sub_resource type="Resource" id="Skill_112"]
 script = ExtResource("2_node")
-skill_id = &"breacher_t1"
-display_name = "Posta Pesada"
-branch_name = "Breacher"
-description = "+6% daño con escopeta (provisorio)."
+skill_id = &"breacher_l1"
+display_name = "Pecho de Hierro"
+branch_name = "Breacher · Común"
+description = "+6% vida máxima (provisorio)."
 tier = 1
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(-701.5, 405.0)
-neighbor_ids = Array[StringName]([&"start_breacher", &"breacher_t2"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = 0
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"ranged_damage_mult": 0.06
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_105"]
-script = ExtResource("2_node")
-skill_id = &"breacher_t2"
-display_name = "Tubo Rápido"
-branch_name = "Breacher"
-description = "+6% recarga con escopeta y +4% vida máxima (provisorio)."
-tier = 1
-max_rank = 1
-node_type = 0
-graph_pos = Vector2(-783.8, 452.5)
-neighbor_ids = Array[StringName]([&"breacher_t1", &"breacher_t3"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = 0
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"reload_speed_mult": 0.06,
-"max_hp_mult": 0.04
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_106"]
-script = ExtResource("2_node")
-skill_id = &"breacher_t3"
-display_name = "Carga de Choque"
-branch_name = "Breacher"
-description = "+8% daño con escopeta y -8% retroceso (provisorio)."
-tier = 2
-max_rank = 1
-node_type = 1
-graph_pos = Vector2(-866.0, 500.0)
-neighbor_ids = Array[StringName]([&"breacher_t2", &"breacher_a1", &"breacher_b1"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = 0
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"ranged_damage_mult": 0.08,
-"recoil_reduction_mult": 0.08
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_107"]
-script = ExtResource("2_node")
-skill_id = &"breacher_a1"
-display_name = "Cartucho Magnum"
-branch_name = "Breacher · Ariete de Plomo"
-description = "+8% daño con escopeta (provisorio)."
-tier = 3
-max_rank = 1
-node_type = 0
-graph_pos = Vector2(-845.2, 672.3)
-neighbor_ids = Array[StringName]([&"breacher_t3", &"breacher_a2"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = 0
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"ranged_damage_mult": 0.08
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_108"]
-script = ExtResource("2_node")
-skill_id = &"breacher_a2"
-display_name = "Choke Cerrado"
-branch_name = "Breacher · Ariete de Plomo"
-description = "-12% dispersión y +12% desmembramiento (provisorio)."
-tier = 3
-max_rank = 1
-node_type = 0
-graph_pos = Vector2(-883.0, 767.6)
-neighbor_ids = Array[StringName]([&"breacher_a1", &"breacher_a3"])
+node_scope = 0
+graph_pos = Vector2(-947.0, 753.2)
+neighbor_ids = Array[StringName]([&"start_breacher", &"breacher_l2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -2411,22 +2641,188 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"spread_reduction_mult": 0.12,
-"dismember_bonus": 0.12
+"max_hp_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_109"]
+[sub_resource type="Resource" id="Skill_113"]
 script = ExtResource("2_node")
-skill_id = &"breacher_a3"
-display_name = "Bandolera Táctica"
+skill_id = &"breacher_l2"
+display_name = "Guarda Pesada"
+branch_name = "Breacher · Común"
+description = "+3% reducción de daño y +5% daño melee (provisorio)."
+tier = 2
+max_rank = 1
+node_type = 1
+node_scope = 0
+graph_pos = Vector2(-758.0, 719.3)
+neighbor_ids = Array[StringName]([&"breacher_l1", &"breacher_l3", &"breacher_hub"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"damage_reduction_pct": 0.03,
+"melee_damage_mult": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_114"]
+script = ExtResource("2_node")
+skill_id = &"breacher_l3"
+display_name = "Cinturón de Carga"
+branch_name = "Breacher · Común"
+description = "+1 fila de capacidad de carga (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+graph_pos = Vector2(-553.3, 625.4)
+neighbor_ids = Array[StringName]([&"breacher_l2", &"hex2_3"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"carry_grid_rows": 1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_115"]
+script = ExtResource("2_node")
+skill_id = &"breacher_r1"
+display_name = "Manejo Robusto"
+branch_name = "Breacher · Común"
+description = "-8% retroceso (provisorio)."
+tier = 1
+max_rank = 1
+node_type = 0
+node_scope = 0
+graph_pos = Vector2(-1125.8, 443.5)
+neighbor_ids = Array[StringName]([&"start_breacher", &"breacher_r2"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"recoil_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_116"]
+script = ExtResource("2_node")
+skill_id = &"breacher_r2"
+display_name = "Tubo Táctico"
+branch_name = "Breacher · Común"
+description = "+6% recarga global y +5% daño a distancia global (provisorio)."
+tier = 2
+max_rank = 1
+node_type = 0
+node_scope = 0
+graph_pos = Vector2(-1002.0, 296.8)
+neighbor_ids = Array[StringName]([&"breacher_r1", &"breacher_r3", &"breacher_hub"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"reload_speed_mult": 0.06,
+"ranged_damage_mult": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_117"]
+script = ExtResource("2_node")
+skill_id = &"breacher_r3"
+display_name = "Reserva de Cartuchos"
+branch_name = "Breacher · Común"
+description = "+12% munición recogida y +5% vida máxima (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+graph_pos = Vector2(-818.2, 166.5)
+neighbor_ids = Array[StringName]([&"breacher_r2", &"hex2_4"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"extra_ammo_mult": 0.12,
+"max_hp_mult": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_118"]
+script = ExtResource("2_node")
+skill_id = &"breacher_hub"
+display_name = "Carga de Choque"
+branch_name = "Breacher · Unión"
+description = "+8% vida máxima, +3% reducción de daño y -8% retroceso (provisorio)."
+tier = 2
+max_rank = 1
+node_type = 1
+node_scope = 0
+graph_pos = Vector2(-835.7, 482.5)
+neighbor_ids = Array[StringName]([&"breacher_l2", &"breacher_r2", &"hex2_mid_4", &"breacher_a1", &"breacher_b1"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"max_hp_mult": 0.08,
+"damage_reduction_pct": 0.03,
+"recoil_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_119"]
+script = ExtResource("2_node")
+skill_id = &"breacher_a1"
+display_name = "Posta Pesada"
 branch_name = "Breacher · Ariete de Plomo"
-description = "+10% recarga con escopeta y +10% munición recogida (provisorio)."
+description = "+10% daño con escopeta (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 1
+graph_pos = Vector2(-728.6, 519.7)
+neighbor_ids = Array[StringName]([&"breacher_hub", &"breacher_a2"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = 0
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_120"]
+script = ExtResource("2_node")
+skill_id = &"breacher_a2"
+display_name = "Choke Cerrado"
+branch_name = "Breacher · Ariete de Plomo"
+description = "+10% recarga con escopeta y -12% dispersión (provisorio)."
 tier = 4
 max_rank = 1
 node_type = 1
-graph_pos = Vector2(-929.0, 851.2)
-neighbor_ids = Array[StringName]([&"breacher_a2", &"breacher_ka"])
+node_scope = 1
+graph_pos = Vector2(-630.0, 501.1)
+neighbor_ids = Array[StringName]([&"breacher_a1", &"breacher_ka"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = 0
@@ -2435,21 +2831,22 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "reload_speed_mult": 0.1,
-"extra_ammo_mult": 0.1
+"spread_reduction_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_110"]
+[sub_resource type="Resource" id="Skill_121"]
 script = ExtResource("2_node")
 skill_id = &"breacher_ka"
 display_name = "Impacto Demoledor"
 branch_name = "Breacher · Ariete de Plomo"
-description = "A quemarropa (<5m) las escopetas hacen +30% daño y potencian derribo (provisorio)."
+description = "A quemarropa (<5 m) las escopetas hacen +30% daño y aplican derribo extra (provisorio)."
 tier = 5
 max_rank = 1
 node_type = 2
-graph_pos = Vector2(-979.3, 929.3)
-neighbor_ids = Array[StringName]([&"breacher_a3"])
+node_scope = 1
+graph_pos = Vector2(-539.9, 461.1)
+neighbor_ids = Array[StringName]([&"breacher_a2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = 0
@@ -2463,62 +2860,42 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_111"]
+[sub_resource type="Resource" id="Skill_122"]
 script = ExtResource("2_node")
 skill_id = &"breacher_b1"
-display_name = "Pecho de Hierro"
+display_name = "Cartucho de Choque"
 branch_name = "Breacher · Vanguardia Blindada"
-description = "+6% vida máxima (provisorio)."
+description = "+8% daño con escopeta y +10% desmembramiento (provisorio)."
 tier = 3
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(-1004.9, 395.8)
-neighbor_ids = Array[StringName]([&"breacher_t3", &"breacher_b2"])
+node_scope = 1
+graph_pos = Vector2(-814.4, 371.2)
+neighbor_ids = Array[StringName]([&"breacher_hub", &"breacher_b2"])
 is_starting_node = false
 starting_class_id = &""
-weapon_category = -1
+weapon_category = 0
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_hp_mult": 0.06
+"ranged_damage_mult": 0.08,
+"dismember_bonus": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_112"]
+[sub_resource type="Resource" id="Skill_123"]
 script = ExtResource("2_node")
 skill_id = &"breacher_b2"
 display_name = "Escudo Frontal"
 branch_name = "Breacher · Vanguardia Blindada"
-description = "+3% reducción de daño y +4% vida máxima (provisorio)."
-tier = 3
-max_rank = 1
-node_type = 0
-graph_pos = Vector2(-1106.3, 380.9)
-neighbor_ids = Array[StringName]([&"breacher_b1", &"breacher_b3"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"damage_reduction_pct": 0.03,
-"max_hp_mult": 0.04
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_113"]
-script = ExtResource("2_node")
-skill_id = &"breacher_b3"
-display_name = "Peso Firme"
-branch_name = "Breacher · Vanguardia Blindada"
-description = "+8% vida máxima y +6% daño melee (provisorio)."
+description = "+8% vida máxima y +4% reducción de daño (provisorio)."
 tier = 4
 max_rank = 1
 node_type = 1
-graph_pos = Vector2(-1201.7, 378.9)
-neighbor_ids = Array[StringName]([&"breacher_b2", &"breacher_kb"])
+node_scope = 1
+graph_pos = Vector2(-749.0, 295.0)
+neighbor_ids = Array[StringName]([&"breacher_b1", &"breacher_kb"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -2527,21 +2904,22 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "max_hp_mult": 0.08,
-"melee_damage_mult": 0.06
+"damage_reduction_pct": 0.04
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_114"]
+[sub_resource type="Resource" id="Skill_124"]
 script = ExtResource("2_node")
 skill_id = &"breacher_kb"
 display_name = "Coraza Reactiva"
 branch_name = "Breacher · Vanguardia Blindada"
-description = "-20% daño recibido de golpes melee y +5% reducción de daño (provisorio)."
+description = "Recibís -20% de daño contra golpes cuerpo a cuerpo de zombis (provisorio)."
 tier = 5
 max_rank = 1
 node_type = 2
-graph_pos = Vector2(-1294.4, 383.4)
-neighbor_ids = Array[StringName]([&"breacher_b3"])
+node_scope = 1
+graph_pos = Vector2(-669.3, 237.0)
+neighbor_ids = Array[StringName]([&"breacher_b2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -2550,11 +2928,11 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "melee_incoming_dr_pct": 0.2,
-"damage_reduction_pct": 0.05
+"damage_reduction_pct": 0.04
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_115"]
+[sub_resource type="Resource" id="Skill_125"]
 script = ExtResource("2_node")
 skill_id = &"start_gunslinger"
 display_name = "Origen: Pistolero"
@@ -2563,8 +2941,9 @@ description = "Inicio gratuito de Pistolero."
 tier = 0
 max_rank = 1
 node_type = 3
-graph_pos = Vector2(-619.2, -357.5)
-neighbor_ids = Array[StringName]([&"ring_10", &"gunslinger_t1"])
+node_scope = 0
+graph_pos = Vector2(-1134.5, -655.0)
+neighbor_ids = Array[StringName]([&"gunslinger_l1", &"gunslinger_r1"])
 is_starting_node = true
 starting_class_id = &"gunslinger"
 weapon_category = -1
@@ -2574,107 +2953,18 @@ pending_note = ""
 bonuses_per_rank = {}
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_116"]
+[sub_resource type="Resource" id="Skill_126"]
 script = ExtResource("2_node")
-skill_id = &"gunslinger_t1"
-display_name = "Plomo Preciso"
-branch_name = "Pistolero"
-description = "+6% daño con pistola (provisorio)."
+skill_id = &"gunslinger_l1"
+display_name = "Reflejo Rápido"
+branch_name = "Pistolero · Común"
+description = "-4% cooldown de esquive (provisorio)."
 tier = 1
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(-701.5, -405.0)
-neighbor_ids = Array[StringName]([&"start_gunslinger", &"gunslinger_t2"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = 2
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"ranged_damage_mult": 0.06
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_117"]
-script = ExtResource("2_node")
-skill_id = &"gunslinger_t2"
-display_name = "Tambor Veloz"
-branch_name = "Pistolero"
-description = "+6% recarga con pistola y -3% cooldown esquive (provisorio)."
-tier = 1
-max_rank = 1
-node_type = 0
-graph_pos = Vector2(-783.8, -452.5)
-neighbor_ids = Array[StringName]([&"gunslinger_t1", &"gunslinger_t3"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = 2
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"reload_speed_mult": 0.06,
-"dodge_cooldown_reduction": 0.03
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_118"]
-script = ExtResource("2_node")
-skill_id = &"gunslinger_t3"
-display_name = "Desenfundo Letal"
-branch_name = "Pistolero"
-description = "+8% daño con pistola y -10% dispersión (provisorio)."
-tier = 2
-max_rank = 1
-node_type = 1
-graph_pos = Vector2(-866.0, -500.0)
-neighbor_ids = Array[StringName]([&"gunslinger_t2", &"gunslinger_a1", &"gunslinger_b1"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = 2
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"ranged_damage_mult": 0.08,
-"spread_reduction_mult": 0.1
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_119"]
-script = ExtResource("2_node")
-skill_id = &"gunslinger_a1"
-display_name = "Calibre Corto"
-branch_name = "Pistolero · Doble Tap"
-description = "+8% daño con pistola (provisorio)."
-tier = 3
-max_rank = 1
-node_type = 0
-graph_pos = Vector2(-1004.9, -395.8)
-neighbor_ids = Array[StringName]([&"gunslinger_t3", &"gunslinger_a2"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = 2
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"ranged_damage_mult": 0.08
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_120"]
-script = ExtResource("2_node")
-skill_id = &"gunslinger_a2"
-display_name = "Tiro a la Sien"
-branch_name = "Pistolero · Doble Tap"
-description = "+8% headshot y -8% retroceso (provisorio)."
-tier = 3
-max_rank = 1
-node_type = 0
-graph_pos = Vector2(-1106.3, -380.9)
-neighbor_ids = Array[StringName]([&"gunslinger_a1", &"gunslinger_a3"])
+node_scope = 0
+graph_pos = Vector2(-1125.8, -443.5)
+neighbor_ids = Array[StringName]([&"start_gunslinger", &"gunslinger_l2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -2682,22 +2972,189 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"headshot_damage_mult": 0.08,
-"recoil_reduction_mult": 0.08
+"dodge_cooldown_reduction": 0.04
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_121"]
+[sub_resource type="Resource" id="Skill_127"]
 script = ExtResource("2_node")
-skill_id = &"gunslinger_a3"
-display_name = "Cargador Rápido"
+skill_id = &"gunslinger_l2"
+display_name = "Pulso Ágil"
+branch_name = "Pistolero · Común"
+description = "+6% regeneración de stamina y +2% movilidad (provisorio)."
+tier = 2
+max_rank = 1
+node_type = 0
+node_scope = 0
+graph_pos = Vector2(-1002.0, -296.8)
+neighbor_ids = Array[StringName]([&"gunslinger_l1", &"gunslinger_l3", &"gunslinger_hub"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"stamina_regen_mult": 0.06,
+"mobility_mult": 0.02
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_128"]
+script = ExtResource("2_node")
+skill_id = &"gunslinger_l3"
+display_name = "Bolsa Ligera"
+branch_name = "Pistolero · Común"
+description = "+8% eficacia de curación y +5% stamina máxima (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+graph_pos = Vector2(-818.2, -166.5)
+neighbor_ids = Array[StringName]([&"gunslinger_l2", &"hex2_4"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"healing_efficiency_mult": 0.08,
+"max_stamina_mult": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_129"]
+script = ExtResource("2_node")
+skill_id = &"gunslinger_r1"
+display_name = "Encañonado Preciso"
+branch_name = "Pistolero · Común"
+description = "-8% dispersión (provisorio)."
+tier = 1
+max_rank = 1
+node_type = 0
+node_scope = 0
+graph_pos = Vector2(-947.0, -753.2)
+neighbor_ids = Array[StringName]([&"start_gunslinger", &"gunslinger_r2"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"spread_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_130"]
+script = ExtResource("2_node")
+skill_id = &"gunslinger_r2"
+display_name = "Desenfundo Rápido"
+branch_name = "Pistolero · Común"
+description = "+8% recarga global y -6% retroceso (provisorio)."
+tier = 2
+max_rank = 1
+node_type = 1
+node_scope = 0
+graph_pos = Vector2(-758.0, -719.3)
+neighbor_ids = Array[StringName]([&"gunslinger_r1", &"gunslinger_r3", &"gunslinger_hub"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"reload_speed_mult": 0.08,
+"recoil_reduction_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_131"]
+script = ExtResource("2_node")
+skill_id = &"gunslinger_r3"
+display_name = "Cargador de Repuesto"
+branch_name = "Pistolero · Común"
+description = "+10% munición recogida y +5% daño a distancia global (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+graph_pos = Vector2(-553.3, -625.4)
+neighbor_ids = Array[StringName]([&"gunslinger_r2", &"hex2_5"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"extra_ammo_mult": 0.1,
+"ranged_damage_mult": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_132"]
+script = ExtResource("2_node")
+skill_id = &"gunslinger_hub"
+display_name = "Mano Firme"
+branch_name = "Pistolero · Unión"
+description = "-5% cooldown de esquive, +6% recarga global y -8% dispersión (provisorio)."
+tier = 2
+max_rank = 1
+node_type = 1
+node_scope = 0
+graph_pos = Vector2(-835.7, -482.5)
+neighbor_ids = Array[StringName]([&"gunslinger_l2", &"gunslinger_r2", &"hex2_mid_5", &"gunslinger_a1", &"gunslinger_b1"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"dodge_cooldown_reduction": 0.05,
+"reload_speed_mult": 0.06,
+"spread_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_133"]
+script = ExtResource("2_node")
+skill_id = &"gunslinger_a1"
+display_name = "Plomo Preciso"
 branch_name = "Pistolero · Doble Tap"
-description = "+12% recarga con pistola y +10% munición recogida (provisorio)."
+description = "+10% daño con pistola (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 1
+graph_pos = Vector2(-814.4, -371.2)
+neighbor_ids = Array[StringName]([&"gunslinger_hub", &"gunslinger_a2"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = 2
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_134"]
+script = ExtResource("2_node")
+skill_id = &"gunslinger_a2"
+display_name = "Tiro a la Sien"
+branch_name = "Pistolero · Doble Tap"
+description = "+12% recarga con pistola y +10% headshot (provisorio)."
 tier = 4
 max_rank = 1
 node_type = 1
-graph_pos = Vector2(-1201.7, -378.9)
-neighbor_ids = Array[StringName]([&"gunslinger_a2", &"gunslinger_ka"])
+node_scope = 1
+graph_pos = Vector2(-749.0, -295.0)
+neighbor_ids = Array[StringName]([&"gunslinger_a1", &"gunslinger_ka"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = 2
@@ -2706,21 +3163,22 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "reload_speed_mult": 0.12,
-"extra_ammo_mult": 0.1
+"headshot_damage_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_122"]
+[sub_resource type="Resource" id="Skill_135"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_ka"
 display_name = "Última Bala"
 branch_name = "Pistolero · Doble Tap"
-description = "El último tercio del cargador de pistola hace +35% daño y +15% headshot (provisorio)."
+description = "El último tercio del cargador de pistola inflige +35% daño y +15% headshot (provisorio)."
 tier = 5
 max_rank = 1
 node_type = 2
-graph_pos = Vector2(-1294.4, -383.4)
-neighbor_ids = Array[StringName]([&"gunslinger_a3"])
+node_scope = 1
+graph_pos = Vector2(-669.3, -237.0)
+neighbor_ids = Array[StringName]([&"gunslinger_a2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = 2
@@ -2733,62 +3191,42 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_123"]
+[sub_resource type="Resource" id="Skill_136"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_b1"
-display_name = "Reflejo Rápido"
+display_name = "Tambor Veloz"
 branch_name = "Pistolero · Sombra Rápida"
-description = "-4% cooldown de esquive (provisorio)."
+description = "+8% daño y +8% recarga con pistola (provisorio)."
 tier = 3
 max_rank = 1
 node_type = 0
-graph_pos = Vector2(-845.2, -672.3)
-neighbor_ids = Array[StringName]([&"gunslinger_t3", &"gunslinger_b2"])
+node_scope = 1
+graph_pos = Vector2(-728.6, -519.7)
+neighbor_ids = Array[StringName]([&"gunslinger_hub", &"gunslinger_b2"])
 is_starting_node = false
 starting_class_id = &""
-weapon_category = -1
+weapon_category = 2
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"dodge_cooldown_reduction": 0.04
+"ranged_damage_mult": 0.08,
+"reload_speed_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_124"]
+[sub_resource type="Resource" id="Skill_137"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_b2"
-display_name = "Pulso Ágil"
-branch_name = "Pistolero · Sombra Rápida"
-description = "+6% regeneración de stamina y +3% movilidad (provisorio)."
-tier = 3
-max_rank = 1
-node_type = 0
-graph_pos = Vector2(-883.0, -767.6)
-neighbor_ids = Array[StringName]([&"gunslinger_b1", &"gunslinger_b3"])
-is_starting_node = false
-starting_class_id = &""
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"stamina_regen_mult": 0.06,
-"mobility_mult": 0.03
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_125"]
-script = ExtResource("2_node")
-skill_id = &"gunslinger_b3"
 display_name = "Sombra Ágil"
 branch_name = "Pistolero · Sombra Rápida"
 description = "-6% cooldown de esquive y +6% vida máxima (provisorio)."
 tier = 4
 max_rank = 1
 node_type = 1
-graph_pos = Vector2(-929.0, -851.2)
-neighbor_ids = Array[StringName]([&"gunslinger_b2", &"gunslinger_kb"])
+node_scope = 1
+graph_pos = Vector2(-630.0, -501.1)
+neighbor_ids = Array[StringName]([&"gunslinger_b1", &"gunslinger_kb"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = -1
@@ -2801,17 +3239,18 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_126"]
+[sub_resource type="Resource" id="Skill_138"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_kb"
 display_name = "Desenfundo en Movimiento"
 branch_name = "Pistolero · Sombra Rápida"
-description = "Tras esquivar, los siguientes 3 disparos con pistola hacen +25% de daño (provisorio)."
+description = "Tras esquivar, tus próximos 3 disparos con pistola hacen +25% daño sin dispersión extra (provisorio)."
 tier = 5
 max_rank = 1
 node_type = 2
-graph_pos = Vector2(-979.3, -929.3)
-neighbor_ids = Array[StringName]([&"gunslinger_b3"])
+node_scope = 1
+graph_pos = Vector2(-539.9, -461.1)
+neighbor_ids = Array[StringName]([&"gunslinger_b2"])
 is_starting_node = false
 starting_class_id = &""
 weapon_category = 2
@@ -2827,4 +3266,4 @@ unlocked_blueprints = Array[StringName]([])
 [resource]
 script = ExtResource("1_tree")
 tree_id = &"shared_sanctuary_tree"
-nodes = Array[SkillNodeData]([SubResource("Skill_1"), SubResource("Skill_2"), SubResource("Skill_3"), SubResource("Skill_4"), SubResource("Skill_5"), SubResource("Skill_6"), SubResource("Skill_7"), SubResource("Skill_8"), SubResource("Skill_9"), SubResource("Skill_10"), SubResource("Skill_11"), SubResource("Skill_12"), SubResource("Skill_13"), SubResource("Skill_14"), SubResource("Skill_15"), SubResource("Skill_16"), SubResource("Skill_17"), SubResource("Skill_18"), SubResource("Skill_19"), SubResource("Skill_20"), SubResource("Skill_21"), SubResource("Skill_22"), SubResource("Skill_23"), SubResource("Skill_24"), SubResource("Skill_25"), SubResource("Skill_26"), SubResource("Skill_27"), SubResource("Skill_28"), SubResource("Skill_29"), SubResource("Skill_30"), SubResource("Skill_31"), SubResource("Skill_32"), SubResource("Skill_33"), SubResource("Skill_34"), SubResource("Skill_35"), SubResource("Skill_36"), SubResource("Skill_37"), SubResource("Skill_38"), SubResource("Skill_39"), SubResource("Skill_40"), SubResource("Skill_41"), SubResource("Skill_42"), SubResource("Skill_43"), SubResource("Skill_44"), SubResource("Skill_45"), SubResource("Skill_46"), SubResource("Skill_47"), SubResource("Skill_48"), SubResource("Skill_49"), SubResource("Skill_50"), SubResource("Skill_51"), SubResource("Skill_52"), SubResource("Skill_53"), SubResource("Skill_54"), SubResource("Skill_55"), SubResource("Skill_56"), SubResource("Skill_57"), SubResource("Skill_58"), SubResource("Skill_59"), SubResource("Skill_60"), SubResource("Skill_61"), SubResource("Skill_62"), SubResource("Skill_63"), SubResource("Skill_64"), SubResource("Skill_65"), SubResource("Skill_66"), SubResource("Skill_67"), SubResource("Skill_68"), SubResource("Skill_69"), SubResource("Skill_70"), SubResource("Skill_71"), SubResource("Skill_72"), SubResource("Skill_73"), SubResource("Skill_74"), SubResource("Skill_75"), SubResource("Skill_76"), SubResource("Skill_77"), SubResource("Skill_78"), SubResource("Skill_79"), SubResource("Skill_80"), SubResource("Skill_81"), SubResource("Skill_82"), SubResource("Skill_83"), SubResource("Skill_84"), SubResource("Skill_85"), SubResource("Skill_86"), SubResource("Skill_87"), SubResource("Skill_88"), SubResource("Skill_89"), SubResource("Skill_90"), SubResource("Skill_91"), SubResource("Skill_92"), SubResource("Skill_93"), SubResource("Skill_94"), SubResource("Skill_95"), SubResource("Skill_96"), SubResource("Skill_97"), SubResource("Skill_98"), SubResource("Skill_99"), SubResource("Skill_100"), SubResource("Skill_101"), SubResource("Skill_102"), SubResource("Skill_103"), SubResource("Skill_104"), SubResource("Skill_105"), SubResource("Skill_106"), SubResource("Skill_107"), SubResource("Skill_108"), SubResource("Skill_109"), SubResource("Skill_110"), SubResource("Skill_111"), SubResource("Skill_112"), SubResource("Skill_113"), SubResource("Skill_114"), SubResource("Skill_115"), SubResource("Skill_116"), SubResource("Skill_117"), SubResource("Skill_118"), SubResource("Skill_119"), SubResource("Skill_120"), SubResource("Skill_121"), SubResource("Skill_122"), SubResource("Skill_123"), SubResource("Skill_124"), SubResource("Skill_125"), SubResource("Skill_126")])
+nodes = Array[SkillNodeData]([SubResource("Skill_1"), SubResource("Skill_2"), SubResource("Skill_3"), SubResource("Skill_4"), SubResource("Skill_5"), SubResource("Skill_6"), SubResource("Skill_7"), SubResource("Skill_8"), SubResource("Skill_9"), SubResource("Skill_10"), SubResource("Skill_11"), SubResource("Skill_12"), SubResource("Skill_13"), SubResource("Skill_14"), SubResource("Skill_15"), SubResource("Skill_16"), SubResource("Skill_17"), SubResource("Skill_18"), SubResource("Skill_19"), SubResource("Skill_20"), SubResource("Skill_21"), SubResource("Skill_22"), SubResource("Skill_23"), SubResource("Skill_24"), SubResource("Skill_25"), SubResource("Skill_26"), SubResource("Skill_27"), SubResource("Skill_28"), SubResource("Skill_29"), SubResource("Skill_30"), SubResource("Skill_31"), SubResource("Skill_32"), SubResource("Skill_33"), SubResource("Skill_34"), SubResource("Skill_35"), SubResource("Skill_36"), SubResource("Skill_37"), SubResource("Skill_38"), SubResource("Skill_39"), SubResource("Skill_40"), SubResource("Skill_41"), SubResource("Skill_42"), SubResource("Skill_43"), SubResource("Skill_44"), SubResource("Skill_45"), SubResource("Skill_46"), SubResource("Skill_47"), SubResource("Skill_48"), SubResource("Skill_49"), SubResource("Skill_50"), SubResource("Skill_51"), SubResource("Skill_52"), SubResource("Skill_53"), SubResource("Skill_54"), SubResource("Skill_55"), SubResource("Skill_56"), SubResource("Skill_57"), SubResource("Skill_58"), SubResource("Skill_59"), SubResource("Skill_60"), SubResource("Skill_61"), SubResource("Skill_62"), SubResource("Skill_63"), SubResource("Skill_64"), SubResource("Skill_65"), SubResource("Skill_66"), SubResource("Skill_67"), SubResource("Skill_68"), SubResource("Skill_69"), SubResource("Skill_70"), SubResource("Skill_71"), SubResource("Skill_72"), SubResource("Skill_73"), SubResource("Skill_74"), SubResource("Skill_75"), SubResource("Skill_76"), SubResource("Skill_77"), SubResource("Skill_78"), SubResource("Skill_79"), SubResource("Skill_80"), SubResource("Skill_81"), SubResource("Skill_82"), SubResource("Skill_83"), SubResource("Skill_84"), SubResource("Skill_85"), SubResource("Skill_86"), SubResource("Skill_87"), SubResource("Skill_88"), SubResource("Skill_89"), SubResource("Skill_90"), SubResource("Skill_91"), SubResource("Skill_92"), SubResource("Skill_93"), SubResource("Skill_94"), SubResource("Skill_95"), SubResource("Skill_96"), SubResource("Skill_97"), SubResource("Skill_98"), SubResource("Skill_99"), SubResource("Skill_100"), SubResource("Skill_101"), SubResource("Skill_102"), SubResource("Skill_103"), SubResource("Skill_104"), SubResource("Skill_105"), SubResource("Skill_106"), SubResource("Skill_107"), SubResource("Skill_108"), SubResource("Skill_109"), SubResource("Skill_110"), SubResource("Skill_111"), SubResource("Skill_112"), SubResource("Skill_113"), SubResource("Skill_114"), SubResource("Skill_115"), SubResource("Skill_116"), SubResource("Skill_117"), SubResource("Skill_118"), SubResource("Skill_119"), SubResource("Skill_120"), SubResource("Skill_121"), SubResource("Skill_122"), SubResource("Skill_123"), SubResource("Skill_124"), SubResource("Skill_125"), SubResource("Skill_126"), SubResource("Skill_127"), SubResource("Skill_128"), SubResource("Skill_129"), SubResource("Skill_130"), SubResource("Skill_131"), SubResource("Skill_132"), SubResource("Skill_133"), SubResource("Skill_134"), SubResource("Skill_135"), SubResource("Skill_136"), SubResource("Skill_137"), SubResource("Skill_138")])

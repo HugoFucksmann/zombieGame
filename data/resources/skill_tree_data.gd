@@ -1,7 +1,7 @@
 class_name SkillTreeData
 extends Resource
 
-## Árbol compartido de 126 nodos (6 inicios gratuitos + 120 nodos de progresión).
+## Árbol compartido de 138 nodos (6 inicios gratuitos + 132 nodos de progresión).
 ## Fuente única en `data/progression/shared_skill_tree.tres` editable en el Inspector.
 
 @export var tree_id: StringName = &"shared_sanctuary_tree"
