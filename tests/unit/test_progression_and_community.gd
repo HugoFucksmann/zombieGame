@@ -17,6 +17,7 @@ func run() -> void:
 	_test_bloque2_unarmed_loadout_and_equip_melee_return()
 	_test_community_supply_and_save_logic()
 	_test_inventory_submodules_armor_weapons_and_serialization()
+	_test_progression_and_community_edge_cases()
 
 
 func _test_stat_roller_excludes_damage_reduction() -> void:
@@ -607,6 +608,154 @@ func _test_inventory_submodules_armor_weapons_and_serialization() -> void:
 	InventorySerializationLogic.apply_from_dict(serialized, bp2, templates, armor2, weapons2)
 	assert_eq(weapons2.get_equipped_ranged_id(), &"assault_rifle", "restores equipped ranged weapon")
 	assert_eq(weapons2.get_reserve(&"assault_rifle"), 20, "restores reserve ammo in backpack")
+
+
+func _test_progression_and_community_edge_cases() -> void:
+	var catalog := ClassCatalog.new()
+	catalog.load_defaults()
+	var breacher: CharacterClassData = catalog.get_by_id(&"breacher")
+	var templates: Dictionary = GameDataCatalog.load_all_item_templates()
+	var id_gen := IdGenerator.new()
+
+	# 1) CharacterProgressionLogic: multi-level-up, remanente XP, límites de inversión y from_dict clamping
+	var prog := CharacterProgressionLogic.new(&"c_prog_edge", breacher)
+	assert_false(prog.add_xp(0), "add_xp(0) does nothing")
+	assert_false(prog.add_xp(-50), "negative XP is ignored")
+
+	# Nivel 1->2 (100 XP, siguiente 128) + Nivel 2->3 (128 XP, siguiente 164) -> sobran 22 XP en nivel 3
+	assert_true(prog.add_xp(250), "multi-level-up succeeds on large XP grant")
+	assert_eq(prog.level, 3, "advances two levels from +250 XP")
+	assert_eq(prog.xp, 22, "carries over exact XP remainder across levels")
+	assert_eq(prog.xp_to_next, 164, "scales xp_to_next by 1.28x per level")
+	assert_eq(prog.available_skill_points, 3, "awards +1 skill point per level (1 + 2)")
+	assert_eq(prog.available_stat_points, 6, "awards +2 stat points per level (2 + 4)")
+
+	var choke_node: SkillNodeData = prog.find_skill_node(&"b_choke")
+	assert_true(choke_node != null, "finds breacher root skill node")
+	for _r: int in choke_node.max_rank:
+		assert_true(prog.invest_skill(&"b_choke"), "invests skill up to max_rank")
+	assert_false(prog.can_invest_skill(&"b_choke"), "blocks investing beyond node.max_rank")
+	assert_false(prog.can_invest_stat(&"nonexistent_stat"), "rejects unknown stat_id")
+
+	var clamped_prog: CharacterProgressionLogic = CharacterProgressionLogic.from_dict({
+		"char_id": "c_clamp",
+		"level": 99,
+		"rolled_base_stats": {
+			String(StatDefinitionData.STAT_MAX_HP): 1,
+			String(StatDefinitionData.STAT_WALK_SPEED): 99,
+		},
+		"skill_ranks": {
+			"b_choke": 99,
+			"ghost_skill": 5,
+		},
+		"stat_upgrade_levels": {
+			"invalid_stat": 4,
+		},
+	}, breacher)
+	assert_eq(clamped_prog.level, CharacterProgressionLogic.MAX_LEVEL, "from_dict clamps level to MAX_LEVEL")
+	assert_eq(int(clamped_prog.rolled_base_stats[StatDefinitionData.STAT_MAX_HP]), 3, "from_dict clamps min stat roll to 3")
+	assert_eq(int(clamped_prog.rolled_base_stats[StatDefinitionData.STAT_WALK_SPEED]), 18, "from_dict clamps max stat roll to 18")
+	assert_eq(int(clamped_prog.skill_ranks.get(&"b_choke", 0)), choke_node.max_rank, "from_dict clamps skill rank to max_rank")
+	assert_false(clamped_prog.skill_ranks.has(&"ghost_skill"), "from_dict ignores unknown skill IDs")
+	assert_false(clamped_prog.stat_upgrade_levels.has(&"invalid_stat"), "from_dict ignores unknown stat IDs")
+
+	# 2) CommunityRosterLogic: validación atómica en set_companions, quick_cycle y filtros de descanso
+	var roster := CommunityRosterLogic.new()
+	var stats: Dictionary = StatRollerLogic.roll_all_stats()
+	for cid: StringName in [&"c0", &"c1", &"c2", &"c3", &"c4"]:
+		assert_true(roster.recruit_member(cid, String(cid), &"soldier", stats, Color.WHITE), "recruits member %s" % String(cid))
+
+	var empty_cycle: Dictionary = roster.quick_cycle_companion()
+	assert_false(bool(empty_cycle["changed"]), "quick_cycle_companion no-ops when companion list empty")
+
+	var valid_comps: Array[StringName] = [&"c1"]
+	assert_true(roster.set_companions(valid_comps), "sets valid companion")
+	var too_many: Array[StringName] = [&"c1", &"c2", &"c3"]
+	assert_false(roster.set_companions(too_many), "rejects > MAX_COMPANIONS atomically")
+	var dup_comp: Array[StringName] = [&"c1", &"c1"]
+	assert_false(roster.set_companions(dup_comp), "rejects duplicate companion IDs")
+	var self_comp: Array[StringName] = [&"c0"]
+	assert_false(roster.set_companions(self_comp), "rejects active char as companion")
+	roster.mark_dead_permanently(&"c4")
+	var dead_comp: Array[StringName] = [&"c4"]
+	assert_false(roster.set_companions(dead_comp), "rejects dead member as companion")
+	assert_eq(roster.companion_ids.size(), 1, "failed set_companions preserves prior list")
+	assert_eq(roster.companion_ids[0], &"c1", "failed set_companions keeps c1 intact")
+
+	roster.set_member_vitals(&"c0", 40.0, 100.0) # activo: no descansa en base
+	roster.set_member_vitals(&"c1", 40.0, 100.0) # acompañante: no descansa en base
+	roster.set_member_vitals(&"c2", 100.0, 100.0) # en base, vida llena
+	roster.set_member_vitals(&"c3", 50.0, 100.0) # en base, herido
+	var rested_healed: Array[StringName] = roster.heal_base_members_list(10.0)
+	assert_eq(rested_healed.size(), 1, "heals only wounded living members resting in base")
+	assert_eq(rested_healed[0], &"c3", "skips active, companion, full-HP and dead members")
+
+	var cycled: Dictionary = roster.quick_cycle_companion()
+	assert_true(bool(cycled["changed"]) and roster.active_char_id == &"c1", "quick_cycle_companion promotes first companion")
+
+	# 3) BaseStashLogic: rollback atómico cuando destino (baúl o mochila) está lleno
+	var full_stash := BaseStashLogic.new(1, 1)
+	var blocker_mod := ItemInstanceLogic.new(id_gen.next_id(&"mod"), &"mod_red_dot", 1)
+	assert_true(full_stash.add_item(blocker_mod, templates, Vector2i(0, 0)), "fills 1x1 stash")
+
+	var test_inv := CharacterInventoryLogic.new(&"c_stash", null, templates, id_gen, false)
+	var extra_mod := ItemInstanceLogic.new(id_gen.next_id(&"mod"), &"mod_scope_4x", 1)
+	assert_true(test_inv.backpack.add_item(extra_mod, templates, Vector2i(2, 1)), "places 1x1 mod at (2,1)")
+	assert_false(full_stash.deposit_from_character(test_inv, extra_mod.instance_id), "deposit rolls back when stash is full")
+	assert_true(test_inv.backpack.items.has(extra_mod.instance_id), "re-inserts item back in backpack on deposit rollback")
+	assert_eq(extra_mod.grid_pos, Vector2i(2, 1), "restores original backpack grid_pos on deposit rollback")
+
+	for ry: int in [0, 2]:
+		for rx: int in [0, 4]:
+			var filler := ItemInstanceLogic.new(id_gen.next_id(&"wpn"), &"assault_rifle", 1, 30)
+			assert_true(test_inv.backpack.add_item(filler, templates, Vector2i(rx, ry)), "fills 8x4 backpack quadrant")
+	assert_false(full_stash.withdraw_to_character(test_inv, blocker_mod.instance_id), "withdraw rolls back when backpack is full")
+	assert_true(full_stash.grid.items.has(blocker_mod.instance_id), "keeps item in stash on withdraw rollback")
+	assert_eq(blocker_mod.grid_pos, Vector2i(0, 0), "restores original stash grid_pos on withdraw rollback")
+
+	# 4) InventoryArmorLogic: swap que reduce filas bloqueado si fila 5 está ocupada + apply_from_dict vacío limpia slots
+	var armor_bp := GridInventoryLogic.new(8, 4, 8)
+	var armor_logic := InventoryArmorLogic.new(armor_bp, templates, 4, 8)
+	var cargo := ItemInstanceLogic.new(id_gen.next_id(&"eq"), &"eq_legs_cargo", 1)
+	assert_true(armor_bp.add_item(cargo, templates, Vector2i(0, 0)), "adds cargo pants")
+	assert_true(armor_logic.equip_from_backpack(cargo.instance_id), "equips cargo pants giving row 5")
+	var row5_mod := ItemInstanceLogic.new(id_gen.next_id(&"mod"), &"mod_bipod", 1)
+	assert_true(armor_bp.add_item(row5_mod, templates, Vector2i(0, 4)), "occupies row 5")
+	var jeans := ItemInstanceLogic.new(id_gen.next_id(&"eq"), &"eq_legs_jeans", 1)
+	assert_true(armor_bp.add_item(jeans, templates, Vector2i(1, 0)), "places non-bonus jeans at (1,0)")
+	assert_false(armor_logic.equip_from_backpack(jeans.instance_id), "blocks swapping away cargo bonus while row 5 is occupied")
+	assert_eq((armor_logic.equipped_armor[EquipmentData.EquipSlot.LEGS] as ItemInstanceLogic).item_id, &"eq_legs_cargo", "rollback preserves equipped cargo pants")
+	assert_true(armor_bp.items.has(jeans.instance_id) and jeans.grid_pos == Vector2i(1, 0), "rollback restores jeans at original grid_pos")
+	assert_eq(armor_bp.unlocked_rows, 5, "rollback keeps row 5 unlocked")
+
+	armor_logic.apply_from_dict({}, 0)
+	assert_true(armor_logic.equipped_armor[EquipmentData.EquipSlot.LEGS] == null, "apply_from_dict({}) clears previously equipped armor")
+
+	# 5) InventoryWeaponsLogic: desplazamiento de mod en mismo socket y rollback en mochila sin espacio para el arma desplazada
+	var soldier: CharacterClassData = catalog.get_by_id(&"soldier")
+	var mod_bp := GridInventoryLogic.new(8, 4, 8)
+	var wpn_logic := InventoryWeaponsLogic.new(soldier, templates, mod_bp, id_gen)
+	wpn_logic.populate_starting_weapons()
+	var rdot := ItemInstanceLogic.new(id_gen.next_id(&"mod"), &"mod_red_dot", 1)
+	var acog := ItemInstanceLogic.new(id_gen.next_id(&"mod"), &"mod_scope_4x", 1)
+	assert_true(mod_bp.add_item(rdot, templates) and mod_bp.add_item(acog, templates), "adds two optics to backpack")
+	assert_true(wpn_logic.attach_mod_to_ranged_slot(0, rdot.instance_id), "attaches first optic")
+	assert_true(wpn_logic.attach_mod_to_ranged_slot(0, acog.instance_id), "swaps optic on same socket")
+	assert_eq((wpn_logic.primary_weapon.installed_mods[int(WeaponModData.ModSlotType.OPTIC)] as ItemInstanceLogic).item_id, &"mod_scope_4x", "new optic installed")
+	assert_true(mod_bp.items.has(rdot.instance_id), "displaced optic returns cleanly to backpack")
+
+	var tiny_bp := GridInventoryLogic.new(2, 2, 2)
+	var tiny_wpn := InventoryWeaponsLogic.new(null, templates, tiny_bp, id_gen)
+	tiny_wpn.primary_weapon = ItemInstanceLogic.new(id_gen.next_id(&"wpn"), &"assault_rifle", 1, 30) # 4x2
+	var side_pistol := ItemInstanceLogic.new(id_gen.next_id(&"wpn"), &"pistol", 1, 15) # 2x2
+	assert_true(tiny_bp.add_item(side_pistol, templates, Vector2i(0, 0)), "fits 2x2 pistol in tiny 2x2 backpack")
+	assert_false(tiny_wpn.equip_ranged_from_backpack(side_pistol.instance_id, 0), "blocks equip swap when 4x2 displaced rifle cannot fit in 2x2 grid")
+	assert_eq(tiny_wpn.primary_weapon.item_id, &"assault_rifle", "rollback keeps assault rifle equipped")
+	assert_true(tiny_bp.items.has(side_pistol.instance_id) and side_pistol.grid_pos == Vector2i(0, 0), "rollback restores pistol to (0,0)")
+
+	tiny_wpn.apply_from_dict({})
+	assert_true(tiny_wpn.primary_weapon == null and tiny_wpn.secondary_weapon == null and tiny_wpn.melee_weapon == null, "weapons apply_from_dict({}) clears all slots")
+
 
 
 

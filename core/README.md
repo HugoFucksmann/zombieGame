@@ -36,3 +36,5 @@ Zombis y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esce
 - `skeleton_pose_driver.gd` (`SkeletonPoseDriver`): cálculo de poses procedurales sobre `Skeleton3D` humanoide.
 - `skeletal_motion_driver.gd` (`SkeletalMotionDriver`): controlador de movimiento y combate sobre `SkeletonPoseDriver`.
 - `skeletal_character_rig.gd` (`SkeletalCharacterRig`): cargador de modelos `.glb` con `Skeleton3D` y puntos de anclaje (`hand_mount`, `back_mount`, `flashlight_mount`, `muzzle`).
+- `clip_selection_logic.gd` (`ClipSelectionLogic`): mapeo puro de velocidad, postura y dirección a nombres de clips de animación Mixamo.
+- `clip_motion_driver.gd` (`ClipMotionDriver`): reproducción manual de clips Mixamo sobre `Skeleton3D` (locomoción, recarga, melee, esquive y eventos de pisada).

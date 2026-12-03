@@ -10,6 +10,7 @@ godot --headless --script res://tests/run_tests.gd
 
 Cobertura en `tests/unit/`:
 - `test_core.gd`
+- `test_animation_clips.gd`
 - `test_combat_logic.gd`
 - `test_progression_and_community.gd`
 - `test_companion_ai.gd`

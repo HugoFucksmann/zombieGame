@@ -8,6 +8,7 @@ func run() -> void:
 	_test_player_input_frame_serialization()
 	_test_math_utils()
 	_test_companion_order_contract()
+	_test_steering_nav_utils()
 
 
 func _test_id_generator_and_persistence() -> void:
@@ -85,3 +86,34 @@ func _test_companion_order_contract() -> void:
 		assert_eq(GameDataCatalog.get_weapon_display_name(rw.weapon_id), rw.display_name, "ranged catalog display_name matches resource %s" % String(rw.weapon_id))
 	for mw: MeleeWeaponData in GameDataCatalog.load_melee_weapons():
 		assert_eq(GameDataCatalog.get_weapon_display_name(mw.weapon_id), mw.display_name, "melee catalog display_name matches resource %s" % String(mw.weapon_id))
+
+
+func _test_steering_nav_utils() -> void:
+	# 1) Desvío de muros y memoria de giro
+	assert_near(SteeringNavUtils.pick_clear_turn_dir(true, false, 0.0, 0.0, -1.0), 1.0, 0.001, "turns right when only left ray blocked")
+	assert_near(SteeringNavUtils.pick_clear_turn_dir(false, true, 0.0, 0.0, 1.0), -1.0, 0.001, "turns left when only right ray blocked")
+	assert_near(SteeringNavUtils.pick_clear_turn_dir(false, false, -1.0, 0.5, 1.0), -1.0, 0.001, "preserves committed turn direction while commit_timer active")
+	assert_near(SteeringNavUtils.flip_or_pick_turn_dir(1.0, 1.0), -1.0, 0.001, "flips committed turn direction")
+	assert_near(SteeringNavUtils.flip_or_pick_turn_dir(0.0, -1.0), -1.0, 0.001, "falls back when not committed")
+
+	# 2) Fuerza lateral por bloqueo y escape tras atasco
+	var fwd := Vector3.FORWARD
+	var center_steer: Vector3 = SteeringNavUtils.compute_wall_avoid_steer(fwd, true, false, false, 1.0, 2.0, 0.0)
+	assert_true(center_steer.is_equal_approx(Vector3(2.0, 0.0, 0.0)), "center block applies full steer_weight")
+	var side_steer: Vector3 = SteeringNavUtils.compute_wall_avoid_steer(fwd, false, true, false, 1.0, 2.0, 0.0)
+	assert_true(side_steer.is_equal_approx(Vector3(1.3, 0.0, 0.0)), "side-only block scales steer_weight by 0.65")
+	var escape_steer: Vector3 = SteeringNavUtils.compute_wall_avoid_steer(fwd, false, false, false, -1.0, 2.0, 0.5)
+	assert_true(escape_steer.is_equal_approx(Vector3(-1.7, 0.0, 0.0)), "stuck escape timer applies 0.85 lateral steer when rays clear")
+	var zero_steer: Vector3 = SteeringNavUtils.compute_wall_avoid_steer(fwd, false, false, false, 1.0, 2.0, 0.0)
+	assert_true(zero_steer.is_equal_approx(Vector3.ZERO), "returns zero steer when clear and not escaping")
+
+	# 3) Trayectorias de paso por encima (pesados) y arco de salto
+	var step_start: Vector3 = SteeringNavUtils.compute_step_over_position(Vector3.ZERO, Vector3(0.0, 0.0, -2.0), 1.2, 0.0)
+	var step_mid: Vector3 = SteeringNavUtils.compute_step_over_position(Vector3.ZERO, Vector3(0.0, 0.0, -2.0), 1.2, 0.5)
+	var step_end: Vector3 = SteeringNavUtils.compute_step_over_position(Vector3.ZERO, Vector3(0.0, 0.0, -2.0), 1.2, 1.0)
+	assert_true(step_start.is_equal_approx(Vector3.ZERO), "step_over starts at start_pos")
+	assert_true(step_mid.is_equal_approx(Vector3(0.0, 1.25, -1.0)), "step_over clears barrier_top_y smoothly at midpoint")
+	assert_true(step_end.is_equal_approx(Vector3(0.0, 0.0, -2.0)), "step_over lands at end_pos")
+
+	var arc_mid: Vector3 = SteeringNavUtils.compute_vault_arc_position(Vector3.ZERO, Vector3(0.0, 0.0, -2.0), 1.5, 0.5)
+	assert_true(arc_mid.is_equal_approx(Vector3(0.0, 1.5, -1.0)), "vault_arc reaches peak_y at midpoint")

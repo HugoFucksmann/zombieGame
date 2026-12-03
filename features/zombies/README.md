@@ -20,6 +20,7 @@ Simulación de zombis y hordas en 3 niveles (`SimLod.Tier`) para 200+ entidades 
   - `ZombieObstacleSensor`: sondas físicas escalonadas en `NEAR`.
   - `ZombieLightMoveBlocker`: corrector de movimiento `MID`/`FAR` contra muros sin colisión física.
   - `ZombieActor3D`: `CharacterBody3D` en pool para `NEAR` (publica `alerted` y `attacking`).
+  - `ZombieClipDriver`: adaptador de reproducción de clips esqueléticos sobre `AnimationPlayer` a partir de `ZombieClipLogic`.
   - `ZombieMultiMeshRenderer`: render por lotes `MultiMeshInstance3D` para `MID`.
 - `nodes/`: `ZombieService` (carga `horde_config.tres`, gestiona pools `NEAR`/`MID`, raycasts a distancia, foco de apuntado y `export_state`/`import_state`).
 

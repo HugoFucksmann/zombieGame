@@ -31,6 +31,7 @@ func run() -> void:
 	_test_common_flanker_vaults_reachable_high_obstacle()
 	_test_vault_cancel_clears_graceful_and_mid_air_height()
 	_test_blind_chase_updates_target_pos_on_own_noise()
+	_test_post_refactor_zombie_edge_cases()
 
 
 func _test_mid_zombies_respect_move_blocker() -> void:
@@ -1039,4 +1040,137 @@ func _test_blind_chase_updates_target_pos_on_own_noise() -> void:
 	assert_eq(z.target_id, &"p1", "keeps chasing same target_id")
 	assert_true(z.target_pos.is_equal_approx(new_sound_pos), "updates target_pos to own target noise origin")
 	assert_true(z.alert_timer >= 6.0, "extends alert_timer when hearing own target")
+
+
+func _test_post_refactor_zombie_edge_cases() -> void:
+	var arch: ZombieArchetypeData = _make_common_arch()
+	arch.instant_kill_resistance = 0.0
+	arch.dismember_resistance = 0.0
+	arch.knockdown_resistance = 0.0
+
+	# 1) ZombieDamageLogic.apply_zonal_damage: guardas y procs RNG (headshot instant-kill vs resistencia, piernas)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 202612
+	var z_guard := ZombieRecord.new()
+	z_guard.zombie_id = &"zg"
+	z_guard.max_hp = 100.0
+	z_guard.hp = 100.0
+	var zero_res: Dictionary = ZombieDamageLogic.apply_zonal_damage(z_guard, arch, 0.0, ZombieDamageLogic.HitZone.HEAD, &"p1", Vector3.ZERO, rng)
+	assert_near(float(zero_res["damage_applied"]), 0.0, 0.001, "zero base_amount deals no zonal damage")
+	assert_false(bool(zero_res["killed"]), "zero base_amount cannot kill")
+
+	var headshot_ik_hits: int = 0
+	for _i: int in 40:
+		var z_hs := ZombieRecord.new()
+		z_hs.zombie_id = &"z_hs"
+		z_hs.max_hp = 200.0
+		z_hs.hp = 200.0
+		var hs_res: Dictionary = ZombieDamageLogic.apply_zonal_damage(z_hs, arch, 10.0, ZombieDamageLogic.HitZone.HEAD, &"p1", Vector3.ZERO, rng)
+		if bool(hs_res["killed"]):
+			headshot_ik_hits += 1
+	assert_true(headshot_ik_hits > 0, "surviving headshots proc instant-kill chance when unresisted")
+
+	var leg_procs: int = 0
+	for _i: int in 40:
+		var z_leg := ZombieRecord.new()
+		z_leg.zombie_id = &"z_leg"
+		z_leg.max_hp = 200.0
+		z_leg.hp = 200.0
+		var leg_res: Dictionary = ZombieDamageLogic.apply_zonal_damage(z_leg, arch, 10.0, ZombieDamageLogic.HitZone.LEGS, &"p1", Vector3.ZERO, rng)
+		if bool(leg_res["dismembered"]) or bool(leg_res["knocked_down"]):
+			leg_procs += 1
+	assert_true(leg_procs > 0, "leg shots proc dismember/knockdown when unresisted")
+
+	var tank_res_arch: ZombieArchetypeData = _make_common_arch()
+	tank_res_arch.instant_kill_resistance = 1.0
+	tank_res_arch.dismember_resistance = 1.0
+	tank_res_arch.knockdown_resistance = 1.0
+	for _i: int in 15:
+		var z_imm := ZombieRecord.new()
+		z_imm.zombie_id = &"z_imm"
+		z_imm.max_hp = 200.0
+		z_imm.hp = 200.0
+		assert_false(bool(ZombieDamageLogic.apply_zonal_damage(z_imm, tank_res_arch, 10.0, ZombieDamageLogic.HitZone.HEAD, &"p1", Vector3.ZERO, rng)["killed"]), "full resistance blocks headshot instant-kill")
+		var z_imm_leg := ZombieDamageLogic.apply_zonal_damage(z_imm, tank_res_arch, 10.0, ZombieDamageLogic.HitZone.LEGS, &"p1", Vector3.ZERO, rng)
+		assert_false(bool(z_imm_leg["dismembered"]) or bool(z_imm_leg["knocked_down"]), "full resistance blocks leg procs")
+
+	# 2) ZombiePerceptionLogic.is_aimed_at: distancia mínima, máxima, cono y vacío
+	assert_false(ZombiePerceptionLogic.is_aimed_at(Vector3(0.0, 0.0, -5.0), {}), "empty aim_focuses returns false")
+	var focuses: Dictionary = {&"p1": {"origin": Vector3.ZERO, "dir": Vector3.FORWARD}}
+	assert_false(ZombiePerceptionLogic.is_aimed_at(Vector3(0.0, 0.0, -1.5), focuses), "ignores target closer than 2.0 m")
+	assert_false(ZombiePerceptionLogic.is_aimed_at(Vector3(0.0, 0.0, -17.0), focuses), "ignores target beyond 16.0 m")
+	assert_false(ZombiePerceptionLogic.is_aimed_at(Vector3(5.0, 0.0, -2.0), focuses), "rejects off-axis target outside aim cone")
+	assert_true(ZombiePerceptionLogic.is_aimed_at(Vector3(0.5, 0.0, -6.0), focuses), "detects zombie inside aim cone and valid range")
+
+	# 3) ZombieSimLogic hostility_enabled = false desescalando CHASE/ATTACK y bloqueando ruido
+	var sim := ZombieSimLogic.new(404)
+	sim.register_archetype(arch)
+	var zc := sim.spawn_zombie(&"zc_hostile", &"common", Vector3(0.0, 0.0, -4.0))
+	zc.ai_state = ZombieStateMachine.AiState.CHASE
+	zc.target_id = &"p1"
+	zc.last_assigned_target_id = &"p1"
+	var za := sim.spawn_zombie(&"za_hostile", &"common", Vector3(1.0, 0.0, -4.0))
+	za.ai_state = ZombieStateMachine.AiState.ATTACK
+	za.target_id = &"p1"
+	za.last_assigned_target_id = &"p1"
+
+	sim.hostility_enabled = false
+	var empty_targets: Array[Dictionary] = []
+	sim.step_all(0.05, Vector3.ZERO, empty_targets)
+	assert_eq(zc.ai_state, ZombieStateMachine.AiState.WANDER, "hostility_enabled=false demotes CHASE to WANDER")
+	assert_eq(za.ai_state, ZombieStateMachine.AiState.WANDER, "hostility_enabled=false demotes ATTACK to WANDER")
+	assert_eq(zc.target_id, &"", "hostility_enabled=false clears target_id")
+	assert_eq(zc.last_assigned_target_id, &"", "hostility_enabled=false clears last_assigned_target_id")
+	assert_eq(sim.apply_noise(Vector3.ZERO, 40.0, &"p1"), 0, "hostility_enabled=false ignores noise")
+
+	# 4) ZombieAiLogic.resolve_light_move: desvío lateral comprometido, inversión si bloqueado y skip con detour=false
+	var z_det := ZombieRecord.new()
+	z_det.zombie_id = &"z_detour"
+	z_det.position = Vector3.ZERO
+	var wall_only_z := func(from: Vector3, to: Vector3) -> Vector3:
+		return Vector3(to.x, to.y, maxf(from.z, to.z))
+	var moved: Vector3 = ZombieAiLogic.resolve_light_move(z_det, Vector3(0.0, 0.0, -2.0), wall_only_z, true)
+	assert_true(absf(moved.x) > 0.2, "resolve_light_move takes lateral detour when straight Z is blocked")
+	assert_true(z_det.avoid_commit_timer >= ZombieAiLogic.LIGHT_DETOUR_COMMIT, "commits light detour timer")
+	var first_dir: float = z_det.avoid_turn_dir
+	assert_true(absf(first_dir) > 0.5, "sets non-zero avoid_turn_dir")
+
+	var boxed_blocker := func(from: Vector3, _to: Vector3) -> Vector3:
+		return from
+	var stuck_res: Vector3 = ZombieAiLogic.resolve_light_move(z_det, Vector3(0.0, 0.0, -2.0), boxed_blocker, true)
+	assert_true(stuck_res.is_equal_approx(Vector3.ZERO), "returns blocked origin when detour also fails")
+	assert_near(z_det.avoid_turn_dir, -first_dir, 0.001, "flips avoid_turn_dir when committed side is also blocked")
+
+	var z_kb := ZombieRecord.new()
+	z_kb.zombie_id = &"z_kb"
+	z_kb.position = Vector3.ZERO
+	ZombieAiLogic.resolve_light_move(z_kb, Vector3(0.0, 0.0, -2.0), boxed_blocker, false)
+	assert_near(z_kb.avoid_turn_dir, 0.0, 0.001, "detour=false (knockback) skips detour commitment")
+
+	# 5) Serialización de ZombieSimLogic con include_dead=true, clave dict sin zombie_id interno y formato Array legado
+	sim.hostility_enabled = true
+	var z_dead := sim.spawn_zombie(&"z_dead_exp", &"common", Vector3(3.0, 0.0, -3.0))
+	sim.apply_damage(&"z_dead_exp", 999.0, &"p1")
+	assert_true(z_dead.is_dead, "marks z_dead_exp dead")
+	var exported_alive_only: Dictionary = sim.to_dict(false)
+	assert_false((exported_alive_only["records"] as Dictionary).has("z_dead_exp"), "to_dict(false) excludes dead zombies")
+	var exported_with_dead: Dictionary = sim.to_dict(true)
+	assert_true((exported_with_dead["records"] as Dictionary).has("z_dead_exp"), "to_dict(true) includes dead zombies")
+
+	var sim_dict := ZombieSimLogic.new(1)
+	sim_dict.from_dict({
+		"records": {
+			"z_keyed": {"archetype_id": "common", "position": [1.0, 0.0, 2.0], "hp": 50.0, "max_hp": 100.0}
+		}
+	})
+	assert_true(sim_dict.records.has(&"z_keyed"), "from_dict recovers zombie_id from dictionary key when omitted internally")
+
+	var sim_arr := ZombieSimLogic.new(1)
+	sim_arr.from_dict({
+		"records": [
+			{"zombie_id": "z_legacy", "archetype_id": "common", "position": [2.0, 0.0, -4.0], "hp": 80.0, "max_hp": 100.0}
+		]
+	})
+	assert_true(sim_arr.records.has(&"z_legacy"), "from_dict supports legacy array format for records")
+
 

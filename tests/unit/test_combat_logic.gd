@@ -18,6 +18,7 @@ func run() -> void:
 	_test_arsenal_unarmed_ranged_clears_slots()
 	_test_player_hud_emitter_throttling()
 	_test_player_locomotion_roster_state_and_save()
+	_test_combat_submodules_edge_cases()
 
 
 func _test_health_and_stamina() -> void:
@@ -473,5 +474,79 @@ func _test_player_locomotion_roster_state_and_save() -> void:
 	assert_near(restored_hp.current_hp, 90.0, 0.01, "restores active member HP from char_vitals")
 	assert_near(restored_stam.current_stamina, 75.0, 0.01, "restores active member stamina from char_vitals")
 	assert_true(restored_rs.char_vitals.has(&"c_2"), "preserves inactive member vitals across save roundtrip")
+
+
+func _test_combat_submodules_edge_cases() -> void:
+	# 1) PlayerRosterStateLogic: filtro activo en record_vitals_if_inactive, erase_member y delta max_hp en activo
+	var rs := PlayerRosterStateLogic.new()
+	rs.stats_cache[&"c_1"] = {"max_hp": 100.0}
+	rs.loadout_cache[&"c_1"] = {"equipped_ranged_id": &"pistol"}
+	rs.record_vitals_if_inactive(&"c_1", &"c_1", 25.0)
+	assert_false(rs.char_vitals.has(&"c_1"), "record_vitals_if_inactive ignores active entity_id")
+	rs.record_vitals_if_inactive(&"c_1", &"c_2", 62.0)
+	assert_near(float((rs.char_vitals[&"c_2"] as Dictionary)["hp"]), 62.0, 0.01, "records inactive member HP")
+
+	rs.stats_cache[&"c_2"] = {"max_hp": 90.0}
+	rs.loadout_cache[&"c_2"] = {"equipped_ranged_id": &"shotgun"}
+	rs.erase_member(&"c_2")
+	assert_false(rs.char_vitals.has(&"c_2") or rs.stats_cache.has(&"c_2") or rs.loadout_cache.has(&"c_2"), "erase_member clears all member caches")
+
+	var hp := HealthLogic.new(100.0)
+	var stam := StaminaLogic.new(100.0)
+	var mods := PlayerCombatStatsLogic.new()
+	var dodge := DodgeLogic.new()
+	rs.apply_effective_stats_for_active(&"c_1", {"max_hp": 100.0, "max_stamina": 100.0}, hp, stam, mods, dodge)
+	hp.apply_damage(40.0, &"z") # hp.current_hp = 60
+	rs.apply_effective_stats_for_active(&"c_1", {"max_hp": 130.0, "max_stamina": 80.0}, hp, stam, mods, dodge)
+	assert_near(hp.current_hp, 90.0, 0.01, "live max_hp buff increases current_hp by delta")
+	assert_near(stam.current_stamina, 80.0, 0.01, "clamps stamina when new max_stamina shrinks")
+
+	# 2) PlayerCombatSaveLogic: clamping de pitch, cooldown negativo y fallback de stamina
+	var save_rs := PlayerRosterStateLogic.new()
+	var save_hp := HealthLogic.new(100.0)
+	var save_stam := StaminaLogic.new(100.0)
+	var save_dodge := DodgeLogic.new()
+	var edge_save: Dictionary = {
+		"camera_pitch": 5.0,
+		"dodge_cooldown_remaining": -3.0,
+		"stamina": 33.5,
+		"char_vitals": {},
+	}
+	var edge_imp: Dictionary = PlayerCombatSaveLogic.apply_import_state(
+		edge_save, &"c_missing", -58.0, 54.0, save_stam, save_dodge, save_hp, save_rs
+	)
+	assert_false(bool(edge_imp["emit_vitals"]), "missing active char_vitals returns emit_vitals=false")
+	assert_near(float(edge_imp["camera_pitch"]), deg_to_rad(54.0), 0.001, "clamps camera_pitch to max_pitch_deg")
+	assert_near(save_dodge.cooldown_remaining, 0.0, 0.001, "clamps negative dodge cooldown to zero")
+	assert_near(save_stam.current_stamina, 33.5, 0.01, "falls back to top-level stamina when char_vitals lacks entity")
+
+	# 3) PlayerLocomotionLogic: normalización diagonal, precedencia de velocidad y reset al frenar
+	var wish_diag: Vector3 = PlayerLocomotionLogic.compute_wish_dir(Vector3.FORWARD, Vector3.RIGHT, Vector2(1.0, 1.0))
+	assert_near(wish_diag.length(), 1.0, 0.001, "diagonal wish_dir normalizes to unit length")
+
+	var crouch_prio: Vector3 = PlayerLocomotionLogic.compute_target_velocity(
+		Vector3.FORWARD, true, true, true, 5.0, 2.8, 3.2, 8.0, 1.0, 1.0
+	)
+	assert_near(crouch_prio.length(), 2.8, 0.01, "crouch speed takes precedence over aiming and sprinting")
+	var aim_prio: Vector3 = PlayerLocomotionLogic.compute_target_velocity(
+		Vector3.FORWARD, false, true, true, 5.0, 2.8, 3.2, 8.0, 1.0, 1.0
+	)
+	assert_near(aim_prio.length(), 3.2, 0.01, "aiming speed takes precedence over sprinting")
+
+	var loco := PlayerLocomotionLogic.new()
+	assert_true(loco.step_footstep_noise(0.1, false, 4.0, false, false, 1.0) > 0.0, "first walk step emits footstep noise")
+	assert_near(loco.step_footstep_noise(0.05, false, 0.0, false, false, 1.0), -1.0, 0.001, "idle suppresses noise and resets timers")
+	assert_true(loco.step_footstep_noise(0.05, false, 4.0, false, false, 1.0) > 0.0, "post-idle movement emits immediately due to reset")
+
+	# 4) PlayerArsenalLogic: clamp negativo en reserva y wrap-around hacia adelante
+	var ranged_map: Dictionary = GameDataCatalog.load_ranged_weapon_map()
+	var pistol: RangedWeaponData = ranged_map.get(&"pistol", null) as RangedWeaponData
+	var rifle: RangedWeaponData = ranged_map.get(&"assault_rifle", null) as RangedWeaponData
+	var arsenal := PlayerArsenalLogic.new()
+	arsenal.setup([pistol, rifle], GameDataCatalog.load_melee_weapons())
+	arsenal.set_reserve(&"pistol", -10)
+	assert_eq(arsenal.get_reserve(&"pistol"), 0, "set_reserve clamps negative values to 0")
+	arsenal.active_ranged_index = 1
+	assert_eq(arsenal.resolve_ranged_switch(-1, 1), 0, "cycle_delta +1 wraps from last slot to 0")
 
 
