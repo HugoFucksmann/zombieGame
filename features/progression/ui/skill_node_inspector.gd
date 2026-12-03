@@ -49,7 +49,7 @@ func refresh(prog: CharacterProgressionLogic, skill_id: StringName) -> void:
 
 	var node: SkillNodeData = prog.find_skill_node(skill_id)
 	if node == null:
-		_node_detail_label.text = "Seleccioná un nodo del árbol compartido (arrastrá para mover, rueda para zoom)."
+		_node_detail_label.text = "—"
 		_node_detail_label.modulate = SkillTreePalette.INSPECTOR_COLOR_EMPTY
 		_invest_skill_btn.text = "Comprar"
 		_invest_skill_btn.disabled = true
@@ -96,7 +96,7 @@ func refresh(prog: CharacterProgressionLogic, skill_id: StringName) -> void:
 	if not reason.is_empty() and not is_owned:
 		extra_line = "\n[%s] %s" % [state_badge, reason]
 	else:
-		extra_line = "\nEstado: %s" % state_badge
+		extra_line = "\n[%s]" % state_badge
 
 	_node_detail_label.text = "[%s · %s%s] %s (%d/%d)%s — %s%s" % [
 		node.branch_name,

@@ -133,24 +133,21 @@ func set_view_mode(mode: int) -> void:
 			_attributes_view.visible = true
 
 
-func refresh(prog: CharacterProgressionLogic, char_name: String, is_active: bool) -> void:
+func refresh(prog: CharacterProgressionLogic, char_name: String, _is_active: bool) -> void:
 	if prog == null:
 		return
 	var char_changed: bool = (_current_char_id != prog.char_id)
 	_last_prog = prog
 	_current_char_id = prog.char_id
-	var active_tag: String = "ACTIVO" if is_active else "BASE / ACOMPAÑANTE"
 	var cap_tag: String = " (MÁX)" if prog.level >= prog.get_max_level() else ""
-	_header_label.text = "%s — %s (%s) · Nv.%d%s  [%s]" % [
+	_header_label.text = "%s · %s · Nv.%d%s" % [
 		char_name,
-		prog.class_data.display_name,
 		prog.class_data.specialty_label,
 		prog.level,
 		cap_tag,
-		active_tag,
 	]
 	_xp_bar.set_values(0.0, float(maxi(1, prog.xp_to_next)), float(prog.xp), UiPalette.XP_BAR_FILL, 10)
-	_points_label.text = "XP %d/%d   ·   Árbol: %d pts   ·   Atributos: %d pts" % [
+	_points_label.text = "XP %d/%d  ·  Árbol %d  ·  Stats %d" % [
 		prog.xp,
 		prog.xp_to_next,
 		prog.available_skill_points,

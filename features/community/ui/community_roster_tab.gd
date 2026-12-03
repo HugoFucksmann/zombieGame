@@ -23,7 +23,7 @@ func _ready() -> void:
 func _build() -> void:
 	add_theme_constant_override("separation", 12)
 
-	var hdr := UiChrome.make_section_header("SUPERVIVIENTES DE LA COMUNIDAD", "0/0 VIVOS", 12)
+	var hdr := UiChrome.make_section_header("COMUNIDAD", "0/0", 12)
 	_roster_count_badge = hdr.get_child(2) as Label
 	add_child(hdr)
 
@@ -74,7 +74,7 @@ func refresh(
 		c.queue_free()
 
 	if _roster_count_badge != null:
-		_roster_count_badge.text = "VIVOS: %d/%d  ·  ACOMPAÑANTES: %d/%d" % [
+		_roster_count_badge.text = "%d/%d  ·  %d/%d" % [
 			roster.get_alive_count(),
 			CommunityRosterLogic.MAX_ALIVE_MEMBERS,
 			roster.companion_ids.size(),
@@ -85,13 +85,13 @@ func refresh(
 		var rec: Dictionary = roster.members[cid]
 		var cls_id: StringName = StringName(rec.get("class_id", &"soldier"))
 		var cls_name: String = str(class_names.get(cls_id, cls_id))
-		var role_tag: String = "EN BASE"
+		var role_tag: String = "BASE"
 		var role_col := UiPalette.TEXT_SECONDARY
 		if cid == roster.active_char_id:
 			role_tag = "ACTIVO"
 			role_col = Color(0.95, 0.80, 0.38, 1.0)
 		elif roster.companion_ids.has(cid):
-			role_tag = "ACOMPAÑANTE"
+			role_tag = "ACOMP."
 			role_col = UiPalette.STATUS_OK
 
 		var hp: float = float(rec.get("hp", 100.0))
@@ -161,9 +161,9 @@ func refresh(
 		hp_row.add_child(hp_bar)
 
 		var hp_txt := Label.new()
-		hp_txt.text = "%.0f/%.0f HP" % [hp, max_hp]
+		hp_txt.text = "%.0f/%.0f" % [hp, max_hp]
 		hp_txt.add_theme_font_size_override("font_size", 11)
-		hp_txt.custom_minimum_size = Vector2(78, 0)
+		hp_txt.custom_minimum_size = Vector2(64, 0)
 		hp_txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		hp_row.add_child(hp_txt)
 
@@ -173,7 +173,7 @@ func refresh(
 			ord_row.add_theme_constant_override("separation", 6)
 			info_v.add_child(ord_row)
 
-			ord_row.add_child(UiChrome.make_keycap_hint("G", "Orden:"))
+			ord_row.add_child(UiChrome.make_keycap_badge("G", 10))
 
 			for oid: StringName in EntityTags.ORDER_CYCLE:
 				var obtn := Button.new()
@@ -193,8 +193,8 @@ func refresh(
 			var switch_btn := Button.new()
 			var chk: Dictionary = switch_checks.get(cid, {"allowed": true, "reason": ""})
 			var allowed: bool = bool(chk.get("allowed", true))
-			switch_btn.text = "Controlar" if allowed else "Muy lejos"
-			switch_btn.custom_minimum_size = Vector2(102, 36)
+			switch_btn.text = "Controlar" if allowed else "Lejos"
+			switch_btn.custom_minimum_size = Vector2(96, 36)
 			switch_btn.disabled = not allowed
 			switch_btn.tooltip_text = str(chk.get("reason", ""))
 			DarkThemeFactory.style_tactical_button(switch_btn, allowed)
@@ -203,19 +203,11 @@ func refresh(
 
 			var comp_btn := Button.new()
 			comp_btn.text = "Quitar" if roster.companion_ids.has(cid) else "+ Acomp."
-			comp_btn.custom_minimum_size = Vector2(96, 36)
+			comp_btn.custom_minimum_size = Vector2(92, 36)
 			comp_btn.disabled = (not roster.companion_ids.has(cid)) and roster.companion_ids.size() >= CommunityRosterLogic.MAX_COMPANIONS
 			DarkThemeFactory.style_tactical_button(comp_btn, false)
 			comp_btn.pressed.connect(func() -> void: toggle_companion_requested.emit(target_id))
 			btn_row.add_child(comp_btn)
-		else:
-			var active_note := Label.new()
-			active_note.text = "Control actual"
-			active_note.custom_minimum_size = Vector2(204, 0)
-			active_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			active_note.add_theme_font_size_override("font_size", 12)
-			active_note.modulate = Color(0.95, 0.80, 0.38, 0.95)
-			btn_row.add_child(active_note)
 
 		var kill_btn := Button.new()
 		kill_btn.text = "Baja"

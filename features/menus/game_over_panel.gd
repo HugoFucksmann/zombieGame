@@ -1,4 +1,4 @@
-class_name SandboxGameOverPanel
+class_name GameOverPanel
 extends PanelContainer
 
 ## Pantalla modal de fin de partida cuando toda la comunidad muere permanentemente.
@@ -11,6 +11,7 @@ var _load_last_btn: Button
 
 
 func _init() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	theme = DarkThemeFactory.get_survival_theme()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	visible = false
@@ -25,7 +26,7 @@ func _init() -> void:
 	add_child(go_center)
 
 	var go_card := PanelContainer.new()
-	go_card.custom_minimum_size = Vector2(520, 300)
+	go_card.custom_minimum_size = Vector2(440, 240)
 	go_card.add_theme_stylebox_override("panel", DarkThemeFactory.make_main_frame_style(26))
 	go_center.add_child(go_card)
 
@@ -48,12 +49,6 @@ func _init() -> void:
 	go_title.modulate = UiPalette.STATUS_DANGER
 	go_vbox.add_child(go_title)
 
-	var go_lbl := Label.new()
-	go_lbl.text = "Todos los supervivientes han caído.\nLa muerte permanente ha cerrado esta expedición."
-	go_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	go_lbl.modulate = UiPalette.TEXT_PRIMARY
-	go_vbox.add_child(go_lbl)
-
 	_load_error_label = Label.new()
 	_load_error_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_load_error_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -63,7 +58,7 @@ func _init() -> void:
 	go_vbox.add_child(_load_error_label)
 
 	_load_last_btn = Button.new()
-	_load_last_btn.text = "CARGAR ÚLTIMO GUARDADO [F9]"
+	_load_last_btn.text = "CARGAR [F9]"
 	_load_last_btn.custom_minimum_size = Vector2(0, 44)
 	_load_last_btn.visible = false
 	DarkThemeFactory.style_tactical_button(_load_last_btn, false)
@@ -71,15 +66,11 @@ func _init() -> void:
 	go_vbox.add_child(_load_last_btn)
 
 	var retry_btn := Button.new()
-	retry_btn.text = "REINICIAR PARTIDA"
+	retry_btn.text = "REINICIAR"
 	retry_btn.custom_minimum_size = Vector2(0, 44)
 	DarkThemeFactory.style_tactical_button(retry_btn, true)
 	retry_btn.pressed.connect(func() -> void: retry_requested.emit())
 	go_vbox.add_child(retry_btn)
-
-	go_vbox.add_child(UiChrome.make_footer_bar([
-		{"key": "F9", "label": "Carga rápida"},
-	]))
 
 	go_card.add_child(UiChrome.CornerReticleFrame.new(12.0, Color(0.86, 0.32, 0.30, 0.65)))
 
@@ -100,7 +91,7 @@ func set_load_available(available: bool) -> void:
 	if _load_last_btn != null:
 		_load_last_btn.visible = available
 		_load_last_btn.disabled = false
-		_load_last_btn.text = "CARGAR ÚLTIMO GUARDADO [F9]"
+		_load_last_btn.text = "CARGAR [F9]"
 	if available:
 		clear_load_error()
 
@@ -109,5 +100,5 @@ func set_load_incompatible(error_text: String) -> void:
 	if _load_last_btn != null:
 		_load_last_btn.visible = true
 		_load_last_btn.disabled = true
-		_load_last_btn.text = "GUARDADO INCOMPATIBLE"
+		_load_last_btn.text = "INCOMPATIBLE"
 	show_load_error(error_text)

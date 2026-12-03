@@ -21,6 +21,8 @@ const WEAPON_SLOT_5: StringName = &"weapon_slot_5"
 const WEAPON_SLOT_6: StringName = &"weapon_slot_6"
 const SWITCH_COMPANION: StringName = &"switch_companion"
 const COMPANION_ORDER_CYCLE: StringName = &"companion_order_cycle"
+const TOGGLE_INVENTORY: StringName = &"toggle_inventory"
+const INTERACT: StringName = &"interact"
 const TOGGLE_COMMUNITY_UI: StringName = &"toggle_community_ui"
 const TOGGLE_MOUSE: StringName = &"toggle_mouse"
 const USE_MEDKIT: StringName = &"use_medkit"
@@ -48,6 +50,8 @@ static func ensure_registered() -> void:
 	_ensure_key(WEAPON_SLOT_6, [KEY_6])
 	_ensure_key(SWITCH_COMPANION, [KEY_F])
 	_ensure_key(COMPANION_ORDER_CYCLE, [KEY_G])
+	_ensure_key(TOGGLE_INVENTORY, [KEY_I])
+	_ensure_key(INTERACT, [KEY_E])
 	_ensure_key(TOGGLE_COMMUNITY_UI, [KEY_C])
 	_ensure_key(TOGGLE_MOUSE, [KEY_ESCAPE])
 	_ensure_key(USE_MEDKIT, [KEY_H])

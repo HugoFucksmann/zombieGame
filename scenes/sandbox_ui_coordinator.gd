@@ -1,0 +1,610 @@
+class_name SandboxUiCoordinator
+extends Node
+
+## Coordinador de composición de UI de GameSandbox (`scenes/`).
+## Conecta MenuRouter (`features/menus/`), InventoryOverlayPanel, CommunityPanel,
+## ProgressionPanel, CharacterCreatorPanel, PauseMenuPanel y GameOverPanel sin acoplarlos entre sí.
+
+signal main_character_confirmed(display_name: String, class_id: StringName, rolled_stats: Dictionary)
+
+const SAFE_ZOMBIE_ALERT_RADIUS: float = 18.0
+
+var _community: CommunityService
+var _progression: ProgressionService
+var _save: SaveService
+var _zombies: ZombieService
+var _player: Node3D
+var _reticle_hud: WeaponReticleHud
+var _base_stash_chest: BaseStashChest3D
+var _class_names: Dictionary = {}
+
+var _hud_layer: CanvasLayer
+var _modal_layer: CanvasLayer
+var _menu_router: MenuRouter
+
+var _status_bar: PanelContainer
+var _status_label: Label
+var _interact_key_badge: PanelContainer
+var _ui_alert_banner: PanelContainer
+var _ui_alert_label: Label
+var _ui_alert_timer: float = 0.0
+
+var _creator_panel: CharacterCreatorPanel
+var _inventory_panel: InventoryOverlayPanel
+var _community_panel: CommunityPanel
+var _progression_panel: ProgressionPanel
+var _pause_panel: PauseMenuPanel
+var _game_over_panel: GameOverPanel
+
+var _game_started: bool = false
+
+
+func _init() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func setup(
+	p_community: CommunityService,
+	p_progression: ProgressionService,
+	p_save: SaveService,
+	p_zombies: ZombieService,
+	p_player: Node3D,
+	p_reticle_hud: WeaponReticleHud,
+	p_base_stash_chest: BaseStashChest3D,
+	p_class_names: Dictionary
+) -> void:
+	_community = p_community
+	_progression = p_progression
+	_save = p_save
+	_zombies = p_zombies
+	_player = p_player
+	_reticle_hud = p_reticle_hud
+	_base_stash_chest = p_base_stash_chest
+	_class_names = p_class_names
+
+	_build_layers_and_panels()
+	_wire_signals()
+	_update_creator_continue_state()
+
+
+func _process(delta: float) -> void:
+	if _ui_alert_timer > 0.0:
+		_ui_alert_timer -= delta
+		if _ui_alert_timer <= 0.0 and _ui_alert_banner != null:
+			_ui_alert_banner.visible = false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _save != null and event.is_action_pressed(InputActions.QUICK_LOAD):
+		if _game_started or (_game_over_panel != null and _game_over_panel.visible):
+			_save.load_game("quicksave")
+			get_viewport().set_input_as_handled()
+			return
+
+	if not _game_started or (_game_over_panel != null and _game_over_panel.visible):
+		return
+
+	if event.is_action_pressed(InputActions.TOGGLE_MOUSE):
+		if _menu_router.has_open_window():
+			_menu_router.close_active()
+		else:
+			_menu_router.open_window(&"pause")
+		get_viewport().set_input_as_handled()
+		return
+
+	if event.is_action_pressed(InputActions.TOGGLE_INVENTORY):
+		if _menu_router.is_open(&"inventory"):
+			_menu_router.close_active()
+		elif not _menu_router.is_open(&"pause"):
+			_inventory_panel.set_container_mode(false)
+			_menu_router.open_window(&"inventory")
+		get_viewport().set_input_as_handled()
+		return
+
+	if event.is_action_pressed(InputActions.INTERACT):
+		if _menu_router.is_open(&"inventory") and _inventory_panel.is_container_mode():
+			_menu_router.close_active()
+			get_viewport().set_input_as_handled()
+			return
+		if not _menu_router.has_open_window() and _base_stash_chest != null and _base_stash_chest.is_player_in_range():
+			_inventory_panel.set_container_mode(true)
+			_menu_router.open_window(&"inventory")
+			get_viewport().set_input_as_handled()
+			return
+
+	if event.is_action_pressed(InputActions.TOGGLE_COMMUNITY_UI):
+		if _menu_router.is_open(&"community"):
+			_menu_router.close_active()
+		elif not _menu_router.is_open(&"pause"):
+			_menu_router.open_window(&"community")
+		get_viewport().set_input_as_handled()
+		return
+
+	if _menu_router.has_open_window():
+		return
+
+	if _save != null and event.is_action_pressed(InputActions.QUICK_SAVE):
+		_save.save_game("quicksave")
+	elif event.is_action_pressed(InputActions.SWITCH_COMPANION):
+		_community.quick_switch_companion()
+	elif event.is_action_pressed(InputActions.COMPANION_ORDER_CYCLE):
+		_community.cycle_squad_order()
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func on_game_started() -> void:
+	if _creator_panel != null:
+		_creator_panel.visible = false
+	_game_started = true
+	_menu_router.gameplay_active = true
+	_sync_hud_visibility()
+	refresh_all()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func refresh_all() -> void:
+	if not _game_started:
+		return
+
+	var active_rec: Dictionary = _community.roster.members.get(_community.roster.active_char_id, {})
+	var active_name: String = str(active_rec.get("name", ""))
+	var active_prog: CharacterProgressionLogic = _progression.get_profile(_community.roster.active_char_id)
+	var active_lvl: int = active_prog.level if active_prog != null else 1
+	var zone_txt: String = "BASE" if _community.is_player_in_base() else "ZONA"
+
+	if _status_label != null:
+		_status_label.text = "%s · Nv.%d · %s" % [active_name.to_upper(), active_lvl, zone_txt]
+
+	if _inventory_panel != null:
+		_inventory_panel.refresh(
+			_community.roster,
+			_community.inventories,
+			_community.base_stash,
+			_community.get_stats_cache(),
+			_community.is_player_in_base(),
+			active_lvl
+		)
+
+	if _community_panel != null:
+		var switch_checks: Dictionary = {}
+		for cid: StringName in _community.roster.get_alive_ids():
+			switch_checks[cid] = _community.can_switch_to(cid)
+		_community_panel.refresh(
+			_community.roster,
+			_class_names,
+			switch_checks,
+			_community.companion_orders
+		)
+		var selected_id: StringName = _community_panel.get_selected_char_id()
+		var rec: Dictionary = _community.roster.members.get(selected_id, {})
+		if not rec.is_empty() and _progression_panel != null:
+			var prog: CharacterProgressionLogic = _progression.get_profile(selected_id)
+			var is_active: bool = (selected_id == _community.roster.active_char_id)
+			_progression_panel.refresh(prog, str(rec["name"]), is_active)
+
+
+func _build_layers_and_panels() -> void:
+	_hud_layer = CanvasLayer.new()
+	_hud_layer.layer = 16
+	add_child(_hud_layer)
+
+	_build_status_bar()
+	_build_alert_banner()
+
+	_menu_router = MenuRouter.new()
+	_menu_router.layer = 24
+	add_child(_menu_router)
+
+	_inventory_panel = InventoryOverlayPanel.new()
+	_community_panel = CommunityPanel.new()
+	_pause_panel = PauseMenuPanel.new()
+
+	_menu_router.register_window(
+		&"inventory",
+		_inventory_panel,
+		MenuRouter.WindowKind.LIVE_OVERLAY,
+		Callable(),
+		Callable(self, "_on_menu_opened"),
+		Callable(self, "_on_menu_closed")
+	)
+	_menu_router.register_window(
+		&"community",
+		_community_panel,
+		MenuRouter.WindowKind.FULLSCREEN_SAFE,
+		Callable(self, "_can_open_strategic_menu"),
+		Callable(self, "_on_menu_opened"),
+		Callable(self, "_on_menu_closed")
+	)
+	_menu_router.register_window(
+		&"pause",
+		_pause_panel,
+		MenuRouter.WindowKind.PAUSE_MODAL,
+		Callable(),
+		Callable(self, "_on_pause_opened"),
+		Callable(self, "_on_menu_closed")
+	)
+
+	_progression_panel = ProgressionPanel.new()
+	_progression_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_progression_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_community_panel.get_progression_slot().add_child(_progression_panel)
+	_progression_panel.set_view_mode(ProgressionPanel.ViewMode.SKILL_TREE)
+
+	_modal_layer = CanvasLayer.new()
+	_modal_layer.layer = 30
+	_modal_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_modal_layer)
+
+	_creator_panel = CharacterCreatorPanel.new()
+	_creator_panel.setup(_progression.catalog.get_all())
+	_modal_layer.add_child(_creator_panel)
+
+	_game_over_panel = GameOverPanel.new()
+	_modal_layer.add_child(_game_over_panel)
+
+
+func _build_status_bar() -> void:
+	_status_bar = PanelContainer.new()
+	_status_bar.theme = DarkThemeFactory.get_survival_theme()
+	_status_bar.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_status_bar.offset_left = 18
+	_status_bar.offset_top = 12
+	_status_bar.offset_right = 18
+	_status_bar.offset_bottom = 38
+	_status_bar.grow_horizontal = Control.GROW_DIRECTION_END
+	_status_bar.visible = false
+	_status_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_bar.add_theme_stylebox_override(
+		"panel",
+		DarkThemeFactory.make_dark_glass_style(0.74, UiPalette.BORDER_SUB, 8)
+	)
+	_hud_layer.add_child(_status_bar)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_bar.add_child(row)
+
+	_status_label = Label.new()
+	_status_label.add_theme_font_size_override("font_size", 11)
+	_status_label.modulate = UiPalette.TEXT_PRIMARY
+	_status_label.text = "—"
+	row.add_child(_status_label)
+
+	var div := ColorRect.new()
+	div.color = UiPalette.TAB_DIVIDER
+	div.custom_minimum_size = Vector2(1.0, 14.0)
+	div.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	div.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(div)
+
+	for k_txt: String in ["I", "C", "F", "G"]:
+		row.add_child(UiChrome.make_keycap_badge(k_txt, 10))
+
+	_interact_key_badge = UiChrome.make_keycap_badge("E", 10)
+	_interact_key_badge.modulate = Color(0.98, 0.86, 0.45, 1.0)
+	_interact_key_badge.visible = false
+	row.add_child(_interact_key_badge)
+
+
+func _build_alert_banner() -> void:
+	_ui_alert_banner = PanelContainer.new()
+	_ui_alert_banner.theme = DarkThemeFactory.get_survival_theme()
+	_ui_alert_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_ui_alert_banner.offset_left = -220
+	_ui_alert_banner.offset_top = 18
+	_ui_alert_banner.offset_right = 220
+	_ui_alert_banner.offset_bottom = 54
+	_ui_alert_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui_alert_banner.visible = false
+	_ui_alert_banner.add_theme_stylebox_override(
+		"panel",
+		DarkThemeFactory.make_alert_panel_style(8, true)
+	)
+	_hud_layer.add_child(_ui_alert_banner)
+
+	_ui_alert_label = Label.new()
+	_ui_alert_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ui_alert_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ui_alert_label.add_theme_font_size_override("font_size", 13)
+	_ui_alert_label.modulate = Color(0.98, 0.86, 0.82, 1.0)
+	_ui_alert_banner.add_child(_ui_alert_label)
+
+
+func _wire_signals() -> void:
+	_menu_router.access_denied.connect(func(wid: StringName) -> void:
+		if wid == &"community":
+			_show_ui_alert("Zona insegura")
+	)
+
+	if _base_stash_chest != null:
+		_base_stash_chest.player_proximity_changed.connect(func(in_range: bool) -> void:
+			if _interact_key_badge != null:
+				_interact_key_badge.visible = in_range
+			if not in_range and _menu_router.is_open(&"inventory") and _inventory_panel.is_container_mode():
+				_inventory_panel.set_container_mode(false)
+		)
+
+	_creator_panel.character_confirmed.connect(func(display_name: String, class_id: StringName, rolled_stats: Dictionary) -> void:
+		main_character_confirmed.emit(display_name, class_id, rolled_stats)
+	)
+	_creator_panel.continue_save_requested.connect(func() -> void:
+		if _save != null:
+			_save.load_game("quicksave")
+	)
+
+	_inventory_panel.backpack_move_requested.connect(func(cid: StringName, iid: StringName, cell: Vector2i) -> void:
+		_community.move_backpack_item(cid, iid, cell)
+	)
+	_inventory_panel.armor_equip_requested.connect(func(cid: StringName, iid: StringName) -> void:
+		_community.equip_armor_item(cid, iid)
+	)
+	_inventory_panel.armor_unequip_requested.connect(func(cid: StringName, skey: int, cell: Vector2i) -> void:
+		_community.unequip_armor_item(cid, skey, cell)
+	)
+	_inventory_panel.ranged_equip_requested.connect(func(cid: StringName, iid: StringName, sidx: int) -> void:
+		_community.equip_ranged_item(cid, iid, sidx)
+	)
+	_inventory_panel.ranged_unequip_requested.connect(func(cid: StringName, sidx: int, cell: Vector2i) -> void:
+		_community.unequip_ranged_item(cid, sidx, cell)
+	)
+	_inventory_panel.ranged_select_requested.connect(func(cid: StringName, sidx: int) -> void:
+		_community.select_ranged_slot(cid, sidx)
+	)
+	_inventory_panel.ranged_swap_requested.connect(func(cid: StringName) -> void:
+		_community.swap_ranged_slots(cid)
+	)
+	_inventory_panel.melee_equip_requested.connect(func(cid: StringName, iid: StringName) -> void:
+		_community.equip_melee_item(cid, iid)
+	)
+	_inventory_panel.mod_attach_requested.connect(func(cid: StringName, sidx: int, mid: StringName) -> void:
+		_community.attach_weapon_mod(cid, sidx, mid)
+	)
+	_inventory_panel.mod_detach_requested.connect(func(cid: StringName, sidx: int, mslot: int, cell: Vector2i) -> void:
+		_community.detach_weapon_mod(cid, sidx, mslot, cell)
+	)
+	_inventory_panel.medicine_use_requested.connect(func(cid: StringName, iid: StringName) -> void:
+		_community.use_medicine_item(cid, iid)
+	)
+	_inventory_panel.stash_deposit_requested.connect(func(cid: StringName, iid: StringName, cell: Vector2i) -> void:
+		_community.deposit_item_to_stash(cid, iid, cell)
+	)
+	_inventory_panel.stash_withdraw_requested.connect(func(cid: StringName, iid: StringName, cell: Vector2i) -> void:
+		_community.withdraw_item_from_stash(cid, iid, cell)
+	)
+	_inventory_panel.stash_move_requested.connect(func(iid: StringName, cell: Vector2i) -> void:
+		_community.move_stash_item(iid, cell)
+	)
+	_inventory_panel.close_requested.connect(func() -> void:
+		_menu_router.close_window(&"inventory")
+	)
+
+	_community_panel.tab_changed.connect(func(tab_idx: int) -> void:
+		if tab_idx == CommunityPanel.TabIndex.ATTRIBUTES:
+			_progression_panel.set_view_mode(ProgressionPanel.ViewMode.ATTRIBUTES)
+		elif tab_idx == CommunityPanel.TabIndex.SKILLS:
+			_progression_panel.set_view_mode(ProgressionPanel.ViewMode.SKILL_TREE)
+	)
+	_community_panel.inspect_character_requested.connect(func(_id: StringName) -> void: refresh_all())
+	_community_panel.switch_character_requested.connect(func(id: StringName) -> void:
+		_community.switch_to_character(id)
+		refresh_all()
+	)
+	_community_panel.toggle_companion_requested.connect(func(id: StringName) -> void:
+		_community.toggle_companion(id)
+		refresh_all()
+	)
+	_community_panel.companion_order_requested.connect(func(id: StringName, oid: StringName) -> void:
+		_community.set_companion_order(id, oid)
+	)
+	_community_panel.simulate_permadeath_requested.connect(func(id: StringName) -> void:
+		_community.kill_member_permanently(id)
+		refresh_all()
+	)
+	_community_panel.close_requested.connect(func() -> void:
+		_menu_router.close_window(&"community")
+	)
+
+	_progression_panel.skill_invest_requested.connect(func(cid: StringName, sid: StringName) -> void:
+		_progression.invest_skill(cid, sid)
+		refresh_all()
+	)
+	_progression_panel.stat_invest_requested.connect(func(cid: StringName, stid: StringName) -> void:
+		_progression.invest_stat(cid, stid)
+		refresh_all()
+	)
+	if OS.is_debug_build():
+		_progression_panel.test_xp_requested.connect(func() -> void:
+			_progression.grant_xp_to_active(50)
+			refresh_all()
+		)
+
+	_pause_panel.resume_requested.connect(func() -> void:
+		_menu_router.close_window(&"pause")
+	)
+	_pause_panel.quick_save_requested.connect(func() -> void:
+		if _save != null:
+			_save.save_game("quicksave")
+			_pause_panel.set_load_available(true, "Guardado")
+	)
+	_pause_panel.quick_load_requested.connect(func() -> void:
+		if _save != null:
+			_save.load_game("quicksave")
+	)
+	_pause_panel.restart_requested.connect(func() -> void:
+		get_tree().paused = false
+		get_tree().reload_current_scene()
+	)
+
+	_game_over_panel.load_save_requested.connect(func() -> void:
+		if _save != null:
+			_save.load_game("quicksave")
+	)
+	_game_over_panel.retry_requested.connect(func() -> void:
+		get_tree().paused = false
+		get_tree().reload_current_scene()
+	)
+
+	_community.roster_changed.connect(refresh_all)
+	EventBus.character_progressed.connect(_on_live_data_event_3)
+	EventBus.character_effective_stats_updated.connect(_on_live_data_event_2)
+	EventBus.character_loadout_updated.connect(_on_live_data_event_2)
+	EventBus.character_vitals_updated.connect(_on_live_vitals_event)
+	EventBus.character_died_permanently.connect(_on_character_died_permanently)
+	EventBus.load_game_completed.connect(_on_load_game_completed)
+
+
+func _can_open_strategic_menu() -> bool:
+	if _community != null and _community.is_player_in_base():
+		return true
+	if _player == null:
+		return true
+	var tree: SceneTree = get_tree()
+	if tree == null:
+		return true
+	var p_pos: Vector3 = _player.global_position
+	var r_sq: float = SAFE_ZOMBIE_ALERT_RADIUS * SAFE_ZOMBIE_ALERT_RADIUS
+	for node: Node in tree.get_nodes_in_group(EntityTags.GROUP_ZOMBIE):
+		var z3 := node as Node3D
+		if z3 == null or not z3.visible:
+			continue
+		if not bool(z3.get_meta(EntityTags.META_ALERTED, false)):
+			continue
+		if SimLod.flat_distance_sq(z3.global_position, p_pos) <= r_sq:
+			return false
+	return true
+
+
+func _on_menu_opened() -> void:
+	_sync_hud_visibility()
+	refresh_all()
+
+
+func _on_pause_opened() -> void:
+	_sync_hud_visibility()
+	if _pause_panel != null and _save != null:
+		var info: Dictionary = _save.inspect_save("quicksave")
+		var ok: bool = bool(info.get("exists", false)) and bool(info.get("ok", false))
+		_pause_panel.set_load_available(ok, "")
+
+
+func _on_menu_closed() -> void:
+	_sync_hud_visibility()
+	refresh_all()
+
+
+func _sync_hud_visibility() -> void:
+	var in_live_play: bool = _game_started and (_game_over_panel == null or not _game_over_panel.visible)
+	var menu_open: bool = _menu_router.has_open_window()
+	if _status_bar != null:
+		_status_bar.visible = in_live_play and not menu_open
+	if _reticle_hud != null:
+		_reticle_hud.visible = in_live_play and not menu_open
+
+
+func _on_live_data_event_3(_a: StringName, _b: int, _c: int, _d: int) -> void:
+	if _menu_router.has_open_window():
+		refresh_all()
+
+
+func _on_live_data_event_2(_a: StringName, _b: Dictionary) -> void:
+	if _menu_router.has_open_window():
+		refresh_all()
+
+
+func _on_live_vitals_event(_a: StringName, _b: float, _c: float) -> void:
+	if _menu_router.has_open_window():
+		refresh_all()
+
+
+func _on_character_died_permanently(_dead_id: StringName, _community_id: StringName) -> void:
+	if _community.roster.get_alive_count() <= 0:
+		if _zombies != null:
+			_zombies.set_hostility_enabled(false)
+		if _save != null:
+			_save.tracking_playtime = false
+		_menu_router.gameplay_active = false
+		_menu_router.close_all()
+
+		var save_info: Dictionary = _save.inspect_save("quicksave") if _save != null else {"exists": false, "ok": false, "error": ""}
+		if bool(save_info.get("exists", false)):
+			if bool(save_info.get("ok", false)):
+				_game_over_panel.set_load_available(true)
+			else:
+				_game_over_panel.set_load_incompatible(str(save_info.get("error", "Partida guardada incompatible.")))
+		else:
+			_game_over_panel.clear_load_error()
+			_game_over_panel.set_load_available(false)
+		_game_over_panel.visible = true
+		_sync_hud_visibility()
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	else:
+		refresh_all()
+
+
+func _update_creator_continue_state() -> void:
+	if _creator_panel == null or _save == null:
+		return
+	var info_res: Dictionary = _save.inspect_save("quicksave")
+	if not bool(info_res.get("exists", false)):
+		_creator_panel.clear_save_error()
+		_creator_panel.set_continue_available(false)
+		return
+	if not bool(info_res.get("ok", false)):
+		_creator_panel.set_continue_incompatible(str(info_res.get("error", "Partida guardada incompatible.")))
+		return
+	var s: Dictionary = info_res.get("summary", {}) as Dictionary
+	var aname: String = str(s.get("active_name", ""))
+	var lvl: int = int(s.get("level", 1))
+	var alive: int = int(s.get("alive_count", 0))
+	var info: String = ""
+	if not aname.is_empty():
+		info = "%s Nv.%d · %d sup." % [aname, lvl, alive]
+	_creator_panel.set_continue_available(true, info)
+
+
+func _show_ui_alert(message: String) -> void:
+	if _ui_alert_banner == null or _ui_alert_label == null:
+		return
+	var clean: String = message.strip_edges()
+	if clean.is_empty():
+		return
+	_ui_alert_label.text = clean
+	_ui_alert_banner.visible = true
+	_ui_alert_timer = 3.0
+
+
+func _on_load_game_completed(_slot_name: String, success: bool, message: String) -> void:
+	if not success:
+		if _creator_panel != null and _creator_panel.visible:
+			_creator_panel.show_save_error(message)
+		if _game_over_panel != null and _game_over_panel.visible:
+			_game_over_panel.show_load_error(message)
+		if _menu_router.has_open_window():
+			_show_ui_alert(message)
+		return
+
+	_ui_alert_timer = 0.0
+	if _ui_alert_banner != null:
+		_ui_alert_banner.visible = false
+	if _creator_panel != null:
+		_creator_panel.clear_save_error()
+		_creator_panel.visible = false
+	if _game_over_panel != null:
+		_game_over_panel.clear_load_error()
+		_game_over_panel.visible = false
+
+	_game_started = true
+	_menu_router.gameplay_active = true
+	_menu_router.close_all()
+	_sync_hud_visibility()
+	if _save != null:
+		_save.tracking_playtime = true
+	if _zombies != null:
+		_zombies.set_hostility_enabled(true)
+	refresh_all()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

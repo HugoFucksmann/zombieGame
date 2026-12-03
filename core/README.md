@@ -26,7 +26,7 @@ Zombis y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esce
 - `id_generator.gd` (`IdGenerator`): generador de IDs únicos por prefijo con serialización para guardado.
 - `sim_lod.gd` (`SimLod`): clasificación de simulación en 3 niveles (`NEAR`, `MID`, `FAR`) con histéresis.
 - `player_input_frame.gd` (`PlayerInputFrame`): instantánea de entrada desacoplada de `Input` y serializable.
-- `input_actions.gd` (`InputActions`): acciones de entrada, registro en `InputMap` y lectura a `PlayerInputFrame`.
+- `input_actions.gd` (`InputActions`): acciones de entrada (combate, inventario `[I]`, interacción `[E]`, mando `[C]`, pausa `[ESC]`), registro en `InputMap` y lectura a `PlayerInputFrame`.
 - `math_utils.gd` (`MathUtils`): suavizado independiente de FPS y utilidades vectoriales planas.
 - `steering_nav_utils.gd` (`SteeringNavUtils`): rodeo de muros, detección de atasco, separación y trayectorias de vuelco/zancada.
 - `obstacle_probe_utils.gd` (`ObstacleProbeUtils`): sondas físicas de cintura/pecho, obstáculos escalables y línea de visión (`LOS`).

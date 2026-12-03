@@ -232,7 +232,7 @@ func _draw() -> void:
 			if dr_p > 0:
 				draw_string(font, Vector2(6.0, body_top + 11.0), "+%d%%" % dr_p, HORIZONTAL_ALIGNMENT_LEFT, size.x - 12.0, 9, UiPalette.TEXT_SECONDARY)
 		elif tmpl is MeleeWeaponData:
-			draw_string(font, Vector2(7.0, body_top + 11.0), "%.0f DMG" % (tmpl as MeleeWeaponData).damage, HORIZONTAL_ALIGNMENT_LEFT, size.x - 14.0, 9, UiPalette.TEXT_SECONDARY)
+			draw_string(font, Vector2(7.0, body_top + 11.0), "%.0f" % (tmpl as MeleeWeaponData).damage, HORIZONTAL_ALIGNMENT_LEFT, size.x - 14.0, 9, UiPalette.TEXT_SECONDARY)
 	else:
 		# Cruz táctica tenue en ranura vacía para mantener lectura limpia sin ruido visual
 		var c := Vector2(size.x * 0.5, (body_top + size.y) * 0.5)

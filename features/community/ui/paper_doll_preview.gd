@@ -42,7 +42,7 @@ func _build_ui() -> void:
 	var hero_stage := Control.new()
 	hero_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hero_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	hero_stage.custom_minimum_size = Vector2(420, 310)
+	hero_stage.custom_minimum_size = Vector2(340, 220)
 	root_v.add_child(hero_stage)
 
 	_viewport_3d = PaperDollViewport3D.new()
@@ -91,22 +91,6 @@ func _build_ui() -> void:
 		right_armor.add_child(slot_card)
 		_armor_slots[slot_key] = slot_card
 
-	var rot_hint := Label.new()
-	rot_hint.text = "↻ Arrastrá para rotar"
-	rot_hint.anchor_left = 1.0
-	rot_hint.anchor_top = 1.0
-	rot_hint.anchor_right = 1.0
-	rot_hint.anchor_bottom = 1.0
-	rot_hint.offset_left = -140.0
-	rot_hint.offset_top = -18.0
-	rot_hint.offset_right = -4.0
-	rot_hint.offset_bottom = -2.0
-	rot_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	rot_hint.add_theme_font_size_override("font_size", 10)
-	rot_hint.modulate = Color(0.56, 0.60, 0.66, 0.52)
-	rot_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hero_stage.add_child(rot_hint)
-
 	# 2. Bloque inferior de armamento (Primaria + Mods | Secundaria + Mods | Melee + Swap)
 	root_v.add_child(_build_weapons_cluster())
 
@@ -142,19 +126,19 @@ func _build_weapons_cluster() -> HBoxContainer:
 	var right_col := VBoxContainer.new()
 	right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_col.size_flags_stretch_ratio = 1.0
-	right_col.custom_minimum_size = Vector2(146, 0)
+	right_col.custom_minimum_size = Vector2(124, 0)
 	right_col.add_theme_constant_override("separation", 4)
 	row.add_child(right_col)
 
-	_melee_slot = _create_slot_card(&"melee_slot", "MELEE", Vector2(146, 72), false, false)
+	_melee_slot = _create_slot_card(&"melee_slot", "MELEE", Vector2(124, 66), false, false)
 	_melee_slot.key_badge = "V"
 	right_col.add_child(_melee_slot)
 
 	var swap_btn := Button.new()
-	swap_btn.text = "⇄ CAMBIAR 1/2"
-	swap_btn.tooltip_text = "Intercambiar Primaria / Secundaria (si la clase lo permite)"
-	swap_btn.custom_minimum_size = Vector2(0, 30)
-	swap_btn.add_theme_font_size_override("font_size", 10)
+	swap_btn.text = "⇄"
+	swap_btn.tooltip_text = "Intercambiar 1 / 2"
+	swap_btn.custom_minimum_size = Vector2(0, 28)
+	swap_btn.add_theme_font_size_override("font_size", 13)
 	DarkThemeFactory.style_tactical_button(swap_btn, false)
 	swap_btn.pressed.connect(func() -> void: ranged_swap_requested.emit())
 	right_col.add_child(swap_btn)
@@ -178,9 +162,20 @@ func _build_stats_strip() -> VBoxContainer:
 	stats_grid.add_theme_constant_override("v_separation", 3)
 	wrap.add_child(stats_grid)
 
-	for _i: int in 7:
+	var stat_tips: Array[String] = [
+		"Vida máx.",
+		"Stamina máx.",
+		"Regeneración stamina",
+		"Reducción de daño",
+		"Movilidad",
+		"Capacidad mochila",
+		"Cooldown esquive",
+	]
+	for i: int in 7:
 		var lbl := Label.new()
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.mouse_filter = Control.MOUSE_FILTER_PASS
+		lbl.tooltip_text = stat_tips[i]
 		lbl.add_theme_font_size_override("font_size", 11)
 		lbl.modulate = UiPalette.TEXT_PRIMARY
 		stats_grid.add_child(lbl)
@@ -209,7 +204,7 @@ func _create_slot_card(
 
 
 func _create_ranged_slot_card(slot_idx: int, title_txt: String) -> EquipDropSlot:
-	var card := _create_slot_card(&"ranged_slot", title_txt, Vector2(248, 72), true, false)
+	var card := _create_slot_card(&"ranged_slot", title_txt, Vector2(204, 66), true, false)
 	card.ranged_slot_idx = slot_idx
 	return card
 
@@ -280,13 +275,13 @@ func refresh(
 	_viewport_3d.update_preview(inv, tint_color, dr_pct)
 
 	var stat_texts: Array[String] = [
-		"VIDA  %.0f" % float(stats.get("max_hp", 100.0)),
-		"STAMINA  %.0f" % float(stats.get("max_stamina", 100.0)),
-		"RECUP.  %.1f/s" % float(stats.get("stamina_regen", 20.0)),
-		"RED. DAÑO  %d%%" % dr_pct,
-		"MOVILIDAD  %.2fx" % float(stats.get("mobility_mult", 1.0)),
-		"CARGA  %dx%d" % [inv.backpack.columns, inv.backpack.unlocked_rows],
-		"ESQUIVE  %.2fs" % float(stats.get("dodge_cooldown", 2.4)),
+		"HP  %.0f" % float(stats.get("max_hp", 100.0)),
+		"STM  %.0f" % float(stats.get("max_stamina", 100.0)),
+		"REC  %.1f/s" % float(stats.get("stamina_regen", 20.0)),
+		"DEF  %d%%" % dr_pct,
+		"VEL  %.2fx" % float(stats.get("mobility_mult", 1.0)),
+		"CAP  %dx%d" % [inv.backpack.columns, inv.backpack.unlocked_rows],
+		"ESQ  %.2fs" % float(stats.get("dodge_cooldown", 2.4)),
 	]
 	for i: int in mini(_stats_labels.size(), stat_texts.size()):
 		_stats_labels[i].text = stat_texts[i]
