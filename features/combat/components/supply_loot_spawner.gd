@@ -52,6 +52,8 @@ class PickupNode extends Node3D:
 		_retry_cooldown = 1.6
 
 	func _physics_process(delta: float) -> void:
+		if is_queued_for_deletion():
+			return
 		_spin += delta * 2.2
 		rotation.y = _spin
 		if _retry_cooldown > 0.0:
@@ -91,6 +93,20 @@ func _ready() -> void:
 	_rng.randomize()
 	EventBus.entity_died.connect(_on_entity_died)
 	EventBus.loot_pickup_resolved.connect(_on_loot_pickup_resolved)
+	EventBus.world_state_reset.connect(_on_world_state_reset)
+
+
+func _on_world_state_reset() -> void:
+	for raw_node: Variant in _pickups_by_id.values():
+		if is_instance_valid(raw_node):
+			var node := raw_node as PickupNode
+			if node != null and not node.is_queued_for_deletion():
+				node.set_physics_process(false)
+				node.visible = false
+				node.queue_free()
+	_pickups_by_id.clear()
+	_pickup_order.clear()
+	_id_gen.reset()
 
 
 ## Devuelve el pickup o null. Un pickup se libera solo al vencer su vida útil, así que el

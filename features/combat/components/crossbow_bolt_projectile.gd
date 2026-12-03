@@ -14,6 +14,8 @@ var _velocity: Vector3 = Vector3.ZERO
 var _traveled: float = 0.0
 var _stuck: bool = false
 var _life_timer: float = 1.6
+var _mid_hit_received: bool = false
+var _mid_hit_pos: Vector3 = Vector3.ZERO
 
 
 static func spawn(
@@ -40,6 +42,9 @@ static func spawn(
 
 
 func _ready() -> void:
+	add_to_group(CombatVfxService.TRANSIENT_FX_GROUP)
+	EventBus.projectile_mid_hit.connect(_on_projectile_mid_hit)
+
 	var shaft := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = Vector3(0.03, 0.03, 0.45)
@@ -52,7 +57,21 @@ func _ready() -> void:
 	add_child(shaft)
 
 
+func _exit_tree() -> void:
+	if EventBus.projectile_mid_hit.is_connected(_on_projectile_mid_hit):
+		EventBus.projectile_mid_hit.disconnect(_on_projectile_mid_hit)
+
+
+func _on_projectile_mid_hit(projectile_id: int, hit_pos: Vector3) -> void:
+	if projectile_id != get_instance_id():
+		return
+	_mid_hit_received = true
+	_mid_hit_pos = hit_pos
+
+
 func _physics_process(delta: float) -> void:
+	if is_queued_for_deletion():
+		return
 	_life_timer -= delta
 	if _life_timer <= 0.0:
 		queue_free()
@@ -71,15 +90,34 @@ func _physics_process(delta: float) -> void:
 	q.collision_mask = 1 | 4 | 8
 	var hit: Dictionary = space_state.intersect_ray(q)
 
-	if not hit.is_empty():
-		var hit_pos: Vector3 = hit["position"]
-		global_position = hit_pos
-		_stuck = true
-		_life_timer = 0.75
+	var hit_any: bool = not hit.is_empty()
+	var hit_entity: bool = false
+	var seg_end: Vector3 = next_pos
+	if hit_any:
+		seg_end = hit["position"]
 		var collider: Object = hit["collider"]
 		if collider != null and collider.has_meta(EntityTags.META_ENTITY_ID):
-			var target_id: StringName = collider.get_meta(EntityTags.META_ENTITY_ID)
-			EventBus.damage_requested.emit(target_id, damage, shooter_id, hit_pos, false)
+			hit_entity = true
+
+	if not hit_entity:
+		_mid_hit_received = false
+		_mid_hit_pos = Vector3.ZERO
+		EventBus.projectile_segment_stepped.emit(get_instance_id(), shooter_id, prev_pos, seg_end, damage)
+		if _mid_hit_received:
+			global_position = _mid_hit_pos
+			_stuck = true
+			set_physics_process(false)
+			queue_free()
+			return
+
+	if hit_any:
+		global_position = seg_end
+		_stuck = true
+		_life_timer = 0.75
+		if hit_entity:
+			var collider_ent: Object = hit["collider"]
+			var target_id: StringName = collider_ent.get_meta(EntityTags.META_ENTITY_ID)
+			EventBus.damage_requested.emit(target_id, damage, shooter_id, seg_end, false)
 		return
 
 	global_position = next_pos

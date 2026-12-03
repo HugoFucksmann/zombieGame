@@ -70,7 +70,15 @@ static func step_perception(
 	if not hostility_enabled:
 		rec.target_id = &""
 		rec.last_assigned_target_id = &""
-		if rec.ai_state == ZombieStateMachine.AiState.CHASE or rec.ai_state == ZombieStateMachine.AiState.ATTACK:
+		rec.awareness = 0.0
+		rec.alert_timer = 0.0
+		rec.investigate_timer = 0.0
+		rec.attack_pending = false
+		if (
+			rec.ai_state == ZombieStateMachine.AiState.CHASE
+			or rec.ai_state == ZombieStateMachine.AiState.ATTACK
+			or rec.ai_state == ZombieStateMachine.AiState.INVESTIGATE
+		):
 			rec.ai_state = ZombieStateMachine.AiState.WANDER
 		return
 

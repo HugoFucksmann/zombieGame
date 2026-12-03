@@ -14,6 +14,10 @@ var _fade_mat: StandardMaterial3D
 var _gravity_scale: float = 1.0
 
 
+func _ready() -> void:
+	add_to_group(CombatVfxService.TRANSIENT_FX_GROUP)
+
+
 static func spawn_muzzle_flash(parent: Node, origin: Vector3, direction: Vector3) -> void:
 	if parent == null:
 		return

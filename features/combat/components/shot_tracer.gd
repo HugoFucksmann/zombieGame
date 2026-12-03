@@ -11,6 +11,10 @@ var _life: float = 0.0
 var _max_life: float = 0.075
 
 
+func _ready() -> void:
+	add_to_group(CombatVfxService.TRANSIENT_FX_GROUP)
+
+
 static func spawn(parent: Node, start_pos: Vector3, end_pos: Vector3, hit: bool) -> ShotTracer:
 	if parent == null:
 		return null

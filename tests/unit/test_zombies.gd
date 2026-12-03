@@ -1113,15 +1113,35 @@ func _test_post_refactor_zombie_edge_cases() -> void:
 	za.ai_state = ZombieStateMachine.AiState.ATTACK
 	za.target_id = &"p1"
 	za.last_assigned_target_id = &"p1"
+	za.attack_pending = true
+	var zi := sim.spawn_zombie(&"zi_hostile", &"common", Vector3(-1.0, 0.0, -4.0))
+	zi.ai_state = ZombieStateMachine.AiState.INVESTIGATE
+	zi.awareness = 0.8
+	zi.alert_timer = 5.0
+	zi.investigate_timer = 6.0
 
 	sim.hostility_enabled = false
 	var empty_targets: Array[Dictionary] = []
 	sim.step_all(0.05, Vector3.ZERO, empty_targets)
 	assert_eq(zc.ai_state, ZombieStateMachine.AiState.WANDER, "hostility_enabled=false demotes CHASE to WANDER")
 	assert_eq(za.ai_state, ZombieStateMachine.AiState.WANDER, "hostility_enabled=false demotes ATTACK to WANDER")
+	assert_eq(zi.ai_state, ZombieStateMachine.AiState.WANDER, "hostility_enabled=false demotes INVESTIGATE to WANDER")
+	assert_false(za.attack_pending, "hostility_enabled=false clears attack_pending")
+	assert_near(zi.awareness, 0.0, 0.001, "hostility_enabled=false clears awareness")
+	assert_near(zi.alert_timer, 0.0, 0.001, "hostility_enabled=false clears alert_timer")
+	assert_near(zi.investigate_timer, 0.0, 0.001, "hostility_enabled=false clears investigate_timer")
 	assert_eq(zc.target_id, &"", "hostility_enabled=false clears target_id")
 	assert_eq(zc.last_assigned_target_id, &"", "hostility_enabled=false clears last_assigned_target_id")
 	assert_eq(sim.apply_noise(Vector3.ZERO, 40.0, &"p1"), 0, "hostility_enabled=false ignores noise")
+
+	# Segmento acotado (simulando paso de virote / alcance limitado por pared) en MID
+	var zm_seg := sim.spawn_zombie(&"zm_seg", &"common", Vector3(0.0, 0.0, -60.0))
+	zm_seg.lod_tier = SimLod.Tier.MID
+	var clamped_miss: Dictionary = sim.find_mid_ray_hit(Vector3(0.0, 1.0, -57.0), Vector3.FORWARD, 2.0)
+	assert_true(clamped_miss.is_empty(), "clamped max_range before zombie avoids hitting MID zombie behind wall")
+	var seg_hit: Dictionary = sim.find_mid_ray_hit(Vector3(0.0, 1.0, -59.5), Vector3.FORWARD, 1.2)
+	assert_false(seg_hit.is_empty(), "short bolt step segment detects MID zombie")
+	assert_eq(seg_hit.get("zombie_id", &""), &"zm_seg", "short bolt step segment identifies target MID zombie")
 
 	# 4) ZombieAiLogic.resolve_light_move: desvío lateral comprometido, inversión si bloqueado y skip con detour=false
 	var z_det := ZombieRecord.new()

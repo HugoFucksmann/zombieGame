@@ -56,6 +56,7 @@ static func fire(
 
 		var impact_pos: Vector3 = fire_end
 		var hit_any: bool = false
+		var hit_entity: bool = false
 		var effective_mid_range: float = max_range
 		if not hit.is_empty():
 			impact_pos = hit["position"]
@@ -63,11 +64,12 @@ static func fire(
 			effective_mid_range = fire_origin.distance_to(impact_pos)
 			var collider: Object = hit["collider"]
 			if collider != null and collider.has_meta(EntityTags.META_ENTITY_ID):
+				hit_entity = true
 				var target_id: StringName = collider.get_meta(EntityTags.META_ENTITY_ID)
 				EventBus.damage_requested.emit(target_id, shot_damage, shooter_id, impact_pos, false)
 
 		var tracer: ShotTracer = ShotTracer.spawn(scene_root, muzzle_pos, impact_pos, hit_any)
-		if not hit_any:
+		if not hit_entity:
 			var mid_cb := func(hit_shooter_id: StringName, mid_pos: Vector3) -> void:
 				if hit_shooter_id == shooter_id and tracer != null and is_instance_valid(tracer):
 					tracer.update_beam(muzzle_pos, mid_pos, true)

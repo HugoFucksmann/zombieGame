@@ -84,17 +84,20 @@ func apply_effective_stats_for_active(
 
 func export_char_vitals(active_entity_id: StringName, health: HealthLogic, stamina: StaminaLogic) -> Dictionary:
 	var vitals_out: Dictionary = {}
-	var max_stam: float = stamina.max_stamina if stamina != null else 100.0
+	var active_max_stam: float = stamina.max_stamina if stamina != null else 100.0
 	for cid: StringName in char_vitals.keys():
 		var entry: Dictionary = char_vitals[cid] as Dictionary
+		var cid_stats_var: Variant = stats_cache.get(cid, {})
+		var cid_stats: Dictionary = cid_stats_var as Dictionary if cid_stats_var is Dictionary else {}
+		var fallback_stam: float = active_max_stam if cid == active_entity_id else float(cid_stats.get("max_stamina", 100.0))
 		vitals_out[String(cid)] = {
 			"hp": float(entry.get("hp", 100.0)),
-			"stamina": float(entry.get("stamina", max_stam)),
+			"stamina": float(entry.get("stamina", fallback_stam)),
 		}
 	if active_entity_id != &"" and health != null:
 		vitals_out[String(active_entity_id)] = {
 			"hp": health.current_hp,
-			"stamina": stamina.current_stamina if stamina != null else max_stam,
+			"stamina": stamina.current_stamina if stamina != null else active_max_stam,
 		}
 	return vitals_out
 
@@ -107,13 +110,16 @@ func import_char_vitals(
 ) -> bool:
 	if raw_vitals is Dictionary:
 		var vd := raw_vitals as Dictionary
-		var default_stam: float = stamina.max_stamina if stamina != null else 100.0
+		var active_max_stam: float = stamina.max_stamina if stamina != null else 100.0
 		for k: Variant in vd.keys():
 			var item: Variant = vd[k]
 			if item is Dictionary:
 				var cid := StringName(str(k))
 				var entry := item as Dictionary
 				var existing: Dictionary = char_vitals.get(cid, {})
+				var cid_stats_var: Variant = stats_cache.get(cid, {})
+				var cid_stats: Dictionary = cid_stats_var as Dictionary if cid_stats_var is Dictionary else {}
+				var default_stam: float = active_max_stam if cid == active_entity_id else float(cid_stats.get("max_stamina", 100.0))
 				char_vitals[cid] = {
 					"hp": float(entry.get("hp", existing.get("hp", 100.0))),
 					"stamina": float(entry.get("stamina", existing.get("stamina", default_stam))),

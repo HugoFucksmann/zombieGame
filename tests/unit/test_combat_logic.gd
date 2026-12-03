@@ -501,6 +501,16 @@ func _test_combat_submodules_edge_cases() -> void:
 	assert_near(hp.current_hp, 90.0, 0.01, "live max_hp buff increases current_hp by delta")
 	assert_near(stam.current_stamina, 80.0, 0.01, "clamps stamina when new max_stamina shrinks")
 
+	# Fallback de stamina para inactivos sin entrada previa usa su stats_cache y no la del activo
+	rs.stats_cache[&"c_inactive"] = {"max_hp": 100.0, "max_stamina": 145.0}
+	rs.record_vitals_if_inactive(&"c_1", &"c_inactive", 70.0)
+	var exp_vitals: Dictionary = rs.export_char_vitals(&"c_1", hp, stam)
+	assert_near(float((exp_vitals["c_inactive"] as Dictionary)["stamina"]), 145.0, 0.01, "export_char_vitals uses inactive member stats_cache max_stamina fallback")
+	var imp_rs := PlayerRosterStateLogic.new()
+	imp_rs.stats_cache[&"c_inactive"] = {"max_hp": 100.0, "max_stamina": 135.0}
+	imp_rs.import_char_vitals({"c_inactive": {"hp": 80.0}}, &"c_1", hp, stam)
+	assert_near(float((imp_rs.char_vitals[&"c_inactive"] as Dictionary)["stamina"]), 135.0, 0.01, "import_char_vitals uses inactive member stats_cache max_stamina fallback")
+
 	# 2) PlayerCombatSaveLogic: clamping de pitch, cooldown negativo y fallback de stamina
 	var save_rs := PlayerRosterStateLogic.new()
 	var save_hp := HealthLogic.new(100.0)

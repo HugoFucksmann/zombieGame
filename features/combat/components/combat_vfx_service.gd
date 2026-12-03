@@ -3,6 +3,8 @@ extends Node
 
 ## Escucha eventos de combate para dibujar trazadores, fogonazos, tajos y estallidos de impacto/sangre.
 
+const TRANSIENT_FX_GROUP: StringName = &"combat_transient_fx"
+
 var active_player_id: StringName = &""
 var _last_muzzle_frame_by_shooter: Dictionary = {} # shooter_id -> int (physics frame)
 var _pending_mid_tracers: Dictionary = {} # shooter_id -> {"tracer": ShotTracer, "origin": Vector3, "frame": int}
@@ -25,6 +27,15 @@ func _on_world_state_reset() -> void:
 	active_player_id = &""
 	_last_muzzle_frame_by_shooter.clear()
 	_pending_mid_tracers.clear()
+	if is_inside_tree():
+		for fx_node: Node in get_tree().get_nodes_in_group(TRANSIENT_FX_GROUP):
+			if is_instance_valid(fx_node) and not fx_node.is_queued_for_deletion():
+				fx_node.set_process(false)
+				fx_node.set_physics_process(false)
+				var fx_3d := fx_node as Node3D
+				if fx_3d != null:
+					fx_3d.visible = false
+				fx_node.queue_free()
 
 
 func _on_character_switched(new_active_id: StringName, _prev_id: StringName) -> void:
@@ -80,6 +91,17 @@ func _on_shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3,
 		var excludes: Array[RID] = _find_shooter_exclude_rids(shooter_id)
 		CrossbowBoltProjectile.spawn(scene_root, origin, direction, shooter_id, damage, max_range, excludes)
 		return
+	var frame: int = Engine.get_physics_frames()
+	if _pending_mid_tracers.has(shooter_id):
+		var pending: Dictionary = _pending_mid_tracers[shooter_id] as Dictionary
+		var pending_tracer := pending.get("tracer", null) as ShotTracer
+		if (
+			int(pending.get("frame", -1)) == frame
+			and (pending.get("origin", Vector3.INF) as Vector3).is_equal_approx(origin)
+			and pending_tracer != null
+			and is_instance_valid(pending_tracer)
+		):
+			return
 	_spawn_companion_muzzle_once(scene_root, shooter_id, origin, direction, weapon_id)
 	var end_pos: Vector3 = origin + direction.normalized() * minf(max_range, 48.0)
 	var tracer: ShotTracer = ShotTracer.spawn(scene_root, origin, end_pos, false)
@@ -87,7 +109,7 @@ func _on_shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3,
 		_pending_mid_tracers[shooter_id] = {
 			"tracer": tracer,
 			"origin": origin,
-			"frame": Engine.get_physics_frames(),
+			"frame": frame,
 		}
 
 
@@ -100,7 +122,13 @@ func _on_shot_visual_requested(shooter_id: StringName, origin: Vector3, end_pos:
 	if show_muzzle:
 		var dir: Vector3 = (end_pos - origin).normalized()
 		_spawn_companion_muzzle_once(scene_root, shooter_id, origin, dir, weapon_id)
-	ShotTracer.spawn(scene_root, origin, end_pos, hit_any)
+	var tracer: ShotTracer = ShotTracer.spawn(scene_root, origin, end_pos, hit_any)
+	if tracer != null:
+		_pending_mid_tracers[shooter_id] = {
+			"tracer": tracer,
+			"origin": origin,
+			"frame": Engine.get_physics_frames(),
+		}
 
 
 func _on_mid_shot_hit(shooter_id: StringName, hit_pos: Vector3) -> void:

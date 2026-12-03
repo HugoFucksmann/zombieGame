@@ -7,6 +7,7 @@ extends Node
 ## - FAR:  simulación pura en ZombieSimLogic sin render.
 
 const MAX_POOL_SIZE: int = 72
+const CORPSE_POOL_BUFFER: int = 24
 
 var sim: ZombieSimLogic = ZombieSimLogic.new()
 var id_gen: IdGenerator = IdGenerator.new()
@@ -40,13 +41,14 @@ func _ready() -> void:
 	_multimesh_renderer.name = "MidZombieMultiMesh"
 	add_child(_multimesh_renderer)
 
-	_prewarm_pool(MAX_POOL_SIZE)
+	_prewarm_pool(MAX_POOL_SIZE + CORPSE_POOL_BUFFER)
 
 	EventBus.noise_emitted.connect(_on_noise_emitted)
 	EventBus.melee_attack_performed.connect(_on_melee_attack_performed)
 	EventBus.melee_outcome_triggered.connect(_on_melee_outcome_triggered)
 	EventBus.damage_requested.connect(_on_damage_requested)
 	EventBus.shot_fired.connect(_on_shot_fired)
+	EventBus.projectile_segment_stepped.connect(_on_projectile_segment_stepped)
 	EventBus.aim_state_changed.connect(_on_aim_state_changed)
 	EventBus.world_state_reset.connect(_on_world_state_reset)
 
@@ -229,7 +231,13 @@ func _sync_near_pool(delta: float) -> void:
 		if _active_actors.has(rec.zombie_id):
 			continue
 		if _free_actors.is_empty():
-			break
+			_reclaim_oldest_dead_actor()
+		if _free_actors.is_empty():
+			# Red de seguridad: si todos los actores del pool están ocupados por zombis vivos,
+			# degradamos el excedente a MID para que siga renderizándose y pueda recibir impactos.
+			rec.lod_tier = SimLod.Tier.MID
+			rec.last_sensor = {}
+			continue
 		var actor: ZombieActor3D = _free_actors.pop_back()
 		var arch: ZombieArchetypeData = sim.get_archetype(rec.archetype_id)
 		var v_idx: int = posmod(rec.variant_index, _all_variants.size()) if not _all_variants.is_empty() else 0
@@ -239,6 +247,24 @@ func _sync_near_pool(delta: float) -> void:
 
 	for actor: ZombieActor3D in _active_actors.values():
 		actor.step_physics(delta)
+
+
+func _reclaim_oldest_dead_actor() -> void:
+	var best_id: StringName = &""
+	var best_timer: float = -1.0
+	for z_id: StringName in _active_actors.keys():
+		var rec: ZombieRecord = sim.records.get(z_id, null) as ZombieRecord
+		if rec == null or rec.is_dead:
+			var t: float = rec.dead_cleanup_timer if rec != null else INF
+			if t > best_timer:
+				best_timer = t
+				best_id = z_id
+	if best_id != &"":
+		var actor: ZombieActor3D = _active_actors[best_id] as ZombieActor3D
+		_active_actors.erase(best_id)
+		if actor != null:
+			actor.deactivate()
+			_free_actors.append(actor)
 
 
 func _cleanup_dead_records() -> void:
@@ -312,7 +338,7 @@ func _on_damage_requested(target_id: StringName, amount: float, source_id: Strin
 
 
 func _on_shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3, weapon_id: StringName, max_range: float, damage: float) -> void:
-	# La ballesta usa proyectil físico CrossbowBoltProjectile; no debe impactar instantáneamente en MID
+	# La ballesta usa proyectil físico CrossbowBoltProjectile (se resuelve en _on_projectile_segment_stepped)
 	if weapon_id == &"crossbow" or max_range <= 0.0:
 		return
 	# Soporta disparos a larga distancia contra zombis MID (sin collider físico)
@@ -326,10 +352,28 @@ func _on_shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3,
 	if not space_state.intersect_ray(wall_query).is_empty():
 		return
 
-	var z_id: StringName = mid_hit["zombie_id"]
+	if _apply_mid_zombie_hit(mid_hit["zombie_id"] as StringName, shooter_id, hit_pos, damage):
+		EventBus.mid_shot_hit.emit(shooter_id, hit_pos)
+
+
+func _on_projectile_segment_stepped(projectile_id: int, shooter_id: StringName, from_pos: Vector3, to_pos: Vector3, damage: float) -> void:
+	var seg: Vector3 = to_pos - from_pos
+	var seg_len: float = seg.length()
+	if seg_len <= 0.0001 or damage <= 0.0:
+		return
+	var dir: Vector3 = seg / seg_len
+	var mid_hit: Dictionary = sim.find_mid_ray_hit(from_pos, dir, seg_len)
+	if mid_hit.is_empty():
+		return
+	var hit_pos: Vector3 = mid_hit["position"]
+	if _apply_mid_zombie_hit(mid_hit["zombie_id"] as StringName, shooter_id, hit_pos, damage):
+		EventBus.projectile_mid_hit.emit(projectile_id, hit_pos)
+
+
+func _apply_mid_zombie_hit(z_id: StringName, shooter_id: StringName, hit_pos: Vector3, damage: float) -> bool:
 	var rec: ZombieRecord = sim.records.get(z_id, null) as ZombieRecord
 	if rec == null or rec.is_dead:
-		return
+		return false
 	var arch: ZombieArchetypeData = sim.get_archetype(rec.archetype_id)
 	var hit_zone: ZombieDamageLogic.HitZone = ZombieDamageLogic.resolve_hit_zone_from_height(
 		hit_pos,
@@ -342,10 +386,10 @@ func _on_shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3,
 	var killed: bool = bool(z_res["killed"])
 	if bool(z_res["dismembered"]) or bool(z_res["knocked_down"]):
 		EventBus.zombie_state_changed.emit(z_id, rec.ai_state, rec.is_dismembered)
-	EventBus.mid_shot_hit.emit(shooter_id, hit_pos)
 	EventBus.hit_confirmed.emit(z_id, applied_dmg, killed, hit_pos)
 	if killed:
 		EventBus.entity_died.emit(z_id, arch.entity_type, rec.position)
+	return true
 
 
 func _clear_all_zombies() -> void:
@@ -358,6 +402,8 @@ func _clear_all_zombies() -> void:
 	_recent_melee_attacks.clear()
 	_aiming_shooters.clear()
 	sim.aim_focuses.clear()
+	sim.fall_deaths.clear()
+	sim.barrier_events.clear()
 	sim.records.clear()
 	if _multimesh_renderer != null:
 		_multimesh_renderer.update_batches(sim.records, _all_variants)

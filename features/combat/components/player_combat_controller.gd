@@ -568,20 +568,32 @@ func _emit_hud_snapshot(delta: float = 0.0) -> void:
 
 
 func _on_world_state_reset() -> void:
+	var cur_w: RangedWeaponLogic = _active_weapon()
+	if cur_w != null:
+		cur_w.cancel_reload()
 	_roster_state.reset()
 	_locomotion.reset()
 	_arsenal.invalidate_loadout()
+	entity_id = &""
+	set_meta(EntityTags.META_ENTITY_ID, &"")
 	dodge.active_timer = 0.0
 	dodge.cooldown_remaining = 0.0
 	velocity = Vector3.ZERO
 	_is_aiming = false
 	is_crouching = false
 	flashlight_on = true
+	stealth_visibility_mult = 1.0
+	_melee_anim_timer = 0.0
+	_last_flat_speed = 0.0
+	_last_sprinting = false
+	_no_ammo_hint_cooldown = 0.0
 	if _camera_rig != null:
 		_camera_rig.set_aiming(false)
 	if health_component != null:
+		health_component.entity_id = &""
 		health_component.logic.invulnerable = false
 		health_component.logic.is_dead = false
+	_sync_equipped_visuals()
 	_hud_emitter.reset()
 
 
@@ -602,6 +614,14 @@ func export_state() -> Dictionary:
 
 
 func import_state(data: Dictionary) -> void:
+	if entity_id == &"":
+		var saved_id := StringName(str(data.get("entity_id", "")))
+		if saved_id != &"":
+			entity_id = saved_id
+			set_meta(EntityTags.META_ENTITY_ID, entity_id)
+			if health_component != null:
+				health_component.entity_id = entity_id
+
 	var min_pitch: float = _camera_rig.min_pitch_deg if _camera_rig != null else -58.0
 	var max_pitch: float = _camera_rig.max_pitch_deg if _camera_rig != null else 54.0
 	var applied: Dictionary = PlayerCombatSaveLogic.apply_import_state(

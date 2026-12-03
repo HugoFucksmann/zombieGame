@@ -173,20 +173,28 @@ func perform_shot(
 			rng.randf_range(-spread_jit * 0.5, spread_jit * 0.5),
 			rng.randf_range(-spread_jit, spread_jit)
 		)).normalized()
-		var q := PhysicsRayQueryParameters3D.create(fire_origin, fire_origin + spread_dir * eff_max_range)
+		var fire_end: Vector3 = fire_origin + spread_dir * eff_max_range
+		var q := PhysicsRayQueryParameters3D.create(fire_origin, fire_end)
 		q.exclude = [exclude_rid]
 		q.collision_mask = 1 | 4 | 8
 		var hit: Dictionary = space_state.intersect_ray(q)
-		if not hit.is_empty():
-			var hit_pos: Vector3 = hit["position"]
+		var hit_any: bool = not hit.is_empty()
+		var hit_entity: bool = false
+		var impact_pos: Vector3 = fire_end
+		var effective_mid_range: float = eff_max_range
+		if hit_any:
+			impact_pos = hit["position"]
+			effective_mid_range = fire_origin.distance_to(impact_pos)
 			var collider: Object = hit["collider"]
 			if collider != null and collider.has_meta(EntityTags.META_ENTITY_ID):
+				hit_entity = true
 				var tid: StringName = collider.get_meta(EntityTags.META_ENTITY_ID)
 				if tid != char_id:
-					EventBus.damage_requested.emit(tid, dmg, char_id, hit_pos, false)
-			EventBus.shot_visual_requested.emit(char_id, fire_origin, hit_pos, true, ranged_data.weapon_id, true)
-		else:
-			EventBus.shot_fired.emit(char_id, fire_origin, spread_dir, ranged_data.weapon_id, eff_max_range, dmg)
+					EventBus.damage_requested.emit(tid, dmg, char_id, impact_pos, false)
+		var visual_end: Vector3 = impact_pos if hit_any else (fire_origin + spread_dir * minf(eff_max_range, 48.0))
+		EventBus.shot_visual_requested.emit(char_id, fire_origin, visual_end, hit_any, ranged_data.weapon_id, true)
+		if not hit_entity:
+			EventBus.shot_fired.emit(char_id, fire_origin, spread_dir, ranged_data.weapon_id, effective_mid_range, dmg)
 	return true
 
 
