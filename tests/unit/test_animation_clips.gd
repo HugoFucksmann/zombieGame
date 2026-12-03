@@ -1,0 +1,82 @@
+class_name TestAnimationClips
+extends TestCaseBase
+
+## Selección de clips (jugador y zombis) y existencia de los clips referenciados en las librerías `assets/animations/libs`.
+
+
+func run() -> void:
+	_test_direction_sectors()
+	_test_gait_and_idle()
+	_test_dodge_direction()
+	_test_zombie_clip_keys()
+	_test_referenced_clips_exist()
+
+
+func _test_direction_sectors() -> void:
+	assert_eq(ClipSelectionLogic.direction_suffix(0.0, -3.0), "forward", "forward")
+	assert_eq(ClipSelectionLogic.direction_suffix(3.0, 0.0), "right", "right")
+	assert_eq(ClipSelectionLogic.direction_suffix(-3.0, 0.0), "left", "left")
+	assert_eq(ClipSelectionLogic.direction_suffix(0.0, 3.0), "backward", "backward")
+	assert_eq(ClipSelectionLogic.direction_suffix(2.0, -2.0), "forward_right", "forward right")
+	assert_eq(ClipSelectionLogic.direction_suffix(-2.0, 2.0), "backward_left", "backward left")
+
+
+func _test_gait_and_idle() -> void:
+	assert_eq(ClipSelectionLogic.gait_name(5.0, true, true, false), "walk_crouching", "crouch wins over sprint")
+	assert_eq(ClipSelectionLogic.gait_name(8.0, false, true, false), "sprint", "sprint")
+	assert_eq(ClipSelectionLogic.gait_name(5.2, false, false, false), "run", "run at normal speed")
+	assert_eq(ClipSelectionLogic.gait_name(5.2, false, false, true), "walk", "aiming walks")
+	assert_eq(ClipSelectionLogic.idle_clip(true, true), &"pro_rifle/idle_crouching_aiming", "crouch aim idle")
+	assert_eq(ClipSelectionLogic.idle_clip(false, false), &"pro_rifle/idle", "standing idle")
+
+
+func _test_dodge_direction() -> void:
+	assert_eq(ClipSelectionLogic.dodge_clip(0.0, -4.0), &"pro_longbow/standing_dodge_forward", "dodge forward")
+	assert_eq(ClipSelectionLogic.dodge_clip(0.0, 4.0), &"pro_longbow/standing_dodge_backward", "dodge back")
+	assert_eq(ClipSelectionLogic.dodge_clip(4.0, 0.0), &"pro_longbow/standing_dodge_right", "dodge right")
+
+
+func _test_zombie_clip_keys() -> void:
+	var rec := ZombieRecord.new()
+	rec.ai_state = ZombieStateMachine.AiState.IDLE
+	assert_eq(ZombieClipLogic.clip_key(rec, 0.0), "idle", "idle")
+	rec.ai_state = ZombieStateMachine.AiState.WANDER
+	assert_eq(ZombieClipLogic.clip_key(rec, 1.0), "walk", "wander walks")
+	rec.ai_state = ZombieStateMachine.AiState.CHASE
+	assert_eq(ZombieClipLogic.clip_key(rec, 2.0), "run", "chase runs")
+	rec.barrier_pressure_timer = 1.0
+	assert_eq(ZombieClipLogic.clip_key(rec, 2.0), "press", "pressing against barrier")
+	rec.barrier_pressure_timer = 0.0
+	rec.is_dismembered = true
+	assert_eq(ZombieClipLogic.clip_key(rec, 2.0), "crawl", "dismembered crawls")
+	rec.is_dead = true
+	assert_eq(ZombieClipLogic.clip_key(rec, 0.0), "death", "dead wins")
+
+
+func _test_referenced_clips_exist() -> void:
+	var libs: Dictionary = {}
+	for lib: String in ["pro_rifle", "pro_longbow", "basic_shooter", "pistol", "scary_zombie", "creature", "loose"]:
+		var res := load(ClipMotionDriver.LIB_DIR + lib + ".res") as AnimationLibrary
+		assert_true(res != null, "library %s loads" % lib)
+		if res != null:
+			libs[lib] = res
+	var clips: Array[StringName] = [&"pro_longbow/standing_react_small_from_front", &"pro_longbow/standing_melee_punch", &"basic_shooter/reloading"]
+	for gait: String in ["walk", "run", "sprint", "walk_crouching"]:
+		for dir: String in ["forward", "forward_left", "forward_right", "left", "right", "backward", "backward_left", "backward_right"]:
+			var c := StringName("pro_rifle/%s_%s" % [gait, dir])
+			if gait != "walk_crouching" or dir in ["forward", "forward_left", "forward_right", "backward", "backward_left", "backward_right", "right", "left"]:
+				clips.append(c)
+	for crouch: bool in [false, true]:
+		for aim: bool in [false, true]:
+			clips.append(ClipSelectionLogic.idle_clip(crouch, aim))
+	for dx: float in [-1.0, 1.0]:
+		clips.append(ClipSelectionLogic.dodge_clip(dx, 0.0))
+		clips.append(ClipSelectionLogic.dodge_clip(0.0, dx))
+	for set_dict: Dictionary in [ZombieClipDriver.COMMON, ZombieClipDriver.TANK]:
+		assert_eq(set_dict.keys().size(), ZombieClipLogic.KEYS.size(), "zombie clip set covers all keys")
+		for k: String in ZombieClipLogic.KEYS:
+			clips.append(set_dict[k])
+	for clip: StringName in clips:
+		var parts: PackedStringArray = String(clip).split("/")
+		var lib_res := libs.get(parts[0]) as AnimationLibrary
+		assert_true(lib_res != null and lib_res.has_animation(parts[1]), "clip exists: %s" % clip)

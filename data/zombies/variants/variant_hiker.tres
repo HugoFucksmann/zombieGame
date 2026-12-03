@@ -11,3 +11,4 @@ pants_color = Color(0.28, 0.24, 0.18, 1.0)
 scale_width = 0.92
 scale_height = 1.05
 accessory = 1
+model_path = "res://assets/models_v3/zombies/simple_zombie_male_b_rigged.glb"

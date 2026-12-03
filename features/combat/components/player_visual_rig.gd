@@ -17,6 +17,10 @@ const SKELETAL_MODEL_PATH: String = "res://assets/models_v3/characters/breacher_
 
 var _skeletal: SkeletalCharacterRig
 var _skeletal_driver: SkeletalMotionDriver
+## Si hay librerías de clips (assets/animations/libs) se anima con clips Mixamo; si no, con el driver procedural.
+const USE_CLIPS: bool = true
+const CLIP_LIBS: Array[String] = ["pro_rifle", "pro_longbow", "basic_shooter", "pistol"]
+var _clip_driver: ClipMotionDriver
 var _motion_driver: HumanoidMotionDriver = HumanoidMotionDriver.new()
 var _motion_state: Dictionary = {}
 var _built: bool = false
@@ -33,6 +37,11 @@ func _ensure_built() -> void:
 	_skeletal = SkeletalCharacterRig.try_build(self, SKELETAL_MODEL_PATH)
 	if _skeletal != null:
 		_skeletal_driver = SkeletalMotionDriver.new(_skeletal.pose)
+		if USE_CLIPS and ResourceLoader.exists(ClipMotionDriver.LIB_DIR + CLIP_LIBS[0] + ".res"):
+			_clip_driver = ClipMotionDriver.new(_skeletal.model, CLIP_LIBS)
+			# En la pose de apuntado con rifle el arma debe quedar horizontal apuntando al frente (-Z), agarrada por la mano derecha.
+			_clip_driver.pose_reference(&"pro_rifle/idle_aiming")
+			_skeletal.calibrate_follower(_skeletal.hand_mount, Basis.IDENTITY, Vector3(0.0, 0.0, -0.05))
 		_hand_mount = _skeletal.hand_mount
 		_back_mount = _skeletal.back_mount
 		_muzzle_marker = _skeletal.muzzle
@@ -123,12 +132,16 @@ func trigger_shot_recoil(amount: float) -> void:
 	_motion_driver.trigger_shot_recoil(amount)
 	if _skeletal_driver != null:
 		_skeletal_driver.trigger_shot_recoil(amount)
+	if _clip_driver != null:
+		_clip_driver.trigger_shot_recoil(amount)
 
 
 func trigger_stagger(amount: float) -> void:
 	_motion_driver.trigger_stagger(amount)
 	if _skeletal_driver != null:
 		_skeletal_driver.trigger_stagger(amount)
+	if _clip_driver != null:
+		_clip_driver.trigger_stagger(amount)
 
 
 func step_motion(
@@ -153,7 +166,10 @@ func step_motion(
 	_motion_state["is_dodging"] = is_dodging
 	_motion_state["is_reloading"] = is_reloading
 	_motion_state["melee_swing_t"] = melee_swing_t
-	if _skeletal != null:
+	if _clip_driver != null:
+		_clip_driver.step(delta, _motion_state)
+		_skeletal.update_mounts()
+	elif _skeletal != null:
 		_skeletal_driver.step(delta, _motion_state)
 		_skeletal.update_mounts()
 	else:

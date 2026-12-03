@@ -61,6 +61,20 @@ func update_mounts() -> void:
 		node.transform = Transform3D(basis * (f["corr"] as Basis), bone_xf.origin + basis * (f["offset"] as Vector3))
 
 
+## Recalcula la corrección de un anclaje tomando la pose ACTUAL del esqueleto como referencia
+## (p. ej. tras reproducir el primer frame de un clip de apuntado): en esa pose el nodo tendrá `desired` / `offset`
+## (espacio del padre, frente = -Z).
+func calibrate_follower(node: Node3D, desired: Basis, offset: Vector3) -> void:
+	for f: Dictionary in _followers:
+		if f["node"] == node:
+			var idx: int = f["bone"]
+			var cur: Transform3D = _skeleton_in_parent * skeleton.get_bone_global_pose(idx)
+			var b: Basis = cur.basis.orthonormalized()
+			f["corr"] = b.inverse() * desired
+			f["offset"] = b.inverse() * offset
+			return
+
+
 func _add_follower(parent: Node3D, bone_name: StringName, desired_rest: Basis, rest_offset: Vector3) -> Node3D:
 	var idx: int = skeleton.find_bone(String(bone_name))
 	var node := Node3D.new()

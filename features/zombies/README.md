@@ -23,3 +23,9 @@ Simulación de zombis y hordas en 3 niveles (`SimLod.Tier`) para 200+ entidades 
 
 - **Escucha**: `noise_emitted`, `melee_attack_performed`, `melee_outcome_triggered`, `damage_requested`, `shot_fired`, `aim_state_changed`, `world_state_reset`.
 - **Emite**: `damage_requested` (ataques melee de zombis), `hit_confirmed`, `mid_shot_hit`, `entity_died`, `zombie_state_changed`, `noise_emitted` (`barrier_impact`).
+
+## Modelos esqueléticos (NEAR)
+- `ZombieVariantData.model_path` apunta a un `.glb` rigueado (`assets/models_v3/zombies/simple_zombie_*_rigged.glb`, generado con `tools/blender/rig_auto.py`).
+  Si está vacío se usa el cuerpo de cajas. `ZombieActor3D` instancia el modelo de su variante al activarse (cache por actor).
+- `ZombieClipDriver` elige el clip (librerías `scary_zombie`, `creature` para el tank, `loose`) según `ZombieRecord.ai_state`,
+  velocidad, desmembrado y presión contra obstáculos. Los niveles MID/FAR siguen usando MultiMesh de cajas.

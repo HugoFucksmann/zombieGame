@@ -1,0 +1,11 @@
+[1/1] survivor_woman (caras<=12000) ...
+    OK   survivor_woman  11998 caras, 3238 KB, 42s
+
+Terminado en 0.7 min. OK: 1  Fallos: 0
+[1/1] survivor_woman_head (caras<=8000) ...
+    falló: {  "prompt_id": "38e7ecf8-3bc9-4465-8dcb-6c07bdeb058d",  "node_id": "54",  "node_type": "VaeDecodeShapeTrellis",  "executed": [   "40",   "30",   "2",   "20",   "21",   "42",   "24",   "53",   "50",   "11",   "1",   "51",   "3",   "52",   "13",   "41",   "5",   "10",   "23",   "22",   "4"  ],  "exce
+    FALLO survivor_woman_head: {  "prompt_id": "38e7ecf8-3bc9-4465-8dcb-6c07bdeb058d",  "node_id": "54",  "node_type": "VaeDecodeShapeTrellis",  "executed": [   "40",   "30",   "2",   "20",   "21",   "42",   "24",   "53",   "50",   "11",   "1",   "51",   "3",   "52",   "13",   "41",   "5",   "10",   "23",   "22",   "4"  ],  "exce
+
+Terminado en 6.3 min. OK: 0  Fallos: 1
+Fallaron:
+  FALLO survivor_woman_head: {  "prompt_id": "38e7ecf8-3bc9-4465-8dcb-6c07bdeb058d",  "node_id": "54",  "node_type": "VaeDecodeShapeTrellis",  "executed": [   "40",   "30",   "2",   "20",   "21",   "42",   "24",   "53",   "50",   "11",   "1",   "51",   "3",   "52",   "13",   "41",   "5",   "10",   "23",   "22",   "4"  ],  "exce

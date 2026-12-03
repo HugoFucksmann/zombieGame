@@ -11,6 +11,7 @@ func _init() -> void:
 		TestProgressionAndCommunity.new(),
 		TestCompanionAi.new(),
 		TestZombies.new(),
+		TestAnimationClips.new(),
 		TestSaveAndSerialization.new(),
 	]
 

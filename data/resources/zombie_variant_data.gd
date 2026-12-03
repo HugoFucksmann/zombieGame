@@ -18,3 +18,6 @@ enum AccessoryType {
 @export var scale_width: float = 1.0
 @export var scale_height: float = 1.0
 @export var accessory: AccessoryType = AccessoryType.NONE
+
+## Modelo `.glb` rigueado (esqueleto humanoide). Vacío = usa el cuerpo de cajas.
+@export_file("*.glb") var model_path: String = ""

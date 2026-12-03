@@ -1,0 +1,4 @@
+OK   simple_body_female_a  12000 caras, 7642 KB, 39s
+OK   simple_body_female_b  11994 caras, 7357 KB, 45s
+OK   simple_body_male_a  12000 caras, 7844 KB, 42s
+OK   simple_body_male_b  12000 caras, 8007 KB, 42s

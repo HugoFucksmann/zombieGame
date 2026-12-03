@@ -24,7 +24,10 @@ func _ready() -> void:
 	add_child(light)
 
 	var rig: SkeletalCharacterRig = SkeletalCharacterRig.try_build(root, MODEL)
-	var driver := SkeletalMotionDriver.new(rig.pose)
+	var libs: Array[String] = ["pro_rifle", "pro_longbow", "basic_shooter", "pistol"]
+	var driver: ClipMotionDriver = ClipMotionDriver.new(rig.model, libs)
+	driver.pose_reference(&"pro_rifle/idle_aiming")
+	rig.calibrate_follower(rig.hand_mount, Basis.IDENTITY, Vector3(0.0, 0.0, -0.05))
 
 	var camera := Camera3D.new()
 	camera.fov = 50.0
@@ -46,7 +49,8 @@ func _ready() -> void:
 		var holding_ranged: bool = entry["name"] != "melee"
 		var meshes: Dictionary = HumanoidRigBuilder.attach_equipped_weapons(rig.hand_mount, rig.back_mount, rig.muzzle, weapon, &"crowbar", {}, {}, true)
 		HumanoidRigBuilder.sync_weapon_visibility(meshes, holding_ranged)
-		driver = SkeletalMotionDriver.new(rig.pose)
+		driver.player.queue_free()
+		driver = ClipMotionDriver.new(rig.model, libs)
 		for i: int in 90:
 			driver.step(0.016, entry["state"])
 			rig.update_mounts()
