@@ -103,7 +103,7 @@ func _test_character_inventory_json_roundtrip() -> void:
 
 func _test_community_roster_json_roundtrip() -> void:
 	var roster := CommunityRosterLogic.new(&"comm_alpha")
-	var stats := StatRollerLogic.roll_all_stats()
+	var stats := StatUpgradeLogic.roll_all_stats()
 	var c0 := Color(0.24, 0.36, 0.52, 1.0)
 	roster.recruit_member(&"c1", "Rick", &"soldier", stats, c0)
 	roster.recruit_member(&"c2", "Elena", &"breacher", stats, Color.GREEN)

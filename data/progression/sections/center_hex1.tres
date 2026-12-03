@@ -1,0 +1,188 @@
+[gd_resource type="Resource" script_class="SkillTreeSectionData" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://data/resources/skill_tree_section_data.gd" id="1_sec"]
+[ext_resource type="Script" path="res://data/resources/skill_node_data.gd" id="2_node"]
+
+[sub_resource type="Resource" id="Skill_1"]
+script = ExtResource("2_node")
+skill_id = &"hex1_0"
+display_name = "Núcleo Balístico"
+branch_name = "Centro"
+description = "+4% daño a distancia global y +4% recarga global (provisorio)."
+tier = 5
+max_rank = 1
+node_type = 4
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(75.0, -129.9)
+neighbor_ids = Array[StringName]([&"hex1_1", &"hex1_5", &"zone_dist_3"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.04,
+"reload_speed_mult": 0.04
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_2"]
+script = ExtResource("2_node")
+skill_id = &"hex1_1"
+display_name = "Núcleo Cinético"
+branch_name = "Centro"
+description = "+4% stamina máxima y +2% movilidad (provisorio)."
+tier = 5
+max_rank = 1
+node_type = 4
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(150.0, 0.0)
+neighbor_ids = Array[StringName]([&"hex1_0", &"hex1_2", &"zone_mob_3"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"max_stamina_mult": 0.04,
+"mobility_mult": 0.02
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_3"]
+script = ExtResource("2_node")
+skill_id = &"hex1_2"
+display_name = "Núcleo Sanitario"
+branch_name = "Centro"
+description = "+6% eficacia de curación y +4% vida máxima (provisorio)."
+tier = 5
+max_rank = 1
+node_type = 4
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(75.0, 129.9)
+neighbor_ids = Array[StringName]([&"hex1_1", &"hex1_3", &"zone_med_3"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"healing_efficiency_mult": 0.06,
+"max_hp_mult": 0.04
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_4"]
+script = ExtResource("2_node")
+skill_id = &"hex1_3"
+display_name = "Núcleo Marcial"
+branch_name = "Centro"
+description = "+5% daño melee y +5% regeneración de stamina (provisorio)."
+tier = 5
+max_rank = 1
+node_type = 4
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-75.0, 129.9)
+neighbor_ids = Array[StringName]([&"hex1_2", &"hex1_4", &"zone_mel_3"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"melee_damage_mult": 0.05,
+"stamina_regen_mult": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_5"]
+script = ExtResource("2_node")
+skill_id = &"hex1_4"
+display_name = "Núcleo Blindado"
+branch_name = "Centro"
+description = "+6% vida máxima y +2% reducción de daño (provisorio)."
+tier = 5
+max_rank = 1
+node_type = 4
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-150.0, 0.0)
+neighbor_ids = Array[StringName]([&"hex1_3", &"hex1_5", &"zone_res_3"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"max_hp_mult": 0.06,
+"damage_reduction_pct": 0.02
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_6"]
+script = ExtResource("2_node")
+skill_id = &"hex1_5"
+display_name = "Núcleo Logístico"
+branch_name = "Centro"
+description = "+5% vida máxima y +6% munición recogida (provisorio)."
+tier = 5
+max_rank = 1
+node_type = 4
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-75.0, -129.9)
+neighbor_ids = Array[StringName]([&"hex1_4", &"hex1_0", &"zone_mec_3"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"max_hp_mult": 0.05,
+"extra_ammo_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[resource]
+script = ExtResource("1_sec")
+section_id = &"center_hex1"
+section_title = "Hexágono Central"
+section_kind = 0
+label_text = ""
+label_pos = Vector2(0.0, 0.0)
+nodes = Array[ExtResource("2_node")]([
+SubResource("Skill_1"),
+SubResource("Skill_2"),
+SubResource("Skill_3"),
+SubResource("Skill_4"),
+SubResource("Skill_5"),
+SubResource("Skill_6")
+])

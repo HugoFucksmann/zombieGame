@@ -1,0 +1,529 @@
+[gd_resource type="Resource" script_class="SkillTreeSectionData" load_steps=21 format=3]
+
+[ext_resource type="Script" path="res://data/resources/skill_tree_section_data.gd" id="1_sec"]
+[ext_resource type="Script" path="res://data/resources/skill_node_data.gd" id="2_node"]
+
+[sub_resource type="Resource" id="Skill_1"]
+script = ExtResource("2_node")
+skill_id = &"start_gunslinger"
+display_name = "Origen: Pistolero"
+branch_name = "Pistolero"
+description = "Inicio gratuito de Pistolero."
+tier = 0
+max_rank = 1
+node_type = 3
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-1446.3, -835.0)
+neighbor_ids = Array[StringName]([&"gunslinger_l1", &"gunslinger_r1"])
+is_starting_node = true
+starting_class_id = &"gunslinger"
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_2"]
+script = ExtResource("2_node")
+skill_id = &"gunslinger_l1"
+display_name = "Reflejo Rápido"
+branch_name = "Pistolero · Común"
+description = "-4% cooldown de esquive (provisorio)."
+tier = 1
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-1445.6, -469.7)
+neighbor_ids = Array[StringName]([&"start_gunslinger", &"gunslinger_l2"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"dodge_cooldown_reduction": 0.04
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_3"]
+script = ExtResource("2_node")
+skill_id = &"gunslinger_l2"
+display_name = "Pulso Ágil"
+branch_name = "Pistolero · Común"
+description = "+6% regeneración de stamina y +2% movilidad (provisorio)."
+tier = 2
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-1297.3, -182.3)
+neighbor_ids = Array[StringName]([&"gunslinger_l1", &"gunslinger_l3", &"gunslinger_hub"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"stamina_regen_mult": 0.06,
+"mobility_mult": 0.02
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_4"]
+script = ExtResource("2_node")
+skill_id = &"gunslinger_l3"
+display_name = "Bolsa Ligera"
+branch_name = "Pistolero · Común"
+description = "+8% eficacia de curación y +5% stamina máxima (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-1038.6, -54.4)
+neighbor_ids = Array[StringName]([&"gunslinger_l2", &"hex2_4"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"healing_efficiency_mult": 0.08,
+"max_stamina_mult": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_5"]
+script = ExtResource("2_node")
+skill_id = &"gunslinger_r1"
+display_name = "Encañonado Preciso"
+branch_name = "Pistolero · Común"
+description = "-8% dispersión (provisorio)."
+tier = 1
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-1129.6, -1017.1)
+neighbor_ids = Array[StringName]([&"start_gunslinger", &"gunslinger_r2"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"spread_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_6"]
+script = ExtResource("2_node")
+skill_id = &"gunslinger_r2"
+display_name = "Desenfundo Rápido"
+branch_name = "Pistolero · Común"
+description = "+8% recarga global y -6% retroceso (provisorio)."
+tier = 2
+max_rank = 1
+node_type = 1
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-806.5, -1032.3)
+neighbor_ids = Array[StringName]([&"gunslinger_r1", &"gunslinger_r3", &"gunslinger_hub"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"reload_speed_mult": 0.08,
+"recoil_reduction_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_7"]
+script = ExtResource("2_node")
+skill_id = &"gunslinger_r3"
+display_name = "Cargador de Repuesto"
+branch_name = "Pistolero · Común"
+description = "+10% munición recogida y +5% daño a distancia global (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-566.4, -872.2)
+neighbor_ids = Array[StringName]([&"gunslinger_r2", &"hex2_5"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"extra_ammo_mult": 0.1,
+"ranged_damage_mult": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_8"]
+script = ExtResource("2_node")
+skill_id = &"gunslinger_hub"
+display_name = "Mano Firme"
+branch_name = "Pistolero · Unión"
+description = "-5% cooldown de esquive, +6% recarga global y -8% dispersión (provisorio)."
+tier = 2
+max_rank = 1
+node_type = 1
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-1065.2, -615.0)
+neighbor_ids = Array[StringName]([&"gunslinger_l2", &"gunslinger_r2", &"hex2_mid_5", &"gunslinger_a1", &"gunslinger_b1"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"dodge_cooldown_reduction": 0.05,
+"reload_speed_mult": 0.06,
+"spread_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_9"]
+script = ExtResource("2_node")
+skill_id = &"gunslinger_a1"
+display_name = "Plomo Preciso"
+branch_name = "Pistolero · Doble Tap"
+description = "+8% daño con pistola (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_gunslinger_a"
+cluster_theme = 1
+cluster_center = Vector2(-996.6, -314.2)
+cluster_radius = 58.0
+graph_pos = Vector2(-1050.1, -336.5)
+neighbor_ids = Array[StringName]([&"gunslinger_hub", &"gunslinger_a2", &"gunslinger_a3"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = 2
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_10"]
+script = ExtResource("2_node")
+skill_id = &"gunslinger_a2"
+display_name = "Ojo de Duelo"
+branch_name = "Pistolero · Doble Tap"
+description = "+10% daño por headshot con pistola (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_gunslinger_a"
+cluster_theme = 1
+cluster_center = Vector2(-996.6, -314.2)
+cluster_radius = 58.0
+graph_pos = Vector2(-1018.9, -260.7)
+neighbor_ids = Array[StringName]([&"gunslinger_a1", &"gunslinger_an"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = 2
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"headshot_damage_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_11"]
+script = ExtResource("2_node")
+skill_id = &"gunslinger_a3"
+display_name = "Extractor Veloz"
+branch_name = "Pistolero · Doble Tap"
+description = "+12% recarga y -8% retroceso con pistola (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_gunslinger_a"
+cluster_theme = 1
+cluster_center = Vector2(-996.6, -314.2)
+cluster_radius = 58.0
+graph_pos = Vector2(-974.3, -367.7)
+neighbor_ids = Array[StringName]([&"gunslinger_a1", &"gunslinger_an"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = 2
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"reload_speed_mult": 0.12,
+"recoil_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_12"]
+script = ExtResource("2_node")
+skill_id = &"gunslinger_an"
+display_name = "Tiro a la Sien"
+branch_name = "Pistolero · Doble Tap"
+description = "+8% daño y +10% headshot con pistola (provisorio)."
+tier = 4
+max_rank = 1
+node_type = 1
+node_scope = 1
+cluster_id = &"cluster_gunslinger_a"
+cluster_theme = 1
+cluster_center = Vector2(-996.6, -314.2)
+cluster_radius = 58.0
+graph_pos = Vector2(-943.1, -291.9)
+neighbor_ids = Array[StringName]([&"gunslinger_a2", &"gunslinger_a3", &"gunslinger_ka"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = 2
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.08,
+"headshot_damage_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_13"]
+script = ExtResource("2_node")
+skill_id = &"gunslinger_ka"
+display_name = "Última Bala"
+branch_name = "Pistolero · Doble Tap"
+description = "El último tercio del cargador de pistola inflige +35% daño y +15% headshot (provisorio)."
+tier = 5
+max_rank = 1
+node_type = 2
+node_scope = 1
+cluster_id = &"cluster_gunslinger_a"
+cluster_theme = 1
+cluster_center = Vector2(-996.6, -314.2)
+cluster_radius = 58.0
+graph_pos = Vector2(-867.4, -260.3)
+neighbor_ids = Array[StringName]([&"gunslinger_an"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = 2
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"low_mag_damage_mult": 0.35,
+"headshot_damage_mult": 0.15
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_14"]
+script = ExtResource("2_node")
+skill_id = &"gunslinger_b1"
+display_name = "Tambor Veloz"
+branch_name = "Pistolero · Sombra Rápida"
+description = "+7% daño y +8% recarga con pistola (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_gunslinger_b"
+cluster_theme = 3
+cluster_center = Vector2(-770.5, -706.0)
+cluster_radius = 58.0
+graph_pos = Vector2(-816.6, -741.2)
+neighbor_ids = Array[StringName]([&"gunslinger_hub", &"gunslinger_b2", &"gunslinger_b3"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = 2
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.07,
+"reload_speed_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_15"]
+script = ExtResource("2_node")
+skill_id = &"gunslinger_b2"
+display_name = "Finta Rápida"
+branch_name = "Pistolero · Sombra Rápida"
+description = "-7% cooldown de esquive (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_gunslinger_b"
+cluster_theme = 3
+cluster_center = Vector2(-770.5, -706.0)
+cluster_radius = 58.0
+graph_pos = Vector2(-805.7, -659.9)
+neighbor_ids = Array[StringName]([&"gunslinger_b1", &"gunslinger_bn"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"dodge_cooldown_reduction": 0.07
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_16"]
+script = ExtResource("2_node")
+skill_id = &"gunslinger_b3"
+display_name = "Zancada Ligera"
+branch_name = "Pistolero · Sombra Rápida"
+description = "+3% movilidad y +8% stamina máxima (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_gunslinger_b"
+cluster_theme = 3
+cluster_center = Vector2(-770.5, -706.0)
+cluster_radius = 58.0
+graph_pos = Vector2(-735.3, -752.1)
+neighbor_ids = Array[StringName]([&"gunslinger_b1", &"gunslinger_bn"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"mobility_mult": 0.03,
+"max_stamina_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_17"]
+script = ExtResource("2_node")
+skill_id = &"gunslinger_bn"
+display_name = "Sombra Ágil"
+branch_name = "Pistolero · Sombra Rápida"
+description = "-6% cooldown de esquive y +6% vida máxima (provisorio)."
+tier = 4
+max_rank = 1
+node_type = 1
+node_scope = 1
+cluster_id = &"cluster_gunslinger_b"
+cluster_theme = 3
+cluster_center = Vector2(-770.5, -706.0)
+cluster_radius = 58.0
+graph_pos = Vector2(-724.4, -670.8)
+neighbor_ids = Array[StringName]([&"gunslinger_b2", &"gunslinger_b3", &"gunslinger_kb"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"dodge_cooldown_reduction": 0.06,
+"max_hp_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_18"]
+script = ExtResource("2_node")
+skill_id = &"gunslinger_kb"
+display_name = "Desenfundo en Movimiento"
+branch_name = "Pistolero · Sombra Rápida"
+description = "Tras esquivar, tus próximos 3 disparos con pistola hacen +25% daño sin dispersión extra (provisorio)."
+tier = 5
+max_rank = 1
+node_type = 2
+node_scope = 1
+cluster_id = &"cluster_gunslinger_b"
+cluster_theme = 3
+cluster_center = Vector2(-770.5, -706.0)
+cluster_radius = 58.0
+graph_pos = Vector2(-659.2, -621.0)
+neighbor_ids = Array[StringName]([&"gunslinger_bn"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = 2
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"post_dodge_empower_shots": 3,
+"post_dodge_damage_mult": 0.25
+}
+unlocked_blueprints = Array[StringName]([])
+
+[resource]
+script = ExtResource("1_sec")
+section_id = &"class_gunslinger"
+section_title = "Sector Pistolero"
+section_kind = 2
+label_text = "PISTOLERO"
+label_pos = Vector2(-1520.0, -878.0)
+nodes = Array[ExtResource("2_node")]([
+SubResource("Skill_1"),
+SubResource("Skill_2"),
+SubResource("Skill_3"),
+SubResource("Skill_4"),
+SubResource("Skill_5"),
+SubResource("Skill_6"),
+SubResource("Skill_7"),
+SubResource("Skill_8"),
+SubResource("Skill_9"),
+SubResource("Skill_10"),
+SubResource("Skill_11"),
+SubResource("Skill_12"),
+SubResource("Skill_13"),
+SubResource("Skill_14"),
+SubResource("Skill_15"),
+SubResource("Skill_16"),
+SubResource("Skill_17"),
+SubResource("Skill_18")
+])

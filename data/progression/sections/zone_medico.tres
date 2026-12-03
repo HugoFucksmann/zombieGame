@@ -1,0 +1,241 @@
+[gd_resource type="Resource" script_class="SkillTreeSectionData" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://data/resources/skill_tree_section_data.gd" id="1_sec"]
+[ext_resource type="Script" path="res://data/resources/skill_node_data.gd" id="2_node"]
+
+[sub_resource type="Resource" id="Skill_1"]
+script = ExtResource("2_node")
+skill_id = &"zone_med_1"
+display_name = "Curación Clínica"
+branch_name = "Médico"
+description = "+10% eficacia de curación (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(320.0, 554.3)
+neighbor_ids = Array[StringName]([&"hex2_2", &"zone_med_2"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"healing_efficiency_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_2"]
+script = ExtResource("2_node")
+skill_id = &"zone_med_2"
+display_name = "Manos Firmes"
+branch_name = "Médico"
+description = "+10% velocidad al curar (provisorio, pendiente de animación)."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(237.5, 411.4)
+neighbor_ids = Array[StringName]([&"zone_med_1", &"zone_med_3", &"zone_med_a1"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = true
+pending_blocks_purchase = false
+pending_note = "Velocidad al curar aún pendiente (se compra para avanzar)."
+bonuses_per_rank = {
+"heal_speed_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_3"]
+script = ExtResource("2_node")
+skill_id = &"zone_med_3"
+display_name = "Triaje Avanzado"
+branch_name = "Médico"
+description = "+10% eficacia de curación y +4% vida máxima (provisorio)."
+tier = 4
+max_rank = 1
+node_type = 1
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(155.0, 268.5)
+neighbor_ids = Array[StringName]([&"zone_med_2", &"hex1_2"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"healing_efficiency_mult": 0.1,
+"max_hp_mult": 0.04
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_4"]
+script = ExtResource("2_node")
+skill_id = &"zone_med_a1"
+display_name = "Sutura Rápida"
+branch_name = "Médico"
+description = "+6% vida máxima (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_zone_med"
+cluster_theme = 4
+cluster_center = Vector2(67.5, 480.3)
+cluster_radius = 54.0
+graph_pos = Vector2(117.5, 460.0)
+neighbor_ids = Array[StringName]([&"zone_med_2", &"zone_med_a2", &"zone_med_a3"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"max_hp_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_5"]
+script = ExtResource("2_node")
+skill_id = &"zone_med_a2"
+display_name = "Antiséptico Eficaz"
+branch_name = "Médico"
+description = "+10% eficacia de curación (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_zone_med"
+cluster_theme = 4
+cluster_center = Vector2(67.5, 480.3)
+cluster_radius = 54.0
+graph_pos = Vector2(47.2, 430.3)
+neighbor_ids = Array[StringName]([&"zone_med_a1", &"zone_med_an"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"healing_efficiency_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_6"]
+script = ExtResource("2_node")
+skill_id = &"zone_med_a3"
+display_name = "Vendaje Rápido"
+branch_name = "Médico"
+description = "+15% velocidad al curar (pendiente de soporte en combate)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_zone_med"
+cluster_theme = 4
+cluster_center = Vector2(67.5, 480.3)
+cluster_radius = 54.0
+graph_pos = Vector2(87.8, 530.3)
+neighbor_ids = Array[StringName]([&"zone_med_a1", &"zone_med_an"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = true
+pending_blocks_purchase = false
+pending_note = "Pendiente de animación/tiempo de curación en combate (se compra para avanzar)."
+bonuses_per_rank = {
+"heal_speed_mult": 0.15
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_7"]
+script = ExtResource("2_node")
+skill_id = &"zone_med_an"
+display_name = "Médico de Campo"
+branch_name = "Médico"
+description = "+10 de curación base y +10% eficacia de curación (provisorio)."
+tier = 4
+max_rank = 1
+node_type = 1
+node_scope = 1
+cluster_id = &"cluster_zone_med"
+cluster_theme = 4
+cluster_center = Vector2(67.5, 480.3)
+cluster_radius = 54.0
+graph_pos = Vector2(17.5, 500.6)
+neighbor_ids = Array[StringName]([&"zone_med_a2", &"zone_med_a3", &"zone_med_ka"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"base_heal_power": 10.0,
+"healing_efficiency_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_8"]
+script = ExtResource("2_node")
+skill_id = &"zone_med_ka"
+display_name = "Aura Médica"
+branch_name = "Médico"
+description = "Los botiquines irradian curación a aliados cercanos en un radio de 4.5 m (provisorio)."
+tier = 5
+max_rank = 1
+node_type = 2
+node_scope = 1
+cluster_id = &"cluster_zone_med"
+cluster_theme = 4
+cluster_center = Vector2(67.5, 480.3)
+cluster_radius = 54.0
+graph_pos = Vector2(-54.8, 529.9)
+neighbor_ids = Array[StringName]([&"zone_med_an"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"field_medic_aura_radius": 4.5,
+"healing_efficiency_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[resource]
+script = ExtResource("1_sec")
+section_id = &"zone_medico"
+section_title = "Zona Médico"
+section_kind = 3
+label_text = "MÉDICO"
+label_pos = Vector2(288.0, 272.0)
+nodes = Array[ExtResource("2_node")]([
+SubResource("Skill_1"),
+SubResource("Skill_2"),
+SubResource("Skill_3"),
+SubResource("Skill_4"),
+SubResource("Skill_5"),
+SubResource("Skill_6"),
+SubResource("Skill_7"),
+SubResource("Skill_8")
+])

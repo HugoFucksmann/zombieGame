@@ -1,0 +1,6281 @@
+{
+  "tree_id": "shared_sanctuary_tree",
+  "node_count": 174,
+  "nodes": [
+    {
+      "skill_id": "hex1_0",
+      "display_name": "Núcleo Balístico",
+      "branch_name": "Centro",
+      "description": "+4% daño a distancia global y +4% recarga global (provisorio).",
+      "tier": 5,
+      "max_rank": 1,
+      "node_type": 4,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        75.0,
+        -129.9
+      ],
+      "neighbor_ids": [
+        "hex1_1",
+        "hex1_5",
+        "zone_dist_3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.04,
+        "reload_speed_mult": 0.04
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hex1_1",
+      "display_name": "Núcleo Cinético",
+      "branch_name": "Centro",
+      "description": "+4% stamina máxima y +2% movilidad (provisorio).",
+      "tier": 5,
+      "max_rank": 1,
+      "node_type": 4,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        150.0,
+        0.0
+      ],
+      "neighbor_ids": [
+        "hex1_0",
+        "hex1_2",
+        "zone_mob_3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "max_stamina_mult": 0.04,
+        "mobility_mult": 0.02
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hex1_2",
+      "display_name": "Núcleo Sanitario",
+      "branch_name": "Centro",
+      "description": "+6% eficacia de curación y +4% vida máxima (provisorio).",
+      "tier": 5,
+      "max_rank": 1,
+      "node_type": 4,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        75.0,
+        129.9
+      ],
+      "neighbor_ids": [
+        "hex1_1",
+        "hex1_3",
+        "zone_med_3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "healing_efficiency_mult": 0.06,
+        "max_hp_mult": 0.04
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hex1_3",
+      "display_name": "Núcleo Marcial",
+      "branch_name": "Centro",
+      "description": "+5% daño melee y +5% regeneración de stamina (provisorio).",
+      "tier": 5,
+      "max_rank": 1,
+      "node_type": 4,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -75.0,
+        129.9
+      ],
+      "neighbor_ids": [
+        "hex1_2",
+        "hex1_4",
+        "zone_mel_3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "melee_damage_mult": 0.05,
+        "stamina_regen_mult": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hex1_4",
+      "display_name": "Núcleo Blindado",
+      "branch_name": "Centro",
+      "description": "+6% vida máxima y +2% reducción de daño (provisorio).",
+      "tier": 5,
+      "max_rank": 1,
+      "node_type": 4,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -150.0,
+        0.0
+      ],
+      "neighbor_ids": [
+        "hex1_3",
+        "hex1_5",
+        "zone_res_3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "max_hp_mult": 0.06,
+        "damage_reduction_pct": 0.02
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hex1_5",
+      "display_name": "Núcleo Logístico",
+      "branch_name": "Centro",
+      "description": "+5% vida máxima y +6% munición recogida (provisorio).",
+      "tier": 5,
+      "max_rank": 1,
+      "node_type": 4,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -75.0,
+        -129.9
+      ],
+      "neighbor_ids": [
+        "hex1_4",
+        "hex1_0",
+        "zone_mec_3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "max_hp_mult": 0.05,
+        "extra_ammo_mult": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hex2_0",
+      "display_name": "Vértice Distancia",
+      "branch_name": "2.º Hexágono",
+      "description": "+5% daño a distancia global y -5% dispersión (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        405.0,
+        -701.5
+      ],
+      "neighbor_ids": [
+        "hex2_mid_0",
+        "hex2_mid_1",
+        "zone_dist_1",
+        "soldier_r3",
+        "sniper_l3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.05,
+        "spread_reduction_mult": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hex2_1",
+      "display_name": "Vértice Movilidad",
+      "branch_name": "2.º Hexágono",
+      "description": "+3% movilidad y -5% cooldown de esquive (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        810.0,
+        0.0
+      ],
+      "neighbor_ids": [
+        "hex2_mid_1",
+        "hex2_mid_2",
+        "zone_mob_1",
+        "sniper_r3",
+        "hunter_l3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "mobility_mult": 0.03,
+        "dodge_cooldown_reduction": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hex2_2",
+      "display_name": "Vértice Médico",
+      "branch_name": "2.º Hexágono",
+      "description": "+8% eficacia de curación y +4% vida máxima (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        405.0,
+        701.5
+      ],
+      "neighbor_ids": [
+        "hex2_mid_2",
+        "hex2_mid_3",
+        "zone_med_1",
+        "hunter_r3",
+        "raider_l3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "healing_efficiency_mult": 0.08,
+        "max_hp_mult": 0.04
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hex2_3",
+      "display_name": "Vértice Melee",
+      "branch_name": "2.º Hexágono",
+      "description": "+6% daño melee y +6% velocidad melee (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -405.0,
+        701.5
+      ],
+      "neighbor_ids": [
+        "hex2_mid_3",
+        "hex2_mid_4",
+        "zone_mel_1",
+        "raider_r3",
+        "breacher_l3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "melee_damage_mult": 0.06,
+        "melee_speed_mult": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hex2_4",
+      "display_name": "Vértice Resistencia",
+      "branch_name": "2.º Hexágono",
+      "description": "+1 fila de carga y +3% reducción de daño (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -810.0,
+        0.0
+      ],
+      "neighbor_ids": [
+        "hex2_mid_4",
+        "hex2_mid_5",
+        "zone_res_1",
+        "breacher_r3",
+        "gunslinger_l3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "carry_grid_rows": 1.0,
+        "damage_reduction_pct": 0.03
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hex2_5",
+      "display_name": "Vértice Mecánico",
+      "branch_name": "2.º Hexágono",
+      "description": "+6% vida máxima y +6% stamina máxima (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -405.0,
+        -701.5
+      ],
+      "neighbor_ids": [
+        "hex2_mid_0",
+        "hex2_mid_5",
+        "zone_mec_1",
+        "soldier_l3",
+        "gunslinger_r3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "max_hp_mult": 0.06,
+        "max_stamina_mult": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hex2_mid_0",
+      "display_name": "Enlace Norte",
+      "branch_name": "2.º Hexágono",
+      "description": "+5% daño a distancia global y +5% vida máxima (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        0.0,
+        -755.0
+      ],
+      "neighbor_ids": [
+        "hex2_5",
+        "hex2_0",
+        "soldier_hub"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.05,
+        "max_hp_mult": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hex2_mid_1",
+      "display_name": "Enlace Noreste",
+      "branch_name": "2.º Hexágono",
+      "description": "+5% regeneración de stamina y -5% retroceso (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        653.8,
+        -377.5
+      ],
+      "neighbor_ids": [
+        "hex2_0",
+        "hex2_1",
+        "sniper_hub"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "stamina_regen_mult": 0.05,
+        "recoil_reduction_mult": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hex2_mid_2",
+      "display_name": "Enlace Sureste",
+      "branch_name": "2.º Hexágono",
+      "description": "-8% ruido de disparo y +5% stamina máxima (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        653.8,
+        377.5
+      ],
+      "neighbor_ids": [
+        "hex2_1",
+        "hex2_2",
+        "hunter_hub"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "noise_reduction_mult": 0.08,
+        "max_stamina_mult": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hex2_mid_3",
+      "display_name": "Enlace Sur",
+      "branch_name": "2.º Hexágono",
+      "description": "+6% velocidad de recarga global y +3% movilidad (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        0.0,
+        755.0
+      ],
+      "neighbor_ids": [
+        "hex2_2",
+        "hex2_3",
+        "raider_hub"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "reload_speed_mult": 0.06,
+        "mobility_mult": 0.03
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hex2_mid_4",
+      "display_name": "Enlace Suroeste",
+      "branch_name": "2.º Hexágono",
+      "description": "+6% vida máxima y +5% daño melee (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -653.8,
+        377.5
+      ],
+      "neighbor_ids": [
+        "hex2_3",
+        "hex2_4",
+        "breacher_hub"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "max_hp_mult": 0.06,
+        "melee_damage_mult": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hex2_mid_5",
+      "display_name": "Enlace Noroeste",
+      "branch_name": "2.º Hexágono",
+      "description": "-5% cooldown de esquive y +8% munición recogida (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -653.8,
+        -377.5
+      ],
+      "neighbor_ids": [
+        "hex2_4",
+        "hex2_5",
+        "gunslinger_hub"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "dodge_cooldown_reduction": 0.05,
+        "extra_ammo_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_dist_1",
+      "display_name": "Balística General",
+      "branch_name": "Distancia",
+      "description": "+6% daño a distancia global (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        320.0,
+        -554.3
+      ],
+      "neighbor_ids": [
+        "hex2_0",
+        "zone_dist_2"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_dist_2",
+      "display_name": "Recarga Mecánica",
+      "branch_name": "Distancia",
+      "description": "+8% velocidad de recarga global y -6% retroceso (provisorio).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        237.5,
+        -411.4
+      ],
+      "neighbor_ids": [
+        "zone_dist_1",
+        "zone_dist_3",
+        "zone_dist_a1"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "reload_speed_mult": 0.08,
+        "recoil_reduction_mult": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_dist_3",
+      "display_name": "Arma Secundaria",
+      "branch_name": "Distancia",
+      "description": "+8% daño con pistola y -6% dispersión (provisorio).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        155.0,
+        -268.5
+      ],
+      "neighbor_ids": [
+        "zone_dist_2",
+        "hex1_0"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "pistol_damage_mult": 0.08,
+        "spread_reduction_mult": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_dist_a1",
+      "display_name": "Ojo Calibrado",
+      "branch_name": "Distancia",
+      "description": "+6% daño a distancia global (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_dist",
+      "cluster_theme": 1,
+      "cluster_center": [
+        382.2,
+        -298.6
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        339.6,
+        -331.8
+      ],
+      "neighbor_ids": [
+        "zone_dist_2",
+        "zone_dist_a2",
+        "zone_dist_a3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_dist_a2",
+      "display_name": "Reserva de Cartuchos",
+      "branch_name": "Distancia",
+      "description": "+10% munición extra recogida (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_dist",
+      "cluster_theme": 1,
+      "cluster_center": [
+        382.2,
+        -298.6
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        349.0,
+        -256.0
+      ],
+      "neighbor_ids": [
+        "zone_dist_a1",
+        "zone_dist_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "extra_ammo_mult": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_dist_a3",
+      "display_name": "Freno de Boca",
+      "branch_name": "Distancia",
+      "description": "-10% retroceso y -8% dispersión global (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_dist",
+      "cluster_theme": 1,
+      "cluster_center": [
+        382.2,
+        -298.6
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        415.4,
+        -341.2
+      ],
+      "neighbor_ids": [
+        "zone_dist_a1",
+        "zone_dist_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "recoil_reduction_mult": 0.1,
+        "spread_reduction_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_dist_an",
+      "display_name": "Mira Letal",
+      "branch_name": "Distancia",
+      "description": "+10% daño por headshot y +5% daño a distancia (provisorio).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_dist",
+      "cluster_theme": 1,
+      "cluster_center": [
+        382.2,
+        -298.6
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        424.8,
+        -265.4
+      ],
+      "neighbor_ids": [
+        "zone_dist_a2",
+        "zone_dist_a3",
+        "zone_dist_ka"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "headshot_damage_mult": 0.1,
+        "ranged_damage_mult": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_dist_ka",
+      "display_name": "Disparo Perforante",
+      "branch_name": "Distancia",
+      "description": "Los proyectiles perforan +1 zombi en línea (provisorio).",
+      "tier": 5,
+      "max_rank": 1,
+      "node_type": 2,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_dist",
+      "cluster_theme": 1,
+      "cluster_center": [
+        382.2,
+        -298.6
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        486.3,
+        -217.4
+      ],
+      "neighbor_ids": [
+        "zone_dist_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_pierce_count": 1,
+        "ranged_damage_mult": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_mob_1",
+      "display_name": "Zancada Ágil",
+      "branch_name": "Movilidad",
+      "description": "+3% movilidad unificada (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        640.0,
+        0.0
+      ],
+      "neighbor_ids": [
+        "hex2_1",
+        "zone_mob_2"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "mobility_mult": 0.03
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_mob_2",
+      "display_name": "Pulmón de Acero",
+      "branch_name": "Movilidad",
+      "description": "+10% regeneración de stamina y +5% stamina máxima (provisorio).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        475.0,
+        0.0
+      ],
+      "neighbor_ids": [
+        "zone_mob_1",
+        "zone_mob_3",
+        "zone_mob_a1"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "stamina_regen_mult": 0.1,
+        "max_stamina_mult": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_mob_3",
+      "display_name": "Esquive Instintivo",
+      "branch_name": "Movilidad",
+      "description": "-6% cooldown de esquive (provisorio).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        310.0,
+        0.0
+      ],
+      "neighbor_ids": [
+        "zone_mob_2",
+        "hex1_1"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "dodge_cooldown_reduction": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_mob_a1",
+      "display_name": "Resistencia Aeróbica",
+      "branch_name": "Movilidad",
+      "description": "+6% stamina máxima y +2% movilidad (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_mob",
+      "cluster_theme": 3,
+      "cluster_center": [
+        449.7,
+        181.7
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        457.1,
+        128.2
+      ],
+      "neighbor_ids": [
+        "zone_mob_2",
+        "zone_mob_a2",
+        "zone_mob_a3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "max_stamina_mult": 0.06,
+        "mobility_mult": 0.02
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_mob_a2",
+      "display_name": "Paso Veloz",
+      "branch_name": "Movilidad",
+      "description": "+4% movilidad (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_mob",
+      "cluster_theme": 3,
+      "cluster_center": [
+        449.7,
+        181.7
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        396.2,
+        174.3
+      ],
+      "neighbor_ids": [
+        "zone_mob_a1",
+        "zone_mob_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "mobility_mult": 0.04
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_mob_a3",
+      "display_name": "Evasión Ágil",
+      "branch_name": "Movilidad",
+      "description": "-7% cooldown de esquive y +8% regeneración de stamina (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_mob",
+      "cluster_theme": 3,
+      "cluster_center": [
+        449.7,
+        181.7
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        503.2,
+        189.1
+      ],
+      "neighbor_ids": [
+        "zone_mob_a1",
+        "zone_mob_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "dodge_cooldown_reduction": 0.07,
+        "stamina_regen_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_mob_an",
+      "display_name": "Paso Fantasma",
+      "branch_name": "Movilidad",
+      "description": "+4% movilidad y -6% cooldown de esquive (provisorio).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_mob",
+      "cluster_theme": 3,
+      "cluster_center": [
+        449.7,
+        181.7
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        442.3,
+        235.2
+      ],
+      "neighbor_ids": [
+        "zone_mob_a2",
+        "zone_mob_a3",
+        "zone_mob_ka"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "mobility_mult": 0.04,
+        "dodge_cooldown_reduction": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_mob_ka",
+      "display_name": "Adrenalina Letal",
+      "branch_name": "Movilidad",
+      "description": "Cada baja propia restaura +10 de stamina al instante (provisorio).",
+      "tier": 5,
+      "max_rank": 1,
+      "node_type": 2,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_mob",
+      "cluster_theme": 3,
+      "cluster_center": [
+        449.7,
+        181.7
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        431.5,
+        312.4
+      ],
+      "neighbor_ids": [
+        "zone_mob_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "stamina_on_own_kill": 10.0
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_med_1",
+      "display_name": "Curación Clínica",
+      "branch_name": "Médico",
+      "description": "+10% eficacia de curación (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        320.0,
+        554.3
+      ],
+      "neighbor_ids": [
+        "hex2_2",
+        "zone_med_2"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "healing_efficiency_mult": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_med_2",
+      "display_name": "Manos Firmes",
+      "branch_name": "Médico",
+      "description": "+10% velocidad al curar (provisorio, pendiente de animación).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        237.5,
+        411.4
+      ],
+      "neighbor_ids": [
+        "zone_med_1",
+        "zone_med_3",
+        "zone_med_a1"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": true,
+      "pending_blocks_purchase": false,
+      "pending_note": "Velocidad al curar aún pendiente (se compra para avanzar).",
+      "bonuses_per_rank": {
+        "heal_speed_mult": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_med_3",
+      "display_name": "Triaje Avanzado",
+      "branch_name": "Médico",
+      "description": "+10% eficacia de curación y +4% vida máxima (provisorio).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        155.0,
+        268.5
+      ],
+      "neighbor_ids": [
+        "zone_med_2",
+        "hex1_2"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "healing_efficiency_mult": 0.1,
+        "max_hp_mult": 0.04
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_med_a1",
+      "display_name": "Sutura Rápida",
+      "branch_name": "Médico",
+      "description": "+6% vida máxima (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_med",
+      "cluster_theme": 4,
+      "cluster_center": [
+        67.5,
+        480.3
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        117.5,
+        460.0
+      ],
+      "neighbor_ids": [
+        "zone_med_2",
+        "zone_med_a2",
+        "zone_med_a3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "max_hp_mult": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_med_a2",
+      "display_name": "Antiséptico Eficaz",
+      "branch_name": "Médico",
+      "description": "+10% eficacia de curación (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_med",
+      "cluster_theme": 4,
+      "cluster_center": [
+        67.5,
+        480.3
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        47.2,
+        430.3
+      ],
+      "neighbor_ids": [
+        "zone_med_a1",
+        "zone_med_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "healing_efficiency_mult": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_med_a3",
+      "display_name": "Vendaje Rápido",
+      "branch_name": "Médico",
+      "description": "+15% velocidad al curar (pendiente de soporte en combate).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_med",
+      "cluster_theme": 4,
+      "cluster_center": [
+        67.5,
+        480.3
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        87.8,
+        530.3
+      ],
+      "neighbor_ids": [
+        "zone_med_a1",
+        "zone_med_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": true,
+      "pending_blocks_purchase": false,
+      "pending_note": "Pendiente de animación/tiempo de curación en combate (se compra para avanzar).",
+      "bonuses_per_rank": {
+        "heal_speed_mult": 0.15
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_med_an",
+      "display_name": "Médico de Campo",
+      "branch_name": "Médico",
+      "description": "+10 de curación base y +10% eficacia de curación (provisorio).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_med",
+      "cluster_theme": 4,
+      "cluster_center": [
+        67.5,
+        480.3
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        17.5,
+        500.6
+      ],
+      "neighbor_ids": [
+        "zone_med_a2",
+        "zone_med_a3",
+        "zone_med_ka"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "base_heal_power": 10.0,
+        "healing_efficiency_mult": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_med_ka",
+      "display_name": "Aura Médica",
+      "branch_name": "Médico",
+      "description": "Los botiquines irradian curación a aliados cercanos en un radio de 4.5 m (provisorio).",
+      "tier": 5,
+      "max_rank": 1,
+      "node_type": 2,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_med",
+      "cluster_theme": 4,
+      "cluster_center": [
+        67.5,
+        480.3
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        -54.8,
+        529.9
+      ],
+      "neighbor_ids": [
+        "zone_med_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "field_medic_aura_radius": 4.5,
+        "healing_efficiency_mult": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_mel_1",
+      "display_name": "Golpe Contundente",
+      "branch_name": "Melee",
+      "description": "+8% daño melee (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -320.0,
+        554.3
+      ],
+      "neighbor_ids": [
+        "hex2_3",
+        "zone_mel_2"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "melee_damage_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_mel_2",
+      "display_name": "Barrido Amplio",
+      "branch_name": "Melee",
+      "description": "+10% arco de ataque melee y +6% velocidad melee (provisorio).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -237.5,
+        411.4
+      ],
+      "neighbor_ids": [
+        "zone_mel_1",
+        "zone_mel_3",
+        "zone_mel_a1"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "melee_arc_mult": 0.1,
+        "melee_speed_mult": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_mel_3",
+      "display_name": "Economía de Esfuerzo",
+      "branch_name": "Melee",
+      "description": "-8% gasto de stamina en melee (provisorio).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -155.0,
+        268.5
+      ],
+      "neighbor_ids": [
+        "zone_mel_2",
+        "hex1_3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "melee_stamina_cost_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_mel_a1",
+      "display_name": "Esgrima Ligera",
+      "branch_name": "Melee",
+      "description": "+8% velocidad de ataque melee (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_mel",
+      "cluster_theme": 1,
+      "cluster_center": [
+        -382.2,
+        298.6
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        -339.6,
+        331.8
+      ],
+      "neighbor_ids": [
+        "zone_mel_2",
+        "zone_mel_a2",
+        "zone_mel_a3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "melee_speed_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_mel_a2",
+      "display_name": "Filo Pesado",
+      "branch_name": "Melee",
+      "description": "+10% daño melee (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_mel",
+      "cluster_theme": 1,
+      "cluster_center": [
+        -382.2,
+        298.6
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        -349.0,
+        256.0
+      ],
+      "neighbor_ids": [
+        "zone_mel_a1",
+        "zone_mel_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "melee_damage_mult": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_mel_a3",
+      "display_name": "Golpe Incisivo",
+      "branch_name": "Melee",
+      "description": "-12% coste de stamina melee y +12% desmembramiento (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_mel",
+      "cluster_theme": 1,
+      "cluster_center": [
+        -382.2,
+        298.6
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        -415.4,
+        341.2
+      ],
+      "neighbor_ids": [
+        "zone_mel_a1",
+        "zone_mel_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "melee_stamina_cost_mult": -0.12,
+        "dismember_bonus": 0.12
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_mel_an",
+      "display_name": "Corte Brutal",
+      "branch_name": "Melee",
+      "description": "+10% daño melee y +15% desmembramiento (provisorio).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_mel",
+      "cluster_theme": 1,
+      "cluster_center": [
+        -382.2,
+        298.6
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        -424.8,
+        265.4
+      ],
+      "neighbor_ids": [
+        "zone_mel_a2",
+        "zone_mel_a3",
+        "zone_mel_ka"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "melee_damage_mult": 0.1,
+        "dismember_bonus": 0.15
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_mel_ka",
+      "display_name": "Impacto de Derribo",
+      "branch_name": "Melee",
+      "description": "Los golpes melee aplican derribo contundente (+30% fuerza, +8% daño melee) (provisorio).",
+      "tier": 5,
+      "max_rank": 1,
+      "node_type": 2,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_mel",
+      "cluster_theme": 1,
+      "cluster_center": [
+        -382.2,
+        298.6
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        -486.3,
+        217.4
+      ],
+      "neighbor_ids": [
+        "zone_mel_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "knockdown_bonus": 0.3,
+        "melee_damage_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_res_1",
+      "display_name": "Vitalidad Pura",
+      "branch_name": "Resistencia",
+      "description": "+8% vida máxima (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -640.0,
+        0.0
+      ],
+      "neighbor_ids": [
+        "hex2_4",
+        "zone_res_2"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "max_hp_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_res_2",
+      "display_name": "Piel Curtida",
+      "branch_name": "Resistencia",
+      "description": "+4% reducción de daño y +5% vida máxima (provisorio).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -475.0,
+        0.0
+      ],
+      "neighbor_ids": [
+        "zone_res_1",
+        "zone_res_3",
+        "zone_res_a1"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "damage_reduction_pct": 0.04,
+        "max_hp_mult": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_res_3",
+      "display_name": "Arnés Reforzado",
+      "branch_name": "Resistencia",
+      "description": "+1 fila de capacidad de carga (provisorio).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -310.0,
+        0.0
+      ],
+      "neighbor_ids": [
+        "zone_res_2",
+        "hex1_4"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "carry_grid_rows": 1.0
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_res_a1",
+      "display_name": "Coraza Interna",
+      "branch_name": "Resistencia",
+      "description": "+6% vida máxima (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_res",
+      "cluster_theme": 2,
+      "cluster_center": [
+        -449.7,
+        -181.7
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        -457.1,
+        -128.2
+      ],
+      "neighbor_ids": [
+        "zone_res_2",
+        "zone_res_a2",
+        "zone_res_a3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "max_hp_mult": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_res_a2",
+      "display_name": "Chaleco Interior",
+      "branch_name": "Resistencia",
+      "description": "+4% reducción de daño (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_res",
+      "cluster_theme": 2,
+      "cluster_center": [
+        -449.7,
+        -181.7
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        -396.2,
+        -174.3
+      ],
+      "neighbor_ids": [
+        "zone_res_a1",
+        "zone_res_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "damage_reduction_pct": 0.04
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_res_a3",
+      "display_name": "Aliento Firme",
+      "branch_name": "Resistencia",
+      "description": "+8% stamina máxima y +8% regeneración de stamina (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_res",
+      "cluster_theme": 2,
+      "cluster_center": [
+        -449.7,
+        -181.7
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        -503.2,
+        -189.1
+      ],
+      "neighbor_ids": [
+        "zone_res_a1",
+        "zone_res_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "max_stamina_mult": 0.08,
+        "stamina_regen_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_res_an",
+      "display_name": "Bastión Personal",
+      "branch_name": "Resistencia",
+      "description": "+4% reducción de daño y +6% vida máxima (provisorio).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_res",
+      "cluster_theme": 2,
+      "cluster_center": [
+        -449.7,
+        -181.7
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        -442.3,
+        -235.2
+      ],
+      "neighbor_ids": [
+        "zone_res_a2",
+        "zone_res_a3",
+        "zone_res_ka"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "damage_reduction_pct": 0.04,
+        "max_hp_mult": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_res_ka",
+      "display_name": "Menos Interrupción",
+      "branch_name": "Resistencia",
+      "description": "Reduce interrupciones por golpe recibido (pendiente, final de cadena).",
+      "tier": 5,
+      "max_rank": 1,
+      "node_type": 2,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_res",
+      "cluster_theme": 2,
+      "cluster_center": [
+        -449.7,
+        -181.7
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        -431.5,
+        -312.4
+      ],
+      "neighbor_ids": [
+        "zone_res_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": true,
+      "pending_blocks_purchase": true,
+      "pending_note": "Pendiente de implementación: final de cadena no comprable aún.",
+      "bonuses_per_rank": {
+        "interruption_resistance": 0.35
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_mec_1",
+      "display_name": "Obra Ligera",
+      "branch_name": "Mecánico",
+      "description": "+10% velocidad de obra (provisorio, pendiente de soporte en base).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -320.0,
+        -554.3
+      ],
+      "neighbor_ids": [
+        "hex2_5",
+        "zone_mec_2"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": true,
+      "pending_blocks_purchase": false,
+      "pending_note": "Pendiente de soporte en base (se compra para avanzar).",
+      "bonuses_per_rank": {
+        "build_speed_mult": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_mec_2",
+      "display_name": "Mantenimiento",
+      "branch_name": "Mecánico",
+      "description": "+10% eficacia de reparación (provisorio, pendiente de soporte en base).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -237.5,
+        -411.4
+      ],
+      "neighbor_ids": [
+        "zone_mec_1",
+        "zone_mec_3",
+        "zone_mec_a1"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": true,
+      "pending_blocks_purchase": false,
+      "pending_note": "Pendiente de soporte en base (se compra para avanzar).",
+      "bonuses_per_rank": {
+        "repair_efficiency_mult": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_mec_3",
+      "display_name": "Obra Pesada",
+      "branch_name": "Mecánico",
+      "description": "+10% velocidad de obra (provisorio, pendiente de soporte en base).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -155.0,
+        -268.5
+      ],
+      "neighbor_ids": [
+        "zone_mec_2",
+        "hex1_5"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": true,
+      "pending_blocks_purchase": false,
+      "pending_note": "Pendiente de soporte en base (se compra para avanzar).",
+      "bonuses_per_rank": {
+        "build_speed_mult": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_mec_a1",
+      "display_name": "Soldadura Rápida",
+      "branch_name": "Mecánico",
+      "description": "+10% reparación (provisorio, pendiente de soporte en base).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_mec",
+      "cluster_theme": 4,
+      "cluster_center": [
+        -67.5,
+        -480.3
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        -117.5,
+        -460.0
+      ],
+      "neighbor_ids": [
+        "zone_mec_2",
+        "zone_mec_a2",
+        "zone_mec_a3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": true,
+      "pending_blocks_purchase": false,
+      "pending_note": "Pendiente de soporte en base (se compra para avanzar).",
+      "bonuses_per_rank": {
+        "repair_efficiency_mult": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_mec_a2",
+      "display_name": "Montaje Ágil",
+      "branch_name": "Mecánico",
+      "description": "+12% velocidad de obra (provisorio, pendiente de soporte en base).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_mec",
+      "cluster_theme": 4,
+      "cluster_center": [
+        -67.5,
+        -480.3
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        -47.2,
+        -430.3
+      ],
+      "neighbor_ids": [
+        "zone_mec_a1",
+        "zone_mec_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": true,
+      "pending_blocks_purchase": false,
+      "pending_note": "Pendiente de soporte en base (se compra para avanzar).",
+      "bonuses_per_rank": {
+        "build_speed_mult": 0.12
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_mec_a3",
+      "display_name": "Mantenimiento Preciso",
+      "branch_name": "Mecánico",
+      "description": "+12% eficacia de reparación (provisorio, pendiente de soporte en base).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_mec",
+      "cluster_theme": 4,
+      "cluster_center": [
+        -67.5,
+        -480.3
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        -87.8,
+        -530.3
+      ],
+      "neighbor_ids": [
+        "zone_mec_a1",
+        "zone_mec_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": true,
+      "pending_blocks_purchase": false,
+      "pending_note": "Pendiente de soporte en base (se compra para avanzar).",
+      "bonuses_per_rank": {
+        "repair_efficiency_mult": 0.12
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_mec_an",
+      "display_name": "Ingeniería Táctica",
+      "branch_name": "Mecánico",
+      "description": "+15% velocidad de obra y +10% reparación (provisorio, pendiente de soporte en base).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_mec",
+      "cluster_theme": 4,
+      "cluster_center": [
+        -67.5,
+        -480.3
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        -17.5,
+        -500.6
+      ],
+      "neighbor_ids": [
+        "zone_mec_a2",
+        "zone_mec_a3",
+        "zone_mec_ka"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": true,
+      "pending_blocks_purchase": false,
+      "pending_note": "Pendiente de soporte en base (se compra para avanzar).",
+      "bonuses_per_rank": {
+        "build_speed_mult": 0.15,
+        "repair_efficiency_mult": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "zone_mec_ka",
+      "display_name": "Construcciones Mejores",
+      "branch_name": "Mecánico",
+      "description": "Estructuras reforzadas de base (pendiente, final de cadena).",
+      "tier": 5,
+      "max_rank": 1,
+      "node_type": 2,
+      "node_scope": 1,
+      "cluster_id": "cluster_zone_mec",
+      "cluster_theme": 4,
+      "cluster_center": [
+        -67.5,
+        -480.3
+      ],
+      "cluster_radius": 54.0,
+      "graph_pos": [
+        54.8,
+        -529.9
+      ],
+      "neighbor_ids": [
+        "zone_mec_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": true,
+      "pending_blocks_purchase": true,
+      "pending_note": "Pendiente de implementación: final de cadena no comprable aún.",
+      "bonuses_per_rank": {
+        "improved_constructions_mult": 0.25
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "start_soldier",
+      "display_name": "Origen: Soldado",
+      "branch_name": "Soldado",
+      "description": "Inicio gratuito de Soldado.",
+      "tier": 0,
+      "max_rank": 1,
+      "node_type": 3,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        0.0,
+        -1670.0
+      ],
+      "neighbor_ids": [
+        "soldier_l1",
+        "soldier_r1"
+      ],
+      "is_starting_node": true,
+      "starting_class_id": "soldier",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {},
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "soldier_l1",
+      "display_name": "Vigor de Infantería",
+      "branch_name": "Soldado · Común",
+      "description": "+5% vida máxima (provisorio).",
+      "tier": 1,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -316.0,
+        -1486.8
+      ],
+      "neighbor_ids": [
+        "start_soldier",
+        "soldier_l2"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "max_hp_mult": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "soldier_l2",
+      "display_name": "Paso Firme",
+      "branch_name": "Soldado · Común",
+      "description": "+5% stamina máxima y +4% regeneración de stamina (provisorio).",
+      "tier": 2,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -490.7,
+        -1214.6
+      ],
+      "neighbor_ids": [
+        "soldier_l1",
+        "soldier_l3",
+        "soldier_hub"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "max_stamina_mult": 0.05,
+        "stamina_regen_mult": 0.04
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "soldier_l3",
+      "display_name": "Coraza de Patrulla",
+      "branch_name": "Soldado · Común",
+      "description": "+3% reducción de daño y +5% vida máxima (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -472.2,
+        -926.6
+      ],
+      "neighbor_ids": [
+        "soldier_l2",
+        "hex2_5"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "damage_reduction_pct": 0.03,
+        "max_hp_mult": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "soldier_r1",
+      "display_name": "Puntería Básica",
+      "branch_name": "Soldado · Común",
+      "description": "+5% daño a distancia global (provisorio).",
+      "tier": 1,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        316.0,
+        -1486.8
+      ],
+      "neighbor_ids": [
+        "start_soldier",
+        "soldier_r2"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "soldier_r2",
+      "display_name": "Control de Retroceso",
+      "branch_name": "Soldado · Común",
+      "description": "-8% retroceso y -6% dispersión (provisorio).",
+      "tier": 2,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        490.7,
+        -1214.6
+      ],
+      "neighbor_ids": [
+        "soldier_r1",
+        "soldier_r3",
+        "soldier_hub"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "recoil_reduction_mult": 0.08,
+        "spread_reduction_mult": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "soldier_r3",
+      "display_name": "Abastecimiento",
+      "branch_name": "Soldado · Común",
+      "description": "+6% recarga global y +10% munición recogida (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        472.2,
+        -926.6
+      ],
+      "neighbor_ids": [
+        "soldier_r2",
+        "hex2_0"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "reload_speed_mult": 0.06,
+        "extra_ammo_mult": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "soldier_hub",
+      "display_name": "Entrenamiento Táctico",
+      "branch_name": "Soldado · Unión",
+      "description": "+6% vida máxima, +6% recarga global y -6% retroceso (provisorio).",
+      "tier": 2,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        0.0,
+        -1230.0
+      ],
+      "neighbor_ids": [
+        "soldier_l2",
+        "soldier_r2",
+        "hex2_mid_0",
+        "soldier_a1",
+        "soldier_b1"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "max_hp_mult": 0.06,
+        "reload_speed_mult": 0.06,
+        "recoil_reduction_mult": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "soldier_a1",
+      "display_name": "Cadencia de Asalto",
+      "branch_name": "Soldado · Fuego Sostenido",
+      "description": "+7% daño con rifle de asalto (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_soldier_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        -226.2,
+        -1020.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -233.6,
+        -1077.7
+      ],
+      "neighbor_ids": [
+        "soldier_hub",
+        "soldier_a2",
+        "soldier_a3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 4,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.07
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "soldier_a2",
+      "display_name": "Munición Pesada",
+      "branch_name": "Soldado · Fuego Sostenido",
+      "description": "+8% daño con rifle de asalto (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_soldier_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        -226.2,
+        -1020.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -283.7,
+        -1012.8
+      ],
+      "neighbor_ids": [
+        "soldier_a1",
+        "soldier_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 4,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "soldier_a3",
+      "display_name": "Recarga Táctica",
+      "branch_name": "Soldado · Fuego Sostenido",
+      "description": "+10% velocidad de recarga con rifle de asalto (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_soldier_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        -226.2,
+        -1020.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -168.7,
+        -1027.6
+      ],
+      "neighbor_ids": [
+        "soldier_a1",
+        "soldier_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 4,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "reload_speed_mult": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "soldier_an",
+      "display_name": "Cargador de Combate",
+      "branch_name": "Soldado · Fuego Sostenido",
+      "description": "+8% daño y +10% recarga con rifle de asalto (provisorio).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 1,
+      "cluster_id": "cluster_soldier_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        -226.2,
+        -1020.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -218.8,
+        -962.7
+      ],
+      "neighbor_ids": [
+        "soldier_a2",
+        "soldier_a3",
+        "soldier_ka"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 4,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.08,
+        "reload_speed_mult": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "soldier_ka",
+      "display_name": "Cargador Letal",
+      "branch_name": "Soldado · Fuego Sostenido",
+      "description": "Los primeros 8 disparos tras recargar hacen +30% de daño con rifle de asalto (provisorio).",
+      "tier": 5,
+      "max_rank": 1,
+      "node_type": 2,
+      "node_scope": 1,
+      "cluster_id": "cluster_soldier_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        -226.2,
+        -1020.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -208.3,
+        -881.4
+      ],
+      "neighbor_ids": [
+        "soldier_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 4,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "post_reload_empower_shots": 8,
+        "post_reload_damage_mult": 0.3
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "soldier_b1",
+      "display_name": "Cañón Pesado",
+      "branch_name": "Soldado · Infantería de Choque",
+      "description": "+7% daño con rifle de asalto y -6% retroceso (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_soldier_b",
+      "cluster_theme": 2,
+      "cluster_center": [
+        226.2,
+        -1020.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        233.6,
+        -1077.7
+      ],
+      "neighbor_ids": [
+        "soldier_hub",
+        "soldier_b2",
+        "soldier_b3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 4,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.07,
+        "recoil_reduction_mult": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "soldier_b2",
+      "display_name": "Chasis Reforzado",
+      "branch_name": "Soldado · Infantería de Choque",
+      "description": "+8% vida máxima (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_soldier_b",
+      "cluster_theme": 2,
+      "cluster_center": [
+        226.2,
+        -1020.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        168.7,
+        -1027.6
+      ],
+      "neighbor_ids": [
+        "soldier_b1",
+        "soldier_bn"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "max_hp_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "soldier_b3",
+      "display_name": "Placa Balística",
+      "branch_name": "Soldado · Infantería de Choque",
+      "description": "+4% reducción de daño y +6% stamina máxima (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_soldier_b",
+      "cluster_theme": 2,
+      "cluster_center": [
+        226.2,
+        -1020.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        283.7,
+        -1012.8
+      ],
+      "neighbor_ids": [
+        "soldier_b1",
+        "soldier_bn"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "damage_reduction_pct": 0.04,
+        "max_stamina_mult": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "soldier_bn",
+      "display_name": "Trinchera Viva",
+      "branch_name": "Soldado · Infantería de Choque",
+      "description": "+10% vida máxima y +4% reducción de daño (provisorio).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 1,
+      "cluster_id": "cluster_soldier_b",
+      "cluster_theme": 2,
+      "cluster_center": [
+        226.2,
+        -1020.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        218.8,
+        -962.7
+      ],
+      "neighbor_ids": [
+        "soldier_b2",
+        "soldier_b3",
+        "soldier_kb"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "max_hp_mult": 0.1,
+        "damage_reduction_pct": 0.04
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "soldier_kb",
+      "display_name": "Posición Firme",
+      "branch_name": "Soldado · Infantería de Choque",
+      "description": "-25% de daño recibido mientras no estás corriendo (provisorio).",
+      "tier": 5,
+      "max_rank": 1,
+      "node_type": 2,
+      "node_scope": 1,
+      "cluster_id": "cluster_soldier_b",
+      "cluster_theme": 2,
+      "cluster_center": [
+        226.2,
+        -1020.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        208.3,
+        -881.4
+      ],
+      "neighbor_ids": [
+        "soldier_bn"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "not_sprinting_dr_pct": 0.25
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "start_sniper",
+      "display_name": "Origen: Francotirador",
+      "branch_name": "Francotirador",
+      "description": "Inicio gratuito de Francotirador.",
+      "tier": 0,
+      "max_rank": 1,
+      "node_type": 3,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        1446.3,
+        -835.0
+      ],
+      "neighbor_ids": [
+        "sniper_l1",
+        "sniper_r1"
+      ],
+      "is_starting_node": true,
+      "starting_class_id": "sniper",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {},
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "sniper_l1",
+      "display_name": "Calma de Tirador",
+      "branch_name": "Francotirador · Común",
+      "description": "+5% stamina máxima (provisorio).",
+      "tier": 1,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        1129.6,
+        -1017.1
+      ],
+      "neighbor_ids": [
+        "start_sniper",
+        "sniper_l2"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "max_stamina_mult": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "sniper_l2",
+      "display_name": "Silencio Operativo",
+      "branch_name": "Francotirador · Común",
+      "description": "-10% ruido de disparo y +5% regeneración de stamina (provisorio).",
+      "tier": 2,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        806.5,
+        -1032.3
+      ],
+      "neighbor_ids": [
+        "sniper_l1",
+        "sniper_l3",
+        "sniper_hub"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "noise_reduction_mult": 0.1,
+        "stamina_regen_mult": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "sniper_l3",
+      "display_name": "Despliegue Ágil",
+      "branch_name": "Francotirador · Común",
+      "description": "+3% movilidad y -5% cooldown de esquive (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        566.4,
+        -872.2
+      ],
+      "neighbor_ids": [
+        "sniper_l2",
+        "hex2_0"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "mobility_mult": 0.03,
+        "dodge_cooldown_reduction": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "sniper_r1",
+      "display_name": "Óptica Común",
+      "branch_name": "Francotirador · Común",
+      "description": "-8% dispersión (provisorio).",
+      "tier": 1,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        1445.6,
+        -469.7
+      ],
+      "neighbor_ids": [
+        "start_sniper",
+        "sniper_r2"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "spread_reduction_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "sniper_r2",
+      "display_name": "Balística de Largo Alcance",
+      "branch_name": "Francotirador · Común",
+      "description": "+6% daño a distancia global y -6% retroceso (provisorio).",
+      "tier": 2,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        1297.3,
+        -182.3
+      ],
+      "neighbor_ids": [
+        "sniper_r1",
+        "sniper_r3",
+        "sniper_hub"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.06,
+        "recoil_reduction_mult": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "sniper_r3",
+      "display_name": "Cargador Ordenado",
+      "branch_name": "Francotirador · Común",
+      "description": "+6% recarga global y +10% munición recogida (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        1038.6,
+        -54.4
+      ],
+      "neighbor_ids": [
+        "sniper_r2",
+        "hex2_1"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "reload_speed_mult": 0.06,
+        "extra_ammo_mult": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "sniper_hub",
+      "display_name": "Ojo de Halcón",
+      "branch_name": "Francotirador · Unión",
+      "description": "+6% daño a distancia global, -8% dispersión y -8% ruido (provisorio).",
+      "tier": 2,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        1065.2,
+        -615.0
+      ],
+      "neighbor_ids": [
+        "sniper_l2",
+        "sniper_r2",
+        "hex2_mid_1",
+        "sniper_a1",
+        "sniper_b1"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.06,
+        "spread_reduction_mult": 0.08,
+        "noise_reduction_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "sniper_a1",
+      "display_name": "Calibre Pesado",
+      "branch_name": "Francotirador · Tiro Letal",
+      "description": "+8% daño con rifle de precisión (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_sniper_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        770.5,
+        -706.0
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        816.6,
+        -741.2
+      ],
+      "neighbor_ids": [
+        "sniper_hub",
+        "sniper_a2",
+        "sniper_a3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "sniper_a2",
+      "display_name": "Caza Cabezas",
+      "branch_name": "Francotirador · Tiro Letal",
+      "description": "+10% daño por headshot con rifle de precisión (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_sniper_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        770.5,
+        -706.0
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        735.3,
+        -752.1
+      ],
+      "neighbor_ids": [
+        "sniper_a1",
+        "sniper_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "headshot_damage_mult": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "sniper_a3",
+      "display_name": "Cañón Flotante",
+      "branch_name": "Francotirador · Tiro Letal",
+      "description": "-10% dispersión y +8% recarga con rifle de precisión (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_sniper_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        770.5,
+        -706.0
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        805.7,
+        -659.9
+      ],
+      "neighbor_ids": [
+        "sniper_a1",
+        "sniper_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "spread_reduction_mult": 0.1,
+        "reload_speed_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "sniper_an",
+      "display_name": "Mira Teleobjetivo",
+      "branch_name": "Francotirador · Tiro Letal",
+      "description": "+12% daño por headshot y +8% daño con rifle de precisión (provisorio).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 1,
+      "cluster_id": "cluster_sniper_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        770.5,
+        -706.0
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        724.4,
+        -670.8
+      ],
+      "neighbor_ids": [
+        "sniper_a2",
+        "sniper_a3",
+        "sniper_ka"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "headshot_damage_mult": 0.12,
+        "ranged_damage_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "sniper_ka",
+      "display_name": "Primer Impacto Letal",
+      "branch_name": "Francotirador · Tiro Letal",
+      "description": "El primer headshot contra un zombi con vida completa inflige +40% daño extra (provisorio).",
+      "tier": 5,
+      "max_rank": 1,
+      "node_type": 2,
+      "node_scope": 1,
+      "cluster_id": "cluster_sniper_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        770.5,
+        -706.0
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        659.2,
+        -621.0
+      ],
+      "neighbor_ids": [
+        "sniper_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "full_hp_target_headshot_mult": 0.4
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "sniper_b1",
+      "display_name": "Cerrojo Silenciado",
+      "branch_name": "Francotirador · Vigilante Silencioso",
+      "description": "+7% daño con rifle de precisión y -10% ruido (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_sniper_b",
+      "cluster_theme": 4,
+      "cluster_center": [
+        996.6,
+        -314.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        1050.1,
+        -336.5
+      ],
+      "neighbor_ids": [
+        "sniper_hub",
+        "sniper_b2",
+        "sniper_b3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.07,
+        "noise_reduction_mult": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "sniper_b2",
+      "display_name": "Supresor Artesanal",
+      "branch_name": "Francotirador · Vigilante Silencioso",
+      "description": "-12% ruido de disparo (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_sniper_b",
+      "cluster_theme": 4,
+      "cluster_center": [
+        996.6,
+        -314.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        974.3,
+        -367.7
+      ],
+      "neighbor_ids": [
+        "sniper_b1",
+        "sniper_bn"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "noise_reduction_mult": 0.12
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "sniper_b3",
+      "display_name": "Respiración Controlada",
+      "branch_name": "Francotirador · Vigilante Silencioso",
+      "description": "-10% retroceso con sniper y +8% stamina máxima (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_sniper_b",
+      "cluster_theme": 4,
+      "cluster_center": [
+        996.6,
+        -314.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        1018.9,
+        -260.7
+      ],
+      "neighbor_ids": [
+        "sniper_b1",
+        "sniper_bn"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "recoil_reduction_mult": 0.1,
+        "max_stamina_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "sniper_bn",
+      "display_name": "Posición Oculta",
+      "branch_name": "Francotirador · Vigilante Silencioso",
+      "description": "-15% ruido de disparo y +8% stamina máxima (provisorio).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 1,
+      "cluster_id": "cluster_sniper_b",
+      "cluster_theme": 4,
+      "cluster_center": [
+        996.6,
+        -314.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        943.1,
+        -291.9
+      ],
+      "neighbor_ids": [
+        "sniper_b2",
+        "sniper_b3",
+        "sniper_kb"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "noise_reduction_mult": 0.15,
+        "max_stamina_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "sniper_kb",
+      "display_name": "Mira Inmóvil",
+      "branch_name": "Francotirador · Vigilante Silencioso",
+      "description": "Al permanecer quieto 1.2s ganás +20% de daño con rifle de precisión y -35% ruido (provisorio).",
+      "tier": 5,
+      "max_rank": 1,
+      "node_type": 2,
+      "node_scope": 1,
+      "cluster_id": "cluster_sniper_b",
+      "cluster_theme": 4,
+      "cluster_center": [
+        996.6,
+        -314.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        867.4,
+        -260.3
+      ],
+      "neighbor_ids": [
+        "sniper_bn"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "stationary_damage_mult": 0.2,
+        "noise_reduction_mult": 0.35
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "start_hunter",
+      "display_name": "Origen: Cazador",
+      "branch_name": "Cazador",
+      "description": "Inicio gratuito de Cazador.",
+      "tier": 0,
+      "max_rank": 1,
+      "node_type": 3,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        1446.3,
+        835.0
+      ],
+      "neighbor_ids": [
+        "hunter_l1",
+        "hunter_r1"
+      ],
+      "is_starting_node": true,
+      "starting_class_id": "hunter",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {},
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hunter_l1",
+      "display_name": "Resistencia de Campo",
+      "branch_name": "Cazador · Común",
+      "description": "+5% regeneración de stamina (provisorio).",
+      "tier": 1,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        1445.6,
+        469.7
+      ],
+      "neighbor_ids": [
+        "start_hunter",
+        "hunter_l2"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "stamina_regen_mult": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hunter_l2",
+      "display_name": "Paso de Bosque",
+      "branch_name": "Cazador · Común",
+      "description": "+3% movilidad y +5% vida máxima (provisorio).",
+      "tier": 2,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        1297.3,
+        182.3
+      ],
+      "neighbor_ids": [
+        "hunter_l1",
+        "hunter_l3",
+        "hunter_hub"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "mobility_mult": 0.03,
+        "max_hp_mult": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hunter_l3",
+      "display_name": "Primeros Auxilios",
+      "branch_name": "Cazador · Común",
+      "description": "+8% eficacia de curación y +4% stamina máxima (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        1038.6,
+        54.4
+      ],
+      "neighbor_ids": [
+        "hunter_l2",
+        "hex2_1"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "healing_efficiency_mult": 0.08,
+        "max_stamina_mult": 0.04
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hunter_r1",
+      "display_name": "Senda Silenciosa",
+      "branch_name": "Cazador · Común",
+      "description": "-10% ruido y -5% dispersión (provisorio).",
+      "tier": 1,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        1129.6,
+        1017.1
+      ],
+      "neighbor_ids": [
+        "start_hunter",
+        "hunter_r2"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "noise_reduction_mult": 0.1,
+        "spread_reduction_mult": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hunter_r2",
+      "display_name": "Puntería Instintiva",
+      "branch_name": "Cazador · Común",
+      "description": "+5% daño a distancia global y +6% recarga global (provisorio).",
+      "tier": 2,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        806.5,
+        1032.3
+      ],
+      "neighbor_ids": [
+        "hunter_r1",
+        "hunter_r3",
+        "hunter_hub"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.05,
+        "reload_speed_mult": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hunter_r3",
+      "display_name": "Recolección Experta",
+      "branch_name": "Cazador · Común",
+      "description": "+12% munición recogida y -4% cooldown de esquive (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        566.4,
+        872.2
+      ],
+      "neighbor_ids": [
+        "hunter_r2",
+        "hex2_2"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "extra_ammo_mult": 0.12,
+        "dodge_cooldown_reduction": 0.04
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hunter_hub",
+      "display_name": "Instinto de Acecho",
+      "branch_name": "Cazador · Unión",
+      "description": "+4% movilidad, -8% ruido y +6% daño a distancia global (provisorio).",
+      "tier": 2,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        1065.2,
+        615.0
+      ],
+      "neighbor_ids": [
+        "hunter_l2",
+        "hunter_r2",
+        "hex2_mid_2",
+        "hunter_a1",
+        "hunter_b1"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "mobility_mult": 0.04,
+        "noise_reduction_mult": 0.08,
+        "ranged_damage_mult": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hunter_a1",
+      "display_name": "Punta Dentada",
+      "branch_name": "Cazador · Cazador Furtivo",
+      "description": "+8% daño con arco/ballesta (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_hunter_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        996.6,
+        314.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        1050.1,
+        336.5
+      ],
+      "neighbor_ids": [
+        "hunter_hub",
+        "hunter_a2",
+        "hunter_a3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 3,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hunter_a2",
+      "display_name": "Punta Letal",
+      "branch_name": "Cazador · Cazador Furtivo",
+      "description": "+10% daño por headshot con arco/ballesta (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_hunter_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        996.6,
+        314.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        1018.9,
+        260.7
+      ],
+      "neighbor_ids": [
+        "hunter_a1",
+        "hunter_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 3,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "headshot_damage_mult": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hunter_a3",
+      "display_name": "Tiro Tenso",
+      "branch_name": "Cazador · Cazador Furtivo",
+      "description": "-12% dispersión y +8% recarga con arco/ballesta (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_hunter_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        996.6,
+        314.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        974.3,
+        367.7
+      ],
+      "neighbor_ids": [
+        "hunter_a1",
+        "hunter_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 3,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "spread_reduction_mult": 0.12,
+        "reload_speed_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hunter_an",
+      "display_name": "Tiro Furtivo",
+      "branch_name": "Cazador · Cazador Furtivo",
+      "description": "+10% daño y +10% recarga con arco/ballesta (provisorio).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 1,
+      "cluster_id": "cluster_hunter_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        996.6,
+        314.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        943.1,
+        291.9
+      ],
+      "neighbor_ids": [
+        "hunter_a2",
+        "hunter_a3",
+        "hunter_ka"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 3,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.1,
+        "reload_speed_mult": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hunter_ka",
+      "display_name": "Emboscada Silenciosa",
+      "branch_name": "Cazador · Cazador Furtivo",
+      "description": "+35% daño y +25% ejecución instantánea contra zombis que no te detectaron (provisorio).",
+      "tier": 5,
+      "max_rank": 1,
+      "node_type": 2,
+      "node_scope": 1,
+      "cluster_id": "cluster_hunter_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        996.6,
+        314.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        867.4,
+        260.3
+      ],
+      "neighbor_ids": [
+        "hunter_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 3,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "unalerted_damage_mult": 0.35,
+        "instant_kill_bonus": 0.25
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hunter_b1",
+      "display_name": "Cuerda Ligera",
+      "branch_name": "Cazador · Rastreador Veloz",
+      "description": "+8% daño y +6% recarga con arco/ballesta (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_hunter_b",
+      "cluster_theme": 3,
+      "cluster_center": [
+        770.5,
+        706.0
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        816.6,
+        741.2
+      ],
+      "neighbor_ids": [
+        "hunter_hub",
+        "hunter_b2",
+        "hunter_b3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 3,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.08,
+        "reload_speed_mult": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hunter_b2",
+      "display_name": "Paso de Monte",
+      "branch_name": "Cazador · Rastreador Veloz",
+      "description": "+3% movilidad (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_hunter_b",
+      "cluster_theme": 3,
+      "cluster_center": [
+        770.5,
+        706.0
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        805.7,
+        659.9
+      ],
+      "neighbor_ids": [
+        "hunter_b1",
+        "hunter_bn"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "mobility_mult": 0.03
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hunter_b3",
+      "display_name": "Pulmón de Hierro",
+      "branch_name": "Cazador · Rastreador Veloz",
+      "description": "+10% regeneración de stamina y -5% cooldown de esquive (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_hunter_b",
+      "cluster_theme": 3,
+      "cluster_center": [
+        770.5,
+        706.0
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        735.3,
+        752.1
+      ],
+      "neighbor_ids": [
+        "hunter_b1",
+        "hunter_bn"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "stamina_regen_mult": 0.1,
+        "dodge_cooldown_reduction": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hunter_bn",
+      "display_name": "Zancada de Caza",
+      "branch_name": "Cazador · Rastreador Veloz",
+      "description": "+4% movilidad y +8% regeneración de stamina (provisorio).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 1,
+      "cluster_id": "cluster_hunter_b",
+      "cluster_theme": 3,
+      "cluster_center": [
+        770.5,
+        706.0
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        724.4,
+        670.8
+      ],
+      "neighbor_ids": [
+        "hunter_b2",
+        "hunter_b3",
+        "hunter_kb"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "mobility_mult": 0.04,
+        "stamina_regen_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "hunter_kb",
+      "display_name": "Paso Ligero",
+      "branch_name": "Cazador · Rastreador Veloz",
+      "description": "Cada baja con arco/ballesta otorga +15% movilidad por 3s y +8 stamina (provisorio).",
+      "tier": 5,
+      "max_rank": 1,
+      "node_type": 2,
+      "node_scope": 1,
+      "cluster_id": "cluster_hunter_b",
+      "cluster_theme": 3,
+      "cluster_center": [
+        770.5,
+        706.0
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        659.2,
+        621.0
+      ],
+      "neighbor_ids": [
+        "hunter_bn"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 3,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "on_kill_mobility_boost": 0.15,
+        "stamina_on_own_kill": 8.0
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "start_raider",
+      "display_name": "Origen: Asaltante",
+      "branch_name": "Asaltante",
+      "description": "Inicio gratuito de Asaltante.",
+      "tier": 0,
+      "max_rank": 1,
+      "node_type": 3,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        0.0,
+        1670.0
+      ],
+      "neighbor_ids": [
+        "raider_l1",
+        "raider_r1"
+      ],
+      "is_starting_node": true,
+      "starting_class_id": "raider",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {},
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "raider_l1",
+      "display_name": "Impulso Inicial",
+      "branch_name": "Asaltante · Común",
+      "description": "+5% stamina máxima (provisorio).",
+      "tier": 1,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        316.0,
+        1486.8
+      ],
+      "neighbor_ids": [
+        "start_raider",
+        "raider_l2"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "max_stamina_mult": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "raider_l2",
+      "display_name": "Evasión Urbana",
+      "branch_name": "Asaltante · Común",
+      "description": "-5% cooldown de esquive y +2% movilidad (provisorio).",
+      "tier": 2,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        490.7,
+        1214.6
+      ],
+      "neighbor_ids": [
+        "raider_l1",
+        "raider_l3",
+        "raider_hub"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "dodge_cooldown_reduction": 0.05,
+        "mobility_mult": 0.02
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "raider_l3",
+      "display_name": "Furia Cercana",
+      "branch_name": "Asaltante · Común",
+      "description": "+6% daño melee y +5% vida máxima (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        472.2,
+        926.6
+      ],
+      "neighbor_ids": [
+        "raider_l2",
+        "hex2_2"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "melee_damage_mult": 0.06,
+        "max_hp_mult": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "raider_r1",
+      "display_name": "Disparo al Vuelo",
+      "branch_name": "Asaltante · Común",
+      "description": "-8% retroceso y -6% dispersión (provisorio).",
+      "tier": 1,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -316.0,
+        1486.8
+      ],
+      "neighbor_ids": [
+        "start_raider",
+        "raider_r2"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "recoil_reduction_mult": 0.08,
+        "spread_reduction_mult": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "raider_r2",
+      "display_name": "Suministro de Asalto",
+      "branch_name": "Asaltante · Común",
+      "description": "+6% recarga global y +12% munición recogida (provisorio).",
+      "tier": 2,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -490.7,
+        1214.6
+      ],
+      "neighbor_ids": [
+        "raider_r1",
+        "raider_r3",
+        "raider_hub"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "reload_speed_mult": 0.06,
+        "extra_ammo_mult": 0.12
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "raider_r3",
+      "display_name": "Presión Constante",
+      "branch_name": "Asaltante · Común",
+      "description": "+5% daño a distancia global y +5% regeneración de stamina (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -472.2,
+        926.6
+      ],
+      "neighbor_ids": [
+        "raider_r2",
+        "hex2_3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.05,
+        "stamina_regen_mult": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "raider_hub",
+      "display_name": "Ritmo de Brecha",
+      "branch_name": "Asaltante · Unión",
+      "description": "+6% stamina máxima, +3% movilidad y +6% recarga global (provisorio).",
+      "tier": 2,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        0.0,
+        1230.0
+      ],
+      "neighbor_ids": [
+        "raider_l2",
+        "raider_r2",
+        "hex2_mid_3",
+        "raider_a1",
+        "raider_b1"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "max_stamina_mult": 0.06,
+        "mobility_mult": 0.03,
+        "reload_speed_mult": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "raider_a1",
+      "display_name": "Ráfaga Cerrada",
+      "branch_name": "Asaltante · Tormenta de Plomo",
+      "description": "+8% daño con subfusil (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_raider_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        226.2,
+        1020.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        233.6,
+        1077.7
+      ],
+      "neighbor_ids": [
+        "raider_hub",
+        "raider_a2",
+        "raider_a3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 5,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "raider_a2",
+      "display_name": "Compensador Corto",
+      "branch_name": "Asaltante · Tormenta de Plomo",
+      "description": "-12% retroceso con subfusil (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_raider_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        226.2,
+        1020.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        283.7,
+        1012.8
+      ],
+      "neighbor_ids": [
+        "raider_a1",
+        "raider_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 5,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "recoil_reduction_mult": 0.12
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "raider_a3",
+      "display_name": "Cargador Doble",
+      "branch_name": "Asaltante · Tormenta de Plomo",
+      "description": "+12% velocidad de recarga con subfusil (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_raider_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        226.2,
+        1020.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        168.7,
+        1027.6
+      ],
+      "neighbor_ids": [
+        "raider_a1",
+        "raider_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 5,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "reload_speed_mult": 0.12
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "raider_an",
+      "display_name": "Tambor Extendido",
+      "branch_name": "Asaltante · Tormenta de Plomo",
+      "description": "+8% daño y +10% recarga con subfusil (provisorio).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 1,
+      "cluster_id": "cluster_raider_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        226.2,
+        1020.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        218.8,
+        962.7
+      ],
+      "neighbor_ids": [
+        "raider_a2",
+        "raider_a3",
+        "raider_ka"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 5,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.08,
+        "reload_speed_mult": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "raider_ka",
+      "display_name": "Ráfaga Frenética",
+      "branch_name": "Asaltante · Tormenta de Plomo",
+      "description": "A menos de 8 m, los disparos con subfusil escalan hasta +25% de daño (provisorio).",
+      "tier": 5,
+      "max_rank": 1,
+      "node_type": 2,
+      "node_scope": 1,
+      "cluster_id": "cluster_raider_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        226.2,
+        1020.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        208.3,
+        881.4
+      ],
+      "neighbor_ids": [
+        "raider_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 5,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "close_range_damage_mult": 0.25
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "raider_b1",
+      "display_name": "Cañón Corto",
+      "branch_name": "Asaltante · Asalto Móvil",
+      "description": "+7% daño con subfusil y -8% dispersión (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_raider_b",
+      "cluster_theme": 3,
+      "cluster_center": [
+        -226.2,
+        1020.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -233.6,
+        1077.7
+      ],
+      "neighbor_ids": [
+        "raider_hub",
+        "raider_b2",
+        "raider_b3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 5,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.07,
+        "spread_reduction_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "raider_b2",
+      "display_name": "Reflejos de Calle",
+      "branch_name": "Asaltante · Asalto Móvil",
+      "description": "-7% cooldown de esquive (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_raider_b",
+      "cluster_theme": 3,
+      "cluster_center": [
+        -226.2,
+        1020.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -168.7,
+        1027.6
+      ],
+      "neighbor_ids": [
+        "raider_b1",
+        "raider_bn"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "dodge_cooldown_reduction": 0.07
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "raider_b3",
+      "display_name": "Carrera Sostenida",
+      "branch_name": "Asaltante · Asalto Móvil",
+      "description": "+3% movilidad y +8% stamina máxima (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_raider_b",
+      "cluster_theme": 3,
+      "cluster_center": [
+        -226.2,
+        1020.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -283.7,
+        1012.8
+      ],
+      "neighbor_ids": [
+        "raider_b1",
+        "raider_bn"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "mobility_mult": 0.03,
+        "max_stamina_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "raider_bn",
+      "display_name": "Blindaje Móvil",
+      "branch_name": "Asaltante · Asalto Móvil",
+      "description": "+8% vida máxima y -6% cooldown de esquive (provisorio).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 1,
+      "cluster_id": "cluster_raider_b",
+      "cluster_theme": 3,
+      "cluster_center": [
+        -226.2,
+        1020.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -218.8,
+        962.7
+      ],
+      "neighbor_ids": [
+        "raider_b2",
+        "raider_b3",
+        "raider_kb"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "max_hp_mult": 0.08,
+        "dodge_cooldown_reduction": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "raider_kb",
+      "display_name": "Táctica Evasiva",
+      "branch_name": "Asaltante · Asalto Móvil",
+      "description": "Recibís -20% daño mientras corrés o esquivás y +10% recarga con subfusil (provisorio).",
+      "tier": 5,
+      "max_rank": 1,
+      "node_type": 2,
+      "node_scope": 1,
+      "cluster_id": "cluster_raider_b",
+      "cluster_theme": 3,
+      "cluster_center": [
+        -226.2,
+        1020.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -208.3,
+        881.4
+      ],
+      "neighbor_ids": [
+        "raider_bn"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 5,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "sprint_dodge_dr_pct": 0.2,
+        "reload_speed_mult": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "start_breacher",
+      "display_name": "Origen: Breacher",
+      "branch_name": "Breacher",
+      "description": "Inicio gratuito de Breacher.",
+      "tier": 0,
+      "max_rank": 1,
+      "node_type": 3,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -1446.3,
+        835.0
+      ],
+      "neighbor_ids": [
+        "breacher_l1",
+        "breacher_r1"
+      ],
+      "is_starting_node": true,
+      "starting_class_id": "breacher",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {},
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "breacher_l1",
+      "display_name": "Pecho de Hierro",
+      "branch_name": "Breacher · Común",
+      "description": "+6% vida máxima (provisorio).",
+      "tier": 1,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -1129.6,
+        1017.1
+      ],
+      "neighbor_ids": [
+        "start_breacher",
+        "breacher_l2"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "max_hp_mult": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "breacher_l2",
+      "display_name": "Guarda Pesada",
+      "branch_name": "Breacher · Común",
+      "description": "+3% reducción de daño y +5% daño melee (provisorio).",
+      "tier": 2,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -806.5,
+        1032.3
+      ],
+      "neighbor_ids": [
+        "breacher_l1",
+        "breacher_l3",
+        "breacher_hub"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "damage_reduction_pct": 0.03,
+        "melee_damage_mult": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "breacher_l3",
+      "display_name": "Cinturón de Carga",
+      "branch_name": "Breacher · Común",
+      "description": "+1 fila de capacidad de carga (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -566.4,
+        872.2
+      ],
+      "neighbor_ids": [
+        "breacher_l2",
+        "hex2_3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "carry_grid_rows": 1.0
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "breacher_r1",
+      "display_name": "Manejo Robusto",
+      "branch_name": "Breacher · Común",
+      "description": "-8% retroceso (provisorio).",
+      "tier": 1,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -1445.6,
+        469.7
+      ],
+      "neighbor_ids": [
+        "start_breacher",
+        "breacher_r2"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "recoil_reduction_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "breacher_r2",
+      "display_name": "Tubo Táctico",
+      "branch_name": "Breacher · Común",
+      "description": "+6% recarga global y +5% daño a distancia global (provisorio).",
+      "tier": 2,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -1297.3,
+        182.3
+      ],
+      "neighbor_ids": [
+        "breacher_r1",
+        "breacher_r3",
+        "breacher_hub"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "reload_speed_mult": 0.06,
+        "ranged_damage_mult": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "breacher_r3",
+      "display_name": "Reserva de Cartuchos",
+      "branch_name": "Breacher · Común",
+      "description": "+12% munición recogida y +5% vida máxima (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -1038.6,
+        54.4
+      ],
+      "neighbor_ids": [
+        "breacher_r2",
+        "hex2_4"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "extra_ammo_mult": 0.12,
+        "max_hp_mult": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "breacher_hub",
+      "display_name": "Carga de Choque",
+      "branch_name": "Breacher · Unión",
+      "description": "+8% vida máxima, +3% reducción de daño y -8% retroceso (provisorio).",
+      "tier": 2,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -1065.2,
+        615.0
+      ],
+      "neighbor_ids": [
+        "breacher_l2",
+        "breacher_r2",
+        "hex2_mid_4",
+        "breacher_a1",
+        "breacher_b1"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "max_hp_mult": 0.08,
+        "damage_reduction_pct": 0.03,
+        "recoil_reduction_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "breacher_a1",
+      "display_name": "Posta Pesada",
+      "branch_name": "Breacher · Ariete de Plomo",
+      "description": "+8% daño con escopeta (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_breacher_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        -770.5,
+        706.0
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -816.6,
+        741.2
+      ],
+      "neighbor_ids": [
+        "breacher_hub",
+        "breacher_a2",
+        "breacher_a3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 0,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "breacher_a2",
+      "display_name": "Boca Estrecha",
+      "branch_name": "Breacher · Ariete de Plomo",
+      "description": "-12% dispersión con escopeta (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_breacher_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        -770.5,
+        706.0
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -735.3,
+        752.1
+      ],
+      "neighbor_ids": [
+        "breacher_a1",
+        "breacher_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 0,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "spread_reduction_mult": 0.12
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "breacher_a3",
+      "display_name": "Perdigón Brutal",
+      "branch_name": "Breacher · Ariete de Plomo",
+      "description": "+12% desmembramiento y +10% derribo con escopeta (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_breacher_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        -770.5,
+        706.0
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -805.7,
+        659.9
+      ],
+      "neighbor_ids": [
+        "breacher_a1",
+        "breacher_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 0,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "dismember_bonus": 0.12,
+        "knockdown_bonus": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "breacher_an",
+      "display_name": "Choke Cerrado",
+      "branch_name": "Breacher · Ariete de Plomo",
+      "description": "+8% daño y +10% recarga con escopeta (provisorio).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 1,
+      "cluster_id": "cluster_breacher_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        -770.5,
+        706.0
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -724.4,
+        670.8
+      ],
+      "neighbor_ids": [
+        "breacher_a2",
+        "breacher_a3",
+        "breacher_ka"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 0,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.08,
+        "reload_speed_mult": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "breacher_ka",
+      "display_name": "Impacto Demoledor",
+      "branch_name": "Breacher · Ariete de Plomo",
+      "description": "A quemarropa (<5 m) las escopetas hacen +30% daño y aplican derribo extra (provisorio).",
+      "tier": 5,
+      "max_rank": 1,
+      "node_type": 2,
+      "node_scope": 1,
+      "cluster_id": "cluster_breacher_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        -770.5,
+        706.0
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -659.2,
+        621.0
+      ],
+      "neighbor_ids": [
+        "breacher_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 0,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "point_blank_damage_mult": 0.3,
+        "knockdown_bonus": 0.3,
+        "dismember_bonus": 0.25
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "breacher_b1",
+      "display_name": "Cartucho de Choque",
+      "branch_name": "Breacher · Vanguardia Blindada",
+      "description": "+7% daño con escopeta y +10% desmembramiento (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_breacher_b",
+      "cluster_theme": 2,
+      "cluster_center": [
+        -996.6,
+        314.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -1050.1,
+        336.5
+      ],
+      "neighbor_ids": [
+        "breacher_hub",
+        "breacher_b2",
+        "breacher_b3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 0,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.07,
+        "dismember_bonus": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "breacher_b2",
+      "display_name": "Chasis de Asalto",
+      "branch_name": "Breacher · Vanguardia Blindada",
+      "description": "+8% vida máxima (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_breacher_b",
+      "cluster_theme": 2,
+      "cluster_center": [
+        -996.6,
+        314.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -974.3,
+        367.7
+      ],
+      "neighbor_ids": [
+        "breacher_b1",
+        "breacher_bn"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "max_hp_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "breacher_b3",
+      "display_name": "Hombrera Pesada",
+      "branch_name": "Breacher · Vanguardia Blindada",
+      "description": "+4% reducción de daño y +8% regeneración de stamina (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_breacher_b",
+      "cluster_theme": 2,
+      "cluster_center": [
+        -996.6,
+        314.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -1018.9,
+        260.7
+      ],
+      "neighbor_ids": [
+        "breacher_b1",
+        "breacher_bn"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "damage_reduction_pct": 0.04,
+        "stamina_regen_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "breacher_bn",
+      "display_name": "Escudo Frontal",
+      "branch_name": "Breacher · Vanguardia Blindada",
+      "description": "+8% vida máxima y +4% reducción de daño (provisorio).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 1,
+      "cluster_id": "cluster_breacher_b",
+      "cluster_theme": 2,
+      "cluster_center": [
+        -996.6,
+        314.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -943.1,
+        291.9
+      ],
+      "neighbor_ids": [
+        "breacher_b2",
+        "breacher_b3",
+        "breacher_kb"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "max_hp_mult": 0.08,
+        "damage_reduction_pct": 0.04
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "breacher_kb",
+      "display_name": "Coraza Reactiva",
+      "branch_name": "Breacher · Vanguardia Blindada",
+      "description": "Recibís -20% de daño contra golpes cuerpo a cuerpo de zombis (provisorio).",
+      "tier": 5,
+      "max_rank": 1,
+      "node_type": 2,
+      "node_scope": 1,
+      "cluster_id": "cluster_breacher_b",
+      "cluster_theme": 2,
+      "cluster_center": [
+        -996.6,
+        314.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -867.4,
+        260.3
+      ],
+      "neighbor_ids": [
+        "breacher_bn"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "melee_incoming_dr_pct": 0.2,
+        "damage_reduction_pct": 0.04
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "start_gunslinger",
+      "display_name": "Origen: Pistolero",
+      "branch_name": "Pistolero",
+      "description": "Inicio gratuito de Pistolero.",
+      "tier": 0,
+      "max_rank": 1,
+      "node_type": 3,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -1446.3,
+        -835.0
+      ],
+      "neighbor_ids": [
+        "gunslinger_l1",
+        "gunslinger_r1"
+      ],
+      "is_starting_node": true,
+      "starting_class_id": "gunslinger",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {},
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "gunslinger_l1",
+      "display_name": "Reflejo Rápido",
+      "branch_name": "Pistolero · Común",
+      "description": "-4% cooldown de esquive (provisorio).",
+      "tier": 1,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -1445.6,
+        -469.7
+      ],
+      "neighbor_ids": [
+        "start_gunslinger",
+        "gunslinger_l2"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "dodge_cooldown_reduction": 0.04
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "gunslinger_l2",
+      "display_name": "Pulso Ágil",
+      "branch_name": "Pistolero · Común",
+      "description": "+6% regeneración de stamina y +2% movilidad (provisorio).",
+      "tier": 2,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -1297.3,
+        -182.3
+      ],
+      "neighbor_ids": [
+        "gunslinger_l1",
+        "gunslinger_l3",
+        "gunslinger_hub"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "stamina_regen_mult": 0.06,
+        "mobility_mult": 0.02
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "gunslinger_l3",
+      "display_name": "Bolsa Ligera",
+      "branch_name": "Pistolero · Común",
+      "description": "+8% eficacia de curación y +5% stamina máxima (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -1038.6,
+        -54.4
+      ],
+      "neighbor_ids": [
+        "gunslinger_l2",
+        "hex2_4"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "healing_efficiency_mult": 0.08,
+        "max_stamina_mult": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "gunslinger_r1",
+      "display_name": "Encañonado Preciso",
+      "branch_name": "Pistolero · Común",
+      "description": "-8% dispersión (provisorio).",
+      "tier": 1,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -1129.6,
+        -1017.1
+      ],
+      "neighbor_ids": [
+        "start_gunslinger",
+        "gunslinger_r2"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "spread_reduction_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "gunslinger_r2",
+      "display_name": "Desenfundo Rápido",
+      "branch_name": "Pistolero · Común",
+      "description": "+8% recarga global y -6% retroceso (provisorio).",
+      "tier": 2,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -806.5,
+        -1032.3
+      ],
+      "neighbor_ids": [
+        "gunslinger_r1",
+        "gunslinger_r3",
+        "gunslinger_hub"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "reload_speed_mult": 0.08,
+        "recoil_reduction_mult": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "gunslinger_r3",
+      "display_name": "Cargador de Repuesto",
+      "branch_name": "Pistolero · Común",
+      "description": "+10% munición recogida y +5% daño a distancia global (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -566.4,
+        -872.2
+      ],
+      "neighbor_ids": [
+        "gunslinger_r2",
+        "hex2_5"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "extra_ammo_mult": 0.1,
+        "ranged_damage_mult": 0.05
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "gunslinger_hub",
+      "display_name": "Mano Firme",
+      "branch_name": "Pistolero · Unión",
+      "description": "-5% cooldown de esquive, +6% recarga global y -8% dispersión (provisorio).",
+      "tier": 2,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 0,
+      "cluster_id": "",
+      "cluster_theme": 0,
+      "cluster_center": [
+        0.0,
+        0.0
+      ],
+      "cluster_radius": 0.0,
+      "graph_pos": [
+        -1065.2,
+        -615.0
+      ],
+      "neighbor_ids": [
+        "gunslinger_l2",
+        "gunslinger_r2",
+        "hex2_mid_5",
+        "gunslinger_a1",
+        "gunslinger_b1"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "dodge_cooldown_reduction": 0.05,
+        "reload_speed_mult": 0.06,
+        "spread_reduction_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "gunslinger_a1",
+      "display_name": "Plomo Preciso",
+      "branch_name": "Pistolero · Doble Tap",
+      "description": "+8% daño con pistola (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_gunslinger_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        -996.6,
+        -314.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -1050.1,
+        -336.5
+      ],
+      "neighbor_ids": [
+        "gunslinger_hub",
+        "gunslinger_a2",
+        "gunslinger_a3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 2,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "gunslinger_a2",
+      "display_name": "Ojo de Duelo",
+      "branch_name": "Pistolero · Doble Tap",
+      "description": "+10% daño por headshot con pistola (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_gunslinger_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        -996.6,
+        -314.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -1018.9,
+        -260.7
+      ],
+      "neighbor_ids": [
+        "gunslinger_a1",
+        "gunslinger_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 2,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "headshot_damage_mult": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "gunslinger_a3",
+      "display_name": "Extractor Veloz",
+      "branch_name": "Pistolero · Doble Tap",
+      "description": "+12% recarga y -8% retroceso con pistola (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_gunslinger_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        -996.6,
+        -314.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -974.3,
+        -367.7
+      ],
+      "neighbor_ids": [
+        "gunslinger_a1",
+        "gunslinger_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 2,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "reload_speed_mult": 0.12,
+        "recoil_reduction_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "gunslinger_an",
+      "display_name": "Tiro a la Sien",
+      "branch_name": "Pistolero · Doble Tap",
+      "description": "+8% daño y +10% headshot con pistola (provisorio).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 1,
+      "cluster_id": "cluster_gunslinger_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        -996.6,
+        -314.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -943.1,
+        -291.9
+      ],
+      "neighbor_ids": [
+        "gunslinger_a2",
+        "gunslinger_a3",
+        "gunslinger_ka"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 2,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.08,
+        "headshot_damage_mult": 0.1
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "gunslinger_ka",
+      "display_name": "Última Bala",
+      "branch_name": "Pistolero · Doble Tap",
+      "description": "El último tercio del cargador de pistola inflige +35% daño y +15% headshot (provisorio).",
+      "tier": 5,
+      "max_rank": 1,
+      "node_type": 2,
+      "node_scope": 1,
+      "cluster_id": "cluster_gunslinger_a",
+      "cluster_theme": 1,
+      "cluster_center": [
+        -996.6,
+        -314.2
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -867.4,
+        -260.3
+      ],
+      "neighbor_ids": [
+        "gunslinger_an"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 2,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "low_mag_damage_mult": 0.35,
+        "headshot_damage_mult": 0.15
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "gunslinger_b1",
+      "display_name": "Tambor Veloz",
+      "branch_name": "Pistolero · Sombra Rápida",
+      "description": "+7% daño y +8% recarga con pistola (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_gunslinger_b",
+      "cluster_theme": 3,
+      "cluster_center": [
+        -770.5,
+        -706.0
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -816.6,
+        -741.2
+      ],
+      "neighbor_ids": [
+        "gunslinger_hub",
+        "gunslinger_b2",
+        "gunslinger_b3"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 2,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "ranged_damage_mult": 0.07,
+        "reload_speed_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "gunslinger_b2",
+      "display_name": "Finta Rápida",
+      "branch_name": "Pistolero · Sombra Rápida",
+      "description": "-7% cooldown de esquive (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_gunslinger_b",
+      "cluster_theme": 3,
+      "cluster_center": [
+        -770.5,
+        -706.0
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -805.7,
+        -659.9
+      ],
+      "neighbor_ids": [
+        "gunslinger_b1",
+        "gunslinger_bn"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "dodge_cooldown_reduction": 0.07
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "gunslinger_b3",
+      "display_name": "Zancada Ligera",
+      "branch_name": "Pistolero · Sombra Rápida",
+      "description": "+3% movilidad y +8% stamina máxima (provisorio).",
+      "tier": 3,
+      "max_rank": 1,
+      "node_type": 0,
+      "node_scope": 1,
+      "cluster_id": "cluster_gunslinger_b",
+      "cluster_theme": 3,
+      "cluster_center": [
+        -770.5,
+        -706.0
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -735.3,
+        -752.1
+      ],
+      "neighbor_ids": [
+        "gunslinger_b1",
+        "gunslinger_bn"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "mobility_mult": 0.03,
+        "max_stamina_mult": 0.08
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "gunslinger_bn",
+      "display_name": "Sombra Ágil",
+      "branch_name": "Pistolero · Sombra Rápida",
+      "description": "-6% cooldown de esquive y +6% vida máxima (provisorio).",
+      "tier": 4,
+      "max_rank": 1,
+      "node_type": 1,
+      "node_scope": 1,
+      "cluster_id": "cluster_gunslinger_b",
+      "cluster_theme": 3,
+      "cluster_center": [
+        -770.5,
+        -706.0
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -724.4,
+        -670.8
+      ],
+      "neighbor_ids": [
+        "gunslinger_b2",
+        "gunslinger_b3",
+        "gunslinger_kb"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": -1,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "dodge_cooldown_reduction": 0.06,
+        "max_hp_mult": 0.06
+      },
+      "unlocked_blueprints": []
+    },
+    {
+      "skill_id": "gunslinger_kb",
+      "display_name": "Desenfundo en Movimiento",
+      "branch_name": "Pistolero · Sombra Rápida",
+      "description": "Tras esquivar, tus próximos 3 disparos con pistola hacen +25% daño sin dispersión extra (provisorio).",
+      "tier": 5,
+      "max_rank": 1,
+      "node_type": 2,
+      "node_scope": 1,
+      "cluster_id": "cluster_gunslinger_b",
+      "cluster_theme": 3,
+      "cluster_center": [
+        -770.5,
+        -706.0
+      ],
+      "cluster_radius": 58.0,
+      "graph_pos": [
+        -659.2,
+        -621.0
+      ],
+      "neighbor_ids": [
+        "gunslinger_bn"
+      ],
+      "is_starting_node": false,
+      "starting_class_id": "",
+      "weapon_category": 2,
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
+      "bonuses_per_rank": {
+        "post_dodge_empower_shots": 3,
+        "post_dodge_damage_mult": 0.25
+      },
+      "unlocked_blueprints": []
+    }
+  ]
+}

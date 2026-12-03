@@ -23,12 +23,12 @@ func run() -> void:
 func _test_stat_roller_excludes_damage_reduction() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 12345
-	var stats: Dictionary = StatRollerLogic.roll_all_stats(rng)
+	var stats: Dictionary = StatUpgradeLogic.roll_all_stats(rng)
 	assert_eq(stats.size(), 6, "rolls exactly 6 base stats with 4d6")
 	assert_false(stats.has(StatDefinitionData.STAT_DAMAGE_REDUCTION), "damage_reduction excluded from 4d6 roll")
 	assert_false(stats.has(&"melee_power"), "removed melee_power stat")
 	assert_false(stats.has(&"weapon_handling"), "removed weapon_handling stat")
-	for stat_id: StringName in StatRollerLogic.STAT_ORDER:
+	for stat_id: StringName in StatUpgradeLogic.STAT_ORDER:
 		var v: int = int(stats[stat_id])
 		assert_true(v >= 3 and v <= 18, "4d6 drop lowest within 3..18 range")
 
@@ -371,7 +371,7 @@ func _test_medicines_ammo_reload_and_base_stash() -> void:
 
 func _test_community_roster_switching_and_permadeath() -> void:
 	var roster := CommunityRosterLogic.new()
-	var stats := StatRollerLogic.roll_all_stats()
+	var stats := StatUpgradeLogic.roll_all_stats()
 
 	# Soporta hasta 8 miembros incluyendo clases repetidas entre las 6 clases válidas
 	for i: int in 8:
@@ -506,7 +506,7 @@ func _test_phase1_mod_mag_refund_and_slot_selection() -> void:
 
 	# 3) Curación directa de miembro en base en CommunityRosterLogic
 	var roster := CommunityRosterLogic.new()
-	var stats := StatRollerLogic.roll_all_stats()
+	var stats := StatUpgradeLogic.roll_all_stats()
 	roster.recruit_member(&"c0", "Leader", &"soldier", stats, Color.WHITE)
 	roster.recruit_member(&"c1", "BaseDoc", &"sniper", stats, Color.WHITE)
 	roster.set_member_vitals(&"c1", 40.0, 100.0)
@@ -541,7 +541,7 @@ func _test_paso_a_atomic_grid_duplicate_get_mag_and_vitals_flag() -> void:
 
 	# 3) vitals_initialized y heal_base_members_list
 	var roster := CommunityRosterLogic.new()
-	var stats := StatRollerLogic.roll_all_stats()
+	var stats := StatUpgradeLogic.roll_all_stats()
 	roster.recruit_member(&"c0", "Leader", &"soldier", stats, Color.WHITE)
 	roster.recruit_member(&"c1", "MedicRest", &"sniper", stats, Color.WHITE)
 	assert_false(roster.is_vitals_initialized(&"c1"), "new member starts with vitals_initialized=false")
@@ -588,7 +588,7 @@ func _test_community_supply_and_save_logic() -> void:
 	var templates: Dictionary = GameDataCatalog.load_all_item_templates()
 	var id_gen := IdGenerator.new()
 	var roster := CommunityRosterLogic.new()
-	var base_stats: Dictionary = StatRollerLogic.roll_all_stats()
+	var base_stats: Dictionary = StatUpgradeLogic.roll_all_stats()
 
 	var c0: StringName = id_gen.next_id(&"char")
 	var c1: StringName = id_gen.next_id(&"char")
@@ -841,7 +841,7 @@ func _test_progression_and_community_edge_cases() -> void:
 
 	# 2) CommunityRosterLogic: validación atómica en set_companions, quick_cycle y filtros de descanso
 	var roster := CommunityRosterLogic.new()
-	var stats: Dictionary = StatRollerLogic.roll_all_stats()
+	var stats: Dictionary = StatUpgradeLogic.roll_all_stats()
 	for cid: StringName in [&"c0", &"c1", &"c2", &"c3", &"c4"]:
 		assert_true(roster.recruit_member(cid, String(cid), &"soldier", stats, Color.WHITE), "recruits member %s" % String(cid))
 

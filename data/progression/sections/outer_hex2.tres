@@ -1,0 +1,362 @@
+[gd_resource type="Resource" script_class="SkillTreeSectionData" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://data/resources/skill_tree_section_data.gd" id="1_sec"]
+[ext_resource type="Script" path="res://data/resources/skill_node_data.gd" id="2_node"]
+
+[sub_resource type="Resource" id="Skill_1"]
+script = ExtResource("2_node")
+skill_id = &"hex2_0"
+display_name = "Vértice Distancia"
+branch_name = "2.º Hexágono"
+description = "+5% daño a distancia global y -5% dispersión (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(405.0, -701.5)
+neighbor_ids = Array[StringName]([&"hex2_mid_0", &"hex2_mid_1", &"zone_dist_1", &"soldier_r3", &"sniper_l3"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.05,
+"spread_reduction_mult": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_2"]
+script = ExtResource("2_node")
+skill_id = &"hex2_1"
+display_name = "Vértice Movilidad"
+branch_name = "2.º Hexágono"
+description = "+3% movilidad y -5% cooldown de esquive (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 1
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(810.0, 0.0)
+neighbor_ids = Array[StringName]([&"hex2_mid_1", &"hex2_mid_2", &"zone_mob_1", &"sniper_r3", &"hunter_l3"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"mobility_mult": 0.03,
+"dodge_cooldown_reduction": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_3"]
+script = ExtResource("2_node")
+skill_id = &"hex2_2"
+display_name = "Vértice Médico"
+branch_name = "2.º Hexágono"
+description = "+8% eficacia de curación y +4% vida máxima (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(405.0, 701.5)
+neighbor_ids = Array[StringName]([&"hex2_mid_2", &"hex2_mid_3", &"zone_med_1", &"hunter_r3", &"raider_l3"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"healing_efficiency_mult": 0.08,
+"max_hp_mult": 0.04
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_4"]
+script = ExtResource("2_node")
+skill_id = &"hex2_3"
+display_name = "Vértice Melee"
+branch_name = "2.º Hexágono"
+description = "+6% daño melee y +6% velocidad melee (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-405.0, 701.5)
+neighbor_ids = Array[StringName]([&"hex2_mid_3", &"hex2_mid_4", &"zone_mel_1", &"raider_r3", &"breacher_l3"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"melee_damage_mult": 0.06,
+"melee_speed_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_5"]
+script = ExtResource("2_node")
+skill_id = &"hex2_4"
+display_name = "Vértice Resistencia"
+branch_name = "2.º Hexágono"
+description = "+1 fila de carga y +3% reducción de daño (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 1
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-810.0, 0.0)
+neighbor_ids = Array[StringName]([&"hex2_mid_4", &"hex2_mid_5", &"zone_res_1", &"breacher_r3", &"gunslinger_l3"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"carry_grid_rows": 1.0,
+"damage_reduction_pct": 0.03
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_6"]
+script = ExtResource("2_node")
+skill_id = &"hex2_5"
+display_name = "Vértice Mecánico"
+branch_name = "2.º Hexágono"
+description = "+6% vida máxima y +6% stamina máxima (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-405.0, -701.5)
+neighbor_ids = Array[StringName]([&"hex2_mid_0", &"hex2_mid_5", &"zone_mec_1", &"soldier_l3", &"gunslinger_r3"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"max_hp_mult": 0.06,
+"max_stamina_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_7"]
+script = ExtResource("2_node")
+skill_id = &"hex2_mid_0"
+display_name = "Enlace Norte"
+branch_name = "2.º Hexágono"
+description = "+5% daño a distancia global y +5% vida máxima (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 1
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(0.0, -755.0)
+neighbor_ids = Array[StringName]([&"hex2_5", &"hex2_0", &"soldier_hub"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.05,
+"max_hp_mult": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_8"]
+script = ExtResource("2_node")
+skill_id = &"hex2_mid_1"
+display_name = "Enlace Noreste"
+branch_name = "2.º Hexágono"
+description = "+5% regeneración de stamina y -5% retroceso (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(653.8, -377.5)
+neighbor_ids = Array[StringName]([&"hex2_0", &"hex2_1", &"sniper_hub"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"stamina_regen_mult": 0.05,
+"recoil_reduction_mult": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_9"]
+script = ExtResource("2_node")
+skill_id = &"hex2_mid_2"
+display_name = "Enlace Sureste"
+branch_name = "2.º Hexágono"
+description = "-8% ruido de disparo y +5% stamina máxima (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(653.8, 377.5)
+neighbor_ids = Array[StringName]([&"hex2_1", &"hex2_2", &"hunter_hub"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"noise_reduction_mult": 0.08,
+"max_stamina_mult": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_10"]
+script = ExtResource("2_node")
+skill_id = &"hex2_mid_3"
+display_name = "Enlace Sur"
+branch_name = "2.º Hexágono"
+description = "+6% velocidad de recarga global y +3% movilidad (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 1
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(0.0, 755.0)
+neighbor_ids = Array[StringName]([&"hex2_2", &"hex2_3", &"raider_hub"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"reload_speed_mult": 0.06,
+"mobility_mult": 0.03
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_11"]
+script = ExtResource("2_node")
+skill_id = &"hex2_mid_4"
+display_name = "Enlace Suroeste"
+branch_name = "2.º Hexágono"
+description = "+6% vida máxima y +5% daño melee (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-653.8, 377.5)
+neighbor_ids = Array[StringName]([&"hex2_3", &"hex2_4", &"breacher_hub"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"max_hp_mult": 0.06,
+"melee_damage_mult": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_12"]
+script = ExtResource("2_node")
+skill_id = &"hex2_mid_5"
+display_name = "Enlace Noroeste"
+branch_name = "2.º Hexágono"
+description = "-5% cooldown de esquive y +8% munición recogida (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-653.8, -377.5)
+neighbor_ids = Array[StringName]([&"hex2_4", &"hex2_5", &"gunslinger_hub"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"dodge_cooldown_reduction": 0.05,
+"extra_ammo_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[resource]
+script = ExtResource("1_sec")
+section_id = &"outer_hex2"
+section_title = "2.º Hexágono Conector"
+section_kind = 1
+label_text = ""
+label_pos = Vector2(0.0, 0.0)
+nodes = Array[ExtResource("2_node")]([
+SubResource("Skill_1"),
+SubResource("Skill_2"),
+SubResource("Skill_3"),
+SubResource("Skill_4"),
+SubResource("Skill_5"),
+SubResource("Skill_6"),
+SubResource("Skill_7"),
+SubResource("Skill_8"),
+SubResource("Skill_9"),
+SubResource("Skill_10"),
+SubResource("Skill_11"),
+SubResource("Skill_12")
+])

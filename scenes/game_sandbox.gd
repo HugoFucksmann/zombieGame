@@ -283,7 +283,7 @@ func _on_main_character_confirmed(display_name: String, class_id: StringName, ro
 		{"name": "Dante", "class": &"gunslinger", "color": Color(0.24, 0.44, 0.48, 1.0), "comp": false},
 	]
 	for rec: Dictionary in initial_recruits:
-		var r_stats: Dictionary = StatRollerLogic.roll_all_stats()
+		var r_stats: Dictionary = StatUpgradeLogic.roll_all_stats()
 		var cid: StringName = _community.recruit_survivor(rec["name"], rec["class"], r_stats, rec["color"])
 		_progression.register_character(cid, rec["class"], r_stats)
 		if bool(rec["comp"]):

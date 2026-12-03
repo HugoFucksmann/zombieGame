@@ -1,0 +1,242 @@
+[gd_resource type="Resource" script_class="SkillTreeSectionData" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://data/resources/skill_tree_section_data.gd" id="1_sec"]
+[ext_resource type="Script" path="res://data/resources/skill_node_data.gd" id="2_node"]
+
+[sub_resource type="Resource" id="Skill_1"]
+script = ExtResource("2_node")
+skill_id = &"zone_mel_1"
+display_name = "Golpe Contundente"
+branch_name = "Melee"
+description = "+8% daño melee (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-320.0, 554.3)
+neighbor_ids = Array[StringName]([&"hex2_3", &"zone_mel_2"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"melee_damage_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_2"]
+script = ExtResource("2_node")
+skill_id = &"zone_mel_2"
+display_name = "Barrido Amplio"
+branch_name = "Melee"
+description = "+10% arco de ataque melee y +6% velocidad melee (provisorio)."
+tier = 4
+max_rank = 1
+node_type = 1
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-237.5, 411.4)
+neighbor_ids = Array[StringName]([&"zone_mel_1", &"zone_mel_3", &"zone_mel_a1"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"melee_arc_mult": 0.1,
+"melee_speed_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_3"]
+script = ExtResource("2_node")
+skill_id = &"zone_mel_3"
+display_name = "Economía de Esfuerzo"
+branch_name = "Melee"
+description = "-8% gasto de stamina en melee (provisorio)."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-155.0, 268.5)
+neighbor_ids = Array[StringName]([&"zone_mel_2", &"hex1_3"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"melee_stamina_cost_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_4"]
+script = ExtResource("2_node")
+skill_id = &"zone_mel_a1"
+display_name = "Esgrima Ligera"
+branch_name = "Melee"
+description = "+8% velocidad de ataque melee (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_zone_mel"
+cluster_theme = 1
+cluster_center = Vector2(-382.2, 298.6)
+cluster_radius = 54.0
+graph_pos = Vector2(-339.6, 331.8)
+neighbor_ids = Array[StringName]([&"zone_mel_2", &"zone_mel_a2", &"zone_mel_a3"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"melee_speed_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_5"]
+script = ExtResource("2_node")
+skill_id = &"zone_mel_a2"
+display_name = "Filo Pesado"
+branch_name = "Melee"
+description = "+10% daño melee (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_zone_mel"
+cluster_theme = 1
+cluster_center = Vector2(-382.2, 298.6)
+cluster_radius = 54.0
+graph_pos = Vector2(-349.0, 256.0)
+neighbor_ids = Array[StringName]([&"zone_mel_a1", &"zone_mel_an"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"melee_damage_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_6"]
+script = ExtResource("2_node")
+skill_id = &"zone_mel_a3"
+display_name = "Golpe Incisivo"
+branch_name = "Melee"
+description = "-12% coste de stamina melee y +12% desmembramiento (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_zone_mel"
+cluster_theme = 1
+cluster_center = Vector2(-382.2, 298.6)
+cluster_radius = 54.0
+graph_pos = Vector2(-415.4, 341.2)
+neighbor_ids = Array[StringName]([&"zone_mel_a1", &"zone_mel_an"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"melee_stamina_cost_mult": -0.12,
+"dismember_bonus": 0.12
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_7"]
+script = ExtResource("2_node")
+skill_id = &"zone_mel_an"
+display_name = "Corte Brutal"
+branch_name = "Melee"
+description = "+10% daño melee y +15% desmembramiento (provisorio)."
+tier = 4
+max_rank = 1
+node_type = 1
+node_scope = 1
+cluster_id = &"cluster_zone_mel"
+cluster_theme = 1
+cluster_center = Vector2(-382.2, 298.6)
+cluster_radius = 54.0
+graph_pos = Vector2(-424.8, 265.4)
+neighbor_ids = Array[StringName]([&"zone_mel_a2", &"zone_mel_a3", &"zone_mel_ka"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"melee_damage_mult": 0.1,
+"dismember_bonus": 0.15
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_8"]
+script = ExtResource("2_node")
+skill_id = &"zone_mel_ka"
+display_name = "Impacto de Derribo"
+branch_name = "Melee"
+description = "Los golpes melee aplican derribo contundente (+30% fuerza, +8% daño melee) (provisorio)."
+tier = 5
+max_rank = 1
+node_type = 2
+node_scope = 1
+cluster_id = &"cluster_zone_mel"
+cluster_theme = 1
+cluster_center = Vector2(-382.2, 298.6)
+cluster_radius = 54.0
+graph_pos = Vector2(-486.3, 217.4)
+neighbor_ids = Array[StringName]([&"zone_mel_an"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"knockdown_bonus": 0.3,
+"melee_damage_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[resource]
+script = ExtResource("1_sec")
+section_id = &"zone_melee"
+section_title = "Zona Melee"
+section_kind = 3
+label_text = "MELEE"
+label_pos = Vector2(-96.0, 383.0)
+nodes = Array[ExtResource("2_node")]([
+SubResource("Skill_1"),
+SubResource("Skill_2"),
+SubResource("Skill_3"),
+SubResource("Skill_4"),
+SubResource("Skill_5"),
+SubResource("Skill_6"),
+SubResource("Skill_7"),
+SubResource("Skill_8")
+])

@@ -26,22 +26,6 @@ enum ClusterTheme {
 	UTILITY = 4,
 }
 
-static func get_cluster_theme_label(theme: ClusterTheme) -> String:
-	match theme:
-		ClusterTheme.DAMAGE: return "Daño"
-		ClusterTheme.DEFENSE: return "Defensa"
-		ClusterTheme.MOBILITY: return "Movilidad"
-		ClusterTheme.UTILITY: return "Utilidad"
-	return "General"
-
-static func get_cluster_theme_color(theme: ClusterTheme) -> Color:
-	match theme:
-		ClusterTheme.DAMAGE: return Color(0.92, 0.34, 0.36, 1.0)
-		ClusterTheme.DEFENSE: return Color(0.36, 0.66, 0.96, 1.0)
-		ClusterTheme.MOBILITY: return Color(0.24, 0.86, 0.78, 1.0)
-		ClusterTheme.UTILITY: return Color(0.72, 0.50, 0.96, 1.0)
-	return Color(0.68, 0.70, 0.74, 1.0)
-
 @export var skill_id: StringName = &""
 @export var display_name: String = ""
 @export var branch_name: String = "General"
@@ -71,7 +55,10 @@ static func get_cluster_theme_color(theme: ClusterTheme) -> Color:
 @export var pending_note: String = ""
 
 @export_group("Bonos")
-## Diccionario de bonos por rango, p. ej. {"ranged_damage_mult": 0.08, "max_hp_mult": 0.06}
+## Diccionario de bonos por rango, p. ej. {"ranged_damage_mult": 0.08, "max_hp_mult": 0.06}.
+## Nota conocida (legacy sin corregir): el nodo `zone_dist_3` usa `"pistol_damage_mult"` con
+## `weapon_category = -1`, mientras los nodos del sector Pistolero usan `weapon_category = PISTOL`
+## junto con `"ranged_damage_mult"`. Ambas rutas se mantienen equivalentes hasta normalización futura.
 @export var bonuses_per_rank: Dictionary = {}
 ## Planos de base o utilidades exclusivas desbloqueadas al activar el nodo.
 @export var unlocked_blueprints: Array[StringName] = []

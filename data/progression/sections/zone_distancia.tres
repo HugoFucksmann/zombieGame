@@ -1,0 +1,243 @@
+[gd_resource type="Resource" script_class="SkillTreeSectionData" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://data/resources/skill_tree_section_data.gd" id="1_sec"]
+[ext_resource type="Script" path="res://data/resources/skill_node_data.gd" id="2_node"]
+
+[sub_resource type="Resource" id="Skill_1"]
+script = ExtResource("2_node")
+skill_id = &"zone_dist_1"
+display_name = "Balística General"
+branch_name = "Distancia"
+description = "+6% daño a distancia global (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(320.0, -554.3)
+neighbor_ids = Array[StringName]([&"hex2_0", &"zone_dist_2"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_2"]
+script = ExtResource("2_node")
+skill_id = &"zone_dist_2"
+display_name = "Recarga Mecánica"
+branch_name = "Distancia"
+description = "+8% velocidad de recarga global y -6% retroceso (provisorio)."
+tier = 4
+max_rank = 1
+node_type = 1
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(237.5, -411.4)
+neighbor_ids = Array[StringName]([&"zone_dist_1", &"zone_dist_3", &"zone_dist_a1"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"reload_speed_mult": 0.08,
+"recoil_reduction_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_3"]
+script = ExtResource("2_node")
+skill_id = &"zone_dist_3"
+display_name = "Arma Secundaria"
+branch_name = "Distancia"
+description = "+8% daño con pistola y -6% dispersión (provisorio)."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(155.0, -268.5)
+neighbor_ids = Array[StringName]([&"zone_dist_2", &"hex1_0"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"pistol_damage_mult": 0.08,
+"spread_reduction_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_4"]
+script = ExtResource("2_node")
+skill_id = &"zone_dist_a1"
+display_name = "Ojo Calibrado"
+branch_name = "Distancia"
+description = "+6% daño a distancia global (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_zone_dist"
+cluster_theme = 1
+cluster_center = Vector2(382.2, -298.6)
+cluster_radius = 54.0
+graph_pos = Vector2(339.6, -331.8)
+neighbor_ids = Array[StringName]([&"zone_dist_2", &"zone_dist_a2", &"zone_dist_a3"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_5"]
+script = ExtResource("2_node")
+skill_id = &"zone_dist_a2"
+display_name = "Reserva de Cartuchos"
+branch_name = "Distancia"
+description = "+10% munición extra recogida (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_zone_dist"
+cluster_theme = 1
+cluster_center = Vector2(382.2, -298.6)
+cluster_radius = 54.0
+graph_pos = Vector2(349.0, -256.0)
+neighbor_ids = Array[StringName]([&"zone_dist_a1", &"zone_dist_an"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"extra_ammo_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_6"]
+script = ExtResource("2_node")
+skill_id = &"zone_dist_a3"
+display_name = "Freno de Boca"
+branch_name = "Distancia"
+description = "-10% retroceso y -8% dispersión global (provisorio)."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_zone_dist"
+cluster_theme = 1
+cluster_center = Vector2(382.2, -298.6)
+cluster_radius = 54.0
+graph_pos = Vector2(415.4, -341.2)
+neighbor_ids = Array[StringName]([&"zone_dist_a1", &"zone_dist_an"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"recoil_reduction_mult": 0.1,
+"spread_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_7"]
+script = ExtResource("2_node")
+skill_id = &"zone_dist_an"
+display_name = "Mira Letal"
+branch_name = "Distancia"
+description = "+10% daño por headshot y +5% daño a distancia (provisorio)."
+tier = 4
+max_rank = 1
+node_type = 1
+node_scope = 1
+cluster_id = &"cluster_zone_dist"
+cluster_theme = 1
+cluster_center = Vector2(382.2, -298.6)
+cluster_radius = 54.0
+graph_pos = Vector2(424.8, -265.4)
+neighbor_ids = Array[StringName]([&"zone_dist_a2", &"zone_dist_a3", &"zone_dist_ka"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"headshot_damage_mult": 0.1,
+"ranged_damage_mult": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_8"]
+script = ExtResource("2_node")
+skill_id = &"zone_dist_ka"
+display_name = "Disparo Perforante"
+branch_name = "Distancia"
+description = "Los proyectiles perforan +1 zombi en línea (provisorio)."
+tier = 5
+max_rank = 1
+node_type = 2
+node_scope = 1
+cluster_id = &"cluster_zone_dist"
+cluster_theme = 1
+cluster_center = Vector2(382.2, -298.6)
+cluster_radius = 54.0
+graph_pos = Vector2(486.3, -217.4)
+neighbor_ids = Array[StringName]([&"zone_dist_an"])
+is_starting_node = false
+starting_class_id = &""
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_pierce_count": 1,
+"ranged_damage_mult": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[resource]
+script = ExtResource("1_sec")
+section_id = &"zone_distancia"
+section_title = "Zona Distancia"
+section_kind = 3
+label_text = "DISTANCIA"
+label_pos = Vector2(96.0, -383.0)
+nodes = Array[ExtResource("2_node")]([
+SubResource("Skill_1"),
+SubResource("Skill_2"),
+SubResource("Skill_3"),
+SubResource("Skill_4"),
+SubResource("Skill_5"),
+SubResource("Skill_6"),
+SubResource("Skill_7"),
+SubResource("Skill_8")
+])

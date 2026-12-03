@@ -6,6 +6,7 @@ extends RefCounted
 
 const PROGRESSION_CONFIG_PATH: String = "res://data/progression/progression_config.tres"
 const SHARED_SKILL_TREE_PATH: String = "res://data/progression/shared_skill_tree.tres"
+const TREE_LAYOUT_CONFIG_PATH: String = "res://data/progression/tree_layout_config.tres"
 
 const CLASS_PATHS: Array[String] = [
 	"res://data/classes/breacher.tres",
@@ -110,6 +111,11 @@ static func load_progression_config() -> ProgressionConfigData:
 static func load_skill_tree() -> SkillTreeData:
 	var tree := load(SHARED_SKILL_TREE_PATH) as SkillTreeData
 	return tree if tree != null else SkillTreeData.new()
+
+
+static func load_tree_layout_config() -> SkillTreeLayoutConfig:
+	var cfg := load(TREE_LAYOUT_CONFIG_PATH) as SkillTreeLayoutConfig
+	return cfg if cfg != null else SkillTreeLayoutConfig.new()
 
 
 static func load_all_classes() -> Array[CharacterClassData]:

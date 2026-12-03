@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_cfg")
+default_class_id = &"soldier"
 max_level = 25
 skill_points_per_level = 1
 stat_points_per_level = 2
@@ -13,12 +14,25 @@ xp_by_entity_type = {
 &"zombie_common": 30,
 &"zombie_tank": 130
 }
+stat_roll_min = 3
+stat_roll_max = 18
+stat_roll_neutral = 10
 base_max_hp = 110.0
 hp_per_roll_point = 2.5
 base_max_stamina = 105.0
 stamina_per_roll_point = 2.5
 base_stamina_regen = 24.0
 stamina_regen_per_roll_point = 0.6
+mobility_per_roll_point = 0.02
+min_mobility_mult = 0.55
+max_mobility_mult = 1.95
+min_equipment_mobility_factor = 0.55
+dodge_per_roll_point = 0.025
+min_dodge_roll_factor = 0.5
+min_equipment_dodge_factor = 0.55
+min_dodge_stat_skill_factor = 0.25
+min_dodge_cooldown = 0.65
+max_dodge_cooldown = 4.0
 default_stat_max_points = 10
 stat_max_points_overrides = {
 &"carry_capacity": 9
@@ -33,6 +47,15 @@ stat_point_bonuses = {
 }
 max_damage_reduction = 0.7
 base_dodge_cooldown = 2.4
+min_melee_stamina_cost_mult = 0.35
+max_melee_stamina_cost_mult = 1.0
+min_spread_mult = 0.25
+max_spread_mult = 1.4
+min_recoil_mult = 0.25
+max_recoil_mult = 1.0
+min_noise_mult = 0.25
+max_noise_mult = 1.2
+min_equipment_noise_factor = 0.4
 base_grid_rows = 4
 max_grid_rows = 13
 carry_roll_bonus_threshold = 14

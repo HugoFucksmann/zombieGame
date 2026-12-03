@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SkillTreeLayoutConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/skill_tree_layout_config.gd" id="1_layout"]
+
+[resource]
+script = ExtResource("1_layout")
+ring_radii = Array[float]([150.0, 810.0, 1230.0, 1670.0])
+hex_ring_radii = Array[float]([150.0, 810.0])
+arm_count = 6
+arm_start_deg = -90.0
+arm_radius = 1690.0
+start_focus_height_ref = 1480.0
+start_focus_world_scale = 0.72
+min_label_zoom = 0.15
