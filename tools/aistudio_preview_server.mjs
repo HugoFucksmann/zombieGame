@@ -45,7 +45,7 @@ function renderHtml() {
   const mods = countFiles('data/mods', '.tres');
   const equipment = countFiles('data/equipment', '.tres');
   const zombies = countFiles('data/zombies', '.tres');
-  const glbModels = countFiles('assets/models', '.glb');
+  const glbModels = countFiles('assets/models_v3', '.glb');
   const gdScripts = countFiles('core', '.gd') + countFiles('features', '.gd') + countFiles('scenes', '.gd');
   const unitTests = countFiles('tests/unit', '.gd');
 

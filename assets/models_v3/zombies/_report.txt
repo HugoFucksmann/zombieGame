@@ -1,6 +1,0 @@
-OK   simple_zombie_female_a  9988 caras, 8324 KB, 36s
-OK   simple_zombie_female_b  10000 caras, 8728 KB, 39s
-OK   simple_zombie_male_a  9998 caras, 9802 KB, 42s
-OK   simple_zombie_male_b  9990 caras, 8908 KB, 42s
-OK   simple_zombie_runner  9982 caras, 7770 KB, 42s
-OK   simple_zombie_tank  9992 caras, 9403 KB, 45s

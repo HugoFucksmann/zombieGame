@@ -5,12 +5,12 @@ extends Node3D
 ## Línea de comandos: godot --path . res://scenes/dev/model_viewer.tscn -- --out=C:/carpeta
 
 @export var model_paths: Array[String] = [
-	"res://assets/models_v3/zombies/simple_zombie_female_a.glb",
-	"res://assets/models_v3/zombies/simple_zombie_female_b.glb",
-	"res://assets/models_v3/zombies/simple_zombie_male_a.glb",
-	"res://assets/models_v3/zombies/simple_zombie_male_b.glb",
-	"res://assets/models_v3/zombies/simple_zombie_runner.glb",
-	"res://assets/models_v3/zombies/simple_zombie_tank.glb",
+	"res://assets/models_v3/zombies/simple_zombie_female_a_rigged.glb",
+	"res://assets/models_v3/zombies/simple_zombie_female_b_rigged.glb",
+	"res://assets/models_v3/zombies/simple_zombie_male_a_rigged.glb",
+	"res://assets/models_v3/zombies/simple_zombie_male_b_rigged.glb",
+	"res://assets/models_v3/zombies/simple_zombie_runner_rigged.glb",
+	"res://assets/models_v3/zombies/simple_zombie_tank_rigged.glb",
 ]
 @export var spacing: float = 1.4
 @export var spin_speed_deg: float = 20.0
