@@ -44,9 +44,6 @@ const STAT_LABELS: Dictionary = {
 
 @export var stat_id: StringName = STAT_MAX_HP
 @export var display_name: String = "Vida"
-@export var roll_min: int = 3
-@export var roll_max: int = 18
-@export var pct_bonus_per_stat_point: float = 0.05
 
 
 static func get_stat_label(p_stat_id: StringName) -> String:

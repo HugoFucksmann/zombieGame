@@ -26,12 +26,11 @@ Juego de supervivencia zombie de mundo abierto, con comunidad de personajes, con
 
 ## Clases y progresión
 
-- Todos los personajes tienen su propio árbol de habilidades, los controle el jugador o no.
-- Cada personaje pertenece a una clase, y las clases se pueden repetir (por ejemplo, dos escopeteros o dos médicos en la misma comunidad).
-- Cada clase tiene un árbol de habilidades al estilo Diablo 2.
+- Todos los personajes progresan sobre el mismo árbol compartido radial de 174 nodos estilo *Path of Exile* (con clusters de especialización y zonas de utilidad), los controle el jugador o no.
+- Cada personaje pertenece a una clase (con su nodo de inicio gratuito propio en el borde del árbol), y las clases se pueden repetir (por ejemplo, dos escopeteros o dos médicos en la misma comunidad).
 - Los puntos del árbol son fijos y no se pueden quitar ni reasignar.
-- Además del árbol, los personajes pueden mejorar un porcentaje de sus stats con puntos.
-- Esto incentiva volver a jugar para probar otras clases y otras combinaciones de habilidades.
+- Además del árbol, los personajes tienen tirada inicial `4d6` y pueden mejorar sus atributos base con puntos.
+- Esto incentiva volver a jugar para probar otras clases y distintas rutas por el grafo compartido.
 
 ## Base del jugador
 
