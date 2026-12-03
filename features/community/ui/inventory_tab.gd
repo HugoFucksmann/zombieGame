@@ -70,7 +70,7 @@ func _build() -> void:
 	_inv_selected_header.text = "EQUIPO"
 	_inv_selected_header.custom_minimum_size = Vector2(165, 0)
 	_inv_selected_header.add_theme_font_size_override("font_size", 12)
-	_inv_selected_header.modulate = Color(0.92, 0.80, 0.46, 1.0)
+	_inv_selected_header.modulate = UiPalette.TEXT_SECTION
 	strip_row.add_child(_inv_selected_header)
 
 	var strip_scroll := ScrollContainer.new()
@@ -130,7 +130,7 @@ func _build() -> void:
 	_grid_title_label.text = "MOCHILA DIABLO 2 (8x4) · ARRASTRÁ ÍTEMS SIN ROTACIÓN"
 	_grid_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_grid_title_label.add_theme_font_size_override("font_size", 11)
-	_grid_title_label.modulate = Color(0.90, 0.78, 0.46, 1.0)
+	_grid_title_label.modulate = UiPalette.TEXT_SECTION
 	hdr_row.add_child(_grid_title_label)
 
 	var content_row := HBoxContainer.new()
@@ -151,7 +151,7 @@ func _build() -> void:
 	_inspector_box = PanelContainer.new()
 	_inspector_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_inspector_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_inspector_box.add_theme_stylebox_override("panel", DarkThemeFactory.make_sub_panel_style(8))
+	_inspector_box.add_theme_stylebox_override("panel", DarkThemeFactory.make_recessed_panel_style(8))
 	content_row.add_child(_inspector_box)
 
 	var insp_v := VBoxContainer.new()
@@ -161,7 +161,7 @@ func _build() -> void:
 	_inspector_title = Label.new()
 	_inspector_title.text = "INSPECTOR DE ÍTEM"
 	_inspector_title.add_theme_font_size_override("font_size", 12)
-	_inspector_title.modulate = Color(0.94, 0.82, 0.48, 1.0)
+	_inspector_title.modulate = UiPalette.TEXT_TITLE
 	insp_v.add_child(_inspector_title)
 
 	_inspector_body = Label.new()
@@ -169,7 +169,7 @@ func _build() -> void:
 	_inspector_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_inspector_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_inspector_body.add_theme_font_size_override("font_size", 11)
-	_inspector_body.modulate = Color(0.84, 0.86, 0.82, 1.0)
+	_inspector_body.modulate = UiPalette.TEXT_SECONDARY
 	insp_v.add_child(_inspector_body)
 
 	_inspector_actions = VBoxContainer.new()

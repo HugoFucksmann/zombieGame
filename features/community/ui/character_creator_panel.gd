@@ -25,7 +25,7 @@ var _name_input: LineEdit
 var _class_list: ItemList
 var _class_badge: Label
 var _class_role_pill: Label
-var _class_portrait_rect: TextureRect
+var _class_portrait_ring: UiPortraitRing
 var _ranged_preview_icon: TextureRect
 var _melee_preview_icon: TextureRect
 var _class_desc: Label
@@ -52,10 +52,9 @@ func _build_ui() -> void:
 	offset_top = 0
 	offset_right = 0
 	offset_bottom = 0
-	add_theme_stylebox_override(
-		"panel",
-		DarkThemeFactory.make_textured_style(DarkThemeFactory.TEX_CREATOR_BG, Color(0.80, 0.80, 0.84, 1.0), 0)
-	)
+	add_theme_stylebox_override("panel", DarkThemeFactory.make_screen_backdrop_style())
+
+	add_child(DarkThemeFactory.create_grain_overlay())
 
 	var vignette := VignetteOverlay.new()
 	vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -75,17 +74,16 @@ func _build_ui() -> void:
 	root_vbox.add_theme_constant_override("separation", 12)
 	card.add_child(root_vbox)
 
-	# Cabecera
+	# Cabecera limpia con acento táctico vertical
 	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 14)
+	header.add_theme_constant_override("separation", 12)
 	root_vbox.add_child(header)
 
-	var crest := TextureRect.new()
-	crest.texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_UI_CREST_SANCTUARY)
-	crest.custom_minimum_size = Vector2(58, 58)
-	crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	header.add_child(crest)
+	var accent_bar := ColorRect.new()
+	accent_bar.color = UiPalette.TEXT_TITLE
+	accent_bar.custom_minimum_size = Vector2(3, 44)
+	accent_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	header.add_child(accent_bar)
 
 	var title_box := VBoxContainer.new()
 	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -95,13 +93,13 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = "DEADLINE SANCTUARY  //  SUPERVIVIENTE INICIAL"
 	title.add_theme_font_size_override("font_size", 22)
-	title.modulate = Color(0.95, 0.80, 0.44, 1.0)
+	title.modulate = UiPalette.TEXT_TITLE
 	title_box.add_child(title)
 
 	var subtitle := Label.new()
 	subtitle.text = "Define tu clase táctica, equipamiento y tirada 4d6 estilo Baldur's Gate antes de entrar en la zona."
 	subtitle.add_theme_font_size_override("font_size", 13)
-	subtitle.modulate = Color(0.72, 0.74, 0.73, 1.0)
+	subtitle.modulate = UiPalette.TEXT_SECONDARY
 	title_box.add_child(subtitle)
 
 	root_vbox.add_child(HSeparator.new())
@@ -113,7 +111,7 @@ func _build_ui() -> void:
 
 	var name_lbl := Label.new()
 	name_lbl.text = "Nombre:"
-	name_lbl.modulate = Color(0.86, 0.84, 0.78, 1.0)
+	name_lbl.modulate = UiPalette.TEXT_SECONDARY
 	name_row.add_child(name_lbl)
 
 	_name_input = LineEdit.new()
@@ -126,13 +124,13 @@ func _build_ui() -> void:
 	_class_role_pill = Label.new()
 	_class_role_pill.text = "COMBATE"
 	_class_role_pill.add_theme_font_size_override("font_size", 12)
-	_class_role_pill.modulate = Color(0.72, 0.82, 0.88, 1.0)
+	_class_role_pill.modulate = UiPalette.TEXT_SECONDARY
 	name_row.add_child(_class_role_pill)
 
 	_class_badge = Label.new()
 	_class_badge.text = "[ESPECIALIDAD]"
 	_class_badge.add_theme_font_size_override("font_size", 14)
-	_class_badge.modulate = Color(0.94, 0.78, 0.40, 1.0)
+	_class_badge.modulate = UiPalette.TEXT_TITLE
 	name_row.add_child(_class_badge)
 
 	# Dos columnas principales
@@ -155,7 +153,7 @@ func _build_ui() -> void:
 	var cls_lbl := Label.new()
 	cls_lbl.text = "ESPECIALIZACIÓN DE CLASE (%d)" % _classes.size()
 	cls_lbl.add_theme_font_size_override("font_size", 12)
-	cls_lbl.modulate = Color(0.88, 0.76, 0.48, 1.0)
+	cls_lbl.modulate = UiPalette.TEXT_SECTION
 	left_v.add_child(cls_lbl)
 
 	_class_list = ItemList.new()
@@ -172,35 +170,17 @@ func _build_ui() -> void:
 	left_v.add_child(_class_list)
 
 	var desc_box := PanelContainer.new()
-	desc_box.add_theme_stylebox_override("panel", DarkThemeFactory.make_sub_panel_style(10, Color(0.84, 0.85, 0.88, 0.96)))
+	desc_box.add_theme_stylebox_override("panel", DarkThemeFactory.make_recessed_panel_style(10))
 	left_v.add_child(desc_box)
 
 	var preview_row := HBoxContainer.new()
 	preview_row.add_theme_constant_override("separation", 12)
 	desc_box.add_child(preview_row)
 
-	# Retrato circular vivo + aro metálico
-	var portrait_frame := Control.new()
-	portrait_frame.custom_minimum_size = Vector2(72, 72)
-	portrait_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	preview_row.add_child(portrait_frame)
-
-	_class_portrait_rect = TextureRect.new()
-	_class_portrait_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_class_portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_class_portrait_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_class_portrait_rect.offset_left = 7
-	_class_portrait_rect.offset_top = 7
-	_class_portrait_rect.offset_right = -7
-	_class_portrait_rect.offset_bottom = -7
-	portrait_frame.add_child(_class_portrait_rect)
-
-	var ring := TextureRect.new()
-	ring.texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_HUD_PORTRAIT_RING)
-	ring.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ring.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ring.set_anchors_preset(Control.PRESET_FULL_RECT)
-	portrait_frame.add_child(ring)
+	# Retrato circular nativo
+	_class_portrait_ring = UiPortraitRing.new(72.0, false, true)
+	_class_portrait_ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	preview_row.add_child(_class_portrait_ring)
 
 	var desc_v := VBoxContainer.new()
 	desc_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -241,7 +221,7 @@ func _build_ui() -> void:
 	_class_kit_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_class_kit_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_class_kit_label.add_theme_font_size_override("font_size", 11)
-	_class_kit_label.modulate = Color(0.80, 0.86, 0.78, 1.0)
+	_class_kit_label.modulate = UiPalette.TEXT_SECONDARY
 	kit_row.add_child(_class_kit_label)
 
 	# Derecha: atributos tirados + resumen de calidad
@@ -261,13 +241,13 @@ func _build_ui() -> void:
 	st_lbl.text = "ATRIBUTOS INICIALES (4d6 descarta menor)"
 	st_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	st_lbl.add_theme_font_size_override("font_size", 12)
-	st_lbl.modulate = Color(0.88, 0.76, 0.48, 1.0)
+	st_lbl.modulate = UiPalette.TEXT_SECTION
 	st_header.add_child(st_lbl)
 
 	_roll_count_label = Label.new()
 	_roll_count_label.text = "Tirada #1"
 	_roll_count_label.add_theme_font_size_override("font_size", 12)
-	_roll_count_label.modulate = Color(0.68, 0.70, 0.70, 1.0)
+	_roll_count_label.modulate = UiPalette.TEXT_SECONDARY
 	st_header.add_child(_roll_count_label)
 
 	_stats_box = VBoxContainer.new()
@@ -276,7 +256,7 @@ func _build_ui() -> void:
 	right_v.add_child(_stats_box)
 
 	var roll_card := PanelContainer.new()
-	roll_card.add_theme_stylebox_override("panel", DarkThemeFactory.make_sub_panel_style(10, Color(0.84, 0.85, 0.88, 0.96)))
+	roll_card.add_theme_stylebox_override("panel", DarkThemeFactory.make_recessed_panel_style(10))
 	right_v.add_child(roll_card)
 
 	var roll_footer := HBoxContainer.new()
@@ -399,9 +379,10 @@ func _refresh_class_info() -> void:
 	var cls: CharacterClassData = _classes[_selected_class_idx]
 	_class_badge.text = "[%s]" % cls.specialty_label.to_upper()
 	_class_role_pill.text = "ROL: COMBATE TÁCTICO"
-	_class_role_pill.modulate = Color(0.72, 0.82, 0.88, 1.0)
+	_class_role_pill.modulate = UiPalette.TEXT_SECONDARY
 
-	_class_portrait_rect.texture = DarkThemeFactory.get_portrait_texture(cls.class_id)
+	if _class_portrait_ring != null:
+		_class_portrait_ring.set_portrait(DarkThemeFactory.get_portrait_texture(cls.class_id))
 	_ranged_preview_icon.texture = DarkThemeFactory.get_weapon_icon(cls.preferred_weapon_id)
 	_melee_preview_icon.texture = DarkThemeFactory.get_weapon_icon(cls.starting_melee_id)
 

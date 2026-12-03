@@ -1,0 +1,80 @@
+class_name UiPalette
+extends RefCounted
+
+## Paleta centralizada de UI oscura mate (carbón / obsidiana / acero).
+## Fuente única de tokens visuales para paneles, botones, grillas, HUD y árbol.
+
+# Superficies y fondos
+const BG_OBSIDIAN := Color(0.047, 0.051, 0.059, 1.0)
+const BG_SPOTLIGHT := Color(0.133, 0.145, 0.161, 1.0)
+const BG_CRIMSON_TOP := Color(0.135, 0.052, 0.052, 0.98)
+const BG_CRIMSON_EDGE := Color(0.045, 0.025, 0.028, 0.99)
+
+const PANEL_MAIN_BG := Color(0.082, 0.090, 0.100, 0.97)
+const PANEL_SUB_BG := Color(0.104, 0.114, 0.127, 0.96)
+const PANEL_RECESSED_BG := Color(0.070, 0.077, 0.086, 0.97)
+const PANEL_SELECTED_BG := Color(0.138, 0.152, 0.170, 0.98)
+
+const SLOT_BG := Color(0.125, 0.137, 0.153, 0.96)
+const SLOT_HOVER_BG := Color(0.162, 0.178, 0.198, 0.98)
+const SLOT_SELECTED_BG := Color(0.185, 0.204, 0.228, 0.98)
+const SLOT_LOCKED_BG := Color(0.058, 0.064, 0.072, 0.92)
+
+const HUD_PLATE_BG := Color(0.068, 0.076, 0.086, 0.86)
+const ALERT_DANGER_BG := Color(0.24, 0.085, 0.085, 0.95)
+const ALERT_WARN_BG := Color(0.19, 0.145, 0.075, 0.94)
+
+# Bordes finos (1px)
+const BORDER_MAIN := Color(0.245, 0.268, 0.298, 0.98)
+const BORDER_SUB := Color(0.188, 0.206, 0.232, 0.96)
+const BORDER_RECESSED := Color(0.150, 0.165, 0.186, 0.94)
+const BORDER_SLOT := Color(0.235, 0.258, 0.290, 0.95)
+const BORDER_SLOT_LOCKED := Color(0.125, 0.136, 0.152, 0.65)
+const BORDER_FOCUS := Color(0.76, 0.80, 0.86, 0.96)
+const BORDER_SELECTED := Color(0.84, 0.87, 0.92, 0.98)
+
+# Botones tácticos
+const BTN_NORMAL_BG := Color(0.116, 0.127, 0.142, 0.96)
+const BTN_NORMAL_BORDER := Color(0.230, 0.252, 0.284, 0.96)
+const BTN_HOVER_BG := Color(0.162, 0.176, 0.196, 0.98)
+const BTN_HOVER_BORDER := Color(0.44, 0.48, 0.54, 0.98)
+const BTN_PRESSED_BG := Color(0.086, 0.094, 0.106, 0.98)
+const BTN_PRESSED_BORDER := Color(0.62, 0.66, 0.72, 0.98)
+const BTN_DISABLED_BG := Color(0.078, 0.085, 0.094, 0.65)
+const BTN_DISABLED_BORDER := Color(0.145, 0.158, 0.176, 0.58)
+
+const BTN_ACCENT_BG := Color(0.175, 0.196, 0.224, 0.98)
+const BTN_ACCENT_BORDER := Color(0.68, 0.73, 0.80, 0.98)
+const BTN_ACCENT_HOVER_BG := Color(0.225, 0.250, 0.284, 0.99)
+const BTN_ACCENT_HOVER_BORDER := Color(0.86, 0.90, 0.95, 1.0)
+const BTN_ACCENT_PRESSED_BG := Color(0.138, 0.155, 0.178, 0.99)
+
+# Pestañas superiores (estilo barra táctica con indicador superior limpio)
+const TAB_ACTIVE_BG := Color(0.132, 0.144, 0.160, 0.98)
+const TAB_ACTIVE_TOP := Color(0.88, 0.91, 0.95, 1.0)
+const TAB_INACTIVE_BG := Color(0.078, 0.086, 0.096, 0.90)
+const TAB_INACTIVE_BORDER := Color(0.165, 0.180, 0.204, 0.88)
+const TAB_HOVER_BG := Color(0.114, 0.125, 0.140, 0.95)
+
+# Tipografía
+const TEXT_TITLE := Color(0.92, 0.94, 0.96, 1.0)
+const TEXT_SECTION := Color(0.82, 0.85, 0.89, 1.0)
+const TEXT_PRIMARY := Color(0.86, 0.88, 0.91, 1.0)
+const TEXT_SECONDARY := Color(0.62, 0.66, 0.71, 1.0)
+const TEXT_MUTED := Color(0.46, 0.50, 0.55, 1.0)
+const TEXT_DISABLED := Color(0.38, 0.41, 0.45, 0.72)
+const TEXT_TAB_ACTIVE := Color(0.94, 0.96, 0.98, 1.0)
+const TEXT_TAB_INACTIVE := Color(0.54, 0.58, 0.63, 1.0)
+
+# Estados semánticos sobrios
+const STATUS_OK := Color(0.46, 0.78, 0.54, 1.0)
+const STATUS_WARN := Color(0.86, 0.68, 0.34, 1.0)
+const STATUS_DANGER := Color(0.86, 0.32, 0.30, 1.0)
+const XP_BAR_FILL := Color(0.76, 0.62, 0.30, 0.96)
+const STAMINA_BAR_FILL := Color(0.82, 0.64, 0.28, 0.96)
+
+# Geometría común
+const CORNER_RADIUS_PANEL := 2
+const CORNER_RADIUS_SLOT := 1
+const CORNER_RADIUS_BTN := 2
+const BORDER_THICKNESS := 1

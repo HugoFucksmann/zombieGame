@@ -19,7 +19,6 @@ var _camera := SkillTreeCamera.new()
 var _cache := SkillTreeRenderCache.new()
 var _last_char_id: StringName = &""
 var _needs_initial_fit: bool = true
-var _textures: Dictionary = {}
 var _controls_bar: HBoxContainer
 
 var zoom: float:
@@ -39,12 +38,6 @@ func _init() -> void:
 	custom_minimum_size = Vector2(380, 300)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
-	_textures = {
-		"bg": DarkThemeFactory.load_texture(DarkThemeFactory.TEX_SKILL_TREE_BG),
-		"normal": DarkThemeFactory.load_texture(DarkThemeFactory.TEX_NODE_NORMAL),
-		"notable": DarkThemeFactory.load_texture(DarkThemeFactory.TEX_NODE_NOTABLE),
-		"keystone": DarkThemeFactory.load_texture(DarkThemeFactory.TEX_NODE_KEYSTONE),
-	}
 	_build_overlay_controls()
 
 
@@ -193,4 +186,4 @@ func _draw() -> void:
 	if prog == null:
 		return
 	_cache.sync(prog, _camera, size)
-	SkillTreeRenderer.draw(self, _camera, _cache, selected_skill_id, hovered_skill_id, _textures, ThemeDB.fallback_font)
+	SkillTreeRenderer.draw(self, _camera, _cache, selected_skill_id, hovered_skill_id, ThemeDB.fallback_font)

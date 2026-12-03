@@ -61,7 +61,7 @@ func _build_armor_column() -> VBoxContainer:
 	var armor_hdr := Label.new()
 	armor_hdr.text = "EQUIPAMIENTO"
 	armor_hdr.add_theme_font_size_override("font_size", 11)
-	armor_hdr.modulate = Color(0.90, 0.78, 0.46, 1.0)
+	armor_hdr.modulate = UiPalette.TEXT_SECTION
 	armor_col.add_child(armor_hdr)
 
 	for slot_key: int in [
@@ -96,7 +96,7 @@ func _build_weapons_column() -> VBoxContainer:
 	wpn_hdr.text = "ARMAS Y MODS"
 	wpn_hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	wpn_hdr.add_theme_font_size_override("font_size", 11)
-	wpn_hdr.modulate = Color(0.90, 0.78, 0.46, 1.0)
+	wpn_hdr.modulate = UiPalette.TEXT_SECTION
 	wpn_hdr_row.add_child(wpn_hdr)
 
 	var swap_btn := Button.new()
@@ -123,7 +123,7 @@ func _build_weapons_column() -> VBoxContainer:
 
 func _build_stats_panel() -> PanelContainer:
 	var stats_panel := PanelContainer.new()
-	stats_panel.add_theme_stylebox_override("panel", DarkThemeFactory.make_sub_panel_style(6))
+	stats_panel.add_theme_stylebox_override("panel", DarkThemeFactory.make_recessed_panel_style(6))
 
 	var stats_grid := GridContainer.new()
 	stats_grid.columns = 4
@@ -135,7 +135,7 @@ func _build_stats_panel() -> PanelContainer:
 		var lbl := Label.new()
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lbl.add_theme_font_size_override("font_size", 11)
-		lbl.modulate = Color(0.86, 0.88, 0.84, 1.0)
+		lbl.modulate = UiPalette.TEXT_PRIMARY
 		stats_grid.add_child(lbl)
 		_stats_labels.append(lbl)
 

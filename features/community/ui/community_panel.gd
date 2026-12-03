@@ -67,17 +67,16 @@ func _build_ui() -> void:
 	root_v.add_theme_constant_override("separation", 8)
 	add_child(root_v)
 
-	# 1. Cabecera limpia con emblema transparente + personaje inspeccionado + cerrar
+	# 1. Cabecera limpia con barra lateral + personaje inspeccionado + cerrar
 	var top_bar := HBoxContainer.new()
-	top_bar.add_theme_constant_override("separation", 12)
+	top_bar.add_theme_constant_override("separation", 10)
 	root_v.add_child(top_bar)
 
-	var crest := TextureRect.new()
-	crest.texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_UI_CREST_SANCTUARY)
-	crest.custom_minimum_size = Vector2(38, 38)
-	crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	top_bar.add_child(crest)
+	var accent_bar := ColorRect.new()
+	accent_bar.color = UiPalette.TEXT_TITLE
+	accent_bar.custom_minimum_size = Vector2(3, 34)
+	accent_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top_bar.add_child(accent_bar)
 
 	var title_stack := VBoxContainer.new()
 	title_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -87,13 +86,13 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = "DEADLINE SANCTUARY  //  CENTRO DE MANDO"
 	title.add_theme_font_size_override("font_size", 16)
-	title.modulate = Color(0.95, 0.82, 0.48, 1.0)
+	title.modulate = UiPalette.TEXT_TITLE
 	title_stack.add_child(title)
 
 	_inspected_chip = Label.new()
 	_inspected_chip.text = "Superviviente seleccionado"
 	_inspected_chip.add_theme_font_size_override("font_size", 12)
-	_inspected_chip.modulate = Color(0.76, 0.80, 0.76, 1.0)
+	_inspected_chip.modulate = UiPalette.TEXT_SECONDARY
 	title_stack.add_child(_inspected_chip)
 
 	var close_btn := Button.new()
@@ -103,15 +102,15 @@ func _build_ui() -> void:
 	close_btn.pressed.connect(func() -> void: close_requested.emit())
 	top_bar.add_child(close_btn)
 
-	# 2. Barra de 4 pestañas ordenadas
+	# 2. Barra de 4 pestañas ordenadas con estilo táctico plano
 	var tab_bar := HBoxContainer.new()
-	tab_bar.add_theme_constant_override("separation", 8)
+	tab_bar.add_theme_constant_override("separation", 6)
 	root_v.add_child(tab_bar)
 
 	var tab_specs: Array[Dictionary] = [
 		{"idx": TabIndex.INVENTORY, "label": "INVENTARIO", "icon": DarkThemeFactory.get_item_icon(&"backpack")},
 		{"idx": TabIndex.COMMUNITY, "label": "COMUNIDAD", "icon": DarkThemeFactory.get_item_icon(&"shield")},
-		{"idx": TabIndex.SKILLS, "label": "HABILIDADES", "icon": DarkThemeFactory.load_texture(DarkThemeFactory.TEX_NODE_KEYSTONE)},
+		{"idx": TabIndex.SKILLS, "label": "HABILIDADES", "icon": DarkThemeFactory.get_item_icon(&"scrap")},
 		{"idx": TabIndex.ATTRIBUTES, "label": "ATRIBUTOS", "icon": DarkThemeFactory.get_item_icon(&"wrench")},
 	]
 	for spec: Dictionary in tab_specs:
@@ -195,7 +194,7 @@ func _select_tab(tab_idx: int) -> void:
 	if _progression_tab != null:
 		_progression_tab.visible = (_active_tab == TabIndex.SKILLS or _active_tab == TabIndex.ATTRIBUTES)
 	for i: int in _tab_buttons.size():
-		DarkThemeFactory.style_tactical_button(_tab_buttons[i], i == _active_tab)
+		DarkThemeFactory.style_tab_button(_tab_buttons[i], i == _active_tab)
 	tab_changed.emit(_active_tab)
 
 

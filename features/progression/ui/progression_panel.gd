@@ -70,13 +70,13 @@ func _build_top_bar() -> PanelContainer:
 	_header_label = Label.new()
 	_header_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_header_label.add_theme_font_size_override("font_size", 15)
-	_header_label.modulate = Color(0.95, 0.88, 0.70, 1.0)
+	_header_label.modulate = UiPalette.TEXT_TITLE
 	_header_label.text = "Superviviente"
 	top_row.add_child(_header_label)
 
 	_points_label = Label.new()
 	_points_label.add_theme_font_size_override("font_size", 12)
-	_points_label.modulate = Color(0.86, 0.88, 0.82, 1.0)
+	_points_label.modulate = UiPalette.TEXT_SECONDARY
 	_points_label.text = "Pts. Árbol: 0 · Pts. Stats: 0"
 	top_row.add_child(_points_label)
 
@@ -91,7 +91,7 @@ func _build_top_bar() -> PanelContainer:
 	_xp_bar = ProgressBar.new()
 	_xp_bar.custom_minimum_size = Vector2(0, 10)
 	_xp_bar.show_percentage = false
-	DarkThemeFactory.style_progress_bar(_xp_bar, Color(0.78, 0.60, 0.22, 0.96))
+	DarkThemeFactory.style_progress_bar(_xp_bar, UiPalette.XP_BAR_FILL)
 	top_v.add_child(_xp_bar)
 
 	return top_bar_panel

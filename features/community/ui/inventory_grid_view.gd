@@ -221,12 +221,12 @@ func _draw() -> void:
 		var is_unlocked: bool = (y < unlocked_r) and not locked_override
 		for x: int in cols:
 			var cell_rect := Rect2(Vector2(float(x) * cell_size, float(y) * cell_size), Vector2(cell_size, cell_size))
-			var bg_col := Color(0.065, 0.075, 0.088, 0.96) if is_unlocked else Color(0.030, 0.032, 0.038, 0.92)
-			var brd_col := Color(0.20, 0.23, 0.27, 0.90) if is_unlocked else Color(0.11, 0.11, 0.13, 0.60)
+			var bg_col: Color = UiPalette.SLOT_BG if is_unlocked else UiPalette.SLOT_LOCKED_BG
+			var brd_col: Color = UiPalette.BORDER_SLOT if is_unlocked else UiPalette.BORDER_SLOT_LOCKED
 			draw_rect(cell_rect, bg_col, true)
 			draw_rect(cell_rect, brd_col, false, 1.0)
 			if not is_unlocked:
-				draw_line(cell_rect.position + Vector2(3, 3), cell_rect.end - Vector2(3, 3), Color(0.18, 0.14, 0.14, 0.45), 1.0)
+				draw_line(cell_rect.position + Vector2(3, 3), cell_rect.end - Vector2(3, 3), Color(0.24, 0.16, 0.16, 0.35), 1.0)
 
 	if grid_logic == null:
 		return
@@ -239,29 +239,27 @@ func _draw() -> void:
 		var tmpl: Resource = inst.get_template(templates)
 		var accent: Color = InventoryItemVisuals.get_category_color(tmpl)
 		var tile_rect := Rect2(
-			Vector2(float(inst.grid_pos.x) * cell_size + 2.0, float(inst.grid_pos.y) * cell_size + 2.0),
-			Vector2(float(sz.x) * cell_size - 4.0, float(sz.y) * cell_size - 4.0)
+			Vector2(float(inst.grid_pos.x) * cell_size + 1.5, float(inst.grid_pos.y) * cell_size + 1.5),
+			Vector2(float(sz.x) * cell_size - 3.0, float(sz.y) * cell_size - 3.0)
 		)
 		var is_sel: bool = (inst.instance_id == selected_instance_id)
-		var fill_col := Color(accent.r * 0.24, accent.g * 0.24, accent.b * 0.24, 0.94)
-		if is_sel:
-			fill_col = Color(accent.r * 0.36, accent.g * 0.34, accent.b * 0.26, 0.98)
-		var border_col := Color(0.98, 0.84, 0.42, 1.0) if is_sel else Color(accent.r, accent.g, accent.b, 0.88)
+		var fill_col: Color = UiPalette.SLOT_SELECTED_BG.lerp(accent, 0.16) if is_sel else UiPalette.SLOT_BG.lerp(accent, 0.11)
+		var border_col: Color = UiPalette.BORDER_SELECTED if is_sel else Color(accent.r, accent.g, accent.b, 0.65)
 
 		draw_rect(tile_rect, fill_col, true)
-		draw_rect(tile_rect, border_col, false, 2.0 if is_sel else 1.2)
+		draw_rect(tile_rect, border_col, false, 1.5 if is_sel else 1.0)
 
 		InventoryItemVisuals.draw_item_graphic(self, tile_rect, inst.item_id, tmpl)
 
 		# Etiqueta corta en esquina superior izquierda
 		var code: String = InventoryItemVisuals.get_short_code(inst.item_id, tmpl)
-		draw_string(font, tile_rect.position + Vector2(4.0, 11.0), code, HORIZONTAL_ALIGNMENT_LEFT, tile_rect.size.x - 6.0, 9, Color(0.92, 0.92, 0.88, 0.92))
+		draw_string(font, tile_rect.position + Vector2(4.0, 11.0), code, HORIZONTAL_ALIGNMENT_LEFT, tile_rect.size.x - 6.0, 9, UiPalette.TEXT_TITLE)
 
 		# Pila / cargador en esquina inferior derecha
 		if inst.stack_count > 1:
-			draw_string(font, Vector2(tile_rect.position.x + 2.0, tile_rect.end.y - 3.0), "x%d" % inst.stack_count, HORIZONTAL_ALIGNMENT_RIGHT, tile_rect.size.x - 5.0, 10, Color(0.98, 0.90, 0.56, 1.0))
+			draw_string(font, Vector2(tile_rect.position.x + 2.0, tile_rect.end.y - 3.0), "x%d" % inst.stack_count, HORIZONTAL_ALIGNMENT_RIGHT, tile_rect.size.x - 5.0, 10, UiPalette.TEXT_TITLE)
 		elif tmpl is RangedWeaponData:
-			draw_string(font, Vector2(tile_rect.position.x + 2.0, tile_rect.end.y - 3.0), "%d" % inst.mag_ammo, HORIZONTAL_ALIGNMENT_RIGHT, tile_rect.size.x - 5.0, 10, Color(0.86, 0.92, 0.86, 0.95))
+			draw_string(font, Vector2(tile_rect.position.x + 2.0, tile_rect.end.y - 3.0), "%d" % inst.mag_ammo, HORIZONTAL_ALIGNMENT_RIGHT, tile_rect.size.x - 5.0, 10, UiPalette.TEXT_SECONDARY)
 			# Pips de mods instalados
 			var pip_i: int = 0
 			for m_slot: Variant in inst.installed_mods.keys():

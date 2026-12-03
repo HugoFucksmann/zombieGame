@@ -306,6 +306,6 @@ class _ItemDragPreview extends Control:
 		var tmpl: Resource = inst.get_template(templates)
 		var accent: Color = InventoryItemVisuals.get_category_color(tmpl)
 		var r := Rect2(Vector2.ZERO, size)
-		draw_rect(r, Color(accent.r * 0.28, accent.g * 0.28, accent.b * 0.28, 0.87), true)
-		draw_rect(r, Color(0.98, 0.86, 0.48, 0.95), false, 1.5)
+		draw_rect(r, UiPalette.SLOT_SELECTED_BG.lerp(accent, 0.16), true)
+		draw_rect(r, UiPalette.BORDER_SELECTED, false, 1.5)
 		InventoryItemVisuals.draw_item_graphic(self, r, inst.item_id, tmpl)

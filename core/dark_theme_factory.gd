@@ -1,30 +1,13 @@
 class_name DarkThemeFactory
 extends RefCounted
 
-## Fábrica de tema UI oscuro y realista con 9-slice profesional, retratos e iconografía.
+## Fábrica de tema UI oscuro nativo (StyleBoxFlat + texturas procedurales Godot)
+## y cargador cacheado de retratos, íconos, miniaturas y texturas de entorno 3D.
 
-# Fondos atmosféricos y texturas heredadas (también usadas en materiales 3D de prueba)
-const TEX_CREATOR_BG: String = "res://assets/textures/ui/creator_menu_bg.jpg"
-const TEX_COMMUNITY_BG: String = "res://assets/textures/ui/community_panel_bg.jpg"
-const TEX_SKILL_TREE_BG: String = "res://assets/textures/ui/skill_tree_bg.jpg"
-const TEX_HUD_PLATE_BG: String = "res://assets/textures/ui/hud_plate_bg.jpg"
+# Texturas 3D de entorno / arena (sin imágenes 2D de UI)
 const TEX_ASPHALT_GROUND: String = "res://assets/textures/env/asphalt_ground_tile.jpg"
-
-# Sistema UI 2D profesional (9-slice PNGs + alfa limpio)
-const TEX_UI_FRAME_MAIN: String = "res://assets/textures/ui/ui_frame_main.png"
-const TEX_UI_PANEL_SUB: String = "res://assets/textures/ui/ui_panel_sub.png"
-const TEX_UI_BTN_TACTICAL: String = "res://assets/textures/ui/ui_btn_tactical.png"
-const TEX_UI_BTN_ACCENT: String = "res://assets/textures/ui/ui_btn_accent.png"
-const TEX_UI_SLOT_FRAME: String = "res://assets/textures/ui/ui_slot_frame.png"
-const TEX_UI_BAR_FRAME: String = "res://assets/textures/ui/ui_bar_frame.png"
-const TEX_UI_CREST_SANCTUARY: String = "res://assets/textures/ui/ui_crest_sanctuary.png"
-
-const TEX_HUD_PORTRAIT_RING: String = "res://assets/textures/ui/ui_hud_portrait_ring.png"
-const TEX_HUD_HP_RING: String = "res://assets/textures/ui/ui_hud_hp_ring.png"
-
-const TEX_NODE_NORMAL: String = "res://assets/textures/ui/nodes/node_normal.png"
-const TEX_NODE_NOTABLE: String = "res://assets/textures/ui/nodes/node_notable.png"
-const TEX_NODE_KEYSTONE: String = "res://assets/textures/ui/nodes/node_keystone.png"
+const TEX_ENV_RUST_METAL: String = "res://assets/textures/env/hud_plate_bg.jpg"
+const TEX_ENV_CRATE_WOOD: String = "res://assets/textures/env/community_panel_bg.jpg"
 
 const DIR_PORTRAITS: String = "res://assets/textures/ui/portraits/"
 const DIR_ICONS: String = "res://assets/textures/ui/icons/"
@@ -33,6 +16,8 @@ const DIR_WEAPON_ICONS: String = "res://assets/textures/ui/icons/weapons/"
 
 static var _cached_theme: Theme
 static var _tex_cache: Dictionary = {} # String -> Texture2D
+static var _backdrop_cache: Dictionary = {} # String -> GradientTexture2D
+static var _grain_tex: NoiseTexture2D
 
 
 static func load_texture(res_path: String) -> Texture2D:
@@ -82,79 +67,199 @@ static func get_item_icon(icon_id: StringName) -> Texture2D:
 	return load_texture("%s%s.png" % [DIR_ICONS, iid])
 
 
-static func make_nine_slice_style(
-	res_path: String,
-	patch_margin: int,
-	content_margin: int = 12,
-	tint: Color = Color.WHITE,
-	fallback_border: Color = Color(0.36, 0.32, 0.25, 0.92)
-) -> StyleBox:
-	var tex: Texture2D = load_texture(res_path)
-	if tex == null:
-		return make_dark_glass_style(0.90, fallback_border, content_margin)
+static func get_screen_backdrop_texture(
+	center_col: Color = UiPalette.BG_SPOTLIGHT,
+	edge_col: Color = UiPalette.BG_OBSIDIAN
+) -> GradientTexture2D:
+	var key: String = "%s|%s" % [center_col.to_html(true), edge_col.to_html(true)]
+	if _backdrop_cache.has(key):
+		return _backdrop_cache[key] as GradientTexture2D
+
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	var mid_col: Color = center_col.lerp(edge_col, 0.55)
+	grad.colors = PackedColorArray([center_col, mid_col, edge_col])
+
+	var tex := GradientTexture2D.new()
+	tex.width = 512
+	tex.height = 512
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.14)
+	tex.fill_to = Vector2(0.5, 0.96)
+	tex.gradient = grad
+	_backdrop_cache[key] = tex
+	return tex
+
+
+static func get_grain_overlay_texture() -> NoiseTexture2D:
+	if _grain_tex != null:
+		return _grain_tex
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_VALUE
+	noise.seed = 42
+	noise.frequency = 0.42
+	noise.fractal_type = FastNoiseLite.FRACTAL_NONE
+
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	ramp.colors = PackedColorArray([
+		Color(0.0, 0.0, 0.0, 0.045),
+		Color(0.5, 0.5, 0.5, 0.0),
+		Color(1.0, 1.0, 1.0, 0.032),
+	])
+
+	var tex := NoiseTexture2D.new()
+	tex.width = 256
+	tex.height = 256
+	tex.seamless = true
+	tex.noise = noise
+	tex.color_ramp = ramp
+	_grain_tex = tex
+	return tex
+
+
+static func make_screen_backdrop_style(
+	center_col: Color = UiPalette.BG_SPOTLIGHT,
+	edge_col: Color = UiPalette.BG_OBSIDIAN
+) -> StyleBoxTexture:
 	var sbt := StyleBoxTexture.new()
-	sbt.texture = tex
-	sbt.modulate_color = tint
-	sbt.texture_margin_left = float(patch_margin)
-	sbt.texture_margin_top = float(patch_margin)
-	sbt.texture_margin_right = float(patch_margin)
-	sbt.texture_margin_bottom = float(patch_margin)
-	sbt.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
-	sbt.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
-	sbt.content_margin_left = float(content_margin)
-	sbt.content_margin_top = float(maxi(6, content_margin - 2))
-	sbt.content_margin_right = float(content_margin)
-	sbt.content_margin_bottom = float(maxi(6, content_margin - 2))
+	sbt.texture = get_screen_backdrop_texture(center_col, edge_col)
 	return sbt
 
 
-static func make_main_frame_style(content_margin: int = 20, tint: Color = Color(0.96, 0.96, 0.98, 0.98)) -> StyleBox:
-	return make_nine_slice_style(TEX_UI_FRAME_MAIN, 32, content_margin, tint, Color(0.58, 0.46, 0.27, 0.96))
+static func create_grain_overlay() -> TextureRect:
+	var grain := TextureRect.new()
+	grain.texture = get_grain_overlay_texture()
+	grain.stretch_mode = TextureRect.STRETCH_TILE
+	grain.set_anchors_preset(Control.PRESET_FULL_RECT)
+	grain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return grain
 
 
-static func make_sub_panel_style(content_margin: int = 12, tint: Color = Color(0.92, 0.93, 0.95, 0.96)) -> StyleBox:
-	return make_nine_slice_style(TEX_UI_PANEL_SUB, 18, content_margin, tint, Color(0.34, 0.34, 0.32, 0.92))
+static func make_flat_style(
+	bg_color: Color,
+	border_color: Color,
+	content_margin: int = 12,
+	corner_radius: int = UiPalette.CORNER_RADIUS_PANEL,
+	border_width: int = UiPalette.BORDER_THICKNESS,
+	shadow_size: int = 0
+) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg_color
+	sb.border_color = border_color
+	sb.set_border_width_all(border_width)
+	sb.set_corner_radius_all(corner_radius)
+	sb.content_margin_left = float(content_margin)
+	sb.content_margin_top = float(maxi(4, content_margin - 2)) if content_margin > 4 else float(content_margin)
+	sb.content_margin_right = float(content_margin)
+	sb.content_margin_bottom = float(maxi(4, content_margin - 2)) if content_margin > 4 else float(content_margin)
+	if shadow_size > 0:
+		sb.shadow_color = Color(0.0, 0.0, 0.0, 0.48)
+		sb.shadow_size = shadow_size
+		sb.shadow_offset = Vector2(0.0, 3.0)
+	return sb
 
 
-static func make_slot_style(content_margin: int = 6, tint: Color = Color.WHITE) -> StyleBox:
-	return make_nine_slice_style(TEX_UI_SLOT_FRAME, 18, content_margin, tint, Color(0.38, 0.34, 0.26, 0.92))
+static func make_main_frame_style(content_margin: int = 20) -> StyleBoxFlat:
+	return make_flat_style(
+		UiPalette.PANEL_MAIN_BG,
+		UiPalette.BORDER_MAIN,
+		content_margin,
+		UiPalette.CORNER_RADIUS_PANEL,
+		UiPalette.BORDER_THICKNESS,
+		10
+	)
 
 
-static func make_button_style(is_accent: bool, state: String) -> StyleBox:
-	var path: String = TEX_UI_BTN_ACCENT if is_accent else TEX_UI_BTN_TACTICAL
-	var tint := Color(0.92, 0.92, 0.94, 0.96)
+static func make_sub_panel_style(
+	content_margin: int = 12,
+	bg_color: Color = UiPalette.PANEL_SUB_BG,
+	border_color: Color = UiPalette.BORDER_SUB
+) -> StyleBoxFlat:
+	return make_flat_style(
+		bg_color,
+		border_color,
+		content_margin,
+		UiPalette.CORNER_RADIUS_PANEL,
+		UiPalette.BORDER_THICKNESS
+	)
+
+
+static func make_recessed_panel_style(content_margin: int = 10) -> StyleBoxFlat:
+	return make_sub_panel_style(content_margin, UiPalette.PANEL_RECESSED_BG, UiPalette.BORDER_RECESSED)
+
+
+static func make_alert_panel_style(content_margin: int = 10, danger: bool = true) -> StyleBoxFlat:
+	var bg: Color = UiPalette.ALERT_DANGER_BG if danger else UiPalette.ALERT_WARN_BG
+	var brd: Color = UiPalette.STATUS_DANGER if danger else UiPalette.STATUS_WARN
+	return make_sub_panel_style(content_margin, bg, Color(brd.r, brd.g, brd.b, 0.72))
+
+
+static func make_slot_style(content_margin: int = 6, active: bool = false) -> StyleBoxFlat:
+	var bg: Color = UiPalette.SLOT_SELECTED_BG if active else UiPalette.SLOT_BG
+	var brd: Color = UiPalette.BORDER_SELECTED if active else UiPalette.BORDER_SLOT
+	return make_flat_style(bg, brd, content_margin, UiPalette.CORNER_RADIUS_SLOT, UiPalette.BORDER_THICKNESS)
+
+
+static func make_dark_glass_style(
+	bg_alpha: float = 0.86,
+	border_col: Color = UiPalette.BORDER_SUB,
+	margins: int = 12
+) -> StyleBoxFlat:
+	var bg := Color(UiPalette.HUD_PLATE_BG.r, UiPalette.HUD_PLATE_BG.g, UiPalette.HUD_PLATE_BG.b, bg_alpha)
+	return make_flat_style(bg, border_col, margins, UiPalette.CORNER_RADIUS_PANEL, UiPalette.BORDER_THICKNESS)
+
+
+static func make_button_style(is_accent: bool, state: String) -> StyleBoxFlat:
+	var bg: Color = UiPalette.BTN_ACCENT_BG if is_accent else UiPalette.BTN_NORMAL_BG
+	var brd: Color = UiPalette.BTN_ACCENT_BORDER if is_accent else UiPalette.BTN_NORMAL_BORDER
 	match state:
 		"hover":
-			tint = Color(1.12, 1.08, 1.02, 1.0) if is_accent else Color(1.18, 1.14, 1.06, 1.0)
+			bg = UiPalette.BTN_ACCENT_HOVER_BG if is_accent else UiPalette.BTN_HOVER_BG
+			brd = UiPalette.BTN_ACCENT_HOVER_BORDER if is_accent else UiPalette.BTN_HOVER_BORDER
 		"pressed":
-			tint = Color(0.82, 0.78, 0.72, 1.0)
+			bg = UiPalette.BTN_ACCENT_PRESSED_BG if is_accent else UiPalette.BTN_PRESSED_BG
+			brd = UiPalette.BTN_ACCENT_HOVER_BORDER if is_accent else UiPalette.BTN_PRESSED_BORDER
 		"disabled":
-			tint = Color(0.45, 0.45, 0.48, 0.58)
-	var tex: Texture2D = load_texture(path)
-	if tex == null:
-		var fb := StyleBoxFlat.new()
-		fb.bg_color = Color(0.24, 0.18, 0.09, 0.96) if is_accent else Color(0.11, 0.125, 0.145, 0.94)
-		fb.border_color = Color(0.84, 0.65, 0.28, 0.98) if is_accent else Color(0.34, 0.32, 0.28, 0.95)
-		fb.set_border_width_all(1)
-		fb.set_corner_radius_all(3)
-		fb.content_margin_left = 12
-		fb.content_margin_top = 7
-		fb.content_margin_right = 12
-		fb.content_margin_bottom = 7
-		return fb
+			bg = UiPalette.BTN_DISABLED_BG
+			brd = UiPalette.BTN_DISABLED_BORDER
 
-	var sbt := StyleBoxTexture.new()
-	sbt.texture = tex
-	sbt.modulate_color = tint
-	sbt.texture_margin_left = 14.0
-	sbt.texture_margin_top = 12.0
-	sbt.texture_margin_right = 14.0
-	sbt.texture_margin_bottom = 12.0
-	sbt.content_margin_left = 14.0
-	sbt.content_margin_top = 7.0
-	sbt.content_margin_right = 14.0
-	sbt.content_margin_bottom = 7.0
-	return sbt
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = brd
+	sb.set_border_width_all(UiPalette.BORDER_THICKNESS)
+	if is_accent and state != "disabled":
+		sb.border_width_top = 2
+	sb.set_corner_radius_all(UiPalette.CORNER_RADIUS_BTN)
+	sb.content_margin_left = 12.0
+	sb.content_margin_top = 6.0
+	sb.content_margin_right = 12.0
+	sb.content_margin_bottom = 6.0
+	return sb
+
+
+static func make_tab_style(is_active: bool, state: String) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	if is_active:
+		sb.bg_color = UiPalette.TAB_ACTIVE_BG
+		sb.border_color = UiPalette.TAB_ACTIVE_TOP
+		sb.border_width_top = 2
+		sb.border_width_left = 0
+		sb.border_width_right = 0
+		sb.border_width_bottom = 0
+	else:
+		sb.bg_color = UiPalette.TAB_HOVER_BG if state == "hover" else UiPalette.TAB_INACTIVE_BG
+		sb.border_color = UiPalette.BTN_HOVER_BORDER if state == "hover" else UiPalette.TAB_INACTIVE_BORDER
+		sb.border_width_top = 0
+		sb.border_width_left = 0
+		sb.border_width_right = 0
+		sb.border_width_bottom = 1
+	sb.set_corner_radius_all(UiPalette.CORNER_RADIUS_SLOT)
+	sb.content_margin_left = 12.0
+	sb.content_margin_top = 6.0
+	sb.content_margin_right = 12.0
+	sb.content_margin_bottom = 6.0
+	return sb
 
 
 static func get_survival_theme() -> Theme:
@@ -169,91 +274,74 @@ static func get_survival_theme() -> Theme:
 	t.set_stylebox("hover", "Button", make_button_style(false, "hover"))
 	t.set_stylebox("pressed", "Button", make_button_style(false, "pressed"))
 	t.set_stylebox("disabled", "Button", make_button_style(false, "disabled"))
+	t.set_stylebox("focus", "Button", make_button_style(false, "hover"))
 
-	t.set_color("font_color", "Button", Color(0.90, 0.89, 0.85, 1.0))
-	t.set_color("font_hover_color", "Button", Color(0.99, 0.94, 0.80, 1.0))
-	t.set_color("font_pressed_color", "Button", Color(0.95, 0.86, 0.65, 1.0))
-	t.set_color("font_disabled_color", "Button", Color(0.42, 0.44, 0.45, 0.72))
-	t.set_color("font_color", "Label", Color(0.88, 0.88, 0.85, 1.0))
+	t.set_color("font_color", "Button", UiPalette.TEXT_PRIMARY)
+	t.set_color("font_hover_color", "Button", UiPalette.TEXT_TITLE)
+	t.set_color("font_pressed_color", "Button", UiPalette.TEXT_TITLE)
+	t.set_color("font_disabled_color", "Button", UiPalette.TEXT_DISABLED)
+	t.set_color("font_color", "Label", UiPalette.TEXT_PRIMARY)
 
-	var pb_bg: StyleBox = _make_bar_bg_style()
-	t.set_stylebox("background", "ProgressBar", pb_bg)
-
+	t.set_stylebox("background", "ProgressBar", _make_bar_bg_style(UiPalette.PANEL_RECESSED_BG))
 	var pb_fill := StyleBoxFlat.new()
-	pb_fill.bg_color = Color(0.56, 0.68, 0.42, 0.96)
-	pb_fill.set_corner_radius_all(2)
-	pb_fill.content_margin_left = 2
-	pb_fill.content_margin_top = 2
-	pb_fill.content_margin_right = 2
-	pb_fill.content_margin_bottom = 2
+	pb_fill.bg_color = UiPalette.STATUS_OK
+	pb_fill.set_corner_radius_all(1)
 	t.set_stylebox("fill", "ProgressBar", pb_fill)
 
-	var list_sb: StyleBox = make_sub_panel_style(6, Color(0.78, 0.80, 0.84, 0.96))
-	t.set_stylebox("panel", "ItemList", list_sb)
-	t.set_color("font_color", "ItemList", Color(0.84, 0.85, 0.82, 1.0))
-	t.set_color("font_selected_color", "ItemList", Color(0.98, 0.88, 0.58, 1.0))
+	var list_panel: StyleBoxFlat = make_recessed_panel_style(6)
+	var list_sel := make_flat_style(UiPalette.PANEL_SELECTED_BG, UiPalette.BORDER_FOCUS, 6, 1, 1)
+	var list_hov := make_flat_style(UiPalette.SLOT_HOVER_BG, UiPalette.BORDER_SUB, 6, 1, 1)
+	t.set_stylebox("panel", "ItemList", list_panel)
+	t.set_stylebox("selected", "ItemList", list_sel)
+	t.set_stylebox("selected_focus", "ItemList", list_sel)
+	t.set_stylebox("hovered", "ItemList", list_hov)
+	t.set_stylebox("focus", "ItemList", StyleBoxEmpty.new())
+	t.set_color("font_color", "ItemList", UiPalette.TEXT_PRIMARY)
+	t.set_color("font_hovered_color", "ItemList", UiPalette.TEXT_TITLE)
+	t.set_color("font_selected_color", "ItemList", UiPalette.TEXT_TITLE)
 
-	var le_sb: StyleBox = make_sub_panel_style(8, Color(0.75, 0.76, 0.80, 0.98))
-	t.set_stylebox("normal", "LineEdit", le_sb)
-	t.set_stylebox("focus", "LineEdit", make_sub_panel_style(8, Color(1.0, 0.96, 0.88, 1.0)))
-	t.set_color("font_color", "LineEdit", Color(0.94, 0.93, 0.88, 1.0))
+	t.set_stylebox("normal", "LineEdit", make_flat_style(UiPalette.PANEL_RECESSED_BG, UiPalette.BORDER_SUB, 8, 2, 1))
+	t.set_stylebox("focus", "LineEdit", make_flat_style(UiPalette.SLOT_BG, UiPalette.BORDER_FOCUS, 8, 2, 1))
+	t.set_stylebox("read_only", "LineEdit", make_recessed_panel_style(8))
+	t.set_color("font_color", "LineEdit", UiPalette.TEXT_TITLE)
+	t.set_color("caret_color", "LineEdit", UiPalette.TEXT_TITLE)
+	t.set_color("selection_color", "LineEdit", Color(0.32, 0.38, 0.46, 0.72))
+
+	var h_sep := StyleBoxLine.new()
+	h_sep.color = UiPalette.BORDER_SUB
+	h_sep.thickness = 1
+	t.set_stylebox("separator", "HSeparator", h_sep)
+
+	var v_sep := StyleBoxLine.new()
+	v_sep.color = UiPalette.BORDER_SUB
+	v_sep.thickness = 1
+	v_sep.vertical = true
+	t.set_stylebox("separator", "VSeparator", v_sep)
+
+	var scroll_bg := make_flat_style(Color(0.055, 0.060, 0.068, 0.85), Color.TRANSPARENT, 2, 1, 0)
+	var scroll_grabber := make_flat_style(Color(0.24, 0.26, 0.30, 0.90), Color.TRANSPARENT, 2, 1, 0)
+	var scroll_grabber_hi := make_flat_style(Color(0.38, 0.42, 0.48, 0.95), Color.TRANSPARENT, 2, 1, 0)
+	for sb_type: String in ["VScrollBar", "HScrollBar"]:
+		t.set_stylebox("scroll", sb_type, scroll_bg)
+		t.set_stylebox("grabber", sb_type, scroll_grabber)
+		t.set_stylebox("grabber_highlight", sb_type, scroll_grabber_hi)
+		t.set_stylebox("grabber_pressed", sb_type, scroll_grabber_hi)
 
 	_cached_theme = t
 	return t
 
 
-static func _make_bar_bg_style() -> StyleBox:
-	var tex: Texture2D = load_texture(TEX_UI_BAR_FRAME)
-	if tex != null:
-		var sbt := StyleBoxTexture.new()
-		sbt.texture = tex
-		sbt.texture_margin_left = 10.0
-		sbt.texture_margin_top = 4.0
-		sbt.texture_margin_right = 10.0
-		sbt.texture_margin_bottom = 4.0
-		sbt.content_margin_left = 3.0
-		sbt.content_margin_top = 3.0
-		sbt.content_margin_right = 3.0
-		sbt.content_margin_bottom = 3.0
-		return sbt
+static func _make_bar_bg_style(bg_color: Color = UiPalette.PANEL_RECESSED_BG) -> StyleBoxFlat:
 	var pb_bg := StyleBoxFlat.new()
-	pb_bg.bg_color = Color(0.035, 0.04, 0.048, 0.96)
-	pb_bg.border_color = Color(0.26, 0.25, 0.22, 0.92)
+	pb_bg.bg_color = bg_color
+	pb_bg.border_color = UiPalette.BORDER_SUB
 	pb_bg.set_border_width_all(1)
-	pb_bg.set_corner_radius_all(2)
+	pb_bg.set_corner_radius_all(1)
+	pb_bg.content_margin_left = 1.0
+	pb_bg.content_margin_top = 1.0
+	pb_bg.content_margin_right = 1.0
+	pb_bg.content_margin_bottom = 1.0
 	return pb_bg
-
-
-static func make_dark_glass_style(bg_alpha: float = 0.78, border_col: Color = Color(0.36, 0.32, 0.25, 0.92), margins: int = 12) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.04, 0.046, 0.054, bg_alpha)
-	sb.border_color = border_col
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(3)
-	sb.content_margin_left = margins
-	sb.content_margin_top = maxi(8, margins - 2)
-	sb.content_margin_right = margins
-	sb.content_margin_bottom = maxi(8, margins - 2)
-	return sb
-
-
-static func make_textured_style(
-	res_path: String,
-	tint: Color = Color(0.55, 0.55, 0.55, 0.96),
-	margins: int = 12,
-	fallback_border: Color = Color(0.36, 0.32, 0.25, 0.92)
-) -> StyleBox:
-	var tex: Texture2D = load_texture(res_path)
-	if tex == null:
-		return make_dark_glass_style(0.92, fallback_border, margins)
-	var sbt := StyleBoxTexture.new()
-	sbt.texture = tex
-	sbt.modulate_color = tint
-	sbt.content_margin_left = margins
-	sbt.content_margin_top = margins
-	sbt.content_margin_right = margins
-	sbt.content_margin_bottom = margins
-	return sbt
 
 
 static func style_tactical_button(btn: Button, is_accent: bool = false) -> void:
@@ -263,21 +351,39 @@ static func style_tactical_button(btn: Button, is_accent: bool = false) -> void:
 	btn.add_theme_stylebox_override("hover", make_button_style(is_accent, "hover"))
 	btn.add_theme_stylebox_override("pressed", make_button_style(is_accent, "pressed"))
 	btn.add_theme_stylebox_override("disabled", make_button_style(is_accent, "disabled"))
+	btn.add_theme_stylebox_override("focus", make_button_style(is_accent, "hover"))
 	if is_accent:
-		btn.add_theme_color_override("font_color", Color(0.98, 0.93, 0.78, 1.0))
-		btn.add_theme_color_override("font_hover_color", Color(1.0, 0.97, 0.88, 1.0))
+		btn.add_theme_color_override("font_color", UiPalette.TEXT_TITLE)
+		btn.add_theme_color_override("font_hover_color", UiPalette.TEXT_TITLE)
 	else:
-		btn.add_theme_color_override("font_color", Color(0.86, 0.87, 0.84, 1.0))
-		btn.add_theme_color_override("font_hover_color", Color(0.98, 0.93, 0.78, 1.0))
+		btn.add_theme_color_override("font_color", UiPalette.TEXT_PRIMARY)
+		btn.add_theme_color_override("font_hover_color", UiPalette.TEXT_TITLE)
 
 
-static func style_progress_bar(bar: ProgressBar, fill_color: Color, _bg_color: Color = Color(0.035, 0.04, 0.048, 0.96)) -> void:
+static func style_tab_button(btn: Button, is_active: bool) -> void:
+	if btn == null:
+		return
+	btn.add_theme_stylebox_override("normal", make_tab_style(is_active, "normal"))
+	btn.add_theme_stylebox_override("hover", make_tab_style(is_active, "hover"))
+	btn.add_theme_stylebox_override("pressed", make_tab_style(true, "pressed"))
+	btn.add_theme_stylebox_override("focus", make_tab_style(is_active, "hover"))
+	btn.add_theme_color_override("font_color", UiPalette.TEXT_TAB_ACTIVE if is_active else UiPalette.TEXT_TAB_INACTIVE)
+	btn.add_theme_color_override("font_hover_color", UiPalette.TEXT_TITLE)
+	btn.add_theme_color_override("icon_normal_color", UiPalette.TEXT_TAB_ACTIVE if is_active else UiPalette.TEXT_TAB_INACTIVE)
+	btn.add_theme_color_override("icon_hover_color", UiPalette.TEXT_TITLE)
+
+
+static func style_progress_bar(
+	bar: ProgressBar,
+	fill_color: Color,
+	bg_color: Color = UiPalette.PANEL_RECESSED_BG
+) -> void:
 	if bar == null:
 		return
-	var bg: StyleBox = _make_bar_bg_style()
+	var bg: StyleBoxFlat = _make_bar_bg_style(bg_color)
 	var fill := StyleBoxFlat.new()
 	fill.bg_color = fill_color
-	fill.set_corner_radius_all(2)
+	fill.set_corner_radius_all(1)
 
 	bar.add_theme_stylebox_override("background", bg)
 	bar.add_theme_stylebox_override("fill", fill)

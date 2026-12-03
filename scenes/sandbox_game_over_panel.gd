@@ -16,8 +16,9 @@ func _init() -> void:
 	visible = false
 	add_theme_stylebox_override(
 		"panel",
-		DarkThemeFactory.make_textured_style(DarkThemeFactory.TEX_CREATOR_BG, Color(0.45, 0.22, 0.22, 0.96), 0)
+		DarkThemeFactory.make_screen_backdrop_style(UiPalette.BG_CRIMSON_TOP, UiPalette.BG_CRIMSON_EDGE)
 	)
+	add_child(DarkThemeFactory.create_grain_overlay())
 
 	var go_center := CenterContainer.new()
 	go_center.set_anchors_preset(Control.PRESET_FULL_RECT)

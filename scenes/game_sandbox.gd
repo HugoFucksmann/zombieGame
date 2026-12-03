@@ -119,7 +119,7 @@ func _build_ui_overlay() -> void:
 	_status_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status_bar.add_theme_stylebox_override(
 		"panel",
-		DarkThemeFactory.make_sub_panel_style(8, Color(0.75, 0.78, 0.82, 0.78))
+		DarkThemeFactory.make_dark_glass_style(0.82, UiPalette.BORDER_SUB, 8)
 	)
 	_ui_layer.add_child(_status_bar)
 
@@ -248,7 +248,7 @@ func _build_ui_overlay() -> void:
 	_ui_alert_banner.visible = false
 	_ui_alert_banner.add_theme_stylebox_override(
 		"panel",
-		DarkThemeFactory.make_sub_panel_style(10, Color(0.55, 0.18, 0.16, 0.94))
+		DarkThemeFactory.make_alert_panel_style(10, true)
 	)
 	_ui_layer.add_child(_ui_alert_banner)
 

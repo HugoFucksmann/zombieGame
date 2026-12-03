@@ -45,7 +45,7 @@ func _process(delta: float) -> void:
 func _build_ui() -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	custom_minimum_size = Vector2(190, 0)
-	add_theme_stylebox_override("panel", DarkThemeFactory.make_sub_panel_style(6, Color(0.84, 0.87, 0.92, 0.98)))
+	add_theme_stylebox_override("panel", DarkThemeFactory.make_recessed_panel_style(6))
 
 	var center_v := VBoxContainer.new()
 	center_v.add_theme_constant_override("separation", 4)
@@ -55,7 +55,7 @@ func _build_ui() -> void:
 	_char_header_label.text = "SUPERVIVIENTE"
 	_char_header_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_char_header_label.add_theme_font_size_override("font_size", 11)
-	_char_header_label.modulate = Color(0.94, 0.82, 0.48, 1.0)
+	_char_header_label.modulate = UiPalette.TEXT_TITLE
 	center_v.add_child(_char_header_label)
 
 	_viewport_container = SubViewportContainer.new()
@@ -80,7 +80,7 @@ func _build_ui() -> void:
 	_dr_badge_label.text = "Reducción Daño: 0% · Rotar ↻"
 	_dr_badge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_dr_badge_label.add_theme_font_size_override("font_size", 10)
-	_dr_badge_label.modulate = Color(0.70, 0.86, 0.74, 1.0)
+	_dr_badge_label.modulate = UiPalette.TEXT_SECONDARY
 	center_v.add_child(_dr_badge_label)
 
 

@@ -32,7 +32,7 @@ func _build_ui() -> void:
 	var stat_title := Label.new()
 	stat_title.text = "ATRIBUTOS DEL PERSONAJE"
 	stat_title.add_theme_font_size_override("font_size", 13)
-	stat_title.modulate = Color(0.90, 0.78, 0.46, 1.0)
+	stat_title.modulate = UiPalette.TEXT_SECTION
 	stats_col.add_child(stat_title)
 
 	_stats_box = VBoxContainer.new()
@@ -43,13 +43,13 @@ func _build_ui() -> void:
 	var role_box := PanelContainer.new()
 	role_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	role_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	role_box.add_theme_stylebox_override("panel", DarkThemeFactory.make_sub_panel_style(12, Color(0.84, 0.88, 0.86, 0.98)))
+	role_box.add_theme_stylebox_override("panel", DarkThemeFactory.make_recessed_panel_style(12))
 	attr_cols.add_child(role_box)
 
 	_role_summary_label = Label.new()
 	_role_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_role_summary_label.add_theme_font_size_override("font_size", 12)
-	_role_summary_label.modulate = Color(0.86, 0.90, 0.84, 1.0)
+	_role_summary_label.modulate = UiPalette.TEXT_PRIMARY
 	role_box.add_child(_role_summary_label)
 
 
@@ -73,7 +73,7 @@ func _rebuild_stats(prog: CharacterProgressionLogic, eff: Dictionary) -> void:
 		var is_carry: bool = (stat_id == StatDefinitionData.STAT_CARRY_CAPACITY)
 
 		var card := PanelContainer.new()
-		card.add_theme_stylebox_override("panel", DarkThemeFactory.make_sub_panel_style(8, Color(0.84, 0.85, 0.88, 0.94)))
+		card.add_theme_stylebox_override("panel", DarkThemeFactory.make_sub_panel_style(8, UiPalette.SLOT_BG, UiPalette.BORDER_SLOT))
 		_stats_box.add_child(card)
 
 		var row := HBoxContainer.new()

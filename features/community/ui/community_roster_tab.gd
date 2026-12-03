@@ -25,7 +25,7 @@ func _build() -> void:
 
 	_roster_header = Label.new()
 	_roster_header.add_theme_font_size_override("font_size", 13)
-	_roster_header.modulate = Color(0.90, 0.78, 0.48, 1.0)
+	_roster_header.modulate = UiPalette.TEXT_SECTION
 	add_child(_roster_header)
 
 	var scroll := ScrollContainer.new()
@@ -57,32 +57,10 @@ func _build() -> void:
 	_dead_row.add_child(_dead_label)
 
 
-func _make_portrait_avatar(class_id: StringName, px: float) -> Control:
-	var root := Control.new()
-	root.custom_minimum_size = Vector2(px, px)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	var inset: float = roundf(px * 0.10)
-	var portrait := TextureRect.new()
-	portrait.texture = DarkThemeFactory.get_portrait_texture(class_id)
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	portrait.set_anchors_preset(Control.PRESET_FULL_RECT)
-	portrait.offset_left = inset
-	portrait.offset_top = inset
-	portrait.offset_right = -inset
-	portrait.offset_bottom = -inset
-	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(portrait)
-
-	var ring := TextureRect.new()
-	ring.texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_HUD_PORTRAIT_RING)
-	ring.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ring.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ring.set_anchors_preset(Control.PRESET_FULL_RECT)
-	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(ring)
-	return root
+func _make_portrait_avatar(class_id: StringName, px: float, is_highlighted: bool) -> Control:
+	var badge := UiPortraitRing.new(px, false, is_highlighted)
+	badge.set_portrait(DarkThemeFactory.get_portrait_texture(class_id))
+	return badge
 
 
 func refresh(
@@ -121,15 +99,16 @@ func refresh(
 		var is_sel: bool = (cid == selected_char_id)
 
 		var card := PanelContainer.new()
-		var tint := Color(1.08, 1.02, 0.88, 1.0) if is_sel else Color(0.86, 0.87, 0.90, 0.94)
-		card.add_theme_stylebox_override("panel", DarkThemeFactory.make_sub_panel_style(10, tint))
+		var card_bg: Color = UiPalette.PANEL_SELECTED_BG if is_sel else UiPalette.PANEL_SUB_BG
+		var card_brd: Color = UiPalette.BORDER_SELECTED if is_sel else UiPalette.BORDER_SUB
+		card.add_theme_stylebox_override("panel", DarkThemeFactory.make_sub_panel_style(10, card_bg, card_brd))
 		_roster_box.add_child(card)
 
 		var card_row := HBoxContainer.new()
 		card_row.add_theme_constant_override("separation", 12)
 		card.add_child(card_row)
 
-		card_row.add_child(_make_portrait_avatar(cls_id, 48.0))
+		card_row.add_child(_make_portrait_avatar(cls_id, 48.0, is_sel or cid == roster.active_char_id))
 
 		var info_v := VBoxContainer.new()
 		info_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL

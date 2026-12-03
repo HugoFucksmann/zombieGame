@@ -12,16 +12,14 @@ static func draw(
 	cache: SkillTreeRenderCache,
 	selected_skill_id: StringName,
 	hovered_skill_id: StringName,
-	textures: Dictionary,
 	font: Font
 ) -> void:
 	if canvas == null or camera == null or cache == null:
 		return
-	var bg_tex: Texture2D = textures.get("bg", null) as Texture2D
-	_draw_backdrop_and_guides(canvas, camera, cache, bg_tex, font)
+	_draw_backdrop_and_guides(canvas, camera, cache, font)
 	_draw_clusters(canvas, camera, cache, font)
 	_draw_connections(canvas, camera, cache)
-	_draw_nodes(canvas, camera, cache, selected_skill_id, hovered_skill_id, textures, font)
+	_draw_nodes(canvas, camera, cache, selected_skill_id, hovered_skill_id, font)
 	_draw_hud_legend(canvas, camera, font)
 
 
@@ -29,15 +27,14 @@ static func _draw_backdrop_and_guides(
 	canvas: Control,
 	camera: SkillTreeCamera,
 	cache: SkillTreeRenderCache,
-	bg_tex: Texture2D,
 	font: Font
 ) -> void:
 	var vp_size: Vector2 = canvas.size
-	if bg_tex != null:
-		canvas.draw_texture_rect(bg_tex, Rect2(Vector2.ZERO, vp_size), false, SkillTreePalette.BG_TEX_TINT)
-	else:
-		canvas.draw_rect(Rect2(Vector2.ZERO, vp_size), SkillTreePalette.BG_FALLBACK_COLOR, true)
-	canvas.draw_rect(Rect2(Vector2.ZERO, vp_size), SkillTreePalette.BG_OVERLAY_COLOR, true)
+	var bg_tex: GradientTexture2D = DarkThemeFactory.get_screen_backdrop_texture(
+		SkillTreePalette.BG_TOP_COLOR,
+		SkillTreePalette.BG_EDGE_COLOR
+	)
+	canvas.draw_texture_rect(bg_tex, Rect2(Vector2.ZERO, vp_size), false)
 
 	var cfg: SkillTreeLayoutConfig = cache.layout_config
 	var origin: Vector2 = camera.world_to_screen(Vector2.ZERO, vp_size)
@@ -172,14 +169,10 @@ static func _draw_nodes(
 	cache: SkillTreeRenderCache,
 	selected_skill_id: StringName,
 	hovered_skill_id: StringName,
-	textures: Dictionary,
 	font: Font
 ) -> void:
 	var zoom: float = camera.zoom
 	var vp_size: Vector2 = canvas.size
-	var tex_normal: Texture2D = textures.get("normal", null) as Texture2D
-	var tex_notable: Texture2D = textures.get("notable", null) as Texture2D
-	var tex_keystone: Texture2D = textures.get("keystone", null) as Texture2D
 
 	for node: SkillNodeData in cache.nodes:
 		if node == null or not cache.screen_centers.has(node.skill_id):
@@ -202,13 +195,6 @@ static func _draw_nodes(
 		var max_px: float = 58.0 if is_keystone else 44.0
 		var world_r: float = float(cache.node_radii.get(sid, 12.5))
 		var radius: float = clampf(world_r * zoom, min_px, max_px)
-		var draw_size: float = radius * 2.0
-
-		var tex: Texture2D = tex_normal
-		if node.node_type == SkillNodeData.NodeType.NOTABLE or node.node_type == SkillNodeData.NodeType.START:
-			tex = tex_notable
-		elif is_keystone or node.node_type == SkillNodeData.NodeType.CENTER:
-			tex = tex_keystone
 
 		var tex_tint: Color = nds["tex_tint"] as Color
 		var halo_col: Color = nds["halo_col"] as Color
@@ -233,12 +219,7 @@ static func _draw_nodes(
 			var ring_a: float = 0.92 if (owned or can_buy or node.node_type == SkillNodeData.NodeType.NOTABLE) else 0.70
 			canvas.draw_arc(c, radius + 1.4, 0.0, TAU, 20, Color(tc.r, tc.g, tc.b, ring_a), ring_w, true)
 
-		if tex != null:
-			var rect := Rect2(c - Vector2(radius, radius), Vector2(draw_size, draw_size))
-			canvas.draw_texture_rect(tex, rect, false, tex_tint)
-		else:
-			canvas.draw_circle(c, radius - 2.0, SkillTreePalette.NODE_BASE_FILL)
-			canvas.draw_arc(c, radius - 2.0, 0.0, TAU, 24, tex_tint, 2.0, true)
+		_draw_vector_node_shape(canvas, c, radius, node.node_type, owned, can_buy, tex_tint, zoom)
 
 		if sid == hovered_skill_id and sid != selected_skill_id:
 			canvas.draw_arc(c, radius + 4.2, 0.0, TAU, 28, SkillTreePalette.RING_HOVER_COLOR, 1.8, true)
@@ -312,3 +293,61 @@ static func _draw_hud_legend(canvas: Control, camera: SkillTreeCamera, font: Fon
 		9,
 		Color(0.70, 0.72, 0.76, 0.90)
 	)
+
+
+static func _draw_vector_node_shape(
+	canvas: Control,
+	center: Vector2,
+	radius: float,
+	node_type: SkillNodeData.NodeType,
+	owned: bool,
+	can_buy: bool,
+	rim_col: Color,
+	zoom: float
+) -> void:
+	var core_r: float = maxf(3.0, radius - 1.5)
+	var fill_mix: float = 0.24 if owned else (0.12 if can_buy else 0.04)
+	var core_fill: Color = SkillTreePalette.NODE_BASE_FILL.lerp(rim_col, fill_mix)
+	var stroke_w: float = clampf(1.8 * zoom, 1.4, 2.6)
+
+	match node_type:
+		SkillNodeData.NodeType.KEYSTONE:
+			_draw_polygon_outline(canvas, center, core_r, 6, 0.0, core_fill, rim_col, stroke_w)
+			_draw_polygon_outline(canvas, center, core_r * 0.56, 4, 0.0, core_fill.lerp(rim_col, 0.20), Color(rim_col.r, rim_col.g, rim_col.b, 0.78), maxf(1.0, stroke_w * 0.75))
+		SkillNodeData.NodeType.NOTABLE:
+			_draw_polygon_outline(canvas, center, core_r, 8, PI / 8.0, core_fill, rim_col, stroke_w)
+			if owned or can_buy:
+				canvas.draw_arc(center, core_r * 0.46, 0.0, TAU, 16, Color(rim_col.r, rim_col.g, rim_col.b, 0.72), maxf(1.0, stroke_w * 0.65), true)
+		SkillNodeData.NodeType.START:
+			_draw_polygon_outline(canvas, center, core_r, 6, -PI * 0.5, core_fill, rim_col, stroke_w)
+			canvas.draw_arc(center, core_r * 0.52, 0.0, TAU, 16, Color(rim_col.r, rim_col.g, rim_col.b, 0.65), 1.2, true)
+		SkillNodeData.NodeType.CENTER:
+			_draw_polygon_outline(canvas, center, core_r, 8, 0.0, core_fill, rim_col, stroke_w)
+			canvas.draw_circle(center, maxf(2.2, core_r * 0.34), rim_col)
+		_:
+			canvas.draw_circle(center, core_r, core_fill)
+			canvas.draw_arc(center, core_r, 0.0, TAU, 22, rim_col, stroke_w, true)
+			if owned or can_buy:
+				canvas.draw_circle(center, maxf(1.8, core_r * 0.34), rim_col)
+
+
+static func _draw_polygon_outline(
+	canvas: Control,
+	center: Vector2,
+	radius: float,
+	sides: int,
+	angle_offset: float,
+	fill_col: Color,
+	border_col: Color,
+	border_w: float
+) -> void:
+	if sides < 3 or radius <= 0.5:
+		return
+	var pts := PackedVector2Array()
+	pts.resize(sides + 1)
+	for i: int in sides:
+		var ang: float = angle_offset + (TAU * float(i)) / float(sides)
+		pts[i] = center + Vector2(cos(ang), sin(ang)) * radius
+	pts[sides] = pts[0]
+	canvas.draw_colored_polygon(pts.slice(0, sides), fill_col)
+	canvas.draw_polyline(pts, border_col, border_w, true)

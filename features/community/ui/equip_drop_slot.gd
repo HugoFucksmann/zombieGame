@@ -151,41 +151,41 @@ func _draw() -> void:
 	var rect := Rect2(Vector2.ZERO, size)
 	var font: Font = ThemeDB.fallback_font
 	var tmpl: Resource = bound_inst.get_template(templates) if bound_inst != null else null
-	var accent: Color = InventoryItemVisuals.get_category_color(tmpl) if bound_inst != null else Color(0.45, 0.48, 0.52, 1.0)
+	var accent: Color = InventoryItemVisuals.get_category_color(tmpl) if bound_inst != null else UiPalette.TEXT_MUTED
 
-	var bg := Color(0.065, 0.075, 0.088, 0.94)
-	var brd := Color(0.28, 0.30, 0.34, 0.90)
+	var bg: Color = UiPalette.SLOT_BG
+	var brd: Color = UiPalette.BORDER_SLOT
 	if slot_kind == &"mod_socket" and not socket_supported:
-		bg = Color(0.035, 0.038, 0.042, 0.72)
-		brd = Color(0.16, 0.16, 0.18, 0.65)
+		bg = UiPalette.SLOT_LOCKED_BG
+		brd = UiPalette.BORDER_SLOT_LOCKED
 	elif bound_inst != null:
-		bg = Color(accent.r * 0.22, accent.g * 0.22, accent.b * 0.22, 0.96)
-		brd = Color(0.95, 0.80, 0.38, 1.0) if is_active_weapon else Color(accent.r, accent.g, accent.b, 0.88)
+		bg = UiPalette.SLOT_SELECTED_BG.lerp(accent, 0.14) if is_active_weapon else UiPalette.SLOT_BG.lerp(accent, 0.11)
+		brd = UiPalette.BORDER_SELECTED if is_active_weapon else Color(accent.r, accent.g, accent.b, 0.68)
 
 	if _hovering:
-		bg = Color(0.16, 0.44, 0.22, 0.90) if _hover_valid else Color(0.50, 0.14, 0.14, 0.90)
-		brd = Color(0.38, 0.94, 0.50, 1.0) if _hover_valid else Color(0.96, 0.34, 0.30, 1.0)
+		bg = Color(0.14, 0.34, 0.20, 0.90) if _hover_valid else Color(0.38, 0.13, 0.13, 0.90)
+		brd = UiPalette.STATUS_OK if _hover_valid else UiPalette.STATUS_DANGER
 
 	draw_rect(rect, bg, true)
-	draw_rect(rect, brd, false, 2.0 if is_active_weapon or _hovering else 1.2)
+	draw_rect(rect, brd, false, 1.5 if is_active_weapon or _hovering else 1.0)
 
 	if compact_mode:
 		if bound_inst != null:
 			InventoryItemVisuals.draw_item_graphic(self, Rect2(Vector2(2, 2), size - Vector2(4, 10)), bound_inst.item_id, tmpl)
-			draw_string(font, Vector2(2.0, size.y - 3.0), InventoryItemVisuals.get_short_code(bound_inst.item_id, tmpl), HORIZONTAL_ALIGNMENT_CENTER, size.x - 4.0, 8, Color(0.95, 0.95, 0.90, 1.0))
+			draw_string(font, Vector2(2.0, size.y - 3.0), InventoryItemVisuals.get_short_code(bound_inst.item_id, tmpl), HORIZONTAL_ALIGNMENT_CENTER, size.x - 4.0, 8, UiPalette.TEXT_TITLE)
 		else:
-			var lbl_col := Color(0.62, 0.66, 0.70, 0.88) if socket_supported else Color(0.35, 0.36, 0.38, 0.60)
+			var lbl_col: Color = UiPalette.TEXT_SECONDARY if socket_supported else UiPalette.TEXT_DISABLED
 			draw_string(font, Vector2(2.0, size.y * 0.60), slot_title, HORIZONTAL_ALIGNMENT_CENTER, size.x - 4.0, 9, lbl_col)
 		return
 
-	draw_string(font, Vector2(6.0, 13.0), slot_title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 12.0, 9, Color(0.88, 0.78, 0.48, 0.95) if is_active_weapon else Color(0.66, 0.70, 0.74, 0.90))
+	draw_string(font, Vector2(6.0, 13.0), slot_title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 12.0, 9, UiPalette.TEXT_TITLE if is_active_weapon else UiPalette.TEXT_SECONDARY)
 	if bound_inst != null:
 		var icon_rect := Rect2(Vector2(6.0, 17.0), Vector2(minf(46.0, size.x * 0.34), size.y - 23.0))
 		InventoryItemVisuals.draw_item_graphic(self, icon_rect, bound_inst.item_id, tmpl)
 		var txt_x: float = icon_rect.end.x + 6.0
 		var txt_w: float = size.x - txt_x - 6.0
 		var item_name: String = GameDataCatalog.get_item_display_name(bound_inst.item_id, templates)
-		draw_string(font, Vector2(txt_x, 32.0), item_name, HORIZONTAL_ALIGNMENT_LEFT, txt_w, 10, Color(0.95, 0.95, 0.92, 1.0))
+		draw_string(font, Vector2(txt_x, 32.0), item_name, HORIZONTAL_ALIGNMENT_LEFT, txt_w, 10, UiPalette.TEXT_TITLE)
 		if tmpl is RangedWeaponData:
 			var eff: Dictionary = bound_inst.compute_effective_ranged_stats(templates, false)
 			draw_string(font, Vector2(txt_x, 46.0), "Daño %.0f · %d/%d" % [float(eff["damage"]), bound_inst.mag_ammo, int(eff["magazine_size"])], HORIZONTAL_ALIGNMENT_LEFT, txt_w, 9, Color(0.76, 0.86, 0.78, 0.95))

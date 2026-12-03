@@ -63,7 +63,7 @@ func _build_ui() -> void:
 	_stamina_bar.show_percentage = false
 	_stamina_bar.custom_minimum_size = Vector2(168, 6)
 	_stamina_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	DarkThemeFactory.style_progress_bar(_stamina_bar, Color(0.84, 0.64, 0.24, 0.96))
+	DarkThemeFactory.style_progress_bar(_stamina_bar, UiPalette.STAMINA_BAR_FILL)
 	add_child(_stamina_bar)
 
 	var sub_row := HBoxContainer.new()

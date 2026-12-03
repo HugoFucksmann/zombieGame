@@ -16,7 +16,7 @@ func _init() -> void:
 
 
 func _build_ui() -> void:
-	add_theme_stylebox_override("panel", DarkThemeFactory.make_sub_panel_style(10, SkillTreePalette.INSPECTOR_CARD_TINT))
+	add_theme_stylebox_override("panel", DarkThemeFactory.make_recessed_panel_style(10))
 
 	var detail_row := HBoxContainer.new()
 	detail_row.add_theme_constant_override("separation", 12)

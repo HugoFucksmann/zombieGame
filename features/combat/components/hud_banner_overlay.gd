@@ -42,7 +42,7 @@ func _build_panels() -> void:
 	_melee_event_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_melee_event_panel.add_theme_stylebox_override(
 		"panel",
-		DarkThemeFactory.make_sub_panel_style(6, Color(1.0, 0.86, 0.72, 0.94))
+		DarkThemeFactory.make_dark_glass_style(0.90, UiPalette.STATUS_WARN, 6)
 	)
 	add_child(_melee_event_panel)
 
@@ -63,7 +63,7 @@ func _build_panels() -> void:
 	_notify_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_notify_panel.add_theme_stylebox_override(
 		"panel",
-		DarkThemeFactory.make_sub_panel_style(8, Color(0.94, 0.92, 0.86, 0.94))
+		DarkThemeFactory.make_dark_glass_style(0.90, UiPalette.BORDER_MAIN, 8)
 	)
 	add_child(_notify_panel)
 

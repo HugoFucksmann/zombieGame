@@ -15,13 +15,13 @@ static func build(parent: Node3D, base_radius: float = 22.0) -> void:
 	concrete_mat.roughness = 0.92
 
 	var rust_mat := StandardMaterial3D.new()
-	rust_mat.albedo_texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_HUD_PLATE_BG)
+	rust_mat.albedo_texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_ENV_RUST_METAL)
 	rust_mat.albedo_color = Color(0.58, 0.36, 0.28, 1.0)
 	rust_mat.roughness = 0.82
 	rust_mat.metallic = 0.42
 
 	var crate_mat := StandardMaterial3D.new()
-	crate_mat.albedo_texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_COMMUNITY_BG)
+	crate_mat.albedo_texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_ENV_CRATE_WOOD)
 	crate_mat.albedo_color = Color(0.52, 0.45, 0.34, 1.0)
 	crate_mat.roughness = 0.88
 
