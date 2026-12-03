@@ -1,10 +1,10 @@
 class_name InventoryOverlayPanel
 extends Control
 
-## Ventana flotante transparente y compacta de inventario en vivo (`[I]` o `[E]` frente al baúl):
-## - No pausa el mundo; deja el escenario 3D visible a través de paneles glass translúcidos y márgenes.
-## - Layout compacto de 2 columnas (`[I]`: equipo 3D + mochila) o 3 columnas (`[E]`: + baúl 10x8).
-## - Texto mínimo: íconos vectoriales, keycaps, tooltips al hover y barra contextual compacta.
+## Ventana flotante transparente y ultracompacta de inventario en vivo (`[I]` o `[E]` frente al baúl):
+## - Ajustada al tamaño mínimo del contenido, centrada sobre el mundo 3D vivo.
+## - Layout unificado sin modelo 3D: Equipo + Armamento (izq) | Mochila (+ Baúl opcional) (der).
+## - Texto mínimo: íconos vectoriales, keycaps, tooltips al hover y barra rápida icónica.
 
 signal backpack_move_requested(char_id: StringName, instance_id: StringName, target_cell: Vector2i)
 signal armor_equip_requested(char_id: StringName, instance_id: StringName)
@@ -68,38 +68,35 @@ func _build() -> void:
 	outer_veil.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(outer_veil)
 
+	var center_wrap := CenterContainer.new()
+	center_wrap.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center_wrap)
+
 	_window_frame = PanelContainer.new()
-	_window_frame.anchor_left = 0.14
-	_window_frame.anchor_top = 0.11
-	_window_frame.anchor_right = 0.86
-	_window_frame.anchor_bottom = 0.89
-	_window_frame.offset_left = 0.0
-	_window_frame.offset_top = 0.0
-	_window_frame.offset_right = 0.0
-	_window_frame.offset_bottom = 0.0
 	_window_frame.mouse_filter = Control.MOUSE_FILTER_STOP
 	_window_frame.add_theme_stylebox_override("panel", DarkThemeFactory.make_transparent_glass_style(0.32, 0.36, 0))
-	add_child(_window_frame)
+	center_wrap.add_child(_window_frame)
 
-	var smoky_glass: ColorRect = UiChrome.make_smoky_panel_layer(Color(0.028, 0.036, 0.046, 0.56), 0.78, 1.0, 0.08)
+	var smoky_glass: ColorRect = UiChrome.make_smoky_panel_layer(Color(0.028, 0.036, 0.046, 0.58), 0.78, 1.0, 0.08)
 	_window_frame.add_child(smoky_glass)
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 16)
-	margin.add_theme_constant_override("margin_top", 12)
-	margin.add_theme_constant_override("margin_right", 16)
-	margin.add_theme_constant_override("margin_bottom", 12)
+	margin.add_theme_constant_override("margin_left", 12)
+	margin.add_theme_constant_override("margin_top", 10)
+	margin.add_theme_constant_override("margin_right", 12)
+	margin.add_theme_constant_override("margin_bottom", 10)
 	_window_frame.add_child(margin)
 
 	var root_v := VBoxContainer.new()
-	root_v.add_theme_constant_override("separation", 8)
+	root_v.add_theme_constant_override("separation", 6)
 	margin.add_child(root_v)
 
-	# 1. Cabecera compacta: Retrato + Nombre + Nv | Indicador Baúl + [×]
+	# 1. Cabecera mínima: Retrato + Nombre + Nv | Indicador Baúl + [×]
 	var top_bar := HBoxContainer.new()
-	top_bar.custom_minimum_size = Vector2(0, 30)
-	top_bar.add_theme_constant_override("separation", 10)
+	top_bar.custom_minimum_size = Vector2(0.0, 26.0)
+	top_bar.add_theme_constant_override("separation", 8)
 	root_v.add_child(top_bar)
 
 	_portrait_ring = UiPortraitRing.new(26.0, false, true)
@@ -144,31 +141,26 @@ func _build() -> void:
 
 	root_v.add_child(UiChrome.make_divider_rule(0.32))
 
-	# 2. Workspace compacto: PaperDoll 3D (izq) | Mochila (+ Baúl opcional) (der)
+	# 2. Workspace compacto sin aire muerto: Equipo (izq) | Mochila (+ Baúl opcional) (der)
 	var workspace := HBoxContainer.new()
 	workspace.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	workspace.add_theme_constant_override("separation", 16)
+	workspace.add_theme_constant_override("separation", 12)
 	root_v.add_child(workspace)
 
 	_paper_doll = PaperDollPreview.new()
-	_paper_doll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_paper_doll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_paper_doll.size_flags_stretch_ratio = 1.0
+	_paper_doll.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	workspace.add_child(_paper_doll)
 	_connect_paper_doll_signals()
 
 	_content_row = HBoxContainer.new()
-	_content_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_content_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_content_row.size_flags_stretch_ratio = 1.02
-	_content_row.add_theme_constant_override("separation", 12)
+	_content_row.add_theme_constant_override("separation", 10)
 	workspace.add_child(_content_row)
 
 	# Mochila + Barra contextual compacta
 	var bp_col := VBoxContainer.new()
-	bp_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bp_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	bp_col.add_theme_constant_override("separation", 6)
+	bp_col.add_theme_constant_override("separation", 5)
 	_content_row.add_child(bp_col)
 
 	var bp_hdr_info: Dictionary = _make_compact_grid_header(&"tab_inventory", "Mochila", "8×4")
@@ -176,18 +168,18 @@ func _build() -> void:
 	bp_col.add_child(bp_hdr_info["row"] as HBoxContainer)
 
 	var backpack_scroll := ScrollContainer.new()
-	backpack_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	backpack_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	backpack_scroll.custom_minimum_size = Vector2(344, 0)
+	backpack_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	backpack_scroll.custom_minimum_size = Vector2(316.0, 234.0)
 	bp_col.add_child(backpack_scroll)
 
 	_backpack_grid_view = InventoryGridView.new()
 	backpack_scroll.add_child(_backpack_grid_view)
 	_connect_grid_signals(_backpack_grid_view)
 
-	# Tira contextual compacta (reemplaza el antiguo bloque ancho de texto)
+	# Tira contextual icónica mínima
 	_quick_action_bar = PanelContainer.new()
-	_quick_action_bar.custom_minimum_size = Vector2(0.0, 34.0)
+	_quick_action_bar.custom_minimum_size = Vector2(0.0, 30.0)
 	_quick_action_bar.add_theme_stylebox_override("panel", DarkThemeFactory.make_transparent_glass_style(0.42, 0.36, 6))
 	bp_col.add_child(_quick_action_bar)
 
@@ -204,14 +196,13 @@ func _build() -> void:
 	q_row.add_child(_quick_item_label)
 
 	_quick_actions_row = HBoxContainer.new()
-	_quick_actions_row.add_theme_constant_override("separation", 6)
+	_quick_actions_row.add_theme_constant_override("separation", 5)
 	q_row.add_child(_quick_actions_row)
 
 	# Contenedor Baúl 10x8 (cuando se abre desde BaseStashChest3D con [E])
 	_stash_side_box = VBoxContainer.new()
-	_stash_side_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_stash_side_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_stash_side_box.add_theme_constant_override("separation", 6)
+	_stash_side_box.add_theme_constant_override("separation", 5)
 	_stash_side_box.visible = false
 	_content_row.add_child(_stash_side_box)
 
@@ -219,8 +210,9 @@ func _build() -> void:
 	_stash_side_box.add_child(stash_hdr_info["row"] as HBoxContainer)
 
 	var stash_scroll := ScrollContainer.new()
-	stash_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stash_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stash_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	stash_scroll.custom_minimum_size = Vector2(296.0, 234.0)
 	_stash_side_box.add_child(stash_scroll)
 
 	_stash_grid_view = InventoryGridView.new()
@@ -348,22 +340,7 @@ func _apply_right_pane_mode() -> void:
 	if _container_badge != null:
 		_container_badge.visible = _show_stash_mode
 
-	if _show_stash_mode:
-		_window_frame.anchor_left = 0.045
-		_window_frame.anchor_top = 0.09
-		_window_frame.anchor_right = 0.955
-		_window_frame.anchor_bottom = 0.91
-		if _content_row != null:
-			_content_row.size_flags_stretch_ratio = 1.55
-	else:
-		_window_frame.anchor_left = 0.14
-		_window_frame.anchor_top = 0.11
-		_window_frame.anchor_right = 0.86
-		_window_frame.anchor_bottom = 0.89
-		if _content_row != null:
-			_content_row.size_flags_stretch_ratio = 1.02
-
-	var bp_cell: float = 34.0 if _show_stash_mode else 42.0
+	var bp_cell: float = 32.0 if _show_stash_mode else 38.0
 	if _last_inv != null:
 		_backpack_grid_view.configure(
 			SRC_BACKPACK,
@@ -377,7 +354,7 @@ func _apply_right_pane_mode() -> void:
 		)
 	var bp_scroll: Control = _backpack_grid_view.get_parent() as Control
 	if bp_scroll != null:
-		bp_scroll.custom_minimum_size = Vector2(bp_cell * float(GridInventoryLogic.DEFAULT_COLUMNS) + 10.0, 0.0)
+		bp_scroll.custom_minimum_size = Vector2(bp_cell * float(GridInventoryLogic.DEFAULT_COLUMNS) + 12.0, 234.0)
 
 
 func _perform_quick_action(inst_id: StringName, src_kind: StringName) -> void:
@@ -566,10 +543,8 @@ func refresh(
 	if inv == null:
 		return
 
-	var tint_col: Color = rec.get("tint_color", Color(0.24, 0.36, 0.52, 1.0)) as Color
-	var char_name_str: String = str(rec.get("name", String(_active_char_id)))
 	var char_stats: Dictionary = stats_cache.get(_active_char_id, {}) as Dictionary
-	_paper_doll.refresh(_active_char_id, char_name_str, tint_col, inv, char_stats, inv.templates)
+	_paper_doll.refresh(_active_char_id, inv, char_stats, inv.templates)
 	if _grid_size_badge != null:
 		_grid_size_badge.text = "%d×%d" % [inv.backpack.columns, inv.backpack.unlocked_rows]
 

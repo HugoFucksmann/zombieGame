@@ -52,9 +52,7 @@ const ICON_PATHS: Dictionary = {
 	# Stats e íconos tácticos de comunidad
 	&"stat_hp": '<path d="M12 20s-7-4.5-7-9.5A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7 3.5C19 15.5 12 20 12 20z"/>',
 	&"stat_stamina": '<polygon points="13 2 5 14 11 14 10 22 19 10 13 10"/>',
-	&"stat_regen": '<path d="M21 12a9 9 0 1 1-3-6.7"/><polyline points="21 3 21 9 15 9"/>',
 	&"stat_armor": '<path d="M12 3l7 3v5c0 4.8-3 8.2-7 10-4-1.8-7-5.2-7-10V6z"/>',
-	&"stat_speed": '<path d="M4 14h9"/><path d="M2 10h13"/><path d="M6 18h11"/><polyline points="14 6 20 10 14 14"/>',
 	&"stat_carry": '<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/>',
 	&"stat_dodge": '<path d="M4 17l5-5 4 3 7-8"/><polyline points="15 7 20 7 20 12"/>',
 	&"order_follow": '<circle cx="9" cy="7" r="2.5"/><path d="M4 18a5 5 0 0 1 10 0"/><polyline points="16 11 20 11 18 9"/>',

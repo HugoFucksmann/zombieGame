@@ -1,11 +1,10 @@
 class_name PaperDollPreview
-extends Control
+extends VBoxContainer
 
-## Panel de equipamiento visual del superviviente ("personaje visible"):
-## - Izquierda: 4 ranuras de equipamiento corporal (Cabeza, Cuerpo, Piernas, Pies).
-## - Centro: PaperDollViewport3D con el modelo 3D vivo y rotación con ratón.
-## - Derecha: Primaria + 4 sockets de mods, Secundaria + 4 sockets de mods, y Melee (sin mods).
-## - Base: Resumen en vivo de los 7 stats efectivos tras cualquier cambio de equipo o mod.
+## Panel compacto de equipamiento táctico (sin modelo 3D ni espacios dispersos):
+## - Fila superior: 4 ranuras corporales (Cabeza, Cuerpo, Piernas, Pies).
+## - Bloque central: Primaria [1] + 4 mods, Secundaria [2] + 4 mods, Melee [V] + Swap.
+## - Base: tira de 1 línea con los 4 stats clave de equipamiento (ícono + valor).
 
 signal armor_equip_requested(instance_id: StringName, slot_key: int)
 signal armor_unequip_requested(slot_key: int)
@@ -19,7 +18,6 @@ signal mod_detach_requested(slot_idx: int, mod_slot_type: int)
 signal slot_item_inspected(inst: ItemInstanceLogic)
 
 var _templates: Dictionary = {}
-var _viewport_3d: PaperDollViewport3D
 var _armor_slots: Dictionary = {} # EquipSlot -> EquipDropSlot
 var _primary_slot: EquipDropSlot
 var _secondary_slot: EquipDropSlot
@@ -33,154 +31,108 @@ func _ready() -> void:
 
 
 func _build_ui() -> void:
-	var root_v := VBoxContainer.new()
-	root_v.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root_v.add_theme_constant_override("separation", 8)
-	add_child(root_v)
+	custom_minimum_size = Vector2(252.0, 0.0)
+	size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	add_theme_constant_override("separation", 6)
 
-	# 1. Escenario central transparente con modelo 3D protagonista y 4 ranuras con silueta vectorial
-	var hero_stage := Control.new()
-	hero_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hero_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	hero_stage.custom_minimum_size = Vector2(300, 196)
-	root_v.add_child(hero_stage)
+	# 1. Fila compacta de 4 ranuras corporales (sin escenario 3D)
+	var armor_row := HBoxContainer.new()
+	armor_row.add_theme_constant_override("separation", 6)
+	add_child(armor_row)
 
-	_viewport_3d = PaperDollViewport3D.new()
-	hero_stage.add_child(_viewport_3d)
-
-	var left_armor := VBoxContainer.new()
-	left_armor.anchor_left = 0.0
-	left_armor.anchor_top = 0.0
-	left_armor.offset_left = 2.0
-	left_armor.offset_top = 12.0
-	left_armor.offset_right = 78.0
-	left_armor.add_theme_constant_override("separation", 12)
-	hero_stage.add_child(left_armor)
-
-	var left_icons: Dictionary = {
+	var armor_icons: Dictionary = {
 		EquipmentData.EquipSlot.HEAD: &"slot_head",
 		EquipmentData.EquipSlot.BODY: &"slot_body",
-	}
-	for slot_key: int in [EquipmentData.EquipSlot.HEAD, EquipmentData.EquipSlot.BODY]:
-		var slot_card := _create_slot_card(
-			&"armor_slot",
-			EquipmentData.get_slot_label(slot_key as EquipmentData.EquipSlot),
-			Vector2(76, 76),
-			true,
-			left_icons[slot_key] as StringName
-		)
-		slot_card.armor_slot_key = slot_key
-		left_armor.add_child(slot_card)
-		_armor_slots[slot_key] = slot_card
-
-	var right_armor := VBoxContainer.new()
-	right_armor.anchor_left = 1.0
-	right_armor.anchor_right = 1.0
-	right_armor.anchor_top = 0.0
-	right_armor.offset_left = -78.0
-	right_armor.offset_right = -2.0
-	right_armor.offset_top = 12.0
-	right_armor.add_theme_constant_override("separation", 12)
-	hero_stage.add_child(right_armor)
-
-	var right_icons: Dictionary = {
 		EquipmentData.EquipSlot.LEGS: &"slot_legs",
 		EquipmentData.EquipSlot.FEET: &"slot_feet",
 	}
-	for slot_key: int in [EquipmentData.EquipSlot.LEGS, EquipmentData.EquipSlot.FEET]:
+	for slot_key: int in [
+		EquipmentData.EquipSlot.HEAD,
+		EquipmentData.EquipSlot.BODY,
+		EquipmentData.EquipSlot.LEGS,
+		EquipmentData.EquipSlot.FEET,
+	]:
 		var slot_card := _create_slot_card(
 			&"armor_slot",
 			EquipmentData.get_slot_label(slot_key as EquipmentData.EquipSlot),
-			Vector2(76, 76),
+			Vector2(58.0, 58.0),
 			true,
-			right_icons[slot_key] as StringName
+			armor_icons[slot_key] as StringName
 		)
+		slot_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slot_card.armor_slot_key = slot_key
-		right_armor.add_child(slot_card)
+		armor_row.add_child(slot_card)
 		_armor_slots[slot_key] = slot_card
 
-	# 2. Bloque inferior compacto de armamento (Primaria + Mods | Secundaria + Mods | Melee + Swap)
-	root_v.add_child(_build_weapons_cluster())
+	# 2. Armamento apilado compacto: Primaria + mods, Secundaria + mods, Melee + Swap
+	add_child(_build_weapons_cluster())
 
-	# 3. Tira minimalista de atributos (ícono + número, sin texto redundante)
-	root_v.add_child(_build_stats_strip())
+	# 3. Tira de 1 sola línea con los 4 stats esenciales de equipo
+	add_child(_build_stats_strip())
 
 
-func _build_weapons_cluster() -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-
-	var left_col := VBoxContainer.new()
-	left_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_col.size_flags_stretch_ratio = 1.78
-	left_col.add_theme_constant_override("separation", 4)
-	row.add_child(left_col)
+func _build_weapons_cluster() -> VBoxContainer:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
 
 	_primary_slot = _create_ranged_slot_card(0, "Primaria")
 	_primary_slot.key_badge = "1"
-	left_col.add_child(_primary_slot)
-	left_col.add_child(_build_mod_socket_row(0))
+	col.add_child(_primary_slot)
+	col.add_child(_build_mod_socket_row(0))
 
 	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 2)
+	gap.custom_minimum_size = Vector2(0.0, 1.0)
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	left_col.add_child(gap)
+	col.add_child(gap)
 
 	_secondary_slot = _create_ranged_slot_card(1, "Secundaria")
 	_secondary_slot.key_badge = "2"
-	left_col.add_child(_secondary_slot)
-	left_col.add_child(_build_mod_socket_row(1))
+	col.add_child(_secondary_slot)
+	col.add_child(_build_mod_socket_row(1))
 
-	var right_col := VBoxContainer.new()
-	right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_col.size_flags_stretch_ratio = 1.0
-	right_col.custom_minimum_size = Vector2(106, 0)
-	right_col.add_theme_constant_override("separation", 6)
-	row.add_child(right_col)
+	var melee_row := HBoxContainer.new()
+	melee_row.add_theme_constant_override("separation", 6)
+	col.add_child(melee_row)
 
-	_melee_slot = _create_slot_card(&"melee_slot", "Melee", Vector2(106, 58), false, &"slot_melee")
+	_melee_slot = _create_slot_card(&"melee_slot", "Melee", Vector2(202.0, 40.0), false, &"slot_melee")
 	_melee_slot.key_badge = "V"
-	right_col.add_child(_melee_slot)
+	_melee_slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	melee_row.add_child(_melee_slot)
 
-	var swap_btn: Button = UiChrome.make_icon_button(&"action_swap", "Intercambiar Primaria / Secundaria", Vector2(0.0, 28.0), false)
+	var swap_btn: Button = UiChrome.make_icon_button(&"action_swap", "Intercambiar Primaria / Secundaria", Vector2(42.0, 40.0), false)
 	swap_btn.pressed.connect(func() -> void: ranged_swap_requested.emit())
-	right_col.add_child(swap_btn)
+	melee_row.add_child(swap_btn)
 
-	return row
+	return col
 
 
 func _build_stats_strip() -> VBoxContainer:
 	var wrap := VBoxContainer.new()
 	wrap.add_theme_constant_override("separation", 5)
 
-	wrap.add_child(UiChrome.make_divider_rule(0.36))
+	wrap.add_child(UiChrome.make_divider_rule(0.32))
 
-	var stats_grid := GridContainer.new()
-	stats_grid.columns = 4
-	stats_grid.add_theme_constant_override("h_separation", 10)
-	stats_grid.add_theme_constant_override("v_separation", 4)
-	wrap.add_child(stats_grid)
+	var stats_row := HBoxContainer.new()
+	stats_row.add_theme_constant_override("separation", 6)
+	wrap.add_child(stats_row)
 
 	var stat_specs: Array[Dictionary] = [
+		{"icon": &"stat_armor", "tip": "Reducción de daño"},
 		{"icon": &"stat_hp", "tip": "Vida máxima"},
 		{"icon": &"stat_stamina", "tip": "Stamina máxima"},
-		{"icon": &"stat_regen", "tip": "Regeneración de stamina"},
-		{"icon": &"stat_armor", "tip": "Reducción de daño"},
-		{"icon": &"stat_speed", "tip": "Multiplicador de movilidad"},
 		{"icon": &"stat_carry", "tip": "Capacidad de mochila"},
-		{"icon": &"stat_dodge", "tip": "Cooldown de esquive"},
 	]
 	for spec: Dictionary in stat_specs:
 		var cell := HBoxContainer.new()
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cell.mouse_filter = Control.MOUSE_FILTER_PASS
 		cell.tooltip_text = str(spec["tip"])
-		cell.add_theme_constant_override("separation", 5)
-		stats_grid.add_child(cell)
+		cell.add_theme_constant_override("separation", 4)
+		stats_row.add_child(cell)
 
 		var ico := TextureRect.new()
-		ico.texture = UiIcons.get_icon(spec["icon"] as StringName, 32)
-		ico.custom_minimum_size = Vector2(13.0, 13.0)
+		ico.texture = UiIcons.get_icon(spec["icon"] as StringName, 28)
+		ico.custom_minimum_size = Vector2(12.0, 12.0)
 		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -219,8 +171,9 @@ func _create_slot_card(
 
 
 func _create_ranged_slot_card(slot_idx: int, title_txt: String) -> EquipDropSlot:
-	var card := _create_slot_card(&"ranged_slot", title_txt, Vector2(184, 58), true, &"slot_ranged")
+	var card := _create_slot_card(&"ranged_slot", title_txt, Vector2(250.0, 46.0), true, &"slot_ranged")
 	card.ranged_slot_idx = slot_idx
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return card
 
 
@@ -235,7 +188,7 @@ func _build_mod_socket_row(ranged_slot_idx: int) -> HBoxContainer:
 	]
 	for spec: Dictionary in socket_specs:
 		var m_type: int = int(spec["type"])
-		var sock := _create_slot_card(&"mod_socket", str(spec["lbl"]), Vector2(43, 28), true, spec["icon"] as StringName)
+		var sock := _create_slot_card(&"mod_socket", str(spec["lbl"]), Vector2(59.0, 22.0), true, spec["icon"] as StringName)
 		sock.ranged_slot_idx = ranged_slot_idx
 		sock.mod_slot_type = m_type
 		sock.compact_mode = true
@@ -247,25 +200,19 @@ func _build_mod_socket_row(ranged_slot_idx: int) -> HBoxContainer:
 
 func refresh(
 	char_id: StringName,
-	char_name: String,
-	tint_color: Color,
 	inv: CharacterInventoryLogic,
 	stats: Dictionary,
 	templates: Dictionary
 ) -> void:
 	_templates = templates
-	_viewport_3d.set_character_header(char_name)
-
 	if inv == null:
 		return
 
-	# 1. Actualizar slots de armadura
 	for slot_key: int in _armor_slots.keys():
 		var card: EquipDropSlot = _armor_slots[slot_key] as EquipDropSlot
 		var eq_inst: ItemInstanceLogic = inv.equipped_armor.get(slot_key, null) as ItemInstanceLogic
 		card.bind_state(char_id, eq_inst, templates, inv.class_data, false)
 
-	# 2. Actualizar armas y sus 4 mod sockets
 	_primary_slot.bind_state(char_id, inv.primary_weapon, templates, inv.class_data, inv.active_ranged_slot == 0)
 	_secondary_slot.bind_state(char_id, inv.secondary_weapon, templates, inv.class_data, inv.active_ranged_slot == 1)
 	_melee_slot.bind_state(char_id, inv.melee_weapon, templates, inv.class_data, false)
@@ -285,18 +232,12 @@ func refresh(
 			sock.socket_supported = (wdata != null and wdata.supported_mod_slots.has(m_type))
 			sock.bind_state(char_id, m_inst, templates, inv.class_data, false)
 
-	# 3. Actualizar modelo 3D y tira numérica con íconos
 	var dr_pct: int = int(roundf(float(stats.get("damage_reduction", inv.get_equipment_modifiers().get(&"damage_reduction_pct", 0.0))) * 100.0))
-	_viewport_3d.update_preview(inv, tint_color, dr_pct)
-
 	var stat_texts: Array[String] = [
+		"%d%%" % dr_pct,
 		"%.0f" % float(stats.get("max_hp", 100.0)),
 		"%.0f" % float(stats.get("max_stamina", 100.0)),
-		"%.1f/s" % float(stats.get("stamina_regen", 20.0)),
-		"%d%%" % dr_pct,
-		"%.2fx" % float(stats.get("mobility_mult", 1.0)),
 		"%d×%d" % [inv.backpack.columns, inv.backpack.unlocked_rows],
-		"%.2fs" % float(stats.get("dodge_cooldown", 2.4)),
 	]
 	for i: int in mini(_stats_labels.size(), stat_texts.size()):
 		_stats_labels[i].text = stat_texts[i]
