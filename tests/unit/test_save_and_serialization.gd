@@ -79,7 +79,7 @@ func _test_character_inventory_json_roundtrip() -> void:
 	var soldier: CharacterClassData = catalog.get_by_id(&"soldier")
 
 	var inv := CharacterInventoryLogic.new(&"char_000001", soldier, templates, id_gen)
-	inv.set_carry_stat_rows_bonus(1)
+	inv.update_grid_capacity(1)
 	assert_eq(inv.add_item_to_backpack(&"eq_head_riot", 1), 1, "adds helmet")
 	var helmet := inv.backpack.find_first_instance_by_id(&"eq_head_riot")
 	assert_true(inv.equip_armor_from_backpack(helmet.instance_id), "equips helmet")

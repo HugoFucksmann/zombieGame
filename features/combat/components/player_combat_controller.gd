@@ -1,10 +1,11 @@
 class_name PlayerCombatController
 extends CharacterBody3D
 
-## Controlador modular del superviviente activo:
-## - Por defecto: exploración 3.ª persona cercana, clic izquierdo pega melee.
-## - Al mantener clic derecho: equipa/alza el arma de fuego permitida por su clase, zoom sobre hombro y mira según arma.
-## - Respeta el almacén propio del personaje activo (munición, reserva, armas permitidas y botiquines con H).
+## Controlador coordinador del superviviente activo en escena:
+## - Delega locomoción/sigilo/ruido a PlayerLocomotionLogic, estado multimiembro a
+##   PlayerRosterStateLogic, armamento a PlayerArsenalLogic, HUD a PlayerHudEmitterLogic
+##   y serialización a PlayerCombatSaveLogic.
+## - Orquesta entrada de combate, disparo/melee, PlayerVisualRig, CombatCameraRig y EventBus.
 
 @export var ranged_weapons: Array[RangedWeaponData] = []
 @export var melee_weapons: Array[MeleeWeaponData] = []
@@ -20,8 +21,10 @@ var health_component: HealthComponent
 var stamina: StaminaLogic = StaminaLogic.new(100.0)
 var dodge: DodgeLogic = DodgeLogic.new()
 var _arsenal: PlayerArsenalLogic = PlayerArsenalLogic.new()
-
 var _mods: PlayerCombatStatsLogic = PlayerCombatStatsLogic.new()
+var _locomotion: PlayerLocomotionLogic = PlayerLocomotionLogic.new()
+var _roster_state: PlayerRosterStateLogic = PlayerRosterStateLogic.new()
+var _hud_emitter: PlayerHudEmitterLogic = PlayerHudEmitterLogic.new()
 
 var _camera_rig: CombatCameraRig
 var _visual_rig: PlayerVisualRig
@@ -38,19 +41,10 @@ var aim_forward_dir: Vector3 = Vector3.FORWARD
 var _melee_anim_timer: float = 0.0
 var _capsule_col: CollisionShape3D
 var _capsule_shape: CapsuleShape3D
-var _sprint_noise_timer: float = 0.0
-var _walk_noise_timer: float = 0.0
 var _no_ammo_hint_cooldown: float = 0.0
 var _melee_shape: SphereShape3D
-var _prev_hp: float = 100.0
 var _last_flat_speed: float = 0.0
 var _last_sprinting: bool = false
-var _hud_emitter: PlayerHudEmitterLogic = PlayerHudEmitterLogic.new()
-
-var _char_vitals: Dictionary = {} # char_id -> {"hp": float, "stamina": float}
-var _stats_cache_by_char: Dictionary = {} # char_id -> Dictionary
-var _loadout_cache_by_char: Dictionary = {} # char_id -> Dictionary
-var _active_initialized_char_id: StringName = &""
 
 
 func _ready() -> void:
@@ -103,9 +97,9 @@ func _build_visuals_and_collision() -> void:
 	_capsule_col = CollisionShape3D.new()
 	_capsule_shape = CapsuleShape3D.new()
 	_capsule_shape.radius = 0.36
-	_capsule_shape.height = 1.75
+	_capsule_shape.height = PlayerLocomotionLogic.STAND_CAPSULE_HEIGHT
 	_capsule_col.shape = _capsule_shape
-	_capsule_col.position = Vector3(0.0, 0.875, 0.0)
+	_capsule_col.position = Vector3(0.0, PlayerLocomotionLogic.STAND_CAPSULE_HEIGHT * 0.5, 0.0)
 	add_child(_capsule_col)
 
 	_visual_rig = PlayerVisualRig.new()
@@ -137,22 +131,36 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 	health_component.logic.invulnerable = dodge.is_evading_damage()
 
 	_handle_weapon_switch(frame)
-
 	if frame.use_medkit_pressed:
 		_try_use_medkit()
 
+	var is_reloading_now: bool = _step_weapons_and_aim(frame, delta)
+	var move_res: Dictionary = _step_movement_and_noise(frame, delta)
+	_step_visual_rig(
+		frame,
+		delta,
+		move_res["wish_dir"] as Vector3,
+		bool(move_res["can_sprint"]),
+		is_reloading_now
+	)
+	_emit_hud_snapshot(delta)
+
+
+func _step_weapons_and_aim(frame: PlayerInputFrame, delta: float) -> bool:
 	var weapon: RangedWeaponLogic = _active_weapon()
 	var melee: MeleeWeaponLogic = _active_melee()
 	if melee != null:
 		melee.step(delta)
 
 	var was_reloading: bool = weapon.is_reloading if weapon != null else false
-	var res_ammo: int = _get_reserve(weapon.data.weapon_id) if weapon != null else 0
+	var res_ammo: int = _arsenal.get_reserve(weapon.data.weapon_id) if weapon != null else 0
 	if weapon != null:
 		var loaded: int = weapon.step_with_reserve(delta, _mods.reload_speed_mult, res_ammo)
 		if loaded >= 0:
 			_arsenal.set_reserve(weapon.data.weapon_id, res_ammo - loaded)
-			EventBus.character_ammo_sync.emit(entity_id, weapon.data.weapon_id, weapon.current_ammo, _get_reserve(weapon.data.weapon_id))
+			EventBus.character_ammo_sync.emit(
+				entity_id, weapon.data.weapon_id, weapon.current_ammo, _arsenal.get_reserve(weapon.data.weapon_id)
+			)
 
 		if frame.reload_pressed:
 			if res_ammo <= 0 and weapon.current_ammo < weapon.effective_magazine_size:
@@ -191,16 +199,18 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 				_notify_no_ammo()
 		elif weapon.try_fire(frame.primary_pressed, frame.primary_held):
 			_execute_ranged_shot(weapon)
-	else:
-		if frame.primary_pressed and melee != null:
-			_execute_melee_attack(melee)
+	elif frame.primary_pressed and melee != null:
+		_execute_melee_attack(melee)
 
+	return is_reloading_now
+
+
+func _step_movement_and_noise(frame: PlayerInputFrame, delta: float) -> Dictionary:
 	var cam_fwd: Vector3 = _camera_rig.get_forward_flat()
 	aim_forward_dir = cam_fwd
-	var cam_right: Vector3 = _camera_rig.get_right_flat()
-	var wish_dir: Vector3 = cam_right * frame.move_axes.x - cam_fwd * frame.move_axes.y
-	if wish_dir.length_squared() > 1.0:
-		wish_dir = wish_dir.normalized()
+	var wish_dir: Vector3 = PlayerLocomotionLogic.compute_wish_dir(
+		cam_fwd, _camera_rig.get_right_flat(), frame.move_axes
+	)
 
 	if frame.dodge_pressed:
 		if dodge.try_start_dodge(wish_dir, _visual_rig.get_forward_dir(), _mods.dodge_cooldown):
@@ -215,7 +225,7 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 	var can_sprint: bool = stamina.step(delta, trying_sprint)
 
 	if _capsule_shape != null and _capsule_col != null:
-		var target_h: float = 1.18 if is_crouching else 1.75
+		var target_h: float = PlayerLocomotionLogic.CROUCH_CAPSULE_HEIGHT if is_crouching else PlayerLocomotionLogic.STAND_CAPSULE_HEIGHT
 		_capsule_shape.height = MathUtils.damp_float(_capsule_shape.height, target_h, 12.0, delta)
 		_capsule_col.position.y = _capsule_shape.height * 0.5
 
@@ -223,15 +233,18 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 		velocity.x = dodge.dodge_direction.x * dodge.dodge_speed
 		velocity.z = dodge.dodge_direction.z * dodge.dodge_speed
 	else:
-		var target_speed: float = base_walk_speed * _mods.walk_speed_mult
-		if is_crouching:
-			target_speed = base_crouch_speed * _mods.walk_speed_mult
-		elif _is_aiming:
-			target_speed = base_aim_walk_speed * _mods.walk_speed_mult
-		elif can_sprint:
-			target_speed = base_sprint_speed * _mods.sprint_speed_mult
-
-		var target_vel: Vector3 = wish_dir * target_speed
+		var target_vel: Vector3 = PlayerLocomotionLogic.compute_target_velocity(
+			wish_dir,
+			is_crouching,
+			_is_aiming,
+			can_sprint,
+			base_walk_speed,
+			base_crouch_speed,
+			base_aim_walk_speed,
+			base_sprint_speed,
+			_mods.walk_speed_mult,
+			_mods.sprint_speed_mult
+		)
 		velocity.x = MathUtils.damp_float(velocity.x, target_vel.x, acceleration, delta)
 		velocity.z = MathUtils.damp_float(velocity.z, target_vel.z, acceleration, delta)
 
@@ -245,28 +258,25 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 	_last_flat_speed = flat_spd
 	_last_sprinting = can_sprint
 
-	if can_sprint:
-		_walk_noise_timer = 0.0
-		_sprint_noise_timer -= delta
-		if _sprint_noise_timer <= 0.0:
-			_sprint_noise_timer = 0.42
-			EventBus.noise_emitted.emit(global_position, 11.0 * _mods.noise_mult, entity_id, &"footstep")
-	elif flat_spd > 0.8 and not dodge.is_dodging():
-		_sprint_noise_timer = 0.0
-		_walk_noise_timer -= delta
-		if _walk_noise_timer <= 0.0:
-			_walk_noise_timer = 0.78 if is_crouching else 0.58
-			var walk_noise: float = (1.4 if is_crouching else 4.2) * _mods.noise_mult
-			EventBus.noise_emitted.emit(global_position, walk_noise, entity_id, &"footstep")
-	else:
-		_sprint_noise_timer = 0.0
-		_walk_noise_timer = 0.0
+	var noise_radius: float = _locomotion.step_footstep_noise(
+		delta, can_sprint, flat_spd, dodge.is_dodging(), is_crouching, _mods.noise_mult
+	)
+	if noise_radius > 0.0:
+		EventBus.noise_emitted.emit(global_position, noise_radius, entity_id, &"footstep")
 
-	if is_crouching:
-		stealth_visibility_mult = 0.78 if flashlight_on else 0.55
-	else:
-		stealth_visibility_mult = 1.12 if (can_sprint or flashlight_on) else 1.0
+	stealth_visibility_mult = PlayerLocomotionLogic.compute_stealth_visibility(
+		is_crouching, can_sprint, flashlight_on
+	)
+	return {"wish_dir": wish_dir, "can_sprint": can_sprint}
 
+
+func _step_visual_rig(
+	frame: PlayerInputFrame,
+	delta: float,
+	wish_dir: Vector3,
+	can_sprint: bool,
+	is_reloading_now: bool
+) -> void:
 	if _is_aiming:
 		_visual_rig.damp_yaw(frame.look_yaw, 18.0, delta)
 	elif wish_dir.length_squared() > 0.02:
@@ -277,10 +287,10 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 	if _melee_anim_timer > 0.0:
 		_melee_anim_timer = maxf(0.0, _melee_anim_timer - delta)
 		swing_t = _melee_anim_timer / 0.18
-	var flat_vel := Vector3(velocity.x, 0.0, velocity.z)
+
 	_visual_rig.step_motion(
 		delta,
-		flat_vel,
+		Vector3(velocity.x, 0.0, velocity.z),
 		_is_aiming,
 		is_crouching,
 		can_sprint,
@@ -293,8 +303,6 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 		_is_aiming,
 		_arsenal.active_slot_has_mod(&"mod_laser_light")
 	)
-
-	_emit_hud_snapshot(delta)
 
 
 func _try_use_medkit() -> void:
@@ -369,24 +377,24 @@ func _execute_ranged_shot(weapon: RangedWeaponLogic) -> void:
 	_camera_rig.add_recoil(weapon.effective_recoil_kick * _mods.recoil_mult)
 	_visual_rig.trigger_shot_recoil(clampf(weapon.effective_recoil_kick * 0.45, 0.4, 1.8))
 	EventBus.noise_emitted.emit(global_position, weapon.effective_noise_radius * _mods.noise_mult, entity_id, &"gunshot")
-	EventBus.character_ammo_sync.emit(entity_id, weapon.data.weapon_id, weapon.current_ammo, _get_reserve(weapon.data.weapon_id))
+	EventBus.character_ammo_sync.emit(
+		entity_id, weapon.data.weapon_id, weapon.current_ammo, _arsenal.get_reserve(weapon.data.weapon_id)
+	)
 
-	PlayerRangedShot.fire(self, _camera_rig, _visual_rig.get_muzzle_marker(), _visual_rig.get_forward_dir(), weapon, entity_id, _mods)
+	PlayerRangedShot.fire(
+		self, _camera_rig, _visual_rig.get_muzzle_marker(), _visual_rig.get_forward_dir(), weapon, entity_id, _mods
+	)
 
 
 func _on_health_changed(current_hp: float, p_max_hp: float) -> void:
-	if current_hp < _prev_hp - 0.5 and _visual_rig != null:
+	if current_hp < _roster_state.prev_hp - 0.5 and _visual_rig != null:
 		_visual_rig.trigger_stagger(1.0)
-	_prev_hp = current_hp
+	_roster_state.prev_hp = current_hp
 	EventBus.character_vitals_updated.emit(entity_id, current_hp, p_max_hp)
 
 
 func _on_character_vitals_updated(char_id: StringName, current_hp: float, _max_hp: float) -> void:
-	if char_id == entity_id:
-		return
-	var entry: Dictionary = _char_vitals.get(char_id, {})
-	entry["hp"] = current_hp
-	_char_vitals[char_id] = entry
+	_roster_state.record_vitals_if_inactive(entity_id, char_id, current_hp)
 
 
 func _on_character_healed(target_id: StringName, heal_amount: float, _aura_radius: float) -> void:
@@ -395,14 +403,9 @@ func _on_character_healed(target_id: StringName, heal_amount: float, _aura_radiu
 
 
 func _on_character_switched(new_active_id: StringName, previous_active_id: StringName) -> void:
-	if previous_active_id != &"" and not health_component.logic.is_dead:
-		_char_vitals[previous_active_id] = {
-			"hp": health_component.logic.current_hp,
-			"stamina": stamina.current_stamina,
-		}
+	_roster_state.save_before_switch(previous_active_id, health_component.logic, stamina)
 
 	entity_id = new_active_id
-	_active_initialized_char_id = &""
 	var cur_w: RangedWeaponLogic = _active_weapon()
 	if cur_w != null:
 		cur_w.cancel_reload()
@@ -418,23 +421,21 @@ func _on_character_switched(new_active_id: StringName, previous_active_id: Strin
 	_camera_rig.set_aiming(false)
 	_sync_equipped_visuals()
 
-	if _loadout_cache_by_char.has(entity_id):
-		_apply_loadout(_loadout_cache_by_char[entity_id])
-	if _stats_cache_by_char.has(entity_id):
-		_on_character_stats_updated(entity_id, _stats_cache_by_char[entity_id])
+	if _roster_state.loadout_cache.has(entity_id):
+		_apply_loadout(_roster_state.loadout_cache[entity_id])
+	if _roster_state.stats_cache.has(entity_id):
+		_on_character_stats_updated(entity_id, _roster_state.stats_cache[entity_id])
 	else:
 		health_component.logic.reset_full()
-	_prev_hp = health_component.logic.current_hp
+	_roster_state.prev_hp = health_component.logic.current_hp
 
 
 func _on_character_died_permanently(dead_id: StringName, _community_id: StringName) -> void:
-	_char_vitals.erase(dead_id)
-	_stats_cache_by_char.erase(dead_id)
-	_loadout_cache_by_char.erase(dead_id)
+	_roster_state.erase_member(dead_id)
 
 
 func _on_character_loadout_updated(char_id: StringName, loadout: Dictionary) -> void:
-	_loadout_cache_by_char[char_id] = loadout
+	_roster_state.loadout_cache[char_id] = loadout
 	if char_id == entity_id:
 		_apply_loadout(loadout)
 
@@ -461,42 +462,16 @@ func _apply_loadout(loadout: Dictionary) -> void:
 
 
 func _on_character_stats_updated(char_id: StringName, stats: Dictionary) -> void:
-	_stats_cache_by_char[char_id] = stats
+	_roster_state.stats_cache[char_id] = stats
 	if char_id != entity_id:
 		return
 
-	var old_max_hp: float = health_component.logic.max_hp
-	var new_max_hp: float = float(stats.get("max_hp", 100.0))
-	var new_max_stam: float = float(stats.get("max_stamina", 100.0))
-	health_component.logic.max_hp = new_max_hp
-	health_component.logic.set_damage_reduction(float(stats.get("damage_reduction", 0.0)))
-	stamina.max_stamina = new_max_stam
-	stamina.regen_rate = float(stats.get("stamina_regen", 22.0))
-
-	if _active_initialized_char_id != char_id:
-		_active_initialized_char_id = char_id
-		if _char_vitals.has(char_id):
-			var saved: Dictionary = _char_vitals[char_id]
-			health_component.logic.current_hp = clampf(float(saved.get("hp", new_max_hp)), 1.0, new_max_hp)
-			stamina.current_stamina = clampf(float(saved.get("stamina", new_max_stam)), 0.0, new_max_stam)
-		else:
-			health_component.logic.current_hp = new_max_hp
-			stamina.current_stamina = new_max_stam
-	else:
-		var hp_delta: float = maxf(0.0, new_max_hp - old_max_hp)
-		health_component.logic.current_hp = clampf(health_component.logic.current_hp + hp_delta, 1.0, new_max_hp)
-		stamina.current_stamina = clampf(stamina.current_stamina, 0.0, new_max_stam)
-
-	_prev_hp = health_component.logic.current_hp
-	_char_vitals[char_id] = {
-		"hp": health_component.logic.current_hp,
-		"stamina": stamina.current_stamina,
-	}
-	EventBus.character_vitals_updated.emit(entity_id, health_component.logic.current_hp, health_component.logic.max_hp)
-
-	_mods.apply(stats)
-	dodge.cooldown_duration = _mods.dodge_cooldown
-
+	_roster_state.apply_effective_stats_for_active(
+		char_id, stats, health_component.logic, stamina, _mods, dodge
+	)
+	EventBus.character_vitals_updated.emit(
+		entity_id, health_component.logic.current_hp, health_component.logic.max_hp
+	)
 	if stats.has("tint_color") and _visual_rig != null:
 		_visual_rig.apply_tint(stats["tint_color"] as Color)
 
@@ -518,10 +493,6 @@ func _sync_melee_shape() -> void:
 	var m: MeleeWeaponLogic = _active_melee()
 	if _melee_shape != null and m != null:
 		_melee_shape.radius = m.data.attack_range
-
-
-func _get_reserve(w_id: StringName) -> int:
-	return _arsenal.get_reserve(w_id)
 
 
 func _is_holding_ranged() -> bool:
@@ -547,7 +518,7 @@ func _emit_hud_snapshot(delta: float = 0.0) -> void:
 	var melee: MeleeWeaponLogic = _active_melee()
 	var ammo_cnt: int = weapon.current_ammo if weapon != null else 0
 	var max_ammo_cnt: int = weapon.effective_magazine_size if weapon != null else 0
-	var res: int = _get_reserve(weapon.data.weapon_id) if weapon != null else 0
+	var res: int = _arsenal.get_reserve(weapon.data.weapon_id) if weapon != null else 0
 	var reloading_now: bool = weapon.is_reloading if weapon != null else false
 	var reticle_val: int = weapon.data.reticle_type if weapon != null else 0
 	var ranged_name_val: String = weapon.data.display_name if weapon != null else ""
@@ -570,9 +541,7 @@ func _emit_hud_snapshot(delta: float = 0.0) -> void:
 		ranged_name_val,
 		melee_name_val,
 	]
-	var dodge_ready_ratio: float = 1.0
-	if not dodge.can_dodge():
-		dodge_ready_ratio = clampf(1.0 - dodge.cooldown_remaining / maxf(0.1, dodge.cooldown_duration), 0.0, 0.99)
+	var dodge_ready_ratio: float = PlayerLocomotionLogic.compute_dodge_ready_ratio(dodge)
 	var stance_key: Array = [entity_id, is_crouching, flashlight_on, int(roundf(dodge_ready_ratio * 100.0))]
 
 	var eval: Dictionary = _hud_emitter.evaluate_updates(hud_key, stance_key, delta)
@@ -599,10 +568,8 @@ func _emit_hud_snapshot(delta: float = 0.0) -> void:
 
 
 func _on_world_state_reset() -> void:
-	_char_vitals.clear()
-	_stats_cache_by_char.clear()
-	_loadout_cache_by_char.clear()
-	_active_initialized_char_id = &""
+	_roster_state.reset()
+	_locomotion.reset()
 	_arsenal.invalidate_loadout()
 	dodge.active_timer = 0.0
 	dodge.cooldown_remaining = 0.0
@@ -619,86 +586,55 @@ func _on_world_state_reset() -> void:
 
 
 func export_state() -> Dictionary:
-	var vitals_out: Dictionary = {}
-	for cid: StringName in _char_vitals.keys():
-		var entry: Dictionary = _char_vitals[cid] as Dictionary
-		vitals_out[String(cid)] = {
-			"hp": float(entry.get("hp", 100.0)),
-			"stamina": float(entry.get("stamina", stamina.max_stamina)),
-		}
-	if entity_id != &"" and health_component != null:
-		vitals_out[String(entity_id)] = {
-			"hp": health_component.logic.current_hp,
-			"stamina": stamina.current_stamina,
-		}
-
-	return {
-		"entity_id": String(entity_id),
-		"position": [global_position.x, global_position.y, global_position.z],
-		"body_yaw": _visual_rig.get_yaw() if _visual_rig != null else 0.0,
-		"camera_yaw": _camera_rig.yaw if _camera_rig != null else 0.0,
-		"camera_pitch": _camera_rig.pitch if _camera_rig != null else -0.18,
-		"is_crouching": is_crouching,
-		"flashlight_on": flashlight_on,
-		"stamina": stamina.current_stamina,
-		"dodge_cooldown_remaining": dodge.cooldown_remaining,
-		"char_vitals": vitals_out,
-	}
+	return PlayerCombatSaveLogic.export_state(
+		entity_id,
+		global_position,
+		_visual_rig.get_yaw() if _visual_rig != null else 0.0,
+		_camera_rig.yaw if _camera_rig != null else 0.0,
+		_camera_rig.pitch if _camera_rig != null else -0.18,
+		is_crouching,
+		flashlight_on,
+		stamina,
+		dodge,
+		health_component.logic if health_component != null else null,
+		_roster_state
+	)
 
 
 func import_state(data: Dictionary) -> void:
-	var pos_raw: Variant = data.get("position", [0.0, 0.1, 0.0])
-	if pos_raw is Array and (pos_raw as Array).size() >= 3:
-		var pa := pos_raw as Array
-		global_position = Vector3(float(pa[0]), float(pa[1]), float(pa[2]))
+	var min_pitch: float = _camera_rig.min_pitch_deg if _camera_rig != null else -58.0
+	var max_pitch: float = _camera_rig.max_pitch_deg if _camera_rig != null else 54.0
+	var applied: Dictionary = PlayerCombatSaveLogic.apply_import_state(
+		data,
+		entity_id,
+		min_pitch,
+		max_pitch,
+		stamina,
+		dodge,
+		health_component.logic if health_component != null else null,
+		_roster_state
+	)
+	if bool(applied["has_position"]):
+		global_position = applied["position"] as Vector3
 
 	velocity = Vector3.ZERO
-	dodge.active_timer = 0.0
-	dodge.cooldown_remaining = maxf(0.0, float(data.get("dodge_cooldown_remaining", 0.0)))
+	_is_aiming = false
+	is_crouching = bool(applied["is_crouching"])
+	flashlight_on = bool(applied["flashlight_on"])
+
 	if _visual_rig != null:
-		_visual_rig.set_yaw(float(data.get("body_yaw", 0.0)))
+		_visual_rig.set_yaw(float(applied["body_yaw"]))
 	if _camera_rig != null:
-		_camera_rig.yaw = float(data.get("camera_yaw", 0.0))
-		_camera_rig.pitch = clampf(
-			float(data.get("camera_pitch", -0.18)),
-			deg_to_rad(_camera_rig.min_pitch_deg),
-			deg_to_rad(_camera_rig.max_pitch_deg)
-		)
+		_camera_rig.yaw = float(applied["camera_yaw"])
+		_camera_rig.pitch = float(applied["camera_pitch"])
 		_camera_rig.set_aiming(false)
 		_camera_rig.update_rig(0.0, is_crouching, 0.0, false)
 
-	_is_aiming = false
-	is_crouching = bool(data.get("is_crouching", false))
-	flashlight_on = bool(data.get("flashlight_on", true))
-
-	var vitals_raw: Variant = data.get("char_vitals", {})
-	if vitals_raw is Dictionary:
-		var vd := vitals_raw as Dictionary
-		for k: Variant in vd.keys():
-			var item: Variant = vd[k]
-			if item is Dictionary:
-				var cid := StringName(str(k))
-				var entry := item as Dictionary
-				var existing: Dictionary = _char_vitals.get(cid, {})
-				_char_vitals[cid] = {
-					"hp": float(entry.get("hp", existing.get("hp", 100.0))),
-					"stamina": float(entry.get("stamina", existing.get("stamina", stamina.max_stamina))),
-				}
-
-	if entity_id != &"" and _char_vitals.has(entity_id):
-		var active_vit: Dictionary = _char_vitals[entity_id] as Dictionary
-		if health_component != null:
-			health_component.logic.is_dead = false
-			health_component.logic.invulnerable = false
-			health_component.logic.current_hp = clampf(float(active_vit.get("hp", health_component.logic.max_hp)), 1.0, health_component.logic.max_hp)
-			_prev_hp = health_component.logic.current_hp
-			EventBus.character_vitals_updated.emit(entity_id, health_component.logic.current_hp, health_component.logic.max_hp)
-		stamina.current_stamina = clampf(float(active_vit.get("stamina", stamina.max_stamina)), 0.0, stamina.max_stamina)
-	elif data.has("stamina"):
-		stamina.current_stamina = clampf(float(data.get("stamina", stamina.max_stamina)), 0.0, stamina.max_stamina)
+	if bool(applied["emit_vitals"]) and health_component != null:
+		EventBus.character_vitals_updated.emit(
+			entity_id, health_component.logic.current_hp, health_component.logic.max_hp
+		)
 
 	_sync_equipped_visuals()
 	_hud_emitter.force_next_emit()
 	_emit_hud_snapshot(0.0)
-
-

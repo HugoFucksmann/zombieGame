@@ -213,7 +213,7 @@ func _sync_near_pool(delta: float) -> void:
 		var rec: ZombieRecord = sim.records.get(z_id, null) as ZombieRecord
 		var should_release: bool = (rec == null)
 		if rec != null:
-			if rec.is_dead and rec.dead_cleanup_timer >= 1.1:
+			if rec.is_dead and rec.dead_cleanup_timer >= 2.4:
 				should_release = true
 			elif not rec.is_dead and rec.lod_tier != SimLod.Tier.NEAR:
 				should_release = true
@@ -245,7 +245,7 @@ func _cleanup_dead_records() -> void:
 	var to_remove: Array[StringName] = []
 	for z_id: StringName in sim.records.keys():
 		var rec: ZombieRecord = sim.records[z_id] as ZombieRecord
-		if rec.is_dead and rec.dead_cleanup_timer >= 1.6 and not _active_actors.has(z_id):
+		if rec.is_dead and rec.dead_cleanup_timer >= 2.8 and not _active_actors.has(z_id):
 			to_remove.append(z_id)
 	for z_id: StringName in to_remove:
 		sim.remove_zombie(z_id)
@@ -292,7 +292,7 @@ func _on_damage_requested(target_id: StringName, amount: float, source_id: Strin
 			var atk: Dictionary = _recent_melee_attacks[source_id]
 			sim.apply_knockback(target_id, atk["dir"], float(atk["knockback"]))
 	else:
-		var hit_zone: ZombieSimLogic.HitZone = ZombieSimLogic.resolve_hit_zone_from_height(
+		var hit_zone: ZombieDamageLogic.HitZone = ZombieDamageLogic.resolve_hit_zone_from_height(
 			hit_position,
 			rec.position,
 			arch.body_height,
@@ -331,7 +331,7 @@ func _on_shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3,
 	if rec == null or rec.is_dead:
 		return
 	var arch: ZombieArchetypeData = sim.get_archetype(rec.archetype_id)
-	var hit_zone: ZombieSimLogic.HitZone = ZombieSimLogic.resolve_hit_zone_from_height(
+	var hit_zone: ZombieDamageLogic.HitZone = ZombieDamageLogic.resolve_hit_zone_from_height(
 		hit_pos,
 		rec.position,
 		arch.body_height,

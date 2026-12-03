@@ -15,6 +15,8 @@ func run() -> void:
 	_test_phase1_mod_mag_refund_and_slot_selection()
 	_test_paso_a_atomic_grid_duplicate_get_mag_and_vitals_flag()
 	_test_bloque2_unarmed_loadout_and_equip_melee_return()
+	_test_community_supply_and_save_logic()
+	_test_inventory_submodules_armor_weapons_and_serialization()
 
 
 func _test_stat_roller_excludes_damage_reduction() -> void:
@@ -475,5 +477,137 @@ func _test_bloque2_unarmed_loadout_and_equip_melee_return() -> void:
 	assert_true(inv.equip_melee(&"machete"), "equip_melee returns true when swapping to backpack melee")
 	assert_eq(inv.get_equipped_melee_id(), &"machete", "updates active melee_weapon to machete")
 	assert_eq(inv.backpack.get_total_count(cur_melee), 1, "previous melee moves cleanly back to backpack")
+
+
+func _test_community_supply_and_save_logic() -> void:
+	var class_map: Dictionary = GameDataCatalog.load_class_map()
+	var templates: Dictionary = GameDataCatalog.load_all_item_templates()
+	var id_gen := IdGenerator.new()
+	var roster := CommunityRosterLogic.new()
+	var base_stats: Dictionary = StatRollerLogic.roll_all_stats()
+
+	var c0: StringName = id_gen.next_id(&"char")
+	var c1: StringName = id_gen.next_id(&"char")
+	assert_true(roster.recruit_member(c0, "Alpha", &"soldier", base_stats, Color.CYAN), "recruits active soldier")
+	assert_true(roster.recruit_member(c1, "Bravo", &"breacher", base_stats, Color.ORANGE), "recruits resting breacher")
+	var inv0 := CharacterInventoryLogic.new(c0, class_map[&"soldier"] as CharacterClassData, templates, id_gen)
+	var inv1 := CharacterInventoryLogic.new(c1, class_map[&"breacher"] as CharacterClassData, templates, id_gen)
+
+	# 1) Snapshot de loadout incluye tint_color
+	var snap: Dictionary = CommunitySupplyLogic.build_loadout_snapshot(inv0, roster.members[c0])
+	assert_eq(snap.get("tint_color"), Color.CYAN, "loadout snapshot injects member tint_color")
+
+	# 2) Validación y cálculo de medicina: bloquea con vida llena sin aura, permite con aura en activo
+	assert_eq(inv0.add_item_to_backpack(&"med_bandage", 1), 1, "adds bandage")
+	assert_eq(inv0.add_item_to_backpack(&"med_medkit", 1), 1, "adds medkit")
+	var band_inst: ItemInstanceLogic = inv0.backpack.find_first_instance_by_id(&"med_bandage")
+	var mk_inst: ItemInstanceLogic = inv0.backpack.find_first_instance_by_id(&"med_medkit")
+
+	var chk_full: Dictionary = CommunitySupplyLogic.can_use_medicine_item(
+		inv0, roster.members[c0], {"field_medic_aura_radius": 6.0}, true, band_inst.instance_id
+	)
+	assert_false(bool(chk_full["ok"]), "blocks bandage at full HP even with medic aura")
+
+	var chk_aura: Dictionary = CommunitySupplyLogic.can_use_medicine_item(
+		inv0, roster.members[c0], {"field_medic_aura_radius": 6.0}, true, mk_inst.instance_id
+	)
+	assert_true(bool(chk_aura["ok"]), "allows medkit at full HP when active member has medic aura")
+
+	var med_eff: Dictionary = CommunitySupplyLogic.compute_medicine_effect(
+		templates[&"med_medkit"] as MedicineData,
+		{"healing_efficiency_mult": 1.25},
+		false,
+		6.0
+	)
+	assert_near(float(med_eff["heal"]), 85.0 * 1.25, 0.01, "scales medicine heal by healing_efficiency_mult")
+	assert_near(float(med_eff["aura_radius"]), 0.0, 0.001, "disables medic aura for non-active member")
+
+	# 3) Resolución de botín (medicina y munición con multiplicador)
+	var ammo_before: int = inv0.get_reserve(&"assault_rifle")
+	var loot_ammo: Dictionary = CommunitySupplyLogic.resolve_loot_pickup(
+		inv0, &"ammo", 10, templates, {"extra_ammo_mult": 1.5}
+	)
+	assert_eq(int(loot_ammo["added"]), 15, "loot ammo respects extra_ammo_mult")
+	assert_eq(int(loot_ammo["remaining"]), 0, "consumes full ammo pickup when space available")
+	assert_eq(inv0.get_reserve(&"assault_rifle"), ammo_before + 15, "adds looted ammo to inventory")
+
+	# 4) Sincronización de armas y stats efectivos (inicializa vitales y expande filas)
+	assert_eq(inv0.add_item_to_backpack(&"machete", 1), 1, "adds machete for weapon sync")
+	assert_true(
+		CommunitySupplyLogic.sync_weapons_to_inventory(inv0, &"", &"machete", -1),
+		"sync_weapons_to_inventory equips backpack melee"
+	)
+	assert_eq(inv0.get_equipped_melee_id(), &"machete", "melee weapon synced to machete")
+
+	var eff_res: Dictionary = CommunitySupplyLogic.apply_effective_stats(
+		roster, inv0, c0, {"max_hp": 140.0, "carry_stat_rows_bonus": 1}
+	)
+	assert_true(bool(eff_res["valid"]) and bool(eff_res["emit_vitals"]), "initializes member vitals on first stats sync")
+	assert_true(bool(eff_res["rows_changed"]), "detects backpack row expansion on carry bonus")
+	assert_near(float(roster.members[c0]["max_hp"]), 140.0, 0.01, "updates member max_hp")
+
+	# 5) Serialización pura de núcleo comunitario (export_core_state / import_core_state)
+	var stash := BaseStashLogic.new()
+	var stash_item := ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"med_painkiller", 2)
+	assert_true(stash.grid.add_item(stash_item, templates), "places item in stash before export")
+	var inventories: Dictionary = {c0: inv0, c1: inv1}
+	var saved: Dictionary = CommunitySaveLogic.export_core_state(
+		id_gen, Vector3(12.0, 0.0, -8.0), roster, stash, inventories
+	)
+	var id_gen_loaded := IdGenerator.new()
+	var restored: Dictionary = CommunitySaveLogic.import_core_state(saved, id_gen_loaded, class_map, templates)
+	assert_eq(restored["base_position"], Vector3(12.0, 0.0, -8.0), "restores base_position")
+	var restored_roster := restored["roster"] as CommunityRosterLogic
+	var restored_stash := restored["base_stash"] as BaseStashLogic
+	var restored_invs := restored["inventories"] as Dictionary
+	assert_eq(restored_roster.get_alive_count(), 2, "restores alive roster count")
+	assert_eq(restored_stash.grid.get_total_count(&"med_painkiller"), 2, "restores base stash contents")
+	assert_true(restored_invs.has(c0) and restored_invs.has(c1), "restores alive member inventories")
+	assert_eq((restored_invs[c0] as CharacterInventoryLogic).get_equipped_melee_id(), &"machete", "preserves equipped melee across save roundtrip")
+
+
+func _test_inventory_submodules_armor_weapons_and_serialization() -> void:
+	var class_map: Dictionary = GameDataCatalog.load_class_map()
+	var templates: Dictionary = GameDataCatalog.load_all_item_templates()
+	var id_gen := IdGenerator.new()
+	var backpack := GridInventoryLogic.new(8, 4, 8)
+	var armor := InventoryArmorLogic.new(backpack, templates, 4, 8)
+	var soldier: CharacterClassData = class_map[&"soldier"] as CharacterClassData
+	var weapons := InventoryWeaponsLogic.new(soldier, templates, backpack, id_gen)
+
+	# 1) InventoryArmorLogic: filas dinámicas y protección al desequipar
+	assert_eq(armor.update_grid_capacity(2), 6, "carry stat bonus expands unlocked backpack rows")
+	var cargo := ItemInstanceLogic.new(id_gen.next_id(&"eq"), &"eq_legs_cargo", 1)
+	assert_true(backpack.add_item(cargo, templates), "stores cargo pants in backpack")
+	assert_true(armor.equip_from_backpack(cargo.instance_id), "armor logic equips cargo pants")
+	assert_eq(armor.update_grid_capacity(0), 5, "cargo pants keep row 5 unlocked without carry stat")
+	var blocker := ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"mod_red_dot", 1)
+	assert_true(backpack.add_item(blocker, templates, Vector2i(0, 4)), "places item on row 5")
+	assert_false(armor.unequip(EquipmentData.EquipSlot.LEGS), "blocks unequip while row 5 occupied")
+	assert_true(backpack.move_item(blocker.instance_id, Vector2i(0, 0), templates), "clears row 5")
+	assert_true(armor.unequip(EquipmentData.EquipSlot.LEGS), "unequips once row 5 is empty")
+
+	# 2) InventoryWeaponsLogic: equipamiento inicial, mods y munición
+	weapons.populate_starting_weapons()
+	assert_eq(weapons.get_equipped_ranged_id(), &"assault_rifle", "populates soldier primary weapon")
+	assert_eq(weapons.get_mag(&"assault_rifle"), 30, "initializes primary magazine ammo")
+	assert_eq(weapons.add_ammo(&"assault_rifle", 20), 20, "adds reserve ammo stack to backpack")
+	assert_eq(weapons.get_reserve(&"assault_rifle"), 20, "tracks added reserve ammo")
+
+	# 3) InventorySerializationLogic: snapshot y dict roundtrip
+	var snap: Dictionary = InventorySerializationLogic.build_snapshot(
+		&"c_sub", backpack, templates, armor, weapons, {&"med_bandage": 0, &"med_painkiller": 0, &"med_medkit": 0}, 0
+	)
+	assert_eq(snap.get("equipped_ranged_id"), &"assault_rifle", "snapshot reports equipped ranged weapon")
+	var serialized: Dictionary = InventorySerializationLogic.to_dict(&"c_sub", soldier, backpack, armor, weapons)
+
+	var bp2 := GridInventoryLogic.new(8, 4, 8)
+	var armor2 := InventoryArmorLogic.new(bp2, templates, 4, 8)
+	var weapons2 := InventoryWeaponsLogic.new(soldier, templates, bp2, IdGenerator.new())
+	InventorySerializationLogic.apply_from_dict(serialized, bp2, templates, armor2, weapons2)
+	assert_eq(weapons2.get_equipped_ranged_id(), &"assault_rifle", "restores equipped ranged weapon")
+	assert_eq(weapons2.get_reserve(&"assault_rifle"), 20, "restores reserve ammo in backpack")
+
+
 
 

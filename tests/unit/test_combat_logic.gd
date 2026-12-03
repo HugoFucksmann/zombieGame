@@ -17,6 +17,7 @@ func run() -> void:
 	_test_arsenal_melee_slot_restriction()
 	_test_arsenal_unarmed_ranged_clears_slots()
 	_test_player_hud_emitter_throttling()
+	_test_player_locomotion_roster_state_and_save()
 
 
 func _test_health_and_stamina() -> void:
@@ -402,4 +403,75 @@ func _test_arsenal_unarmed_ranged_clears_slots() -> void:
 	assert_true(bool(re_res["refresh_weapons"]), "re-equipping ranged triggers weapon refresh")
 	assert_true(arsenal.has_ranged_equipped(), "has_ranged_equipped turns true after re-equipping")
 	assert_eq(arsenal.active_ranged().data.weapon_id, &"pistol", "restores pistol cleanly after unarmed state")
+
+
+func _test_player_locomotion_roster_state_and_save() -> void:
+	# 1) PlayerLocomotionLogic: velocidad, sigilo y ruido de pasos
+	var loco := PlayerLocomotionLogic.new()
+	var walk_vel: Vector3 = PlayerLocomotionLogic.compute_target_velocity(
+		Vector3.FORWARD, false, false, false, 5.0, 2.8, 3.2, 8.0, 1.2, 1.4
+	)
+	assert_near(walk_vel.length(), 6.0, 0.01, "applies walk speed multiplier")
+	var sprint_vel: Vector3 = PlayerLocomotionLogic.compute_target_velocity(
+		Vector3.FORWARD, false, false, true, 5.0, 2.8, 3.2, 8.0, 1.2, 1.25
+	)
+	assert_near(sprint_vel.length(), 10.0, 0.01, "applies sprint speed multiplier")
+
+	assert_near(PlayerLocomotionLogic.compute_stealth_visibility(true, false, false), 0.55, 0.001, "crouch without light lowers visibility")
+	assert_near(PlayerLocomotionLogic.compute_stealth_visibility(true, false, true), 0.78, 0.001, "flashlight raises crouch visibility")
+	assert_near(PlayerLocomotionLogic.compute_stealth_visibility(false, true, false), 1.12, 0.001, "sprinting raises visibility")
+
+	var first_step: float = loco.step_footstep_noise(0.1, true, 9.0, false, false, 0.5)
+	assert_near(first_step, PlayerLocomotionLogic.SPRINT_NOISE_RADIUS * 0.5, 0.01, "sprint footstep noise scales with noise_mult")
+	assert_near(loco.step_footstep_noise(0.1, true, 9.0, false, false, 0.5), -1.0, 0.001, "suppresses sprint footstep until interval expires")
+
+	# 2) PlayerRosterStateLogic: relevo, stats y delta de max_hp
+	var roster_state := PlayerRosterStateLogic.new()
+	var health := HealthLogic.new(100.0)
+	var stamina := StaminaLogic.new(100.0)
+	var mods := PlayerCombatStatsLogic.new()
+	var dodge := DodgeLogic.new()
+
+	roster_state.apply_effective_stats_for_active(
+		&"c_1", {"max_hp": 120.0, "max_stamina": 110.0, "dodge_cooldown": 1.8}, health, stamina, mods, dodge
+	)
+	assert_near(health.current_hp, 120.0, 0.01, "initializes active char to new max_hp")
+	assert_near(dodge.cooldown_duration, 1.8, 0.01, "syncs dodge cooldown from mods")
+
+	health.apply_damage(30.0, &"z")
+	stamina.try_spend(25.0)
+	roster_state.save_before_switch(&"c_1", health, stamina)
+	assert_eq(roster_state.active_initialized_char_id, &"", "clears initialized marker on switch")
+
+	roster_state.apply_effective_stats_for_active(
+		&"c_2", {"max_hp": 90.0, "max_stamina": 80.0}, health, stamina, mods, dodge
+	)
+	assert_near(health.current_hp, 90.0, 0.01, "second char initializes full HP")
+
+	roster_state.save_before_switch(&"c_2", health, stamina)
+	roster_state.apply_effective_stats_for_active(
+		&"c_1", {"max_hp": 130.0, "max_stamina": 110.0}, health, stamina, mods, dodge
+	)
+	assert_near(health.current_hp, 90.0, 0.01, "restores saved HP for c_1 on switch back")
+
+	# 3) PlayerCombatSaveLogic: export / import roundtrip
+	dodge.cooldown_remaining = 1.25
+	var exported: Dictionary = PlayerCombatSaveLogic.export_state(
+		&"c_1", Vector3(4.0, 0.1, -6.0), 0.5, 1.2, -0.3, true, false, stamina, dodge, health, roster_state
+	)
+	var restored_rs := PlayerRosterStateLogic.new()
+	var restored_hp := HealthLogic.new(130.0)
+	var restored_stam := StaminaLogic.new(110.0)
+	var restored_dodge := DodgeLogic.new()
+	var imp: Dictionary = PlayerCombatSaveLogic.apply_import_state(
+		exported, &"c_1", -58.0, 54.0, restored_stam, restored_dodge, restored_hp, restored_rs
+	)
+	assert_true(bool(imp["has_position"]) and bool(imp["emit_vitals"]), "imports position and active vitals")
+	assert_eq(imp["position"], Vector3(4.0, 0.1, -6.0), "restores exact player position")
+	assert_true(bool(imp["is_crouching"]) and not bool(imp["flashlight_on"]), "restores crouch and flashlight flags")
+	assert_near(restored_dodge.cooldown_remaining, 1.25, 0.01, "restores dodge cooldown remaining")
+	assert_near(restored_hp.current_hp, 90.0, 0.01, "restores active member HP from char_vitals")
+	assert_near(restored_stam.current_stamina, 75.0, 0.01, "restores active member stamina from char_vitals")
+	assert_true(restored_rs.char_vitals.has(&"c_2"), "preserves inactive member vitals across save roundtrip")
+
 

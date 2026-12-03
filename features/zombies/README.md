@@ -11,7 +11,11 @@ Simulación de zombis y hordas en 3 niveles (`SimLod.Tier`) para 200+ entidades 
   - `ZombieTacticsLogic`: reparto de objetivos por roles (frente, flancos, retaguardia) y quiebres de flanqueo.
   - `ZombieSteeringLogic`: navegación táctica, rodeo de muros, detector de atasco y respeto de zona segura en `WANDER`.
   - `ZombieVaultLogic`: superación de `GROUP_CLIMBABLE_OBSTACLE` según altura medida (salto directo, trepada por agilidad o presión de multitud, con ruido `barrier_impact`, posible derribo y daño por caída sobre `hard_fall_height`); los pesados (`steps_over_obstacles`) rodean obstáculos cortos o pasan a zancadas sin derribo ni ruido.
-  - `ZombieSimLogic`: coordinador LOD, detección gradual (`awareness`), búsqueda al perder LOS, grito de horda (`SHOUT_RADIUS = 14 m`), daño zonal (cabeza/cuerpo/piernas), ruido y movimiento `MID`/`FAR` con bloqueo opcional inyectado (`move_blocker`).
+  - `ZombieDamageLogic`: daño zonal (`HitZone`: cabeza/cuerpo/piernas), resultados cuerpo a cuerpo (desmembramiento, derribo, muerte instantánea), retroceso, raycast en `MID` y transición a muerte.
+  - `ZombiePerceptionLogic`: detección visual y por proximidad, confirmación gradual (`awareness`), grito de horda (`SHOUT_RADIUS = 14 m`), ruido, foco de apuntado y alcance real de ataque.
+  - `ZombieAiLogic`: paso individual por estado (`VAULTING`, `KNOCKED_DOWN`, `GETTING_UP`, `ATTACK`, `CHASE`, `INVESTIGATE`, `WANDER`) y movimiento ligero `MID`/`FAR` con rodeo de muros (`resolve_light_move`).
+  - `ZombieClipLogic`: mapeo puro del estado del zombi a claves de clip de animación.
+  - `ZombieSimLogic`: coordinador LOD (`NEAR`/`MID`/`FAR`), registro de arquetipos, grilla espacial, colas de eventos y serialización (`to_dict`/`from_dict`).
 - `components/`:
   - `ZombieObstacleSensor`: sondas físicas escalonadas en `NEAR`.
   - `ZombieLightMoveBlocker`: corrector de movimiento `MID`/`FAR` contra muros sin colisión física.

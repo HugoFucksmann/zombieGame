@@ -221,4 +221,5 @@ static func fall_damage(fall_height: float, config: ZombieHordeConfigData) -> fl
 static func cancel_vault(rec: ZombieRecord) -> void:
 	rec.vault_progress = 0.0
 	rec.vault_duration = 0.0
+	rec.vault_graceful = false
 	rec.barrier_pressure_timer = 0.0

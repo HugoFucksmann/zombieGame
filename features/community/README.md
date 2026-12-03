@@ -12,8 +12,8 @@ Gestión de la comunidad (hasta 8 miembros), expediciones con acompañantes, rel
 
 ## Capas
 
-- `logic/`: `CommunityRosterLogic`, `CharacterInventoryLogic`, `GridInventoryLogic`, `BaseStashLogic`, `ItemInstanceLogic`, `CompanionStateMachine`, `CompanionTacticsLogic`, `CompanionSteeringLogic`.
-- `components/`: `CompanionObstacleSensor`, `CompanionCombatExecutor`.
+- `logic/`: `CommunityRosterLogic`, `CommunitySupplyLogic`, `CommunitySaveLogic`, `CharacterInventoryLogic`, `InventoryArmorLogic`, `InventoryWeaponsLogic`, `InventorySerializationLogic`, `GridInventoryLogic`, `BaseStashLogic`, `ItemInstanceLogic`, `CompanionStateMachine`, `CompanionTacticsLogic`, `CompanionSteeringLogic`.
+- `components/`: `CompanionSquadController`, `CompanionObstacleSensor`, `CompanionCombatExecutor`.
 - `nodes/`: `CommunityService` (`export_state`/`import_state`), `CompanionFollower3D`.
 - `ui/`: `CharacterCreatorPanel`, `CommunityPanel`, `CommunityRosterTab`, `InventoryTab`, `InventoryGridView`, `InventoryItemVisuals`, `PaperDollPreview`.
 

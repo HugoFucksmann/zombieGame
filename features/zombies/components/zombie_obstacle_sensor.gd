@@ -33,28 +33,51 @@ func sample_batch(
 		_round_robin_cursor = 0
 
 	var checked: int = 0
+	# Priorizar zombis NEAR recién activados/moviéndose que aún no tienen lectura de sensor
+	for key_var: Variant in keys:
+		if checked >= budget:
+			break
+		var z_id: StringName = key_var as StringName
+		var rec: ZombieRecord = records.get(z_id, null) as ZombieRecord
+		if rec == null or rec.is_dead or not ZombieStateMachine.can_move(rec.ai_state):
+			continue
+		if not rec.last_sensor.is_empty():
+			continue
+		sensor_map[z_id] = _probe_with_archetype(space_state, rec, archetype_lookup)
+		checked += 1
+
 	var steps: int = 0
 	while checked < budget and steps < total:
 		var idx: int = (_round_robin_cursor + steps) % total
 		steps += 1
 		var z_id: StringName = keys[idx] as StringName
+		if sensor_map.has(z_id):
+			continue
 		var rec: ZombieRecord = records.get(z_id, null) as ZombieRecord
 		if rec == null or rec.is_dead:
 			continue
 		if not ZombieStateMachine.can_move(rec.ai_state):
 			continue
-		var lookahead: float = PROBE_DISTANCE
-		var measure_extent: bool = false
-		if archetype_lookup.is_valid():
-			var arch := archetype_lookup.call(rec.archetype_id) as ZombieArchetypeData
-			if arch != null:
-				lookahead = maxf(PROBE_DISTANCE, arch.obstacle_lookahead)
-				measure_extent = arch.steps_over_obstacles
-		sensor_map[z_id] = probe_record(space_state, rec, lookahead, measure_extent)
+		sensor_map[z_id] = _probe_with_archetype(space_state, rec, archetype_lookup)
 		checked += 1
 
 	_round_robin_cursor = (_round_robin_cursor + steps) % maxi(1, total)
 	return sensor_map
+
+
+static func _probe_with_archetype(
+	space_state: PhysicsDirectSpaceState3D,
+	rec: ZombieRecord,
+	archetype_lookup: Callable
+) -> Dictionary:
+	var lookahead: float = PROBE_DISTANCE
+	var measure_extent: bool = false
+	if archetype_lookup.is_valid():
+		var arch := archetype_lookup.call(rec.archetype_id) as ZombieArchetypeData
+		if arch != null:
+			lookahead = maxf(PROBE_DISTANCE, arch.obstacle_lookahead)
+			measure_extent = arch.steps_over_obstacles
+	return probe_record(space_state, rec, lookahead, measure_extent)
 
 
 static func probe_record(space_state: PhysicsDirectSpaceState3D, rec: ZombieRecord, probe_distance: float = PROBE_DISTANCE, measure_extent: bool = false) -> Dictionary:

@@ -29,6 +29,8 @@ func run() -> void:
 	_test_investigate_search_before_wandering()
 	_test_heavy_zombie_goes_around_short_and_steps_over_long()
 	_test_common_flanker_vaults_reachable_high_obstacle()
+	_test_vault_cancel_clears_graceful_and_mid_air_height()
+	_test_blind_chase_updates_target_pos_on_own_noise()
 
 
 func _test_mid_zombies_respect_move_blocker() -> void:
@@ -657,23 +659,23 @@ func _test_tank_instant_kill_resistance_knockback_and_origin_target() -> void:
 func _test_zonal_damage_head_body_legs() -> void:
 	var z_pos := Vector3(0.0, 0.0, -5.0)
 	assert_eq(
-		ZombieSimLogic.resolve_hit_zone_from_height(Vector3(0.0, 1.55, -5.0), z_pos, 1.80, false),
-		ZombieSimLogic.HitZone.HEAD,
+		ZombieDamageLogic.resolve_hit_zone_from_height(Vector3(0.0, 1.55, -5.0), z_pos, 1.80, false),
+		ZombieDamageLogic.HitZone.HEAD,
 		"upper hit resolves to HEAD"
 	)
 	assert_eq(
-		ZombieSimLogic.resolve_hit_zone_from_height(Vector3(0.0, 1.00, -5.0), z_pos, 1.80, false),
-		ZombieSimLogic.HitZone.BODY,
+		ZombieDamageLogic.resolve_hit_zone_from_height(Vector3(0.0, 1.00, -5.0), z_pos, 1.80, false),
+		ZombieDamageLogic.HitZone.BODY,
 		"mid torso hit resolves to BODY"
 	)
 	assert_eq(
-		ZombieSimLogic.resolve_hit_zone_from_height(Vector3(0.0, 0.35, -5.0), z_pos, 1.80, false),
-		ZombieSimLogic.HitZone.LEGS,
+		ZombieDamageLogic.resolve_hit_zone_from_height(Vector3(0.0, 0.35, -5.0), z_pos, 1.80, false),
+		ZombieDamageLogic.HitZone.LEGS,
 		"lower hit resolves to LEGS"
 	)
 	assert_eq(
-		ZombieSimLogic.resolve_hit_zone_from_height(Vector3(0.0, 0.25, -5.0), z_pos, 1.80, true),
-		ZombieSimLogic.HitZone.BODY,
+		ZombieDamageLogic.resolve_hit_zone_from_height(Vector3(0.0, 0.25, -5.0), z_pos, 1.80, true),
+		ZombieDamageLogic.HitZone.BODY,
 		"dismembered crawler cannot take LEGS zone hits"
 	)
 
@@ -683,20 +685,20 @@ func _test_zonal_damage_head_body_legs() -> void:
 	sim.register_archetype(sturdy)
 
 	var z_head := sim.spawn_zombie(&"zh", &"common", z_pos)
-	var head_res: Dictionary = sim.apply_zonal_damage(&"zh", 50.0, ZombieSimLogic.HitZone.HEAD, &"p1", z_pos)
-	assert_near(float(head_res["damage_applied"]), 50.0 * ZombieSimLogic.HEADSHOT_DAMAGE_MULT, 0.01, "HEAD applies 2.2x damage")
+	var head_res: Dictionary = sim.apply_zonal_damage(&"zh", 50.0, ZombieDamageLogic.HitZone.HEAD, &"p1", z_pos)
+	assert_near(float(head_res["damage_applied"]), 50.0 * ZombieDamageLogic.HEADSHOT_DAMAGE_MULT, 0.01, "HEAD applies 2.2x damage")
 	if not bool(head_res["killed"]):
-		assert_near(z_head.hp, 300.0 - 50.0 * ZombieSimLogic.HEADSHOT_DAMAGE_MULT, 0.01, "HEAD damage deducted from HP")
+		assert_near(z_head.hp, 300.0 - 50.0 * ZombieDamageLogic.HEADSHOT_DAMAGE_MULT, 0.01, "HEAD damage deducted from HP")
 
 	var z_body := sim.spawn_zombie(&"zb", &"common", z_pos)
-	var body_res: Dictionary = sim.apply_zonal_damage(&"zb", 50.0, ZombieSimLogic.HitZone.BODY, &"p1", z_pos)
+	var body_res: Dictionary = sim.apply_zonal_damage(&"zb", 50.0, ZombieDamageLogic.HitZone.BODY, &"p1", z_pos)
 	assert_near(float(body_res["damage_applied"]), 50.0, 0.01, "BODY applies 1.0x damage")
 	assert_near(z_body.hp, 250.0, 0.01, "BODY damage deducted cleanly")
 
 	var z_legs := sim.spawn_zombie(&"zl", &"common", z_pos)
-	var legs_res: Dictionary = sim.apply_zonal_damage(&"zl", 50.0, ZombieSimLogic.HitZone.LEGS, &"p1", z_pos)
-	assert_near(float(legs_res["damage_applied"]), 50.0 * ZombieSimLogic.LEGS_DAMAGE_MULT, 0.01, "LEGS applies 0.65x damage")
-	assert_near(z_legs.hp, 300.0 - 50.0 * ZombieSimLogic.LEGS_DAMAGE_MULT, 0.01, "LEGS reduced damage deducted")
+	var legs_res: Dictionary = sim.apply_zonal_damage(&"zl", 50.0, ZombieDamageLogic.HitZone.LEGS, &"p1", z_pos)
+	assert_near(float(legs_res["damage_applied"]), 50.0 * ZombieDamageLogic.LEGS_DAMAGE_MULT, 0.01, "LEGS applies 0.65x damage")
+	assert_near(z_legs.hp, 300.0 - 50.0 * ZombieDamageLogic.LEGS_DAMAGE_MULT, 0.01, "LEGS reduced damage deducted")
 
 
 func _test_stealth_visibility_reduces_detection() -> void:
@@ -982,4 +984,59 @@ func _test_200_plus_zombie_ai_budget() -> void:
 		max_usec = maxi(max_usec, sim.last_step_ai_usec)
 	print("  [Benchmark 220 zombis] max_step_ai_usec=%d us (%.3f ms)" % [max_usec, float(max_usec) / 1000.0])
 	assert_true(sim.get_counts_by_tier()["alive"] == 220, "220 zombies processed across SimLod tiers with timing recorded")
+
+
+func _test_vault_cancel_clears_graceful_and_mid_air_height() -> void:
+	var sim := ZombieSimLogic.new(1111)
+	var arch := _make_common_arch()
+	arch.knockdown_resistance = 0.0
+	sim.register_archetype(arch)
+
+	# 1. cancel_vault limpia también vault_graceful
+	var z_grace := sim.spawn_zombie(&"z_grace", &"common", Vector3(0.0, 0.05, -2.0))
+	ZombieVaultLogic.start_vault(z_grace, Vector3(0.0, 0.05, -0.5), 1.0, sim.config, 1.0, true)
+	assert_true(z_grace.vault_graceful, "graceful vault starts with flag enabled")
+	ZombieVaultLogic.cancel_vault(z_grace)
+	assert_false(z_grace.vault_graceful, "cancel_vault resets vault_graceful")
+
+	# 2. Derribo a mitad de salto cancela el vaulting y baja position.y al plano base
+	var z_kd := sim.spawn_zombie(&"z_kd_vault", &"common", Vector3(2.0, 0.05, -2.0))
+	ZombieVaultLogic.start_vault(z_kd, Vector3(2.0, 0.05, -0.5), 1.4, sim.config, 1.0, true)
+	z_kd.position.y = 1.65
+	var kd_res: Dictionary = sim.apply_melee_outcome(&"z_kd_vault", false, true, false)
+	assert_true(bool(kd_res["knocked_down"]), "mid-vault knockdown succeeds")
+	assert_false(z_kd.vault_graceful, "mid-vault knockdown clears vault_graceful")
+	assert_true(z_kd.position.y <= 0.06, "mid-vault knockdown clamps airborne y down")
+
+	# 3. Muerte en MID a mitad de salto también baja position.y al suelo (sin nodo Actor3D)
+	var z_mid_dead := sim.spawn_zombie(&"z_mid_vault", &"common", Vector3(0.0, 0.05, -60.0))
+	z_mid_dead.lod_tier = SimLod.Tier.MID
+	ZombieVaultLogic.start_vault(z_mid_dead, Vector3(0.0, 0.05, -58.5), 1.4, sim.config, 1.0, false)
+	z_mid_dead.position.y = 1.55
+	assert_true(sim.apply_damage(&"z_mid_vault", 999.0, &"p1"), "MID zombie dies mid-vault")
+	assert_true(z_mid_dead.position.y <= 0.06, "MID mid-vault death clamps position.y down")
+
+
+func _test_blind_chase_updates_target_pos_on_own_noise() -> void:
+	var sim := ZombieSimLogic.new(1212)
+	sim.register_archetype(_make_common_arch())
+
+	var z := sim.spawn_zombie(&"z_blind_chase", &"common", Vector3(0.0, 0.0, -10.0))
+	z.ai_state = ZombieStateMachine.AiState.CHASE
+	z.target_id = &"p1"
+	z.target_pos = Vector3.ZERO
+	z.alert_timer = 5.0
+
+	# Ruido de otra fuente no roba target_id ni pisa target_pos
+	sim.apply_noise(Vector3(-12.0, 0.0, 0.0), 40.0, &"p2")
+	assert_eq(z.target_id, &"p1", "different noise source does not steal CHASE target_id")
+	assert_true(z.target_pos.is_equal_approx(Vector3.ZERO), "different noise source does not overwrite CHASE target_pos")
+
+	# Ruido del mismo objetivo perseguido tras perder visión sí actualiza última posición conocida
+	var new_sound_pos := Vector3(10.0, 0.0, -4.0)
+	var alerted: int = sim.apply_noise(new_sound_pos, 40.0, &"p1")
+	assert_eq(alerted, 1, "own target noise refreshes blind chase tracking")
+	assert_eq(z.target_id, &"p1", "keeps chasing same target_id")
+	assert_true(z.target_pos.is_equal_approx(new_sound_pos), "updates target_pos to own target noise origin")
+	assert_true(z.alert_timer >= 6.0, "extends alert_timer when hearing own target")
 

@@ -63,6 +63,13 @@ func reset() -> void:
 	_current = &""
 
 
+## Detiene la reproducción activa y limpia el clip actual al liberar el nodo al pool.
+func stop() -> void:
+	if player != null:
+		player.stop()
+	_current = &""
+
+
 func update(rec: ZombieRecord, speed: float, desync: float) -> void:
 	var key: String = ZombieClipLogic.clip_key(rec, speed)
 	var clip: StringName = _set[key]

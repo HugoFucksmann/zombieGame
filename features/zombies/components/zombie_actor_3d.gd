@@ -40,6 +40,8 @@ var _current_record: ZombieRecord
 var _current_arch: ZombieArchetypeData
 var _current_variant: ZombieVariantData
 var _was_vaulting: bool = false
+var _locomotion_vel: Vector2 = Vector2.ZERO
+var _applied_dismembered: bool = false
 
 ## Modelo esquelético por variante (se instancia al primer uso y se reutiliza). Vacío = cuerpo de cajas.
 var _skel_models: Dictionary = {}  # model_path -> {"model": Node3D, "clips": ZombieClipDriver, "meshes": Array[MeshInstance3D]}
@@ -143,6 +145,7 @@ func activate(rec: ZombieRecord, arch: ZombieArchetypeData, variant: ZombieVaria
 
 	global_position = rec.position
 	velocity = Vector3.ZERO
+	_locomotion_vel = Vector2.ZERO
 	_anim_phase = randf() * TAU
 	_head_tilt = randf_range(-0.22, 0.22)
 	_flash_timer = 0.0
@@ -165,7 +168,9 @@ func activate(rec: ZombieRecord, arch: ZombieArchetypeData, variant: ZombieVaria
 	set_meta(EntityTags.META_ATTACKING, rec.is_attacking())
 
 	_apply_appearance(arch, variant, rec.is_dismembered)
+	_applied_dismembered = rec.is_dismembered
 	_attach_skeletal(arch, variant)
+	_clear_hit_flash()
 
 
 ## Muestra el modelo esquelético de la variante (si existe) en lugar del cuerpo de cajas.
@@ -224,11 +229,31 @@ func _update_skeletal_pose(delta: float) -> void:
 	(_skel["clips"] as ZombieClipDriver).update(_current_record, Vector2(velocity.x, velocity.z).length(), _desync)
 
 
+func _clear_hit_flash() -> void:
+	_flash_timer = 0.0
+	if _skin_mat != null:
+		_skin_mat.albedo_color = _base_skin
+	if _torso_mat != null:
+		_torso_mat.albedo_color = _base_torso
+	for entry: Dictionary in _skel_models.values():
+		for mi: MeshInstance3D in entry.get("meshes", []):
+			mi.material_overlay = null
+
+
 func deactivate() -> void:
 	is_pooled_active = false
 	zombie_id = &""
 	_current_record = null
+	_current_arch = null
+	_current_variant = null
 	_was_vaulting = false
+	_locomotion_vel = Vector2.ZERO
+	_applied_dismembered = false
+	_clear_hit_flash()
+	for entry: Dictionary in _skel_models.values():
+		(entry["clips"] as ZombieClipDriver).stop()
+	_skel = {}
+	_skel_active = false
 	visible = false
 	collision_layer = 0
 	collision_mask = 1 | 2 | 4
@@ -286,6 +311,11 @@ func step_physics(delta: float) -> void:
 	set_meta(EntityTags.META_ATTACKING, _current_record.is_attacking())
 
 	if _current_record.is_dead:
+		if _was_vaulting:
+			_was_vaulting = false
+			_locomotion_vel = Vector2.ZERO
+			global_position = _current_record.position
+		velocity = Vector3.ZERO
 		collision_layer = 0
 		collision_mask = 1
 		if is_in_group(EntityTags.GROUP_ZOMBIE):
@@ -303,6 +333,7 @@ func step_physics(delta: float) -> void:
 
 	if _current_record.ai_state == ZombieStateMachine.AiState.VAULTING:
 		_was_vaulting = true
+		_locomotion_vel = Vector2.ZERO
 		collision_mask = 0
 		velocity = Vector3.ZERO
 		global_position = _current_record.position
@@ -311,6 +342,7 @@ func step_physics(delta: float) -> void:
 
 	if _was_vaulting:
 		_was_vaulting = false
+		_locomotion_vel = Vector2.ZERO
 		global_position = _current_record.position
 		velocity = Vector3.ZERO
 
@@ -318,11 +350,13 @@ func step_physics(delta: float) -> void:
 	var kb: Vector3 = _current_record.knockback_velocity
 	var target_vel: Vector3 = _current_record.desired_velocity
 	if ZombieStateMachine.can_move(_current_record.ai_state):
-		velocity.x = MathUtils.damp_float(velocity.x, target_vel.x, 10.0, delta) + kb.x
-		velocity.z = MathUtils.damp_float(velocity.z, target_vel.z, 10.0, delta) + kb.z
+		_locomotion_vel.x = MathUtils.damp_float(_locomotion_vel.x, target_vel.x, 10.0, delta)
+		_locomotion_vel.y = MathUtils.damp_float(_locomotion_vel.y, target_vel.z, 10.0, delta)
 	else:
-		velocity.x = MathUtils.damp_float(velocity.x, 0.0, 14.0, delta) + kb.x
-		velocity.z = MathUtils.damp_float(velocity.z, 0.0, 14.0, delta) + kb.z
+		_locomotion_vel.x = MathUtils.damp_float(_locomotion_vel.x, 0.0, 14.0, delta)
+		_locomotion_vel.y = MathUtils.damp_float(_locomotion_vel.y, 0.0, 14.0, delta)
+	velocity.x = _locomotion_vel.x + kb.x
+	velocity.z = _locomotion_vel.y + kb.z
 
 	if kb.length_squared() > 0.001:
 		_current_record.knockback_velocity = kb.move_toward(Vector3.ZERO, 18.0 * delta)
@@ -346,8 +380,9 @@ func _update_visual_pose(delta: float) -> void:
 			if _skel_active:
 				_set_skeletal_overlay(false)
 
-	if _current_record.is_dismembered and _right_arm.visible:
-		_update_dismember_pose(true)
+	if _current_record.is_dismembered != _applied_dismembered:
+		_applied_dismembered = _current_record.is_dismembered
+		_update_dismember_pose(_applied_dismembered)
 
 	if _skel_active:
 		_update_skeletal_pose(delta)

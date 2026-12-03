@@ -10,7 +10,7 @@ Combate y cámara en 3.ª persona cercana: movimiento, esquive, sigilo, melee, a
 
 ## Capas
 
-- `logic/`: `HealthLogic`, `StaminaLogic`, `DodgeLogic`, `RangedWeaponLogic`, `MeleeWeaponLogic`, `CombatCameraLogic`, `PlayerCombatStatsLogic`, `PlayerArsenalLogic`, `PlayerHudEmitterLogic`.
+- `logic/`: `HealthLogic`, `StaminaLogic`, `DodgeLogic`, `RangedWeaponLogic`, `MeleeWeaponLogic`, `CombatCameraLogic`, `PlayerCombatStatsLogic`, `PlayerArsenalLogic`, `PlayerHudEmitterLogic`, `PlayerLocomotionLogic`, `PlayerRosterStateLogic`, `PlayerCombatSaveLogic`.
 - `components/`: `PlayerCombatController` (`export_state`/`import_state`), `PlayerVisualRig`, `CombatCameraRig`, `HealthComponent`, `PlayerMeleeStrike`, `PlayerRangedShot`, `ShotTracer`, `MeleeSlashVfx`, `CrossbowBoltProjectile`, `CombatImpactVfx`, `CombatVfxService`, `SupplyLootSpawner`, `CombatTargetDummy`, `WeaponReticleHud` (`HudReticleCanvas`, `HudCompassBar`, `SquadPortraitRow`).
 - `scenes/`: `combat_test_range.tscn` / `combat_test_range.gd` (campo de tiro aislado con blancos y coberturas).
 
