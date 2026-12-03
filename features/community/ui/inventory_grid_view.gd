@@ -130,12 +130,11 @@ func _get_drag_data(at_position: Vector2) -> Variant:
 
 
 func _make_drag_preview(inst: ItemInstanceLogic, item_sz: Vector2i) -> Control:
-	var ctrl := _DragPreviewControl.new()
-	ctrl.inst = inst
-	ctrl.templates = templates
-	ctrl.custom_minimum_size = Vector2(float(item_sz.x) * cell_size, float(item_sz.y) * cell_size)
-	ctrl.size = ctrl.custom_minimum_size
-	return ctrl
+	return InventoryItemVisuals.create_drag_preview(
+		inst,
+		templates,
+		Vector2(float(item_sz.x) * cell_size, float(item_sz.y) * cell_size)
+	)
 
 
 func _compute_target_cell(at_position: Vector2, data: Dictionary) -> Vector2i:
@@ -281,18 +280,3 @@ func _draw() -> void:
 		var h_brd := Color(0.36, 0.92, 0.48, 0.95) if _hover_valid else Color(0.96, 0.32, 0.30, 0.95)
 		draw_rect(preview_rect, h_fill, true)
 		draw_rect(preview_rect, h_brd, false, 2.0)
-
-
-class _DragPreviewControl extends Control:
-	var inst: ItemInstanceLogic
-	var templates: Dictionary = {}
-
-	func _draw() -> void:
-		if inst == null:
-			return
-		var tmpl: Resource = inst.get_template(templates)
-		var accent: Color = InventoryItemVisuals.get_category_color(tmpl)
-		var r := Rect2(Vector2.ZERO, size)
-		draw_rect(r, Color(accent.r * 0.28, accent.g * 0.28, accent.b * 0.28, 0.86), true)
-		draw_rect(r, Color(0.98, 0.86, 0.48, 0.95), false, 1.6)
-		InventoryItemVisuals.draw_item_graphic(self, r, inst.item_id, tmpl)

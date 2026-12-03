@@ -364,6 +364,9 @@ func add_ammo(weapon_id: StringName, amount: int) -> int:
 
 
 func apply_from_dict(data: Dictionary) -> void:
+	primary_weapon = null
+	secondary_weapon = null
+	melee_weapon = null
 	var prim_raw: Variant = data.get("primary_weapon", {})
 	if prim_raw is Dictionary and not (prim_raw as Dictionary).is_empty():
 		var prim_inst: ItemInstanceLogic = ItemInstanceLogic.from_dict(prim_raw as Dictionary)

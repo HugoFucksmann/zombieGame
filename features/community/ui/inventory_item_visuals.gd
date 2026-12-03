@@ -287,3 +287,27 @@ static func build_item_tooltip(inst: ItemInstanceLogic, templates: Dictionary, c
 		lines.append("Munición (%d/%d) · %s" % [inst.stack_count, am.max_stack, am.description])
 
 	return "\n".join(lines)
+
+
+static func create_drag_preview(inst: ItemInstanceLogic, templates: Dictionary, preview_size: Vector2) -> Control:
+	var ctrl := _ItemDragPreview.new()
+	ctrl.inst = inst
+	ctrl.templates = templates
+	ctrl.custom_minimum_size = preview_size
+	ctrl.size = preview_size
+	return ctrl
+
+
+class _ItemDragPreview extends Control:
+	var inst: ItemInstanceLogic
+	var templates: Dictionary = {}
+
+	func _draw() -> void:
+		if inst == null:
+			return
+		var tmpl: Resource = inst.get_template(templates)
+		var accent: Color = InventoryItemVisuals.get_category_color(tmpl)
+		var r := Rect2(Vector2.ZERO, size)
+		draw_rect(r, Color(accent.r * 0.28, accent.g * 0.28, accent.b * 0.28, 0.87), true)
+		draw_rect(r, Color(0.98, 0.86, 0.48, 0.95), false, 1.5)
+		InventoryItemVisuals.draw_item_graphic(self, r, inst.item_id, tmpl)

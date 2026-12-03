@@ -13,7 +13,7 @@ Progresión por personaje: tirada inicial `4d6`, árbol de habilidades por clase
 
 - `logic/`: `StatRollerLogic`, `CharacterProgressionLogic` (`to_dict`/`from_dict`), `ClassCatalog`.
 - `nodes/`: `ProgressionService` (`export_state`/`import_state`).
-- `ui/`: `ProgressionPanel` (incluye `SkillTreeCanvas` + inspector de nodos/planos y vista de atributos).
+- `ui/`: `ProgressionPanel`, `SkillTreeCanvas`, `ProgressionAttributesView`.
 
 ## Eventos (`EventBus`)
 

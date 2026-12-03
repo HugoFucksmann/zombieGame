@@ -170,6 +170,8 @@ func to_dict() -> Dictionary:
 
 func apply_from_dict(armor_raw: Variant, p_carry_bonus: int) -> void:
 	carry_stat_rows_bonus = maxi(0, p_carry_bonus)
+	for slot_key: int in equipped_armor.keys():
+		equipped_armor[slot_key] = null
 	if armor_raw is Dictionary:
 		var armor_dict := armor_raw as Dictionary
 		for slot_key_var: Variant in armor_dict.keys():
