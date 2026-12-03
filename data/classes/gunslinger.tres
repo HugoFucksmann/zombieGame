@@ -32,7 +32,7 @@ node_type = 0
 grid_pos = Vector2i(2, 0)
 prerequisite_ids = Array[StringName]([])
 bonuses_per_rank = {
-"move_speed_mult": 0.07
+"mobility_mult": 0.07
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -218,7 +218,7 @@ prerequisite_ids = Array[StringName]([&"g_counter", &"g_survivor"])
 bonuses_per_rank = {
 "instant_kill_bonus": 0.12,
 "max_stamina_mult": 0.2,
-"move_speed_mult": 0.18
+"mobility_mult": 0.18
 }
 unlocked_blueprints = Array[StringName]([])
 

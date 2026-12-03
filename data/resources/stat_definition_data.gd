@@ -1,15 +1,14 @@
 class_name StatDefinitionData
 extends Resource
 
-## Definición de los 8 stats del personaje:
-## - 7 stats base tirados con 4d6 descartando el menor (3..18).
+## Definición de los 7 stats del personaje:
+## - 6 stats base tirados con 4d6 descartando el menor (3..18).
 ## - Reducción de daño % arranca en 0 (no se tira en 4d6; sube por equipo, puntos y habilidades).
 
 const STAT_MAX_HP: StringName = &"max_hp"
 const STAT_MAX_STAMINA: StringName = &"max_stamina"
 const STAT_STAMINA_REGEN: StringName = &"stamina_regen"
-const STAT_WALK_SPEED: StringName = &"walk_speed"
-const STAT_SPRINT_SPEED: StringName = &"sprint_speed"
+const STAT_MOBILITY: StringName = &"mobility"
 const STAT_CARRY_CAPACITY: StringName = &"carry_capacity"
 const STAT_DODGE_COOLDOWN: StringName = &"dodge_cooldown"
 const STAT_DAMAGE_REDUCTION: StringName = &"damage_reduction"
@@ -18,8 +17,7 @@ const ROLLED_STAT_ORDER: Array[StringName] = [
 	STAT_MAX_HP,
 	STAT_MAX_STAMINA,
 	STAT_STAMINA_REGEN,
-	STAT_WALK_SPEED,
-	STAT_SPRINT_SPEED,
+	STAT_MOBILITY,
 	STAT_CARRY_CAPACITY,
 	STAT_DODGE_COOLDOWN,
 ]
@@ -28,8 +26,7 @@ const STAT_ORDER: Array[StringName] = [
 	STAT_MAX_HP,
 	STAT_MAX_STAMINA,
 	STAT_STAMINA_REGEN,
-	STAT_WALK_SPEED,
-	STAT_SPRINT_SPEED,
+	STAT_MOBILITY,
 	STAT_CARRY_CAPACITY,
 	STAT_DODGE_COOLDOWN,
 	STAT_DAMAGE_REDUCTION,
@@ -39,8 +36,7 @@ const STAT_LABELS: Dictionary = {
 	&"max_hp": "Vida",
 	&"max_stamina": "Stamina",
 	&"stamina_regen": "Recuperación",
-	&"walk_speed": "Velocidad caminar",
-	&"sprint_speed": "Velocidad correr",
+	&"mobility": "Movilidad",
 	&"carry_capacity": "Capacidad de carga",
 	&"dodge_cooldown": "Cooldown esquive",
 	&"damage_reduction": "Reducción de daño %",

@@ -145,7 +145,6 @@ func _test_tactical_movement_and_friendly_fire_sidestep() -> void:
 		false,
 		1.0,
 		1.0,
-		1.0,
 		EntityTags.ORDER_FOLLOW,
 		cfg
 	)
@@ -164,7 +163,6 @@ func _test_tactical_movement_and_friendly_fire_sidestep() -> void:
 		11.0,
 		4.8,
 		true,
-		1.0,
 		1.0,
 		1.0,
 		EntityTags.ORDER_FOLLOW,
@@ -186,7 +184,6 @@ func _test_tactical_movement_and_friendly_fire_sidestep() -> void:
 		11.0,
 		4.8,
 		false,
-		1.0,
 		1.0,
 		1.0,
 		EntityTags.ORDER_HOLD,
@@ -277,7 +274,6 @@ func _test_stealth_order_and_companion_stat_parity() -> void:
 		false,
 		1.0,
 		1.0,
-		1.2,
 		EntityTags.ORDER_STEALTH,
 		cfg
 	)
@@ -285,13 +281,15 @@ func _test_stealth_order_and_companion_stat_parity() -> void:
 	assert_false(bool(stealth_move.get("is_sprinting", true)), "stealth follow does not sprint near leader")
 	assert_near(float(stealth_move["speed_mult"]), cfg.stealth_speed_mult, 0.001, "stealth follow applies stealth_speed_mult")
 
-	# 3) CompanionCombatExecutor aplica spread_mult, noise_mult, melee_speed_mult y clasifica armas silenciosas
+	# 3) CompanionCombatExecutor aplica mobility_mult, spread_mult, noise_mult, melee_speed_mult y clasifica armas silenciosas
 	var exec := CompanionCombatExecutor.new()
 	exec.apply_stats({
+		"mobility_mult": 1.15,
 		"spread_mult": 0.65,
 		"noise_mult": 0.50,
 		"melee_speed_mult": 1.35,
 	}, 90.0, 100.0)
+	assert_near(exec.mobility_mult, 1.15, 0.001, "applies mobility_mult stat")
 	assert_near(exec.spread_mult, 0.65, 0.001, "applies spread_mult stat")
 	assert_near(exec.noise_mult, 0.50, 0.001, "applies noise_mult stat")
 	assert_near(exec.melee_speed_mult, 1.35, 0.001, "applies melee_speed_mult stat")

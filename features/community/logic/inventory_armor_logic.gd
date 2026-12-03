@@ -22,7 +22,7 @@ func _init(
 	p_backpack: GridInventoryLogic,
 	p_templates: Dictionary,
 	p_base_rows: int = 4,
-	p_max_rows: int = 8
+	p_max_rows: int = 13
 ) -> void:
 	_backpack = p_backpack
 	_templates = p_templates
@@ -51,8 +51,14 @@ func compute_target_rows() -> int:
 
 
 func refresh_backpack_rows() -> int:
-	_backpack.set_unlocked_rows(compute_target_rows())
+	var target_rows: int = compute_target_rows()
+	var occupied_rows: int = _backpack.get_highest_occupied_row(_templates) + 1
+	_backpack.set_unlocked_rows(clampi(maxi(target_rows, occupied_rows), _base_rows, _max_rows))
 	return _backpack.unlocked_rows
+
+
+func has_overflow_rows() -> bool:
+	return (_backpack.get_highest_occupied_row(_templates) + 1) > compute_target_rows()
 
 
 func get_equipment_modifiers() -> Dictionary:
@@ -60,8 +66,7 @@ func get_equipment_modifiers() -> Dictionary:
 	var max_hp_bonus: float = 0.0
 	var max_stamina_bonus: float = 0.0
 	var stamina_regen_bonus: float = 0.0
-	var walk_speed_mult_bonus: float = 0.0
-	var sprint_speed_mult_bonus: float = 0.0
+	var mobility_mult_bonus: float = 0.0
 	var dodge_cooldown_mult_bonus: float = 0.0
 	var carry_grid_rows_bonus: float = 0.0
 	var noise_mult_bonus: float = 0.0
@@ -79,8 +84,7 @@ func get_equipment_modifiers() -> Dictionary:
 		max_hp_bonus += float(clean.get(&"max_hp_bonus", 0.0))
 		max_stamina_bonus += float(clean.get(&"max_stamina_bonus", 0.0))
 		stamina_regen_bonus += float(clean.get(&"stamina_regen_bonus", 0.0))
-		walk_speed_mult_bonus += float(clean.get(&"walk_speed_mult_bonus", 0.0))
-		sprint_speed_mult_bonus += float(clean.get(&"sprint_speed_mult_bonus", 0.0))
+		mobility_mult_bonus += float(clean.get(&"mobility_mult_bonus", 0.0))
 		dodge_cooldown_mult_bonus += float(clean.get(&"dodge_cooldown_mult_bonus", 0.0))
 		carry_grid_rows_bonus += float(clean.get(&"carry_grid_rows_bonus", 0.0))
 		noise_mult_bonus += float(clean.get(&"noise_mult_bonus", 0.0))
@@ -90,8 +94,7 @@ func get_equipment_modifiers() -> Dictionary:
 		&"max_hp_bonus": max_hp_bonus,
 		&"max_stamina_bonus": max_stamina_bonus,
 		&"stamina_regen_bonus": stamina_regen_bonus,
-		&"walk_speed_mult_bonus": walk_speed_mult_bonus,
-		&"sprint_speed_mult_bonus": sprint_speed_mult_bonus,
+		&"mobility_mult_bonus": mobility_mult_bonus,
 		&"dodge_cooldown_mult_bonus": dodge_cooldown_mult_bonus,
 		&"carry_grid_rows_bonus": carry_grid_rows_bonus,
 		&"noise_mult_bonus": noise_mult_bonus,
@@ -106,6 +109,7 @@ func equip_from_backpack(instance_id: StringName) -> bool:
 	if eq == null:
 		return false
 	var slot_key: int = int(eq.slot)
+	var prev_target_rows: int = compute_target_rows()
 	var prev_pos: Vector2i = inst.grid_pos
 	var removed: ItemInstanceLogic = _backpack.remove_item(instance_id, _templates)
 	if removed == null:
@@ -121,7 +125,7 @@ func equip_from_backpack(instance_id: StringName) -> bool:
 	equipped_armor[slot_key] = removed
 	var new_rows: int = compute_target_rows()
 	var needed_rows: int = _backpack.get_highest_occupied_row(_templates) + 1
-	if new_rows < needed_rows:
+	if new_rows < prev_target_rows and new_rows < needed_rows:
 		equipped_armor[slot_key] = prev_eq
 		if prev_eq != null:
 			_backpack.remove_item(prev_eq.instance_id, _templates)
@@ -136,14 +140,16 @@ func unequip(slot_key: int, preferred_pos: Vector2i = Vector2i(-1, -1)) -> bool:
 	var current: ItemInstanceLogic = equipped_armor.get(slot_key, null) as ItemInstanceLogic
 	if current == null:
 		return false
+	var prev_target_rows: int = compute_target_rows()
 	equipped_armor[slot_key] = null
 	var next_rows: int = compute_target_rows()
 	var prev_rows: int = _backpack.unlocked_rows
-	_backpack.set_unlocked_rows(next_rows)
-	if _backpack.get_highest_occupied_row(_templates) + 1 > next_rows:
+	var needed_rows: int = _backpack.get_highest_occupied_row(_templates) + 1
+	if next_rows < prev_target_rows and needed_rows > next_rows:
 		equipped_armor[slot_key] = current
 		_backpack.set_unlocked_rows(prev_rows)
 		return false
+	_backpack.set_unlocked_rows(maxi(next_rows, needed_rows))
 	if not _backpack.add_item(current, _templates, preferred_pos):
 		equipped_armor[slot_key] = current
 		_backpack.set_unlocked_rows(prev_rows)

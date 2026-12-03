@@ -81,12 +81,13 @@ func _build_top_bar() -> PanelContainer:
 	_points_label.text = "Pts. Árbol: 0 · Pts. Stats: 0"
 	top_row.add_child(_points_label)
 
-	var xp_btn := Button.new()
-	xp_btn.text = "+50 XP"
-	xp_btn.tooltip_text = "Otorgar 50 XP de prueba al personaje activo"
-	DarkThemeFactory.style_tactical_button(xp_btn, false)
-	xp_btn.pressed.connect(func() -> void: test_xp_requested.emit())
-	top_row.add_child(xp_btn)
+	if OS.is_debug_build():
+		var xp_btn := Button.new()
+		xp_btn.text = "+50 XP"
+		xp_btn.tooltip_text = "Otorgar 50 XP de prueba al personaje activo"
+		DarkThemeFactory.style_tactical_button(xp_btn, false)
+		xp_btn.pressed.connect(func() -> void: test_xp_requested.emit())
+		top_row.add_child(xp_btn)
 
 	_xp_bar = ProgressBar.new()
 	_xp_bar.custom_minimum_size = Vector2(0, 10)
@@ -162,7 +163,7 @@ func refresh(prog: CharacterProgressionLogic, char_name: String, is_active: bool
 	_last_prog = prog
 	_current_char_id = prog.char_id
 	var active_tag: String = "ACTIVO" if is_active else "BASE / ACOMPAÑANTE"
-	var cap_tag: String = " (MÁX)" if prog.level >= CharacterProgressionLogic.MAX_LEVEL else ""
+	var cap_tag: String = " (MÁX)" if prog.level >= prog.get_max_level() else ""
 	_header_label.text = "%s — %s (%s) · Nv.%d%s  [%s]" % [
 		char_name,
 		prog.class_data.display_name,

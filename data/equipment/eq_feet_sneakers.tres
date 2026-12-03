@@ -11,6 +11,5 @@ slot = 3
 grid_size = Vector2i(2, 1)
 tier = 1
 damage_reduction_pct = 0.02
-walk_speed_mult_bonus = 0.05
-sprint_speed_mult_bonus = 0.06
+mobility_mult_bonus = 0.055
 dodge_cooldown_mult_bonus = -0.08

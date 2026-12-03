@@ -375,13 +375,13 @@ func _reroll_stats() -> void:
 
 	var tier_tag: String = "Superviviente"
 	var tier_col := Color(0.84, 0.85, 0.82, 1.0)
-	if total >= 95:
+	if total >= 82:
 		tier_tag = "Élite"
 		tier_col = Color(0.98, 0.84, 0.40, 1.0)
-	elif total >= 86:
+	elif total >= 74:
 		tier_tag = "Veterano"
 		tier_col = Color(0.62, 0.88, 0.56, 1.0)
-	_total_label.text = "Total (7 stats): %d (%s)" % [total, tier_tag]
+	_total_label.text = "Total (6 stats): %d (%s)" % [total, tier_tag]
 	_total_label.modulate = tier_col
 
 

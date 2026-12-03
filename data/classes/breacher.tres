@@ -99,7 +99,7 @@ grid_pos = Vector2i(3, 1)
 prerequisite_ids = Array[StringName]([&"b_grit", &"b_heavy_swing"])
 bonuses_per_rank = {
 "max_stamina_mult": 0.08,
-"move_speed_mult": 0.06
+"mobility_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 

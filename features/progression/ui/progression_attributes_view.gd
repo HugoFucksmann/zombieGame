@@ -30,7 +30,7 @@ func _build_ui() -> void:
 	attr_cols.add_child(stats_col)
 
 	var stat_title := Label.new()
-	stat_title.text = "ATRIBUTOS DEL PERSONAJE (+5% o +4% DR)"
+	stat_title.text = "ATRIBUTOS DEL PERSONAJE"
 	stat_title.add_theme_font_size_override("font_size", 13)
 	stat_title.modulate = Color(0.90, 0.78, 0.46, 1.0)
 	stats_col.add_child(stat_title)
@@ -67,7 +67,10 @@ func _rebuild_stats(prog: CharacterProgressionLogic, eff: Dictionary) -> void:
 
 	for stat_id: StringName in StatDefinitionData.STAT_ORDER:
 		var lvl: int = int(prog.stat_upgrade_levels.get(stat_id, 0))
+		var max_pts: int = prog.get_stat_max_points(stat_id)
+		var at_cap: bool = lvl >= max_pts
 		var is_dr: bool = (stat_id == StatDefinitionData.STAT_DAMAGE_REDUCTION)
+		var is_carry: bool = (stat_id == StatDefinitionData.STAT_CARRY_CAPACITY)
 
 		var card := PanelContainer.new()
 		card.add_theme_stylebox_override("panel", DarkThemeFactory.make_sub_panel_style(8, Color(0.84, 0.85, 0.88, 0.94)))
@@ -78,7 +81,7 @@ func _rebuild_stats(prog: CharacterProgressionLogic, eff: Dictionary) -> void:
 		card.add_child(row)
 
 		var lbl := Label.new()
-		lbl.custom_minimum_size = Vector2(185, 0)
+		lbl.custom_minimum_size = Vector2(215, 0)
 		lbl.add_theme_font_size_override("font_size", 12)
 		row.add_child(lbl)
 
@@ -89,7 +92,7 @@ func _rebuild_stats(prog: CharacterProgressionLogic, eff: Dictionary) -> void:
 		row.add_child(bar)
 
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(54, 28)
+		btn.custom_minimum_size = Vector2(60, 28)
 		DarkThemeFactory.style_tactical_button(btn, prog.can_invest_stat(stat_id))
 		btn.disabled = not prog.can_invest_stat(stat_id)
 		var st_id: StringName = stat_id
@@ -98,21 +101,33 @@ func _rebuild_stats(prog: CharacterProgressionLogic, eff: Dictionary) -> void:
 
 		if is_dr:
 			var dr_pct: int = int(roundf(float(eff.get("damage_reduction", 0.0)) * 100.0))
-			lbl.text = "%s: %d%% (base 0%%)" % [StatDefinitionData.get_stat_label(stat_id), dr_pct]
+			lbl.text = "%s: %d%% (%d/%d)" % [StatDefinitionData.get_stat_label(stat_id), dr_pct, lvl, max_pts]
 			bar.min_value = 0.0
-			bar.max_value = 70.0
+			bar.max_value = float(roundf(prog.config.max_damage_reduction * 100.0))
 			bar.value = float(dr_pct)
 			DarkThemeFactory.style_progress_bar(bar, Color(0.38, 0.62, 0.82, 0.96))
-			btn.text = "+4%"
-		else:
+			btn.text = "MÁX" if at_cap else "+%d%%" % int(roundf(prog.config.get_stat_point_bonus(stat_id) * 100.0))
+		elif is_carry:
 			var base_roll: int = int(prog.rolled_base_stats.get(stat_id, 10))
-			var pct: int = lvl * 5
-			lbl.text = "%s: %d (+%d%%)" % [StatDefinitionData.get_stat_label(stat_id), base_roll, pct]
+			var roll_rows: int = 1 if base_roll >= prog.config.carry_roll_bonus_threshold else 0
+			var pts_rows: int = lvl / maxi(1, prog.config.carry_points_per_row)
+			lbl.text = "%s: %d (+%df · %d/%d)" % [StatDefinitionData.get_stat_label(stat_id), base_roll, roll_rows + pts_rows, lvl, max_pts]
 			bar.min_value = 3.0
-			bar.max_value = 26.0
+			bar.max_value = 18.0 + float(max_pts)
 			bar.value = float(base_roll + lvl)
 			DarkThemeFactory.style_progress_bar(bar, Color(0.46, 0.68, 0.42, 0.96))
-			btn.text = "+5%"
+			btn.text = "MÁX" if at_cap else "+1 pt"
+		else:
+			var base_roll: int = int(prog.rolled_base_stats.get(stat_id, 10))
+			var step_pct: int = int(roundf(prog.config.get_stat_point_bonus(stat_id) * 100.0))
+			var total_pct: int = lvl * step_pct
+			var sign_str: String = "-" if stat_id == StatDefinitionData.STAT_DODGE_COOLDOWN else "+"
+			lbl.text = "%s: %d (%s%d%% · %d/%d)" % [StatDefinitionData.get_stat_label(stat_id), base_roll, sign_str, total_pct, lvl, max_pts]
+			bar.min_value = 3.0
+			bar.max_value = 18.0 + float(max_pts)
+			bar.value = float(base_roll + lvl)
+			DarkThemeFactory.style_progress_bar(bar, Color(0.46, 0.68, 0.42, 0.96))
+			btn.text = "MÁX" if at_cap else "%s%d%%" % [sign_str, step_pct]
 
 
 func _refresh_role_summary(prog: CharacterProgressionLogic, eff: Dictionary) -> void:
@@ -130,15 +145,15 @@ func _refresh_role_summary(prog: CharacterProgressionLogic, eff: Dictionary) -> 
 			float(eff.get("max_stamina", 100.0)),
 			float(eff.get("stamina_regen", 20.0)),
 		],
-		"• Reducción de daño: %d%% (máx. 70%%)" % dr_pct,
-		"• Caminar: x%.2f  |  Correr: x%.2f  |  Ruido: x%.2f" % [
-			float(eff.get("walk_speed_mult", 1.0)),
-			float(eff.get("sprint_speed_mult", 1.0)),
+		"• Reducción de daño: %d%% (máx. %d%%)" % [dr_pct, int(roundf(prog.config.max_damage_reduction * 100.0))],
+		"• Movilidad: x%.2f  |  Ruido: x%.2f" % [
+			float(eff.get("mobility_mult", 1.0)),
 			float(eff.get("noise_mult", 1.0)),
 		],
-		"• Cooldown esquive: %.2fs  |  Mochila: 8x%d filas" % [
+		"• Cooldown esquive: %.2fs  |  Mochila: 8x%d filas (máx %d)" % [
 			float(eff.get("dodge_cooldown", 2.4)),
-			int(eff.get("carry_grid_rows", 4)),
+			int(eff.get("carry_grid_rows", prog.config.base_grid_rows)),
+			prog.config.max_grid_rows,
 		],
 		"• Daño Melee: x%.2f  |  Vel. Melee: x%.2f" % [
 			float(eff.get("melee_damage_mult", 1.0)),

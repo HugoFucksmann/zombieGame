@@ -242,8 +242,7 @@ func _step_movement_and_noise(frame: PlayerInputFrame, delta: float) -> Dictiona
 			base_crouch_speed,
 			base_aim_walk_speed,
 			base_sprint_speed,
-			_mods.walk_speed_mult,
-			_mods.sprint_speed_mult
+			_mods.mobility_mult
 		)
 		velocity.x = MathUtils.damp_float(velocity.x, target_vel.x, acceleration, delta)
 		velocity.z = MathUtils.damp_float(velocity.z, target_vel.z, acceleration, delta)

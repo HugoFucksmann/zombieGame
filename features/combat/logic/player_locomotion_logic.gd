@@ -38,16 +38,15 @@ static func compute_target_velocity(
 	base_crouch_speed: float,
 	base_aim_walk_speed: float,
 	base_sprint_speed: float,
-	walk_speed_mult: float,
-	sprint_speed_mult: float
+	mobility_mult: float
 ) -> Vector3:
-	var target_speed: float = base_walk_speed * walk_speed_mult
+	var target_speed: float = base_walk_speed * mobility_mult
 	if is_crouching:
-		target_speed = base_crouch_speed * walk_speed_mult
+		target_speed = base_crouch_speed * mobility_mult
 	elif is_aiming:
-		target_speed = base_aim_walk_speed * walk_speed_mult
+		target_speed = base_aim_walk_speed * mobility_mult
 	elif is_sprinting:
-		target_speed = base_sprint_speed * sprint_speed_mult
+		target_speed = base_sprint_speed * mobility_mult
 	return wish_dir * target_speed
 
 

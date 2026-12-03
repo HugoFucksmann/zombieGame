@@ -99,7 +99,7 @@ node_type = 0
 grid_pos = Vector2i(3, 1)
 prerequisite_ids = Array[StringName]([&"s_breath", &"s_reflex"])
 bonuses_per_rank = {
-"move_speed_mult": 0.07,
+"mobility_mult": 0.07,
 "noise_reduction_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
@@ -166,7 +166,7 @@ node_type = 1
 grid_pos = Vector2i(3, 2)
 prerequisite_ids = Array[StringName]([&"s_light_step"])
 bonuses_per_rank = {
-"move_speed_mult": 0.08,
+"mobility_mult": 0.08,
 "noise_reduction_mult": 0.15
 }
 unlocked_blueprints = Array[StringName]([])
@@ -218,7 +218,7 @@ node_type = 2
 grid_pos = Vector2i(3, 3)
 prerequisite_ids = Array[StringName]([&"s_muffler", &"s_blade"])
 bonuses_per_rank = {
-"move_speed_mult": 0.15,
+"mobility_mult": 0.15,
 "noise_reduction_mult": 0.25,
 "pistol_damage_mult": 0.18
 }

@@ -5,7 +5,7 @@ extends Control
 ## - Izquierda: 4 ranuras de equipamiento corporal (Cabeza, Cuerpo, Piernas, Pies).
 ## - Centro: PaperDollViewport3D con el modelo 3D vivo y rotación con ratón.
 ## - Derecha: Primaria + 4 sockets de mods, Secundaria + 4 sockets de mods, y Melee (sin mods).
-## - Base: Resumen en vivo de los 8 stats efectivos tras cualquier cambio de equipo o mod.
+## - Base: Resumen en vivo de los 7 stats efectivos tras cualquier cambio de equipo o mod.
 
 signal armor_equip_requested(instance_id: StringName, slot_key: int)
 signal armor_unequip_requested(slot_key: int)
@@ -131,7 +131,7 @@ func _build_stats_panel() -> PanelContainer:
 	stats_grid.add_theme_constant_override("v_separation", 2)
 	stats_panel.add_child(stats_grid)
 
-	for _i: int in 8:
+	for _i: int in 7:
 		var lbl := Label.new()
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lbl.add_theme_font_size_override("font_size", 11)
@@ -226,7 +226,7 @@ func refresh(
 			sock.socket_supported = (wdata != null and wdata.supported_mod_slots.has(m_type))
 			sock.bind_state(char_id, m_inst, templates, inv.class_data, false)
 
-	# 3. Actualizar modelo 3D y barra de 8 stats
+	# 3. Actualizar modelo 3D y barra de 7 stats
 	var dr_pct: int = int(roundf(float(stats.get("damage_reduction", inv.get_equipment_modifiers().get(&"damage_reduction_pct", 0.0))) * 100.0))
 	_viewport_3d.update_preview(inv, tint_color, dr_pct)
 
@@ -235,8 +235,7 @@ func refresh(
 		"Stamina: %.0f" % float(stats.get("max_stamina", 100.0)),
 		"Recup.: %.1f/s" % float(stats.get("stamina_regen", 20.0)),
 		"Red. Daño: %d%%" % dr_pct,
-		"Caminar: %.2fx" % float(stats.get("walk_speed_mult", 1.0)),
-		"Correr: %.2fx" % float(stats.get("sprint_speed_mult", 1.0)),
+		"Movilidad: %.2fx" % float(stats.get("mobility_mult", 1.0)),
 		"Carga: %dx%d" % [inv.backpack.columns, inv.backpack.unlocked_rows],
 		"Esquive: %.2fs" % float(stats.get("dodge_cooldown", 2.4)),
 	]

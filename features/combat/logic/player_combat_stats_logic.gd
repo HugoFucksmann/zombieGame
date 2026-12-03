@@ -4,8 +4,7 @@ extends RefCounted
 ## Multiplicadores y bonos de combate del personaje activo, derivados del snapshot de stats efectivos
 ## (`EventBus.character_effective_stats_updated`). Lógica pura, sin dependencias de escena.
 
-var walk_speed_mult: float = 1.0
-var sprint_speed_mult: float = 1.0
+var mobility_mult: float = 1.0
 var dodge_cooldown: float = 2.4
 var melee_damage_mult: float = 1.0
 var melee_speed_mult: float = 1.0
@@ -23,8 +22,7 @@ var field_medic_aura_radius: float = 0.0
 
 
 func apply(stats: Dictionary) -> void:
-	walk_speed_mult = float(stats.get("walk_speed_mult", stats.get("move_speed_mult", 1.0)))
-	sprint_speed_mult = float(stats.get("sprint_speed_mult", walk_speed_mult))
+	mobility_mult = float(stats.get("mobility_mult", 1.0))
 	dodge_cooldown = float(stats.get("dodge_cooldown", 2.4))
 	melee_damage_mult = float(stats.get("melee_damage_mult", 1.0))
 	melee_speed_mult = float(stats.get("melee_speed_mult", 1.0))

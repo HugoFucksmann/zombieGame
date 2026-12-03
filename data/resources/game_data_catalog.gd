@@ -4,6 +4,8 @@ extends RefCounted
 ## Catálogo centralizado de rutas de Resources (.tres) y metadatos compartidos.
 ## Incluye las 6 clases jugables, armas, equipamiento por zona, mods de armas, medicinas y munición.
 
+const PROGRESSION_CONFIG_PATH: String = "res://data/progression/progression_config.tres"
+
 const CLASS_PATHS: Array[String] = [
 	"res://data/classes/breacher.tres",
 	"res://data/classes/sniper.tres",
@@ -97,6 +99,11 @@ const BLUEPRINT_DISPLAY_NAMES: Dictionary = {
 	&"watchtower": "Torre de Vigilancia",
 	&"auto_turret": "Torreta Automática",
 }
+
+
+static func load_progression_config() -> ProgressionConfigData:
+	var cfg := load(PROGRESSION_CONFIG_PATH) as ProgressionConfigData
+	return cfg if cfg != null else ProgressionConfigData.new()
 
 
 static func load_all_classes() -> Array[CharacterClassData]:

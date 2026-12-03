@@ -258,10 +258,8 @@ static func build_item_tooltip(inst: ItemInstanceLogic, templates: Dictionary, c
 			lines.append("Stamina máx.: %+.0f" % float(clean[&"max_stamina_bonus"]))
 		if float(clean[&"stamina_regen_bonus"]) != 0.0:
 			lines.append("Recuperación: %+.1f/s" % float(clean[&"stamina_regen_bonus"]))
-		if float(clean[&"walk_speed_mult_bonus"]) != 0.0:
-			lines.append("Vel. caminar: %+d%%" % int(roundf(float(clean[&"walk_speed_mult_bonus"]) * 100.0)))
-		if float(clean[&"sprint_speed_mult_bonus"]) != 0.0:
-			lines.append("Vel. correr: %+d%%" % int(roundf(float(clean[&"sprint_speed_mult_bonus"]) * 100.0)))
+		if float(clean[&"mobility_mult_bonus"]) != 0.0:
+			lines.append("Movilidad: %+d%%" % int(roundf(float(clean[&"mobility_mult_bonus"]) * 100.0)))
 		if float(clean[&"dodge_cooldown_mult_bonus"]) != 0.0:
 			lines.append("Cooldown esquive: %+d%%" % int(roundf(float(clean[&"dodge_cooldown_mult_bonus"]) * 100.0)))
 		if int(roundf(float(clean[&"carry_grid_rows_bonus"]))) != 0:

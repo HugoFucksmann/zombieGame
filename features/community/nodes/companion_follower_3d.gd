@@ -301,8 +301,7 @@ func _physics_process(delta: float) -> void:
 		kite_enter,
 		ff_blocked,
 		_ff_sidestep_dir,
-		_combat.walk_speed_mult,
-		_combat.sprint_speed_mult,
+		_combat.mobility_mult,
 		current_order,
 		_ai_config
 	)

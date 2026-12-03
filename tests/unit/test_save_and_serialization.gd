@@ -13,6 +13,7 @@ func run() -> void:
 	_test_zombie_record_and_sim_json_roundtrip()
 	_test_save_envelope_and_repository_backup_recovery()
 	_test_save_service_priority_order_and_reset()
+	_test_v1_to_v2_save_migration()
 
 
 func _json_roundtrip(payload: Dictionary) -> Dictionary:
@@ -133,8 +134,7 @@ func _test_character_progression_json_roundtrip() -> void:
 		StatDefinitionData.STAT_MAX_HP: 15,
 		StatDefinitionData.STAT_MAX_STAMINA: 13,
 		StatDefinitionData.STAT_STAMINA_REGEN: 11,
-		StatDefinitionData.STAT_WALK_SPEED: 14,
-		StatDefinitionData.STAT_SPRINT_SPEED: 12,
+		StatDefinitionData.STAT_MOBILITY: 13,
 		StatDefinitionData.STAT_CARRY_CAPACITY: 16,
 		StatDefinitionData.STAT_DODGE_COOLDOWN: 10,
 	}
@@ -270,3 +270,116 @@ func _test_save_service_priority_order_and_reset() -> void:
 	svc.repository.delete_slot("svc_slot")
 	DirAccess.remove_absolute(TEST_SAVE_DIR)
 	svc.free()
+
+
+func _test_v1_to_v2_save_migration() -> void:
+	var templates: Dictionary = GameDataCatalog.load_all_item_templates()
+	var class_map: Dictionary = GameDataCatalog.load_class_map()
+	var soldier: CharacterClassData = class_map.get(&"soldier", null) as CharacterClassData
+	var id_gen := IdGenerator.new()
+
+	var v1_envelope: Dictionary = {
+		"format": SaveEnvelopeLogic.FORMAT_ID,
+		"schema_version": 1,
+		"playtime_sec": 320.0,
+		"summary": {"active_name": "Rick"},
+		"sections": {
+			"progression": {
+				"active_char_id": "c_1",
+				"profiles": {
+					"c_1": {
+						"char_id": "c_1",
+						"class_id": "soldier",
+						"level": 4,
+						"xp": 300,
+						"xp_to_next": 210,
+						"available_skill_points": 0,
+						"available_stat_points": 1,
+						"rolled_base_stats": {
+							"max_hp": 12,
+							"max_stamina": 11,
+							"stamina_regen": 10,
+							"walk_speed": 15,
+							"sprint_speed": 12,
+							"carry_capacity": 12,
+							"dodge_cooldown": 10,
+						},
+						"skill_ranks": {"s_rifle": 2},
+						"stat_upgrade_levels": {"carry_capacity": 4, "max_hp": 3},
+					},
+				},
+			},
+			"community": {
+				"roster": {
+					"active_char_id": "c_1",
+					"members": {
+						"c_1": {
+							"char_id": "c_1",
+							"class_id": "soldier",
+							"rolled_stats": {
+								"max_hp": 12,
+								"walk_speed": 9,
+								"sprint_speed": 12,
+								"carry_capacity": 12,
+							},
+						},
+					},
+				},
+				"inventories": {
+					"c_1": {
+						"char_id": "c_1",
+						"class_id": "soldier",
+						"carry_stat_rows_bonus": 2,
+						"equipped_armor": {},
+						"backpack": {
+							"columns": 8,
+							"max_rows": 8,
+							"unlocked_rows": 6,
+							"items": [
+								{
+									"instance_id": "itm_row5",
+									"item_id": "med_bandage",
+									"stack_count": 2,
+									"mag_ammo": 0,
+									"grid_pos": [0, 5],
+									"installed_mods": {},
+								},
+							],
+						},
+					},
+				},
+			},
+		},
+	}
+
+	assert_true(bool(SaveEnvelopeLogic.validate(v1_envelope)["ok"]), "accepts v1 save envelope for migration")
+	var migrated: Dictionary = SaveEnvelopeLogic.migrate(v1_envelope)
+	assert_eq(int(migrated.get("schema_version", 0)), SaveEnvelopeLogic.SCHEMA_VERSION, "bumps schema_version to 2")
+
+	var m_prof: Dictionary = migrated["sections"]["progression"]["profiles"]["c_1"] as Dictionary
+	assert_eq(int(m_prof["level"]), 4, "preserves level across v1->v2 migration")
+	assert_eq(int(m_prof["xp_to_next"]), 220, "recomputes level 4 xp_to_next = 100 + 40*3")
+	assert_eq(int(m_prof["xp"]), 219, "clamps overflow xp to req - 1")
+	assert_eq(int(m_prof["available_skill_points"]), 4, "refunds level * 1 skill points")
+	assert_eq(int(m_prof["available_stat_points"]), 8, "refunds level * 2 stat points")
+	assert_true((m_prof["skill_ranks"] as Dictionary).is_empty(), "resets skill_ranks on v1->v2 migration")
+	assert_true((m_prof["stat_upgrade_levels"] as Dictionary).is_empty(), "resets stat_upgrade_levels on v1->v2 migration")
+
+	var m_rolled: Dictionary = m_prof["rolled_base_stats"] as Dictionary
+	assert_eq(int(m_rolled["mobility"]), 14, "merges walk_speed(15) and sprint_speed(12) into rounded mobility(14)")
+	assert_false(m_rolled.has("walk_speed") or m_rolled.has("sprint_speed"), "removes legacy walk/sprint speed keys")
+
+	var m_roster_rolled: Dictionary = migrated["sections"]["community"]["roster"]["members"]["c_1"]["rolled_stats"] as Dictionary
+	assert_eq(int(m_roster_rolled["mobility"]), 11, "migrates roster member walk(9)/sprint(12) to mobility(11)")
+
+	var m_inv_dict: Dictionary = migrated["sections"]["community"]["inventories"]["c_1"] as Dictionary
+	assert_eq(int(m_inv_dict["carry_stat_rows_bonus"]), 0, "resets carry_stat_rows_bonus after stat refund")
+	assert_eq(int(m_inv_dict["backpack"]["max_rows"]), 13, "upgrades backpack max_rows to 13")
+
+	var restored_prog := CharacterProgressionLogic.from_dict(m_prof, soldier)
+	assert_eq(restored_prog.level, 4, "restores migrated progression level")
+	assert_eq(restored_prog.available_stat_points, 8, "restores refunded stat points")
+
+	var restored_inv := CharacterInventoryLogic.from_dict(m_inv_dict, soldier, templates, id_gen)
+	assert_eq(restored_inv.backpack.get_total_count(&"med_bandage"), 2, "preserves item on row 5 non-destructively after migration")
+	assert_true(restored_inv.has_overflow_rows(), "flags temporary overflow rows when item sits above new base capacity")

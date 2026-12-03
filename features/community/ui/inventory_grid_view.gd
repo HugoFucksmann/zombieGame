@@ -59,7 +59,7 @@ func configure(
 	if grid_logic != null:
 		custom_minimum_size = Vector2(float(grid_logic.columns) * cell_size, float(grid_logic.max_rows) * cell_size)
 	else:
-		custom_minimum_size = Vector2(8.0 * cell_size, 8.0 * cell_size)
+		custom_minimum_size = Vector2(float(GridInventoryLogic.DEFAULT_COLUMNS) * cell_size, float(GridInventoryLogic.DEFAULT_MAX_ROWS) * cell_size)
 	queue_redraw()
 
 
@@ -211,9 +211,9 @@ func _drop_data(at_position: Vector2, data: Variant) -> void:
 
 
 func _draw() -> void:
-	var cols: int = grid_logic.columns if grid_logic != null else 8
-	var max_r: int = grid_logic.max_rows if grid_logic != null else 8
-	var unlocked_r: int = grid_logic.unlocked_rows if grid_logic != null else 4
+	var cols: int = grid_logic.columns if grid_logic != null else GridInventoryLogic.DEFAULT_COLUMNS
+	var max_r: int = grid_logic.max_rows if grid_logic != null else GridInventoryLogic.DEFAULT_MAX_ROWS
+	var unlocked_r: int = grid_logic.unlocked_rows if grid_logic != null else GridInventoryLogic.DEFAULT_BASE_ROWS
 	var font: Font = ThemeDB.fallback_font
 
 	# 1. Celdas base (desbloqueadas vs bloqueadas por Capacidad de Carga)

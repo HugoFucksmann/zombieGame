@@ -2,22 +2,15 @@ class_name CharacterProgressionLogic
 extends RefCounted
 
 ## Progresión pura de un superviviente:
-## - Tirada inicial 4d6 en 7 stats base (Reducción de daño % arranca en 0).
-## - Árbol de habilidades estilo Path of Exile / Diablo 2 (puntos fijos no reasignables).
-## - Puntos de stats compartidos entre todas las clases (+5% por punto; DR +4% multiplicativo).
+## - Tirada inicial 4d6 en 6 stats base (Reducción de daño % arranca en 0).
+## - Árbol de habilidades y puntos de stats compartidos entre todas las clases.
+## - Lee reglas, topes y curva de XP desde ProgressionConfigData sin constantes duplicadas.
 ## - Combina tirada + puntos + árbol + bonos de equipamiento por zona corporal.
-
-const STAT_POINT_PCT: float = 0.05
-const DR_POINT_MULT: float = 0.04
-const MAX_DAMAGE_REDUCTION: float = 0.70
-const BASE_DODGE_COOLDOWN: float = 2.40
-const BASE_GRID_ROWS: int = 4
-const MAX_GRID_ROWS: int = 8
-const MAX_LEVEL: int = 15
 
 var char_id: StringName
 var class_data: CharacterClassData
-var rolled_base_stats: Dictionary = {} # StringName -> int (3..18 para los 7 tirados)
+var config: ProgressionConfigData
+var rolled_base_stats: Dictionary = {} # StringName -> int (3..18 para los 6 tirados)
 var equipment_bonuses: Dictionary = {} # StringName -> float (de CharacterInventoryLogic.get_equipment_modifiers)
 
 var level: int = 1
@@ -31,10 +24,27 @@ var skill_ranks: Dictionary = {} # skill_id -> int (irreversible)
 var stat_upgrade_levels: Dictionary = {} # stat_id -> int
 
 
-func _init(p_char_id: StringName, p_class_data: CharacterClassData, p_rolled_stats: Dictionary = {}) -> void:
+func _init(
+	p_char_id: StringName,
+	p_class_data: CharacterClassData,
+	p_rolled_stats: Dictionary = {},
+	p_config: ProgressionConfigData = null
+) -> void:
 	char_id = p_char_id
 	class_data = p_class_data if p_class_data != null else CharacterClassData.new()
+	config = p_config if p_config != null else GameDataCatalog.load_progression_config()
 	rolled_base_stats = p_rolled_stats.duplicate() if not p_rolled_stats.is_empty() else StatRollerLogic.roll_all_stats()
+	xp_to_next = config.get_xp_for_level(level)
+	available_skill_points = config.skill_points_per_level
+	available_stat_points = config.stat_points_per_level
+
+
+func get_max_level() -> int:
+	return config.max_level
+
+
+func get_stat_max_points(stat_id: StringName) -> int:
+	return config.get_stat_max_points(stat_id)
 
 
 func set_equipment_bonuses(bonuses: Dictionary) -> void:
@@ -42,20 +52,20 @@ func set_equipment_bonuses(bonuses: Dictionary) -> void:
 
 
 func add_xp(amount: int) -> bool:
-	## Suma experiencia y devuelve true si subió de nivel (respetando MAX_LEVEL).
-	if amount <= 0 or level >= MAX_LEVEL:
+	## Suma experiencia y devuelve true si subió de nivel (respetando config.max_level).
+	if amount <= 0 or level >= config.max_level:
 		return false
 	xp += amount
 	var leveled_up: bool = false
-	while xp >= xp_to_next and level < MAX_LEVEL:
+	while xp >= xp_to_next and level < config.max_level:
 		xp -= xp_to_next
 		level += 1
-		xp_to_next = int(roundf(float(xp_to_next) * 1.28))
-		available_skill_points += 1
-		available_stat_points += 2
+		xp_to_next = config.get_xp_for_level(level)
+		available_skill_points += config.skill_points_per_level
+		available_stat_points += config.stat_points_per_level
 		leveled_up = true
-	if level >= MAX_LEVEL:
-		xp = mini(xp, xp_to_next)
+	if level >= config.max_level:
+		xp = mini(xp, maxi(0, xp_to_next - 1))
 	return leveled_up
 
 
@@ -94,7 +104,9 @@ func invest_skill(skill_id: StringName) -> bool:
 
 
 func can_invest_stat(stat_id: StringName) -> bool:
-	return available_stat_points > 0 and StatDefinitionData.STAT_ORDER.has(stat_id)
+	if available_stat_points <= 0 or not StatDefinitionData.STAT_ORDER.has(stat_id):
+		return false
+	return int(stat_upgrade_levels.get(stat_id, 0)) < config.get_stat_max_points(stat_id)
 
 
 func invest_stat(stat_id: StringName) -> bool:
@@ -105,27 +117,28 @@ func invest_stat(stat_id: StringName) -> bool:
 	return true
 
 
+func get_stat_upgrade_bonus(stat_id: StringName) -> float:
+	var lvl: int = clampi(int(stat_upgrade_levels.get(stat_id, 0)), 0, config.get_stat_max_points(stat_id))
+	return float(lvl) * config.get_stat_point_bonus(stat_id)
+
+
 func get_stat_upgrade_multiplier(stat_id: StringName) -> float:
-	var lvl: int = int(stat_upgrade_levels.get(stat_id, 0))
-	return 1.0 + float(lvl) * STAT_POINT_PCT
+	return 1.0 + get_stat_upgrade_bonus(stat_id)
 
 
 func compute_effective_stats() -> Dictionary:
-	## Combina tirada 4d6 + mejoras de stats + árbol de clase + equipo equipado por zona.
-	var hp_roll: int = int(rolled_base_stats.get(StatDefinitionData.STAT_MAX_HP, 12))
-	var stam_roll: int = int(rolled_base_stats.get(StatDefinitionData.STAT_MAX_STAMINA, 12))
-	var regen_roll: int = int(rolled_base_stats.get(StatDefinitionData.STAT_STAMINA_REGEN, 12))
-	var walk_roll: int = int(rolled_base_stats.get(StatDefinitionData.STAT_WALK_SPEED, 12))
-	var sprint_roll: int = int(rolled_base_stats.get(StatDefinitionData.STAT_SPRINT_SPEED, 12))
-	var carry_roll: int = int(rolled_base_stats.get(StatDefinitionData.STAT_CARRY_CAPACITY, 12))
-	var dodge_roll: int = int(rolled_base_stats.get(StatDefinitionData.STAT_DODGE_COOLDOWN, 12))
+	## Combina tirada 4d6 + mejoras de stats + árbol + equipo equipado por zona.
+	var hp_roll: int = int(rolled_base_stats.get(StatDefinitionData.STAT_MAX_HP, 10))
+	var stam_roll: int = int(rolled_base_stats.get(StatDefinitionData.STAT_MAX_STAMINA, 10))
+	var regen_roll: int = int(rolled_base_stats.get(StatDefinitionData.STAT_STAMINA_REGEN, 10))
+	var mob_roll: int = int(rolled_base_stats.get(StatDefinitionData.STAT_MOBILITY, 10))
+	var carry_roll: int = int(rolled_base_stats.get(StatDefinitionData.STAT_CARRY_CAPACITY, 10))
+	var dodge_roll: int = int(rolled_base_stats.get(StatDefinitionData.STAT_DODGE_COOLDOWN, 10))
 
 	var skill_max_hp_mult: float = 0.0
 	var skill_max_stam_mult: float = 0.0
 	var skill_regen_mult: float = 0.0
-	var skill_walk_mult: float = 0.0
-	var skill_sprint_mult: float = 0.0
-	var skill_legacy_move_mult: float = 0.0
+	var skill_mobility_mult: float = 0.0
 	var skill_dodge_cd_red: float = 0.0
 	var skill_damage_red: float = 0.0
 	var skill_carry_rows: int = 0
@@ -159,9 +172,7 @@ func compute_effective_stats() -> Dictionary:
 		skill_max_hp_mult += float(b.get("max_hp_mult", 0.0)) * float(rank)
 		skill_max_stam_mult += float(b.get("max_stamina_mult", 0.0)) * float(rank)
 		skill_regen_mult += float(b.get("stamina_regen_mult", 0.0)) * float(rank)
-		skill_walk_mult += float(b.get("walk_speed_mult", 0.0)) * float(rank)
-		skill_sprint_mult += float(b.get("sprint_speed_mult", 0.0)) * float(rank)
-		skill_legacy_move_mult += float(b.get("move_speed_mult", 0.0)) * float(rank)
+		skill_mobility_mult += float(b.get("mobility_mult", 0.0)) * float(rank)
 		skill_dodge_cd_red += float(b.get("dodge_cooldown_reduction", 0.0)) * float(rank)
 		skill_damage_red += float(b.get("damage_reduction_pct", 0.0)) * float(rank)
 		skill_carry_rows += int(b.get("carry_grid_rows", 0)) * rank
@@ -190,48 +201,59 @@ func compute_effective_stats() -> Dictionary:
 	var eq_hp_bonus: float = float(equipment_bonuses.get(&"max_hp_bonus", 0.0))
 	var eq_stam_bonus: float = float(equipment_bonuses.get(&"max_stamina_bonus", 0.0))
 	var eq_regen_bonus: float = float(equipment_bonuses.get(&"stamina_regen_bonus", 0.0))
-	var eq_walk_bonus: float = float(equipment_bonuses.get(&"walk_speed_mult_bonus", 0.0))
-	var eq_sprint_bonus: float = float(equipment_bonuses.get(&"sprint_speed_mult_bonus", 0.0))
+	var eq_mobility_bonus: float = float(equipment_bonuses.get(&"mobility_mult_bonus", 0.0))
 	var eq_dodge_mult_bonus: float = float(equipment_bonuses.get(&"dodge_cooldown_mult_bonus", 0.0))
 	var eq_carry_rows: int = int(roundf(float(equipment_bonuses.get(&"carry_grid_rows_bonus", 0.0))))
 	var eq_noise_bonus: float = float(equipment_bonuses.get(&"noise_mult_bonus", 0.0))
-	var eq_dr: float = clampf(float(equipment_bonuses.get(&"damage_reduction_pct", 0.0)), 0.0, MAX_DAMAGE_REDUCTION)
+	var eq_dr: float = clampf(float(equipment_bonuses.get(&"damage_reduction_pct", 0.0)), 0.0, config.max_damage_reduction)
 
-	var max_hp: float = (85.0 + float(hp_roll) * 2.5 + eq_hp_bonus) * get_stat_upgrade_multiplier(StatDefinitionData.STAT_MAX_HP) * (1.0 + skill_max_hp_mult)
-	var max_stamina: float = (80.0 + float(stam_roll) * 2.5 + eq_stam_bonus) * get_stat_upgrade_multiplier(StatDefinitionData.STAT_MAX_STAMINA) * (1.0 + skill_max_stam_mult)
-	var stamina_regen: float = (18.0 + float(regen_roll) * 0.6 + eq_regen_bonus) * get_stat_upgrade_multiplier(StatDefinitionData.STAT_STAMINA_REGEN) * (1.0 + skill_regen_mult)
+	# Fórmula general: base * (1 + stats + árbol); equipo se aplica sobre la base como hoy.
+	var stat_bonus_hp: float = get_stat_upgrade_bonus(StatDefinitionData.STAT_MAX_HP)
+	var stat_bonus_stam: float = get_stat_upgrade_bonus(StatDefinitionData.STAT_MAX_STAMINA)
+	var stat_bonus_regen: float = get_stat_upgrade_bonus(StatDefinitionData.STAT_STAMINA_REGEN)
+	var stat_bonus_mob: float = get_stat_upgrade_bonus(StatDefinitionData.STAT_MOBILITY)
+	var stat_bonus_dodge: float = get_stat_upgrade_bonus(StatDefinitionData.STAT_DODGE_COOLDOWN)
 
-	var walk_speed_mult: float = clampf(
-		(1.0 + float(walk_roll - 10) * 0.02) * get_stat_upgrade_multiplier(StatDefinitionData.STAT_WALK_SPEED) * maxf(0.55, 1.0 + skill_walk_mult + skill_legacy_move_mult + eq_walk_bonus),
-		0.55,
-		1.85
+	var max_hp: float = (85.0 + float(hp_roll) * 2.5 + eq_hp_bonus) * (1.0 + stat_bonus_hp + skill_max_hp_mult)
+	var max_stamina: float = (80.0 + float(stam_roll) * 2.5 + eq_stam_bonus) * (1.0 + stat_bonus_stam + skill_max_stam_mult)
+	var stamina_regen: float = (18.0 + float(regen_roll) * 0.6 + eq_regen_bonus) * (1.0 + stat_bonus_regen + skill_regen_mult)
+
+	var mob_base: float = (1.0 + float(mob_roll - 10) * 0.02) * maxf(0.55, 1.0 + eq_mobility_bonus)
+	var mobility_mult: float = clampf(mob_base * (1.0 + stat_bonus_mob + skill_mobility_mult), 0.55, 1.95)
+
+	# Carga: tirada >= 14 (+1 fila) + cada 3 pts de stat (+1 fila, máx 9 pts = +3) + árbol + equipo -> 4..13 filas.
+	var carry_pts: int = clampi(
+		int(stat_upgrade_levels.get(StatDefinitionData.STAT_CARRY_CAPACITY, 0)),
+		0,
+		config.get_stat_max_points(StatDefinitionData.STAT_CARRY_CAPACITY)
 	)
-	var sprint_speed_mult: float = clampf(
-		(1.0 + float(sprint_roll - 10) * 0.02) * get_stat_upgrade_multiplier(StatDefinitionData.STAT_SPRINT_SPEED) * maxf(0.55, 1.0 + skill_sprint_mult + skill_legacy_move_mult + eq_sprint_bonus),
-		0.55,
-		1.95
-	)
-
-	var carry_score: float = float(carry_roll) * get_stat_upgrade_multiplier(StatDefinitionData.STAT_CARRY_CAPACITY)
-	var carry_stat_rows_bonus: int = clampi(int(floor((carry_score - 8.0) / 5.0)), 0, 3) + skill_carry_rows
+	var carry_roll_bonus: int = 1 if carry_roll >= config.carry_roll_bonus_threshold else 0
+	var carry_pts_bonus: int = carry_pts / maxi(1, config.carry_points_per_row)
+	var carry_stat_rows_bonus: int = carry_roll_bonus + carry_pts_bonus + skill_carry_rows
 	var carry_grid_rows: int = clampi(
-		BASE_GRID_ROWS + carry_stat_rows_bonus + eq_carry_rows,
-		BASE_GRID_ROWS,
-		MAX_GRID_ROWS
+		config.base_grid_rows + carry_stat_rows_bonus + eq_carry_rows,
+		config.base_grid_rows,
+		config.max_grid_rows
 	)
 
-	var dodge_factor: float = (1.0 + float(dodge_roll - 10) * 0.025) * get_stat_upgrade_multiplier(StatDefinitionData.STAT_DODGE_COOLDOWN)
+	# Esquive: cooldown base * (1 - stats - árbol); equipo aplicado sobre la base como hoy.
+	var dodge_roll_factor: float = maxf(0.5, 1.0 + float(dodge_roll - 10) * 0.025)
+	var dodge_base: float = (config.base_dodge_cooldown / dodge_roll_factor) * maxf(0.55, 1.0 + eq_dodge_mult_bonus)
 	var dodge_cooldown: float = clampf(
-		(BASE_DODGE_COOLDOWN / maxf(0.5, dodge_factor)) * maxf(0.55, 1.0 + eq_dodge_mult_bonus) * maxf(0.45, 1.0 - skill_dodge_cd_red),
+		dodge_base * maxf(0.25, 1.0 - stat_bonus_dodge - skill_dodge_cd_red),
 		0.65,
 		4.0
 	)
 
-	# Reducción de daño % multiplicativa entre equipo, puntos de stat y habilidades (arranca en 0%)
-	var dr_lvl: int = int(stat_upgrade_levels.get(StatDefinitionData.STAT_DAMAGE_REDUCTION, 0))
-	var stat_dr: float = 1.0 - pow(1.0 - DR_POINT_MULT, float(dr_lvl))
-	var clamped_skill_dr: float = clampf(skill_damage_red, 0.0, 0.40)
-	var total_dr: float = clampf(1.0 - (1.0 - eq_dr) * (1.0 - stat_dr) * (1.0 - clamped_skill_dr), 0.0, MAX_DAMAGE_REDUCTION)
+	# Reducción de daño: puntos multiplicativos + equipo multiplicativo, árbol sumado en puntos porcentuales, tope 70%.
+	var dr_lvl: int = clampi(
+		int(stat_upgrade_levels.get(StatDefinitionData.STAT_DAMAGE_REDUCTION, 0)),
+		0,
+		config.get_stat_max_points(StatDefinitionData.STAT_DAMAGE_REDUCTION)
+	)
+	var stat_dr: float = 1.0 - pow(1.0 - config.get_stat_point_bonus(StatDefinitionData.STAT_DAMAGE_REDUCTION), float(dr_lvl))
+	var base_dr: float = 1.0 - (1.0 - eq_dr) * (1.0 - stat_dr)
+	var total_dr: float = clampf(base_dr + skill_damage_red, 0.0, config.max_damage_reduction)
 
 	var melee_damage_mult: float = 1.0 + skill_melee_mult
 	var reload_speed_mult: float = 1.0 + skill_reload_mult
@@ -245,9 +267,7 @@ func compute_effective_stats() -> Dictionary:
 		"max_stamina": max_stamina,
 		"stamina_regen": stamina_regen,
 		"damage_reduction": total_dr,
-		"walk_speed_mult": walk_speed_mult,
-		"sprint_speed_mult": sprint_speed_mult,
-		"move_speed_mult": walk_speed_mult,
+		"mobility_mult": mobility_mult,
 		"carry_stat_rows_bonus": carry_stat_rows_bonus,
 		"carry_grid_rows": carry_grid_rows,
 		"dodge_cooldown": dodge_cooldown,
@@ -308,20 +328,25 @@ func to_dict() -> Dictionary:
 	}
 
 
-static func from_dict(data: Dictionary, p_class_data: CharacterClassData) -> CharacterProgressionLogic:
+static func from_dict(
+	data: Dictionary,
+	p_class_data: CharacterClassData,
+	p_config: ProgressionConfigData = null
+) -> CharacterProgressionLogic:
+	var cfg: ProgressionConfigData = p_config if p_config != null else GameDataCatalog.load_progression_config()
 	var cid := StringName(str(data.get("char_id", "")))
 	var rolled_in: Dictionary = {}
 	var raw_rolled: Variant = data.get("rolled_base_stats", {})
 	if raw_rolled is Dictionary:
 		for k: Variant in (raw_rolled as Dictionary).keys():
 			var s_id := StringName(str(k))
-			if s_id != &"":
+			if StatDefinitionData.is_rolled_stat(s_id):
 				rolled_in[s_id] = clampi(int((raw_rolled as Dictionary)[k]), 3, 18)
 
-	var prog := CharacterProgressionLogic.new(cid, p_class_data, rolled_in)
-	prog.level = clampi(int(data.get("level", 1)), 1, MAX_LEVEL)
-	prog.xp = maxi(0, int(data.get("xp", 0)))
-	prog.xp_to_next = maxi(1, int(data.get("xp_to_next", 100)))
+	var prog := CharacterProgressionLogic.new(cid, p_class_data, rolled_in, cfg)
+	prog.level = clampi(int(data.get("level", 1)), 1, cfg.max_level)
+	prog.xp_to_next = maxi(1, int(data.get("xp_to_next", cfg.get_xp_for_level(prog.level))))
+	prog.xp = clampi(int(data.get("xp", 0)), 0, maxi(0, prog.xp_to_next - 1))
 	prog.available_skill_points = maxi(0, int(data.get("available_skill_points", 0)))
 	prog.available_stat_points = maxi(0, int(data.get("available_stat_points", 0)))
 
@@ -344,9 +369,8 @@ static func from_dict(data: Dictionary, p_class_data: CharacterClassData) -> Cha
 			var stat_id := StringName(str(k))
 			if not StatDefinitionData.STAT_ORDER.has(stat_id):
 				continue
-			var lvl: int = maxi(0, int((raw_upgrades as Dictionary)[k]))
+			var lvl: int = clampi(int((raw_upgrades as Dictionary)[k]), 0, cfg.get_stat_max_points(stat_id))
 			if lvl > 0:
 				prog.stat_upgrade_levels[stat_id] = lvl
 
 	return prog
-

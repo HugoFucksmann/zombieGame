@@ -5,7 +5,7 @@ Gestión de la comunidad (hasta 8 miembros), expediciones con acompañantes, rel
 ## Reglas
 
 - **Roster**: hasta `8` supervivientes vivos (inicio con `7` en `game_sandbox`, clases repetibles) y hasta `2` acompañantes simultáneos (`CompanionFollower3D`).
-- **Inventario y baúl**: cada miembro tiene 4 ranuras de equipo (`HEAD`, `BODY`, `LEGS`, `FEET`), 2 ranuras a distancia restringidas por clase + 1 melee, y mochila en grilla sin rotación (`8×4` base hasta `8×8` según Capacidad de Carga y equipo). El baúl compartido de base (`BaseStashLogic`) es una grilla `10×8`.
+- **Inventario y baúl**: cada miembro tiene 4 ranuras de equipo (`HEAD`, `BODY`, `LEGS`, `FEET`), 2 ranuras a distancia restringidas por clase + 1 melee, y mochila en grilla sin rotación (`8×4` base hasta `8×13` según Capacidad de Carga y equipo). El baúl compartido de base (`BaseStashLogic`) es una grilla `10×8`.
 - **Relevo**: solo a miembros cercanos (`<= 25 m`) o si ambos están dentro de la zona de base (`<= 22 m`).
 - **Acompañantes**: IA con bandas por arma, histéresis, salto de obstáculos, selección de amenazas (`alerted`, `attacking`, reparto por `threat_id`) y órdenes (`follow`, `hold`, `stealth`).
 - **Descanso en base**: los miembros en campamento recuperan `2` HP cada `5 s`.

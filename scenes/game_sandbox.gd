@@ -213,10 +213,11 @@ func _build_ui_overlay() -> void:
 		_progression.invest_stat(cid, stid)
 		_refresh_community_ui()
 	)
-	_progression_panel.test_xp_requested.connect(func() -> void:
-		_progression.grant_xp_to_active(50)
-		_refresh_community_ui()
-	)
+	if OS.is_debug_build():
+		_progression_panel.test_xp_requested.connect(func() -> void:
+			_progression.grant_xp_to_active(50)
+			_refresh_community_ui()
+		)
 
 	_game_over_panel = SandboxGameOverPanel.new()
 	_game_over_panel.load_save_requested.connect(func() -> void:

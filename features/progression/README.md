@@ -4,10 +4,10 @@ Progresión por personaje: tirada inicial `4d6`, árbol de habilidades por clase
 
 ## Reglas
 
-- **XP exclusiva del activo**: la experiencia por muertes o eventos solo se asigna a `active_char_id`.
-- **Árbol de habilidades**: exclusivo de cada una de las 6 clases (`13` nodos en 3 ramas, tope nivel `15`, asignación irreversible).
-- **Atributos comunes**: `8` stats mejorables (`+5%` por punto en los 7 stats base tirados con `4d6`; `+4%` multiplicativo en `damage_reduction`, iniciando en `0%` hasta un tope de `70%`).
-- **Stats efectivos**: combinan tirada base + puntos de stat + nodos del árbol + bonos de equipamiento recibidos por evento.
+- **XP exclusiva del activo**: la experiencia solo se otorga al matar `zombie_common` (`30`) y `zombie_tank` (`130`) y se asigna únicamente a `active_char_id`. Curva: `100 + 40 × (nivel − 1)`, tope nivel `25` (`+1` punto de árbol y `+2` de stats por nivel, incluido el `1`).
+- **Árbol de habilidades**: provisional por clase hasta Paso 2 (asignación irreversible).
+- **Atributos comunes**: `7` stats mejorables leídos desde `ProgressionConfigData` (`6` tirados con `4d6` con `mobility` unificada + `damage_reduction` iniciando en `0%`). Topes: `9` pts en `carry_capacity` (`+1` fila cada `3` pts y `+1` si tirada `>= 14`), `10` pts en el resto (`+5%` vida/stamina/recup, `+2%` movilidad, `-3%` cooldown de esquive, `+4%` DR multiplicativo hasta tope `70%`).
+- **Stats efectivos**: combinan tirada base + puntos de stat + nodos del árbol + bonos de equipamiento recibidos por evento (`base × (1 + stats + árbol)`).
 
 ## Capas
 

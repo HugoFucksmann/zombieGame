@@ -98,7 +98,7 @@ node_type = 0
 grid_pos = Vector2i(3, 1)
 prerequisite_ids = Array[StringName]([&"so_pt", &"so_bayonet"])
 bonuses_per_rank = {
-"move_speed_mult": 0.07,
+"mobility_mult": 0.07,
 "stamina_regen_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
@@ -219,7 +219,7 @@ prerequisite_ids = Array[StringName]([&"so_med_kit", &"so_cqc"])
 bonuses_per_rank = {
 "max_hp_mult": 0.22,
 "melee_damage_mult": 0.2,
-"move_speed_mult": 0.12
+"mobility_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
 

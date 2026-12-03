@@ -2,11 +2,11 @@ class_name GridInventoryLogic
 extends RefCounted
 
 ## Inventario en grilla estilo Diablo 2 sin rotación de ítems.
-## Soporta filas dinámicas desbloqueadas por Capacidad de Carga y equipo (ej. 8x4 hasta 8x8).
+## Soporta filas dinámicas desbloqueadas por Capacidad de Carga y equipo (ej. 8x4 hasta 8x13).
 
 const DEFAULT_COLUMNS: int = 8
 const DEFAULT_BASE_ROWS: int = 4
-const DEFAULT_MAX_ROWS: int = 8
+const DEFAULT_MAX_ROWS: int = 13
 
 var columns: int = DEFAULT_COLUMNS
 var max_rows: int = DEFAULT_MAX_ROWS
@@ -303,8 +303,12 @@ func from_dict(data: Dictionary, templates: Dictionary) -> void:
 			if not templates.is_empty() and not templates.has(inst.item_id):
 				continue
 			var sz: Vector2i = inst.get_grid_size(templates)
-			if inst.grid_pos.x >= 0 and inst.grid_pos.y >= 0 and can_place_at(inst.grid_pos, sz):
-				items[inst.instance_id] = inst
-				_occupy_cells(inst.grid_pos, sz, inst.instance_id)
-			else:
-				add_item(inst, templates)
+			if inst.grid_pos.x >= 0 and inst.grid_pos.y >= 0:
+				var needed_rows: int = inst.grid_pos.y + sz.y
+				if needed_rows > unlocked_rows and needed_rows <= max_rows:
+					unlocked_rows = needed_rows
+				if can_place_at(inst.grid_pos, sz):
+					items[inst.instance_id] = inst
+					_occupy_cells(inst.grid_pos, sz, inst.instance_id)
+					continue
+			add_item(inst, templates)

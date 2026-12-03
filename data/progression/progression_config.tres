@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="ProgressionConfigData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/progression_config_data.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+max_level = 25
+skill_points_per_level = 1
+stat_points_per_level = 2
+xp_base = 100
+xp_step_per_level = 40
+xp_by_entity_type = {
+&"zombie_common": 30,
+&"zombie_tank": 130
+}
+default_stat_max_points = 10
+stat_max_points_overrides = {
+&"carry_capacity": 9
+}
+stat_point_bonuses = {
+&"damage_reduction": 0.04,
+&"dodge_cooldown": 0.03,
+&"max_hp": 0.05,
+&"max_stamina": 0.05,
+&"mobility": 0.02,
+&"stamina_regen": 0.05
+}
+max_damage_reduction = 0.7
+base_dodge_cooldown = 2.4
+base_grid_rows = 4
+max_grid_rows = 13
+carry_roll_bonus_threshold = 14
+carry_points_per_row = 3

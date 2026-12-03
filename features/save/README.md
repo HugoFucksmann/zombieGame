@@ -10,7 +10,7 @@ Guardado y carga desacoplados en JSON versionado (`user://saves/`).
 
 ## Capas
 
-- `logic/`: `SaveEnvelopeLogic` (`schema_version = 1`, validación y migración), `SaveRepositoryLogic` (escritura atómica `.tmp` -> `.json` con respaldo `.bak` y listado/borrado de ranuras).
+- `logic/`: `SaveEnvelopeLogic` (`schema_version = 2`, validación y migración `v1 -> v2` con reescalado de XP, reembolso de puntos, fusión `walk_speed`/`sprint_speed` -> `mobility` y preservación de filas de inventario), `SaveRepositoryLogic` (escritura atómica `.tmp` -> `.json` con respaldo `.bak` y listado/borrado de ranuras).
 - `nodes/`: `SaveService` (registro de secciones y contador de tiempo de juego).
 
 ## Eventos (`EventBus`)

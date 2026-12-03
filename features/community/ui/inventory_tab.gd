@@ -93,7 +93,7 @@ func _build() -> void:
 	)
 	strip_row.add_child(_stash_toggle_btn)
 
-	# Workspace 2 columnas: Izq = Personaje 3D + Paper Doll + 8 Stats | Der = Grilla D2 + Inspector / Baúl
+	# Workspace 2 columnas: Izq = Personaje 3D + Paper Doll + 7 Stats | Der = Grilla D2 + Inspector / Baúl
 	var workspace := HBoxContainer.new()
 	workspace.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	workspace.add_theme_constant_override("separation", 10)
@@ -288,7 +288,7 @@ func _apply_right_pane_mode() -> void:
 		)
 	var bp_scroll: Control = _backpack_grid_view.get_parent() as Control
 	if bp_scroll != null:
-		bp_scroll.custom_minimum_size = Vector2(bp_cell * 8.0 + 6.0, 0.0)
+		bp_scroll.custom_minimum_size = Vector2(bp_cell * float(GridInventoryLogic.DEFAULT_COLUMNS) + 18.0, 0.0)
 
 
 func _perform_quick_action(inst_id: StringName, src_kind: StringName) -> void:

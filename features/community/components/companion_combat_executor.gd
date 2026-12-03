@@ -11,8 +11,7 @@ var ranged_catalog: Dictionary = {}
 var melee_catalog: Dictionary = {}
 var active_mods: Dictionary = {}
 
-var walk_speed_mult: float = 1.0
-var sprint_speed_mult: float = 1.0
+var mobility_mult: float = 1.0
 var damage_reduction: float = 0.0
 var melee_damage_mult: float = 1.0
 var ranged_damage_mult: float = 1.0
@@ -206,8 +205,7 @@ func apply_stats(stats: Dictionary, current_hp: float, max_hp: float) -> Diction
 	var next_hp: float = current_hp
 	if next_max > prev_max:
 		next_hp = minf(next_max, current_hp + (next_max - prev_max))
-	walk_speed_mult = float(stats.get("walk_speed_mult", stats.get("move_speed_mult", 1.0)))
-	sprint_speed_mult = float(stats.get("sprint_speed_mult", walk_speed_mult))
+	mobility_mult = float(stats.get("mobility_mult", 1.0))
 	damage_reduction = float(stats.get("damage_reduction", 0.0))
 	melee_damage_mult = float(stats.get("melee_damage_mult", 1.0))
 	ranged_damage_mult = float(stats.get("ranged_damage_mult", 1.0))

@@ -13,5 +13,5 @@ tier = 3
 damage_reduction_pct = 0.28
 max_hp_bonus = 35.0
 carry_grid_rows_bonus = 2
-sprint_speed_mult_bonus = -0.08
+mobility_mult_bonus = -0.04
 dodge_cooldown_mult_bonus = 0.12

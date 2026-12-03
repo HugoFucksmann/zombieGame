@@ -7,7 +7,7 @@ extends RefCounted
 
 const BASE_GRID_COLUMNS: int = 8
 const BASE_GRID_ROWS: int = 4
-const MAX_GRID_ROWS: int = 8
+const MAX_GRID_ROWS: int = 13
 
 var char_id: StringName
 var class_data: CharacterClassData
@@ -89,6 +89,10 @@ func _populate_starting_stackables(entries: Dictionary) -> void:
 
 func update_grid_capacity(carry_stat_rows_bonus: int) -> int:
 	return _armor.update_grid_capacity(carry_stat_rows_bonus)
+
+
+func has_overflow_rows() -> bool:
+	return _armor.has_overflow_rows()
 
 
 func get_equipment_modifiers() -> Dictionary:

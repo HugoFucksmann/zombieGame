@@ -6,12 +6,14 @@ extends Node
 ## - Otorga XP únicamente al personaje controlado actualmente por el usuario.
 
 var catalog: ClassCatalog = ClassCatalog.new()
+var config: ProgressionConfigData
 var profiles: Dictionary = {} # char_id -> CharacterProgressionLogic
 var active_char_id: StringName = &""
 
 
 func _ready() -> void:
 	catalog.load_defaults()
+	config = _get_config()
 	EventBus.character_switched.connect(_on_character_switched)
 	EventBus.character_died_permanently.connect(_on_character_died_permanently)
 	EventBus.character_loadout_updated.connect(_on_character_loadout_updated)
@@ -20,9 +22,15 @@ func _ready() -> void:
 	EventBus.world_state_reset.connect(_on_world_state_reset)
 
 
+func _get_config() -> ProgressionConfigData:
+	if config == null:
+		config = GameDataCatalog.load_progression_config()
+	return config
+
+
 func register_character(char_id: StringName, class_id: StringName, rolled_stats: Dictionary = {}) -> CharacterProgressionLogic:
 	var cls: CharacterClassData = catalog.get_by_id(class_id)
-	var prog := CharacterProgressionLogic.new(char_id, cls, rolled_stats)
+	var prog := CharacterProgressionLogic.new(char_id, cls, rolled_stats, _get_config())
 	if _equipment_cache.has(char_id):
 		prog.set_equipment_bonuses(_equipment_cache[char_id])
 	profiles[char_id] = prog
@@ -105,11 +113,9 @@ func _on_character_died_permanently(dead_id: StringName, _community_id: StringNa
 func _on_entity_died(entity_id: StringName, entity_type: StringName, _position: Vector3) -> void:
 	if entity_type in EntityTags.NON_XP_TYPES or entity_id == active_char_id:
 		return
-	var xp_amount: int = 40
-	if entity_type == EntityTags.TYPE_ZOMBIE_TANK:
-		xp_amount = 130
-	elif entity_type == EntityTags.TYPE_ZOMBIE_COMMON:
-		xp_amount = 30
+	var xp_amount: int = _get_config().get_xp_reward(entity_type)
+	if xp_amount <= 0:
+		return
 	grant_xp_to_active(xp_amount)
 
 
@@ -154,7 +160,7 @@ func import_state(data: Dictionary) -> void:
 			p_dict["char_id"] = str(k)
 		var cls_id := StringName(str(p_dict.get("class_id", "soldier")))
 		var cls_data: CharacterClassData = catalog.get_by_id(cls_id)
-		var prog: CharacterProgressionLogic = CharacterProgressionLogic.from_dict(p_dict, cls_data)
+		var prog: CharacterProgressionLogic = CharacterProgressionLogic.from_dict(p_dict, cls_data, _get_config())
 		if prog != null and prog.char_id != &"":
 			profiles[prog.char_id] = prog
 

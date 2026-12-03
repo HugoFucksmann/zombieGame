@@ -31,7 +31,7 @@ node_type = 0
 grid_pos = Vector2i(2, 0)
 prerequisite_ids = Array[StringName]([])
 bonuses_per_rank = {
-"move_speed_mult": 0.08,
+"mobility_mult": 0.08,
 "stamina_regen_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
@@ -65,7 +65,7 @@ node_type = 0
 grid_pos = Vector2i(0, 1)
 prerequisite_ids = Array[StringName]([&"r_spray"])
 bonuses_per_rank = {
-"move_speed_mult": 0.05,
+"mobility_mult": 0.05,
 "spread_reduction_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])

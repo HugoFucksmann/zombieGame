@@ -193,18 +193,18 @@ func _test_camera_crouch_sprint_and_bob_attenuation() -> void:
 
 func _test_player_combat_stats_defaults_and_apply() -> void:
 	var mods := PlayerCombatStatsLogic.new()
-	assert_near(mods.walk_speed_mult, 1.0, 0.001, "default walk multiplier is 1")
+	assert_near(mods.mobility_mult, 1.0, 0.001, "default mobility multiplier is 1")
 	assert_near(mods.dodge_cooldown, 2.4, 0.001, "default dodge cooldown is 2.4")
 
-	mods.apply({"move_speed_mult": 1.2, "noise_mult": 0.5, "melee_damage_mult": 1.5})
-	assert_near(mods.walk_speed_mult, 1.2, 0.001, "falls back to legacy move_speed_mult for walk")
-	assert_near(mods.sprint_speed_mult, 1.2, 0.001, "sprint falls back to walk multiplier")
+	mods.apply({"mobility_mult": 1.2, "noise_mult": 0.5, "melee_damage_mult": 1.5})
+	assert_near(mods.mobility_mult, 1.2, 0.001, "applies mobility_mult")
 	assert_near(mods.noise_mult, 0.5, 0.001, "applies noise multiplier")
 	assert_near(mods.melee_damage_mult, 1.5, 0.001, "applies melee damage multiplier")
 
-	mods.apply({"walk_speed_mult": 1.1, "sprint_speed_mult": 1.4})
-	assert_near(mods.sprint_speed_mult, 1.4, 0.001, "explicit sprint multiplier wins")
-	assert_near(mods.noise_mult, 1.0, 0.001, "missing keys reset to defaults")
+	mods.apply({"dodge_cooldown": 1.9})
+	assert_near(mods.dodge_cooldown, 1.9, 0.001, "applies dodge cooldown")
+	assert_near(mods.mobility_mult, 1.0, 0.001, "missing keys reset to defaults")
+	assert_near(mods.noise_mult, 1.0, 0.001, "missing noise_mult resets to default")
 
 
 func _test_player_arsenal_setup_switch_and_loadout() -> void:
@@ -410,13 +410,13 @@ func _test_player_locomotion_roster_state_and_save() -> void:
 	# 1) PlayerLocomotionLogic: velocidad, sigilo y ruido de pasos
 	var loco := PlayerLocomotionLogic.new()
 	var walk_vel: Vector3 = PlayerLocomotionLogic.compute_target_velocity(
-		Vector3.FORWARD, false, false, false, 5.0, 2.8, 3.2, 8.0, 1.2, 1.4
+		Vector3.FORWARD, false, false, false, 5.0, 2.8, 3.2, 8.0, 1.2
 	)
-	assert_near(walk_vel.length(), 6.0, 0.01, "applies walk speed multiplier")
+	assert_near(walk_vel.length(), 6.0, 0.01, "applies mobility multiplier to walk")
 	var sprint_vel: Vector3 = PlayerLocomotionLogic.compute_target_velocity(
-		Vector3.FORWARD, false, false, true, 5.0, 2.8, 3.2, 8.0, 1.2, 1.25
+		Vector3.FORWARD, false, false, true, 5.0, 2.8, 3.2, 8.0, 1.25
 	)
-	assert_near(sprint_vel.length(), 10.0, 0.01, "applies sprint speed multiplier")
+	assert_near(sprint_vel.length(), 10.0, 0.01, "applies mobility multiplier to sprint")
 
 	assert_near(PlayerLocomotionLogic.compute_stealth_visibility(true, false, false), 0.55, 0.001, "crouch without light lowers visibility")
 	assert_near(PlayerLocomotionLogic.compute_stealth_visibility(true, false, true), 0.78, 0.001, "flashlight raises crouch visibility")
@@ -535,11 +535,11 @@ func _test_combat_submodules_edge_cases() -> void:
 	assert_near(wish_diag.length(), 1.0, 0.001, "diagonal wish_dir normalizes to unit length")
 
 	var crouch_prio: Vector3 = PlayerLocomotionLogic.compute_target_velocity(
-		Vector3.FORWARD, true, true, true, 5.0, 2.8, 3.2, 8.0, 1.0, 1.0
+		Vector3.FORWARD, true, true, true, 5.0, 2.8, 3.2, 8.0, 1.0
 	)
 	assert_near(crouch_prio.length(), 2.8, 0.01, "crouch speed takes precedence over aiming and sprinting")
 	var aim_prio: Vector3 = PlayerLocomotionLogic.compute_target_velocity(
-		Vector3.FORWARD, false, true, true, 5.0, 2.8, 3.2, 8.0, 1.0, 1.0
+		Vector3.FORWARD, false, true, true, 5.0, 2.8, 3.2, 8.0, 1.0
 	)
 	assert_near(aim_prio.length(), 3.2, 0.01, "aiming speed takes precedence over sprinting")
 
