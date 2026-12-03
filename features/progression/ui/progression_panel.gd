@@ -226,6 +226,8 @@ func _refresh_selected_node_detail() -> void:
 			t_name = "Centro"
 
 	var scope_txt: String = "ESPECIAL" if node.node_scope == SkillNodeData.NodeScope.SPECIAL else "COMÚN"
+	if node.cluster_theme != SkillNodeData.ClusterTheme.NONE:
+		scope_txt += " (%s)" % SkillNodeData.get_cluster_theme_label(node.cluster_theme)
 	var cat_txt: String = " · %s" % scope_txt
 	if node.weapon_category >= 0:
 		cat_txt += " · Solo %s" % RangedWeaponData.get_category_label(node.weapon_category as RangedWeaponData.WeaponCategory)

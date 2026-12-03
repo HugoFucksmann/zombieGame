@@ -89,11 +89,11 @@ func _test_progression_7_stats_dr_and_skill_tree() -> void:
 	assert_near(float(eff_14["max_stamina"]), 115.0, 0.01, "roll 14 gives 105 + 4*2.5 = 115 max_stamina")
 	assert_near(float(eff_14["stamina_regen"]), 26.4, 0.01, "roll 14 gives 24 + 4*0.6 = 26.4 stamina_regen")
 
-	# Inicio gratuito de clase y compra por adyacencia en árbol compartido de 138 nodos
+	# Inicio gratuito de clase y compra por adyacencia en árbol compartido de 174 nodos
 	assert_eq(int(prog.skill_ranks.get(&"start_breacher", 0)), 1, "grants free starting node for class")
 	assert_eq(prog.available_skill_points, 1, "starting node does not spend level-1 skill point")
 	assert_false(prog.can_invest_skill(&"start_soldier"), "cannot buy other class starting node")
-	assert_false(prog.invest_skill(&"breacher_a1"), "blocks disconnected specialization node without owned hub")
+	assert_false(prog.invest_skill(&"breacher_a1"), "blocks disconnected cluster node without owned hub")
 	assert_true(prog.invest_skill(&"breacher_r1"), "unlocks breacher common right-rail node from free start")
 	assert_eq(prog.available_skill_points, 0, "skill point consumed permanently")
 
@@ -175,7 +175,7 @@ func _test_catalog_6_classes_equipment_mods_medicines_ammo() -> void:
 
 	var shared_tree: SkillTreeData = GameDataCatalog.load_skill_tree()
 	assert_true(shared_tree != null, "shared skill tree resource loads cleanly")
-	assert_eq(shared_tree.nodes.size(), 138, "shared skill tree has exactly 138 nodes (6 starts + 132 purchasable)")
+	assert_eq(shared_tree.nodes.size(), 174, "shared skill tree has exactly 174 nodes (6 starts + 168 purchasable)")
 	var start_count: int = 0
 	var center_count: int = 0
 	var notable_count: int = 0
@@ -202,10 +202,24 @@ func _test_catalog_6_classes_equipment_mods_medicines_ammo() -> void:
 			assert_true(nb != null and nb.neighbor_ids.has(n.skill_id), "edge %s <-> %s is symmetric" % [String(n.skill_id), String(nb_id)])
 	assert_eq(start_count, 6, "shared skill tree has exactly 6 free class start nodes")
 	assert_eq(center_count, 6, "shared skill tree has 6 inner hexagon nodes")
-	assert_eq(notable_count, 39, "shared skill tree includes notables across hubs, specializations and common connectors")
-	assert_eq(keystone_count, 18, "shared skill tree has 18 keystone nodes (2 per class + 1 per utility zone)")
-	assert_eq(common_count, 84, "shared skill tree has 84 COMMON nodes (connectors, hubs, hexagons, zone bridges)")
-	assert_eq(special_count, 54, "shared skill tree has 54 SPECIAL nodes (specializations & zone keystone branches)")
+	assert_eq(notable_count, 39, "shared skill tree includes notables across hubs, cluster rims and common connectors")
+	assert_eq(keystone_count, 18, "shared skill tree has 18 keystone nodes (12 class + 6 utility zone clusters)")
+	assert_eq(common_count, 84, "shared skill tree has 84 COMMON travel/hub/hexagon nodes")
+	assert_eq(special_count, 90, "shared skill tree has 90 SPECIAL nodes across 18 clusters")
+
+	var clusters: Array[Dictionary] = shared_tree.get_cluster_summaries()
+	assert_eq(clusters.size(), 18, "shared skill tree defines exactly 18 PoE clusters")
+	for csum: Dictionary in clusters:
+		var cnodes: Array[SkillNodeData] = csum["nodes"] as Array[SkillNodeData]
+		assert_eq(cnodes.size(), 5, "cluster %s has 5 nodes (3 small + 1 notable + 1 keystone)" % String(csum["cluster_id"]))
+		assert_true(int(csum["theme"]) != int(SkillNodeData.ClusterTheme.NONE), "cluster %s has bonus theme color" % String(csum["cluster_id"]))
+		var lateral_nodes: Array[SkillNodeData] = []
+		for cn: SkillNodeData in cnodes:
+			if String(cn.skill_id).ends_with("2") or String(cn.skill_id).ends_with("3"):
+				lateral_nodes.append(cn)
+		assert_eq(lateral_nodes.size(), 2, "cluster %s has 2 lateral ring nodes" % String(csum["cluster_id"]))
+		assert_true(lateral_nodes[0].bonuses_per_rank.keys() != lateral_nodes[1].bonuses_per_rank.keys(), "cluster %s lateral nodes grant distinct bonuses" % String(csum["cluster_id"]))
+
 	for hx: int in 6:
 		var h_node: SkillNodeData = shared_tree.find_node(StringName("hex1_%d" % hx))
 		assert_true(h_node != null and h_node.node_type == SkillNodeData.NodeType.CENTER, "hex1_%d uses CENTER type" % hx)
@@ -751,34 +765,35 @@ func _test_progression_and_community_edge_cases() -> void:
 	assert_false(clamped_prog.skill_ranks.has(&"ghost_skill"), "from_dict ignores unknown skill IDs")
 	assert_false(clamped_prog.stat_upgrade_levels.has(&"invalid_stat"), "from_dict ignores unknown stat IDs")
 
-	# 1b) Árbol compartido (138 nodos): doble hilera común -> unión Notable -> specs Especiales de 3 nodos y doble hexágono
+	# 1b) Árbol compartido (174 nodos): caminos Comunes -> unión Notable -> clusters de 5 nodos (3 aro + Notable + Keystone)
 	var sol: CharacterClassData = catalog.get_by_id(&"soldier")
 	var sol_prog := CharacterProgressionLogic.new(&"c_sol_tree", sol)
 	for _lv: int in 24:
 		sol_prog.add_xp(5000)
 	for sid: StringName in [
 		&"soldier_r1", &"soldier_r2", &"soldier_hub",
-		&"soldier_a1", &"soldier_a2", &"soldier_ka",
-		&"soldier_b1", &"soldier_b2", &"soldier_kb",
+		&"soldier_a1", &"soldier_a2", &"soldier_an", &"soldier_ka",
+		&"soldier_b1", &"soldier_b2", &"soldier_bn", &"soldier_kb",
 	]:
-		assert_true(sol_prog.invest_skill(sid), "soldier invests common right rail -> Notable hub -> both 3-node Specializations (%s)" % String(sid))
+		assert_true(sol_prog.invest_skill(sid), "soldier invests common right rail -> Notable hub -> both PoE clusters (%s)" % String(sid))
 
-	# Verificar salida por hilera derecha hacia hex2_0 -> puente Distancia -> hex1_0 sin pasar por Keystone de Distancia
+	# Verificar salida por hilera derecha hacia hex2_0 -> puente Distancia -> hex1_0 sin pasar por cluster de Distancia
 	for sid: StringName in [
 		&"soldier_r3", &"hex2_0",
 		&"zone_dist_1", &"zone_dist_2", &"zone_dist_3", &"hex1_0",
 	]:
 		assert_true(sol_prog.invest_skill(sid), "traverses Soldier right rail -> hex2_0 -> Distancia bridge -> hex1_0 (%s)" % String(sid))
 	assert_false(sol_prog.skill_ranks.has(&"zone_dist_ka"), "Distancia Keystone is optional, not mandatory for crossing")
-	assert_true(sol_prog.invest_skill(&"zone_dist_a1"), "Distancia a1 branches from zone_dist_2")
-	assert_true(sol_prog.invest_skill(&"zone_dist_a2"), "Distancia a2 Notable leads to Keystone")
+	assert_true(sol_prog.invest_skill(&"zone_dist_a1"), "Distancia cluster entry a1 branches from zone_dist_2")
+	assert_true(sol_prog.invest_skill(&"zone_dist_a2"), "Distancia cluster lateral a2 grants extra ammo")
+	assert_true(sol_prog.invest_skill(&"zone_dist_an"), "Distancia cluster Notable an leads to Keystone")
 	assert_true(sol_prog.can_invest_skill(&"zone_dist_ka"), "Distancia reaches Keystone (Disparo Perforante)")
 
-	# Bonos exclusivos de rifle (soldier_a1 +8%, a2 +8%, b1 +8% = +24%) + comunes globales (r1 +5%, hex2_0 +5%, dist_1 +6%, dist_a1 +6%, hex1_0 +4% = +26%)
+	# Bonos exclusivos de rifle (a1 +7%, a2 +8%, an +8%, b1 +7% = +30%) + comunes/globales (r1 +5%, hex2_0 +5%, dist_1 +6%, dist_a1 +6%, dist_an +5%, hex1_0 +4% = +31%)
 	var sol_eff: Dictionary = sol_prog.compute_effective_stats()
 	var sol_cat_dmg: Dictionary = sol_eff["ranged_category_damage_mult"] as Dictionary
-	assert_near(float(sol_cat_dmg[RangedWeaponData.WeaponCategory.ASSAULT_RIFLE]), 1.50, 0.001, "soldier special +24% + common +26% = +50% assault rifle")
-	assert_near(float(sol_cat_dmg[RangedWeaponData.WeaponCategory.PISTOL]), 1.34, 0.001, "pistol receives common +26% + pistol +8% = +34%")
+	assert_near(float(sol_cat_dmg[RangedWeaponData.WeaponCategory.ASSAULT_RIFLE]), 1.61, 0.001, "soldier special +30% + common +31% = +61% assault rifle")
+	assert_near(float(sol_cat_dmg[RangedWeaponData.WeaponCategory.PISTOL]), 1.39, 0.001, "pistol receives common +31% + pistol +8% = +39%")
 	assert_eq(int(sol_eff["post_reload_empower_shots"]), 8, "soldier_ka exposes 8 empowered post-reload shots")
 	assert_near(float(sol_eff["post_reload_damage_mult"]), 0.30, 0.001, "soldier_ka exposes +30% post-reload damage")
 	assert_near(float(sol_eff["not_sprinting_dr_pct"]), 0.25, 0.001, "soldier_kb exposes -25% damage taken when not sprinting")
@@ -794,16 +809,19 @@ func _test_progression_and_community_edge_cases() -> void:
 		assert_true(bool(st_blk["pending_blocked"]) and not bool(st_blk["can_buy"]), "%s visible but blocked as chain end" % String(blk_sid))
 		assert_false(sol_prog.invest_skill(blk_sid), "refuses investing blocked keystone %s" % String(blk_sid))
 
-	# Médico desde inicio de Hunter -> hilera derecha -> hex2_2 -> zone_med_1..2 (pendiente con aviso) -> Aura Médica
+	# Médico desde inicio de Hunter -> hilera derecha -> hex2_2 -> zone_med_1..2 -> cluster Médico (vía lateral pendiente a3) -> Aura Médica
 	var med_prog := CharacterProgressionLogic.new(&"c_med_tree", catalog.get_by_id(&"hunter"))
-	for _lv: int in 10:
+	for _lv: int in 12:
 		med_prog.add_xp(5000)
 	for msid: StringName in [&"hunter_r1", &"hunter_r2", &"hunter_r3", &"hex2_2", &"zone_med_1"]:
 		assert_true(med_prog.invest_skill(msid), "hunter traverses common right rail into Medic zone (%s)" % String(msid))
 	var st_med2: Dictionary = med_prog.get_skill_status(&"zone_med_2")
 	assert_true(bool(st_med2["pending_warn"]) and bool(st_med2["can_buy"]), "zone_med_2 purchasable with warning")
 	assert_true(med_prog.invest_skill(&"zone_med_2"), "buys zone_med_2 with warning")
-	assert_true(med_prog.invest_skill(&"zone_med_a1") and med_prog.invest_skill(&"zone_med_a2") and med_prog.invest_skill(&"zone_med_ka"), "reaches Medic Aura keystone")
+	assert_true(med_prog.invest_skill(&"zone_med_a1"), "enters Medic cluster")
+	var st_med_a3: Dictionary = med_prog.get_skill_status(&"zone_med_a3")
+	assert_true(bool(st_med_a3["pending_warn"]) and bool(st_med_a3["can_buy"]), "zone_med_a3 purchasable with warning")
+	assert_true(med_prog.invest_skill(&"zone_med_a3") and med_prog.invest_skill(&"zone_med_an") and med_prog.invest_skill(&"zone_med_ka"), "reaches Medic Aura keystone through lateral cluster ring")
 
 	# 1b) ProgressionService: XP solo por zombie_common (30) y zombie_tank (130)
 	var prog_svc := ProgressionService.new()
