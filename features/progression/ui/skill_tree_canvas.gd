@@ -146,7 +146,7 @@ func center_on_start() -> void:
 		fit_tree()
 		return
 	var view_h: float = maxf(260.0, size.y)
-	zoom = clampf(view_h / 1220.0, 0.32, 0.78)
+	zoom = clampf(view_h / 1280.0, 0.30, 0.78)
 	var focus_world: Vector2 = start_node.graph_pos * 0.58
 	pan_offset = -focus_world * zoom
 	_recompute_screen_positions()
@@ -323,31 +323,31 @@ func _draw_backdrop_and_guides(font: Font) -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.024, 0.032, 0.56), true)
 
 	var origin: Vector2 = _world_to_screen(Vector2.ZERO)
-	for r_world: float in [108.0, 402.0, 490.0, 635.0, 1015.0]:
+	for r_world: float in [115.0, 448.0, 545.0, 685.0, 1058.0]:
 		var r_px: float = r_world * zoom
-		var is_ring: bool = is_equal_approx(r_world, 490.0) or is_equal_approx(r_world, 635.0)
+		var is_ring: bool = is_equal_approx(r_world, 545.0) or is_equal_approx(r_world, 685.0)
 		var ring_col: Color = Color(0.72, 0.58, 0.30, 0.22) if is_ring else Color(0.32, 0.36, 0.42, 0.14)
 		draw_arc(origin, r_px, 0.0, TAU, 72, ring_col, 1.2, true)
 
 	for arm_idx: int in 6:
 		var ang: float = deg_to_rad(-90.0 + float(arm_idx) * 60.0)
-		var p_end: Vector2 = _world_to_screen(Vector2(cos(ang), sin(ang)) * 1030.0)
+		var p_end: Vector2 = _world_to_screen(Vector2(cos(ang), sin(ang)) * 1072.0)
 		draw_line(origin, p_end, Color(0.36, 0.33, 0.26, 0.14), 1.0, true)
 
 	if zoom >= 0.22:
 		var lbl_specs: Array[Dictionary] = [
-			{"pos": Vector2(0.0, -1072.0), "text": "SOLDADO (RIFLES)"},
-			{"pos": Vector2(930.0, -537.0), "text": "FRANCOTIRADOR"},
-			{"pos": Vector2(930.0, 537.0), "text": "CAZADOR (ARCOS)"},
-			{"pos": Vector2(0.0, 1078.0), "text": "ASALTANTE (SUBFUSIL)"},
-			{"pos": Vector2(-930.0, 537.0), "text": "BREACHER (ESCOPETAS)"},
-			{"pos": Vector2(-930.0, -537.0), "text": "PISTOLERO"},
-			{"pos": Vector2(215.0, -372.0), "text": "DISTANCIA"},
-			{"pos": Vector2(422.0, 0.0), "text": "MOVILIDAD"},
-			{"pos": Vector2(215.0, 372.0), "text": "MECÁNICO"},
-			{"pos": Vector2(-215.0, 372.0), "text": "MELEE"},
-			{"pos": Vector2(-422.0, 0.0), "text": "RESISTENCIA"},
-			{"pos": Vector2(-215.0, -372.0), "text": "MÉDICO"},
+			{"pos": Vector2(0.0, -1115.0), "text": "SOLDADO (RIFLES)"},
+			{"pos": Vector2(965.0, -557.0), "text": "FRANCOTIRADOR"},
+			{"pos": Vector2(965.0, 557.0), "text": "CAZADOR (ARCOS)"},
+			{"pos": Vector2(0.0, 1120.0), "text": "ASALTANTE (SUBFUSIL)"},
+			{"pos": Vector2(-965.0, 557.0), "text": "BREACHER (ESCOPETAS)"},
+			{"pos": Vector2(-965.0, -557.0), "text": "PISTOLERO"},
+			{"pos": Vector2(238.0, -412.0), "text": "DISTANCIA"},
+			{"pos": Vector2(476.0, 0.0), "text": "MOVILIDAD"},
+			{"pos": Vector2(238.0, 412.0), "text": "MECÁNICO"},
+			{"pos": Vector2(-238.0, 412.0), "text": "MELEE"},
+			{"pos": Vector2(-476.0, 0.0), "text": "RESISTENCIA"},
+			{"pos": Vector2(-238.0, -412.0), "text": "MÉDICO"},
 		]
 		var fsize: int = clampi(int(roundf(15.0 * zoom)), 9, 14)
 		for spec: Dictionary in lbl_specs:
@@ -391,19 +391,20 @@ func _draw_connections() -> void:
 			var own_b: bool = int(prog.skill_ranks.get(id_b, 0)) > 0
 			var st_b: Dictionary = prog.get_skill_status(id_b)
 
-			var line_col := Color(0.28, 0.31, 0.36, 0.72)
-			var line_w: float = maxf(1.3, 2.0 * zoom)
+			var line_col := Color(0.36, 0.40, 0.48, 0.80)
+			var line_w: float = maxf(1.4, 2.2 * zoom)
+			var touches_blocked: bool = bool(st_a.get("pending_blocked", false)) or bool(st_b.get("pending_blocked", false))
 			if own_a and own_b:
 				line_col = Color(0.38, 0.88, 0.52, 0.96)
 				line_w = maxf(2.2, 3.6 * zoom)
 			elif (own_a and bool(st_b.get("can_buy", false))) or (own_b and bool(st_a.get("can_buy", false))):
 				line_col = Color(0.95, 0.74, 0.24, 0.94)
 				line_w = maxf(1.8, 2.8 * zoom)
-			elif (own_a and bool(st_b.get("pending_blocked", false))) or (own_b and bool(st_a.get("pending_blocked", false))):
-				line_col = Color(0.62, 0.28, 0.26, 0.74)
-				line_w = maxf(1.4, 2.2 * zoom)
+			elif touches_blocked:
+				line_col = Color(0.72, 0.30, 0.28, 0.88) if (own_a or own_b) else Color(0.56, 0.26, 0.28, 0.82)
+				line_w = maxf(1.5, 2.4 * zoom)
 
-			draw_line(p_a, p_b, Color(0.02, 0.024, 0.03, 0.90), line_w + 2.4, true)
+			draw_line(p_a, p_b, Color(0.02, 0.024, 0.03, 0.90), line_w + 2.2, true)
 			draw_line(p_a, p_b, line_col, line_w, true)
 
 
@@ -420,7 +421,7 @@ func _draw_nodes(font: Font) -> void:
 		var pending_warn: bool = bool(st.get("pending_warn", false))
 		var pending_blocked: bool = bool(st.get("pending_blocked", false))
 
-		var radius: float = clampf(_get_node_world_radius(node) * zoom, 8.0, 44.0)
+		var radius: float = clampf(_get_node_world_radius(node) * zoom, 5.5, 44.0)
 		var draw_size: float = radius * 2.0
 
 		var tex: Texture2D = _tex_normal
@@ -447,7 +448,8 @@ func _draw_nodes(font: Font) -> void:
 			tex_tint = Color(0.46, 0.60, 0.78, 0.88)
 
 		if halo_col.a > 0.0:
-			draw_circle(c, radius + 4.0, halo_col)
+			var halo_pad: float = clampf(4.0 * zoom * 2.0, 1.8, 5.0)
+			draw_circle(c, radius + halo_pad, halo_col)
 
 		if node.node_type == SkillNodeData.NodeType.CENTER:
 			draw_arc(c, radius + 3.0, 0.0, TAU, 8, Color(0.96, 0.82, 0.40, 0.85), 2.0, true)
