@@ -151,7 +151,7 @@ func switch_to_character(target_char_id: StringName) -> bool:
 		return false
 
 	var old_pos: Vector3 = _player_node.global_position if _player_node != null else Vector3.ZERO
-	var had_companion_node: bool = _squad.has_node(target_char_id)
+	var had_companion_node: bool = _squad.has_companion_node(target_char_id)
 	var target_companion_pos: Vector3 = _squad.get_node_position(target_char_id, old_pos)
 
 	var res: Dictionary = roster.switch_active(target_char_id)

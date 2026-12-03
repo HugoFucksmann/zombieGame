@@ -22,7 +22,7 @@ func erase_member(char_id: StringName) -> void:
 	orders.erase(char_id)
 
 
-func has_node(char_id: StringName) -> bool:
+func has_companion_node(char_id: StringName) -> bool:
 	return nodes.has(char_id)
 
 
