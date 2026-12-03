@@ -89,12 +89,12 @@ func _test_progression_7_stats_dr_and_skill_tree() -> void:
 	assert_near(float(eff_14["max_stamina"]), 115.0, 0.01, "roll 14 gives 105 + 4*2.5 = 115 max_stamina")
 	assert_near(float(eff_14["stamina_regen"]), 26.4, 0.01, "roll 14 gives 24 + 4*0.6 = 26.4 stamina_regen")
 
-	# Inicio gratuito de clase y compra por adyacencia en árbol compartido de 102 nodos
+	# Inicio gratuito de clase y compra por adyacencia en árbol compartido de 126 nodos
 	assert_eq(int(prog.skill_ranks.get(&"start_breacher", 0)), 1, "grants free starting node for class")
 	assert_eq(prog.available_skill_points, 1, "starting node does not spend level-1 skill point")
 	assert_false(prog.can_invest_skill(&"start_soldier"), "cannot buy other class starting node")
-	assert_false(prog.invest_skill(&"tip_breacher_atk1"), "blocks disconnected node without owned neighbor")
-	assert_true(prog.invest_skill(&"tip_breacher_1"), "unlocks first common breacher tip node from free start")
+	assert_false(prog.invest_skill(&"breacher_t2"), "blocks disconnected node without owned neighbor")
+	assert_true(prog.invest_skill(&"breacher_t1"), "unlocks first breacher trunk node from free start")
 	assert_eq(prog.available_skill_points, 0, "skill point consumed permanently")
 
 	# Subir nivel da 1 punto de habilidad y 2 puntos de stat
@@ -103,8 +103,8 @@ func _test_progression_7_stats_dr_and_skill_tree() -> void:
 	assert_eq(prog.available_skill_points, 1, "gained 1 skill point on level up")
 	assert_eq(prog.available_stat_points, 4, "gained 2 stat points on level up (2 initial + 2)")
 
-	# Avanza por rama de ataque del breacher (daño +8% solo escopeta)
-	assert_true(prog.invest_skill(&"tip_breacher_atk1"), "unlocks attack tip node via neighbor connection")
+	# Avanza por tronco del breacher (recarga +6% solo escopeta)
+	assert_true(prog.invest_skill(&"breacher_t2"), "unlocks second trunk node via neighbor connection")
 
 	# Puntos de stat compartidos: Reducción de daño (+4% multiplicativo) + equipo capado a 70%
 	assert_true(prog.invest_stat(StatDefinitionData.STAT_DAMAGE_REDUCTION), "upgrades damage_reduction stat")
@@ -115,16 +115,16 @@ func _test_progression_7_stats_dr_and_skill_tree() -> void:
 	assert_near(float(eff["damage_reduction"]), expected_dr, 0.001, "combines armor DR and stat DR multiplicatively")
 	assert_true(int(eff["carry_grid_rows"]) >= 6, "equipment and carry capacity expand grid rows")
 
-	# Cap estricto de reducción de daño en 70% y alcance por categoría en puntas
+	# Cap estricto de reducción de daño en 70% y alcance por categoría en sectores de clase
 	prog.set_equipment_bonuses({&"damage_reduction_pct": 0.70})
 	var capped_eff: Dictionary = prog.compute_effective_stats()
 	assert_true(float(capped_eff["damage_reduction"]) <= 0.7001, "damage reduction capped at 70%")
 	var cat_dmg: Dictionary = capped_eff["ranged_category_damage_mult"] as Dictionary
 	var cat_rel: Dictionary = capped_eff["ranged_category_reload_mult"] as Dictionary
-	assert_near(float(cat_dmg[RangedWeaponData.WeaponCategory.SHOTGUN]), 1.08, 0.001, "shotgun tip boosts shotgun damage")
-	assert_near(float(cat_dmg[RangedWeaponData.WeaponCategory.PISTOL]), 1.00, 0.001, "shotgun tip does not boost pistol damage")
-	assert_near(float(cat_rel[RangedWeaponData.WeaponCategory.SHOTGUN]), 1.06, 0.001, "shotgun common tip boosts shotgun reload")
-	assert_near(float(capped_eff["ranged_damage_mult"]), 1.00, 0.001, "global ranged_damage_mult unchanged by category tip")
+	assert_near(float(cat_dmg[RangedWeaponData.WeaponCategory.SHOTGUN]), 1.06, 0.001, "shotgun trunk boosts shotgun damage")
+	assert_near(float(cat_dmg[RangedWeaponData.WeaponCategory.PISTOL]), 1.00, 0.001, "shotgun trunk does not boost pistol damage")
+	assert_near(float(cat_rel[RangedWeaponData.WeaponCategory.SHOTGUN]), 1.06, 0.001, "shotgun trunk boosts shotgun reload")
+	assert_near(float(capped_eff["ranged_damage_mult"]), 1.00, 0.001, "global ranged_damage_mult unchanged by category sector")
 
 	# Carga: tirada >= 14 da +1 fila, máximo 9 pts (+3 filas) y otros stats máx 10 pts
 	assert_eq(prog.get_stat_max_points(StatDefinitionData.STAT_CARRY_CAPACITY), 9, "carry_capacity capped at 9 points")
@@ -175,7 +175,7 @@ func _test_catalog_6_classes_equipment_mods_medicines_ammo() -> void:
 
 	var shared_tree: SkillTreeData = GameDataCatalog.load_skill_tree()
 	assert_true(shared_tree != null, "shared skill tree resource loads cleanly")
-	assert_eq(shared_tree.nodes.size(), 102, "shared skill tree has exactly 102 nodes (6 starts + 96 purchasable)")
+	assert_eq(shared_tree.nodes.size(), 126, "shared skill tree has exactly 126 nodes (6 starts + 120 purchasable)")
 	var start_count: int = 0
 	var center_count: int = 0
 	var notable_count: int = 0
@@ -196,17 +196,16 @@ func _test_catalog_6_classes_equipment_mods_medicines_ammo() -> void:
 			assert_true(nb != null and nb.neighbor_ids.has(n.skill_id), "edge %s <-> %s is symmetric" % [String(n.skill_id), String(nb_id)])
 	assert_eq(start_count, 6, "shared skill tree has exactly 6 free class start nodes")
 	assert_eq(center_count, 6, "shared skill tree has 6 central hexagon nodes")
-	assert_eq(notable_count, 12, "shared skill tree has 12 tip notable nodes (attack + defense per class)")
-	assert_eq(keystone_count, 12, "shared skill tree has 12 distinct zone keystone nodes (A & B per zone)")
+	assert_eq(notable_count, 24, "shared skill tree has 24 notable nodes (3 per class + 1 per utility zone)")
+	assert_eq(keystone_count, 18, "shared skill tree has 18 keystone nodes (2 per class + 1 per utility zone)")
 	for hx: int in 6:
 		var h_node: SkillNodeData = shared_tree.find_node(StringName("hex_%d" % hx))
 		assert_true(h_node != null and h_node.node_type == SkillNodeData.NodeType.CENTER, "hex_%d uses CENTER type" % hx)
 		assert_true(h_node.neighbor_ids.has(StringName("hex_%d" % ((hx + 1) % 6))), "hexagon forms closed loop")
-	var inner_r1: SkillNodeData = shared_tree.find_node(&"inner_r1")
-	assert_true(
-		inner_r1 != null and inner_r1.neighbor_ids.has(&"ring_r0") and inner_r1.neighbor_ids.has(&"ring_r1") and inner_r1.neighbor_ids.has(&"ring_r2"),
-		"intermediate ring connects to outer ring at multiple diagonal points"
-	)
+	var ring_0: SkillNodeData = shared_tree.find_node(&"ring_0")
+	var ring_1: SkillNodeData = shared_tree.find_node(&"ring_1")
+	assert_true(ring_0 != null and ring_0.neighbor_ids.has(&"start_soldier") and ring_0.neighbor_ids.has(&"ring_1") and ring_0.neighbor_ids.has(&"ring_11"), "ring_0 links Soldier with Distancia and Mecánico")
+	assert_true(ring_1 != null and ring_1.neighbor_ids.has(&"zone_dist_1") and ring_1.neighbor_ids.has(&"ring_2"), "ring_1 links Distancia between Soldier and Sniper")
 
 	var prog_cfg: ProgressionConfigData = GameDataCatalog.load_progression_config()
 	assert_eq(prog_cfg.max_level, 25, "ProgressionConfigData max_level is 25")
@@ -712,11 +711,11 @@ func _test_progression_and_community_edge_cases() -> void:
 	assert_eq(prog.available_skill_points, 3, "awards +1 skill point per level (1 + 2)")
 	assert_eq(prog.available_stat_points, 6, "awards +2 stat points per level (2 + 4)")
 
-	var tip1_node: SkillNodeData = prog.find_skill_node(&"tip_breacher_1")
-	assert_true(tip1_node != null, "finds breacher first tip skill node")
+	var tip1_node: SkillNodeData = prog.find_skill_node(&"breacher_t1")
+	assert_true(tip1_node != null, "finds breacher first trunk skill node")
 	for _r: int in tip1_node.max_rank:
-		assert_true(prog.invest_skill(&"tip_breacher_1"), "invests skill up to max_rank")
-	assert_false(prog.can_invest_skill(&"tip_breacher_1"), "blocks investing beyond node.max_rank")
+		assert_true(prog.invest_skill(&"breacher_t1"), "invests skill up to max_rank")
+	assert_false(prog.can_invest_skill(&"breacher_t1"), "blocks investing beyond node.max_rank")
 	assert_false(prog.can_invest_stat(&"nonexistent_stat"), "rejects unknown stat_id")
 
 	var clamped_prog: CharacterProgressionLogic = CharacterProgressionLogic.from_dict({
@@ -727,7 +726,7 @@ func _test_progression_and_community_edge_cases() -> void:
 			String(StatDefinitionData.STAT_MOBILITY): 99,
 		},
 		"skill_ranks": {
-			"tip_breacher_1": 99,
+			"breacher_t1": 99,
 			"start_soldier": 1,
 			"ghost_skill": 5,
 		},
@@ -739,59 +738,64 @@ func _test_progression_and_community_edge_cases() -> void:
 	assert_eq(int(clamped_prog.rolled_base_stats[StatDefinitionData.STAT_MAX_HP]), 3, "from_dict clamps min stat roll to 3")
 	assert_eq(int(clamped_prog.rolled_base_stats[StatDefinitionData.STAT_MOBILITY]), 18, "from_dict clamps max stat roll to 18")
 	assert_eq(int(clamped_prog.skill_ranks.get(&"start_breacher", 0)), 1, "from_dict grants free breacher start")
-	assert_eq(int(clamped_prog.skill_ranks.get(&"tip_breacher_1", 0)), tip1_node.max_rank, "from_dict clamps skill rank to max_rank")
+	assert_eq(int(clamped_prog.skill_ranks.get(&"breacher_t1", 0)), tip1_node.max_rank, "from_dict clamps skill rank to max_rank")
 	assert_false(clamped_prog.skill_ranks.has(&"start_soldier"), "from_dict ignores other class starting node")
 	assert_false(clamped_prog.skill_ranks.has(&"ghost_skill"), "from_dict ignores unknown skill IDs")
 	assert_false(clamped_prog.stat_upgrade_levels.has(&"invalid_stat"), "from_dict ignores unknown stat IDs")
 
-	# 1b) Árbol compartido (102 nodos): puntas bifurcadas (ataque/defensa), doble anillo, hexágono central y zonas 2+2 A/B
+	# 1b) Árbol compartido (126 nodos): sector Soldier (3 tronco + 2 specs de 4), anillo, Distancia (puente 3 + ramal Keystone) y pendientes
 	var sol: CharacterClassData = catalog.get_by_id(&"soldier")
 	var sol_prog := CharacterProgressionLogic.new(&"c_sol_tree", sol)
 	for _lv: int in 24:
 		sol_prog.add_xp(5000)
-	assert_true(sol_prog.can_invest_skill(&"tip_soldier_1"), "start connects to single common tip node")
-	assert_true(sol_prog.invest_skill(&"tip_soldier_1"), "invests common soldier tip node")
-	assert_true(sol_prog.can_invest_skill(&"tip_soldier_def1"), "common tip node also opens defense branch")
 	for sid: StringName in [
-		&"tip_soldier_atk1", &"tip_soldier_atk2",
-		&"ring_r0", &"inner_r1", &"inner_r0", &"hex_0",
-		&"zone_ranged_c1", &"zone_ranged_c2", &"zone_ranged_a1",
+		&"soldier_t1", &"soldier_t2", &"soldier_t3",
+		&"soldier_a1", &"soldier_a2", &"soldier_a3", &"soldier_ka",
+		&"soldier_b1", &"soldier_b2", &"soldier_b3", &"soldier_kb",
 	]:
-		assert_true(sol_prog.invest_skill(sid), "soldier traverses attack tip -> outer/inner rings -> hex_0 -> Distancia A (%s)" % String(sid))
+		assert_true(sol_prog.invest_skill(sid), "soldier invests trunk and both 4-node specs (%s)" % String(sid))
 
-	# Camino A y Camino B de Distancia nacen tras 2 nodos compartidos y terminan en Keystones distintos
-	assert_true(sol_prog.can_invest_skill(&"zone_ranged_ka"), "Distancia A reaches Keystone A (Perforar)")
-	assert_true(sol_prog.invest_skill(&"zone_ranged_b1"), "Distancia c2 bifurcates into Path B")
-	assert_true(sol_prog.can_invest_skill(&"zone_ranged_kb"), "Distancia B reaches Keystone B")
+	# Verificar cruce directo por anillo -> puente Distancia -> hex_0 sin pasar por Keystone de Distancia
+	for sid: StringName in [
+		&"ring_0", &"ring_1",
+		&"zone_dist_1", &"zone_dist_2", &"zone_dist_3", &"hex_0",
+	]:
+		assert_true(sol_prog.invest_skill(sid), "traverses ring -> Distancia bridge -> hex_0 (%s)" % String(sid))
+	assert_false(sol_prog.skill_ranks.has(&"zone_dist_ka"), "Distancia Keystone is optional, not mandatory for crossing")
+	assert_true(sol_prog.invest_skill(&"zone_dist_a1"), "Distancia a1 branches from zone_dist_2")
+	assert_true(sol_prog.invest_skill(&"zone_dist_a2"), "Distancia a2 Notable leads to Keystone")
+	assert_true(sol_prog.can_invest_skill(&"zone_dist_ka"), "Distancia reaches Keystone (Disparo Perforante)")
 
-	# Bonos de punta solo aplican a rifle de asalto (+8% +15%); hex_0 (+4%) + Distancia (+6%) aplican a rifle y pistola
+	# Bonos de categoría (Soldier +20% rifle) + globales (ring_1 +4%, dist_1 +6%, dist_a1 +5%, hex_0 +4%) + nuevos Keystones
 	var sol_eff: Dictionary = sol_prog.compute_effective_stats()
 	var sol_cat_dmg: Dictionary = sol_eff["ranged_category_damage_mult"] as Dictionary
-	assert_near(float(sol_cat_dmg[RangedWeaponData.WeaponCategory.ASSAULT_RIFLE]), 1.33, 0.001, "soldier tip (+23%) + hex_0 (+4%) + ranged c1 (+6%) = +33% assault rifle")
-	assert_near(float(sol_cat_dmg[RangedWeaponData.WeaponCategory.PISTOL]), 1.10, 0.001, "pistol only receives common +10% from hex_0 and Distancia")
+	assert_near(float(sol_cat_dmg[RangedWeaponData.WeaponCategory.ASSAULT_RIFLE]), 1.39, 0.001, "soldier +20% + common +19% = +39% assault rifle")
+	assert_near(float(sol_cat_dmg[RangedWeaponData.WeaponCategory.PISTOL]), 1.27, 0.001, "pistol receives common +19% + pistol +8% = +27%")
+	assert_eq(int(sol_eff["post_reload_empower_shots"]), 8, "soldier_ka exposes 8 empowered post-reload shots")
+	assert_near(float(sol_eff["post_reload_damage_mult"]), 0.30, 0.001, "soldier_ka exposes +30% post-reload damage")
+	assert_near(float(sol_eff["not_sprinting_dr_pct"]), 0.25, 0.001, "soldier_kb exposes -25% damage taken when not sprinting")
 
-	# Hexágono central conecta entre sí y da acceso a Mecánico, Médico y Resistencia
-	assert_true(sol_prog.invest_skill(&"hex_1"), "hex_0 unlocks hex_1")
-	assert_true(sol_prog.invest_skill(&"hex_2"), "hex_1 unlocks hex_2 (Mecánico)")
-	for m_sid: StringName in [&"zone_mechanic_c1", &"zone_mechanic_c2", &"zone_mechanic_a1", &"zone_mechanic_b1"]:
+	# Mecánico desde hex_0 -> hex_5 -> puente 3 pasos con aviso y Keystone final bloqueado; Resistencia Keystone bloqueado
+	assert_true(sol_prog.invest_skill(&"hex_5"), "hex_0 unlocks hex_5 (Mecánico)")
+	for m_sid: StringName in [&"zone_mec_3", &"zone_mec_2", &"zone_mec_1"]:
 		var st_m: Dictionary = sol_prog.get_skill_status(m_sid)
 		assert_true(bool(st_m["pending_warn"]) and bool(st_m["can_buy"]), "%s purchasable with warning" % String(m_sid))
-		assert_true(sol_prog.invest_skill(m_sid), "buys %s to advance Mechanic A/B paths" % String(m_sid))
-	for mk_sid: StringName in [&"zone_mechanic_ka", &"zone_mechanic_kb"]:
-		var st_mk: Dictionary = sol_prog.get_skill_status(mk_sid)
-		assert_true(bool(st_mk["pending_blocked"]) and not bool(st_mk["can_buy"]), "%s visible but blocked as chain end" % String(mk_sid))
-		assert_false(sol_prog.invest_skill(mk_sid), "refuses investing blocked Mechanic keystone %s" % String(mk_sid))
+		assert_true(sol_prog.invest_skill(m_sid), "buys %s on Mechanic transit bridge" % String(m_sid))
+	for blk_sid: StringName in [&"zone_mec_ka", &"zone_res_ka"]:
+		var st_blk: Dictionary = sol_prog.get_skill_status(blk_sid)
+		assert_true(bool(st_blk["pending_blocked"]) and not bool(st_blk["can_buy"]), "%s visible but blocked as chain end" % String(blk_sid))
+		assert_false(sol_prog.invest_skill(blk_sid), "refuses investing blocked keystone %s" % String(blk_sid))
 
-	# Resistencia A Keystone (menos interrupción) también bloqueado; Médico c2/b1 comprables con aviso
-	var st_tka: Dictionary = sol_prog.get_skill_status(&"zone_toughness_ka")
-	assert_true(bool(st_tka["pending_blocked"]) and not bool(st_tka["can_buy"]), "zone_toughness_ka blocked as chain-end pending")
-	assert_true(sol_prog.invest_skill(&"hex_5"), "hex_0 unlocks hex_5 (Médico)")
-	assert_true(sol_prog.invest_skill(&"zone_medic_c1"), "buys medic c1")
-	var st_med_c2: Dictionary = sol_prog.get_skill_status(&"zone_medic_c2")
-	assert_true(bool(st_med_c2["pending_warn"]) and bool(st_med_c2["can_buy"]), "zone_medic_c2 purchasable with warning")
-	assert_true(sol_prog.invest_skill(&"zone_medic_c2"), "buys zone_medic_c2 with warning")
-	var st_med_b1: Dictionary = sol_prog.get_skill_status(&"zone_medic_b1")
-	assert_true(bool(st_med_b1["pending_warn"]) and bool(st_med_b1["can_buy"]), "zone_medic_b1 purchasable with warning")
+	# Médico: zone_med_2 comprable con aviso para cruzar hacia hex_2 / zone_med_ka
+	var med_prog := CharacterProgressionLogic.new(&"c_med_tree", catalog.get_by_id(&"hunter"))
+	for _lv: int in 8:
+		med_prog.add_xp(5000)
+	for msid: StringName in [&"ring_4", &"ring_5", &"zone_med_1"]:
+		assert_true(med_prog.invest_skill(msid), "hunter reaches Medic zone (%s)" % String(msid))
+	var st_med2: Dictionary = med_prog.get_skill_status(&"zone_med_2")
+	assert_true(bool(st_med2["pending_warn"]) and bool(st_med2["can_buy"]), "zone_med_2 purchasable with warning")
+	assert_true(med_prog.invest_skill(&"zone_med_2"), "buys zone_med_2 with warning")
+	assert_true(med_prog.invest_skill(&"zone_med_a1") and med_prog.invest_skill(&"zone_med_a2") and med_prog.invest_skill(&"zone_med_ka"), "reaches Medic Aura keystone")
 
 	# 1b) ProgressionService: XP solo por zombie_common (30) y zombie_tank (130)
 	var prog_svc := ProgressionService.new()

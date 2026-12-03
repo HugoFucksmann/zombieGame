@@ -1,7 +1,7 @@
 class_name SkillTreeCanvas
 extends Control
 
-## Lienzo interactivo con pan/zoom del árbol radial compartido (102 nodos estilo PoE):
+## Lienzo interactivo con pan/zoom del árbol radial compartido (126 nodos estilo PoE):
 ## - Rueda del ratón: zoom centrado en el cursor.
 ## - Arrastrar (izq >5px, medio o derecho): paneo libre.
 ## - Clic izquierdo: seleccionar nodo para inspeccionar / comprar.
@@ -9,7 +9,7 @@ extends Control
 
 signal node_selected(skill_id: StringName)
 
-const ZOOM_MIN: float = 0.20
+const ZOOM_MIN: float = 0.16
 const ZOOM_MAX: float = 1.85
 const ZOOM_STEP: float = 1.18
 const DRAG_THRESHOLD: float = 5.0
@@ -146,8 +146,8 @@ func center_on_start() -> void:
 		fit_tree()
 		return
 	var view_h: float = maxf(260.0, size.y)
-	zoom = clampf(view_h / 1280.0, 0.30, 0.78)
-	var focus_world: Vector2 = start_node.graph_pos * 0.58
+	zoom = clampf(view_h / 1380.0, 0.28, 0.72)
+	var focus_world: Vector2 = start_node.graph_pos * 1.15
 	pan_offset = -focus_world * zoom
 	_recompute_screen_positions()
 	queue_redraw()
@@ -323,31 +323,31 @@ func _draw_backdrop_and_guides(font: Font) -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.024, 0.032, 0.56), true)
 
 	var origin: Vector2 = _world_to_screen(Vector2.ZERO)
-	for r_world: float in [115.0, 448.0, 545.0, 685.0, 1058.0]:
+	for r_world: float in [125.0, 620.0, 1000.0, 1350.0]:
 		var r_px: float = r_world * zoom
-		var is_ring: bool = is_equal_approx(r_world, 545.0) or is_equal_approx(r_world, 685.0)
-		var ring_col: Color = Color(0.72, 0.58, 0.30, 0.22) if is_ring else Color(0.32, 0.36, 0.42, 0.14)
+		var is_ring: bool = is_equal_approx(r_world, 620.0)
+		var ring_col: Color = Color(0.72, 0.58, 0.30, 0.24) if is_ring else Color(0.32, 0.36, 0.42, 0.14)
 		draw_arc(origin, r_px, 0.0, TAU, 72, ring_col, 1.2, true)
 
 	for arm_idx: int in 6:
 		var ang: float = deg_to_rad(-90.0 + float(arm_idx) * 60.0)
-		var p_end: Vector2 = _world_to_screen(Vector2(cos(ang), sin(ang)) * 1072.0)
+		var p_end: Vector2 = _world_to_screen(Vector2(cos(ang), sin(ang)) * 1365.0)
 		draw_line(origin, p_end, Color(0.36, 0.33, 0.26, 0.14), 1.0, true)
 
-	if zoom >= 0.22:
+	if zoom >= 0.18:
 		var lbl_specs: Array[Dictionary] = [
-			{"pos": Vector2(0.0, -1115.0), "text": "SOLDADO (RIFLES)"},
-			{"pos": Vector2(965.0, -557.0), "text": "FRANCOTIRADOR"},
-			{"pos": Vector2(965.0, 557.0), "text": "CAZADOR (ARCOS)"},
-			{"pos": Vector2(0.0, 1120.0), "text": "ASALTANTE (SUBFUSIL)"},
-			{"pos": Vector2(-965.0, 557.0), "text": "BREACHER (ESCOPETAS)"},
-			{"pos": Vector2(-965.0, -557.0), "text": "PISTOLERO"},
-			{"pos": Vector2(238.0, -412.0), "text": "DISTANCIA"},
-			{"pos": Vector2(476.0, 0.0), "text": "MOVILIDAD"},
-			{"pos": Vector2(238.0, 412.0), "text": "MECÁNICO"},
-			{"pos": Vector2(-238.0, 412.0), "text": "MELEE"},
-			{"pos": Vector2(-476.0, 0.0), "text": "RESISTENCIA"},
-			{"pos": Vector2(-238.0, -412.0), "text": "MÉDICO"},
+			{"pos": Vector2(0.0, -1415.0), "text": "SOLDADO (RIFLES)"},
+			{"pos": Vector2(1225.0, -708.0), "text": "FRANCOTIRADOR"},
+			{"pos": Vector2(1225.0, 708.0), "text": "CAZADOR (ARCOS)"},
+			{"pos": Vector2(0.0, 1420.0), "text": "ASALTANTE (SUBFUSIL)"},
+			{"pos": Vector2(-1225.0, 708.0), "text": "BREACHER (ESCOPETAS)"},
+			{"pos": Vector2(-1225.0, -708.0), "text": "PISTOLERO"},
+			{"pos": Vector2(98.0, -288.0), "text": "DISTANCIA"},
+			{"pos": Vector2(298.0, -64.0), "text": "MOVILIDAD"},
+			{"pos": Vector2(198.0, 224.0), "text": "MÉDICO"},
+			{"pos": Vector2(-98.0, 288.0), "text": "MELEE"},
+			{"pos": Vector2(-298.0, 64.0), "text": "RESISTENCIA"},
+			{"pos": Vector2(-198.0, -224.0), "text": "MECÁNICO"},
 		]
 		var fsize: int = clampi(int(roundf(15.0 * zoom)), 9, 14)
 		for spec: Dictionary in lbl_specs:

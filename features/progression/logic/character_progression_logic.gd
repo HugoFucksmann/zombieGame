@@ -3,7 +3,7 @@ extends RefCounted
 
 ## Progresión pura de un superviviente:
 ## - Tirada inicial 4d6 en 6 stats base (Reducción de daño % arranca en 0).
-## - Grafo compartido de 102 nodos estilo PoE (6 inicios gratuitos por clase + 96 comprables).
+## - Grafo compartido de 126 nodos estilo PoE (6 inicios gratuitos por clase + 120 comprables).
 ## - Lee reglas, topes, curva de XP y árbol compartido desde `res://data/`.
 ## - Combina tirada + puntos + árbol + bonos de equipamiento por zona corporal.
 
@@ -279,6 +279,20 @@ func compute_effective_stats() -> Dictionary:
 	var skill_repair_eff: float = 0.0
 	var skill_improved_constructions: float = 0.0
 	var skill_interruption_res: float = 0.0
+	var skill_post_reload_shots: int = 0
+	var skill_post_reload_dmg: float = 0.0
+	var skill_not_sprinting_dr: float = 0.0
+	var skill_full_hp_hs_mult: float = 0.0
+	var skill_stationary_dmg: float = 0.0
+	var skill_unalerted_dmg: float = 0.0
+	var skill_on_kill_mob: float = 0.0
+	var skill_close_range_dmg: float = 0.0
+	var skill_sprint_dodge_dr: float = 0.0
+	var skill_point_blank_dmg: float = 0.0
+	var skill_melee_in_dr: float = 0.0
+	var skill_low_mag_dmg: float = 0.0
+	var skill_post_dodge_shots: int = 0
+	var skill_post_dodge_dmg: float = 0.0
 	var cat_ranged_dmg_bonus: Dictionary = {} # int (WeaponCategory) -> float
 	var cat_reload_bonus: Dictionary = {} # int (WeaponCategory) -> float
 	var blueprints: Array[StringName] = []
@@ -333,6 +347,20 @@ func compute_effective_stats() -> Dictionary:
 		skill_repair_eff += float(b.get("repair_efficiency_mult", 0.0)) * float(rank)
 		skill_improved_constructions += float(b.get("improved_constructions_mult", 0.0)) * float(rank)
 		skill_interruption_res += float(b.get("interruption_resistance", 0.0)) * float(rank)
+		skill_post_reload_shots += int(b.get("post_reload_empower_shots", 0)) * rank
+		skill_post_reload_dmg += float(b.get("post_reload_damage_mult", 0.0)) * float(rank)
+		skill_not_sprinting_dr += float(b.get("not_sprinting_dr_pct", 0.0)) * float(rank)
+		skill_full_hp_hs_mult += float(b.get("full_hp_target_headshot_mult", 0.0)) * float(rank)
+		skill_stationary_dmg += float(b.get("stationary_damage_mult", 0.0)) * float(rank)
+		skill_unalerted_dmg += float(b.get("unalerted_damage_mult", 0.0)) * float(rank)
+		skill_on_kill_mob += float(b.get("on_kill_mobility_boost", 0.0)) * float(rank)
+		skill_close_range_dmg += float(b.get("close_range_damage_mult", 0.0)) * float(rank)
+		skill_sprint_dodge_dr += float(b.get("sprint_dodge_dr_pct", 0.0)) * float(rank)
+		skill_point_blank_dmg += float(b.get("point_blank_damage_mult", 0.0)) * float(rank)
+		skill_melee_in_dr += float(b.get("melee_incoming_dr_pct", 0.0)) * float(rank)
+		skill_low_mag_dmg += float(b.get("low_mag_damage_mult", 0.0)) * float(rank)
+		skill_post_dodge_shots += int(b.get("post_dodge_empower_shots", 0)) * rank
+		skill_post_dodge_dmg += float(b.get("post_dodge_damage_mult", 0.0)) * float(rank)
 		for bp: StringName in node.unlocked_blueprints:
 			if not blueprints.has(bp):
 				blueprints.append(bp)
@@ -460,6 +488,20 @@ func compute_effective_stats() -> Dictionary:
 		"repair_efficiency_mult": 1.0 + skill_repair_eff,
 		"improved_constructions_mult": 1.0 + skill_improved_constructions,
 		"interruption_resistance": skill_interruption_res,
+		"post_reload_empower_shots": skill_post_reload_shots,
+		"post_reload_damage_mult": skill_post_reload_dmg,
+		"not_sprinting_dr_pct": skill_not_sprinting_dr,
+		"full_hp_target_headshot_mult": skill_full_hp_hs_mult,
+		"stationary_damage_mult": skill_stationary_dmg,
+		"unalerted_damage_mult": skill_unalerted_dmg,
+		"on_kill_mobility_boost": skill_on_kill_mob,
+		"close_range_damage_mult": skill_close_range_dmg,
+		"sprint_dodge_dr_pct": skill_sprint_dodge_dr,
+		"point_blank_damage_mult": skill_point_blank_dmg,
+		"melee_incoming_dr_pct": skill_melee_in_dr,
+		"low_mag_damage_mult": skill_low_mag_dmg,
+		"post_dodge_empower_shots": skill_post_dodge_shots,
+		"post_dodge_damage_mult": skill_post_dodge_dmg,
 		"unlocked_blueprints": blueprints,
 		"preferred_weapon_id": class_data.preferred_weapon_id,
 		"allowed_primary_categories": class_data.allowed_primary_categories.duplicate(),

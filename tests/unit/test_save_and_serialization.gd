@@ -140,7 +140,7 @@ func _test_character_progression_json_roundtrip() -> void:
 	}
 	var prog := CharacterProgressionLogic.new(&"c1", breacher, rolled)
 	prog.add_xp(140)
-	assert_true(prog.invest_skill(&"tip_breacher_1"), "invests connected tip_breacher_1 skill")
+	assert_true(prog.invest_skill(&"breacher_t1"), "invests connected breacher_t1 skill")
 	prog.invest_stat(StatDefinitionData.STAT_MAX_HP)
 	prog.invest_stat(StatDefinitionData.STAT_DAMAGE_REDUCTION)
 
@@ -154,7 +154,7 @@ func _test_character_progression_json_roundtrip() -> void:
 	assert_eq(restored.level, prog.level, "preserves level")
 	assert_eq(restored.xp, prog.xp, "preserves remainder XP")
 	assert_eq(int(restored.skill_ranks.get(&"start_breacher", 0)), 1, "preserves free breacher starting node")
-	assert_eq(int(restored.skill_ranks.get(&"tip_breacher_1", 0)), 1, "preserves valid skill rank")
+	assert_eq(int(restored.skill_ranks.get(&"breacher_t1", 0)), 1, "preserves valid skill rank")
 	assert_false(restored.skill_ranks.has(&"nonexistent_skill"), "ignores unknown skill IDs")
 	assert_false(restored.skill_ranks.has(&"start_soldier"), "ignores other class starting node")
 	assert_eq(int(restored.stat_upgrade_levels.get(StatDefinitionData.STAT_MAX_HP, 0)), 1, "preserves stat upgrade level")
