@@ -16,6 +16,7 @@ Cobertura en `tests/unit/`:
 - `test_companion_ai.gd`
 - `test_zombies.gd`
 - `test_save_and_serialization.gd`
+- `test_world_cycle.gd`
 
 ## Verificación con física real
 

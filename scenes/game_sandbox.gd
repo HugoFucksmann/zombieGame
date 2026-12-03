@@ -1,12 +1,13 @@
 extends Node3D
 
 ## Escena integradora de pruebas (composición raíz):
-## Conecta combat/, progression/, community/, zombies/, save/ y menus/ sin acoplarlos entre sí.
+## Conecta combat/, progression/, community/, zombies/, world/, save/ y menus/ sin acoplarlos entre sí.
 
 var _player: PlayerCombatController
 var _progression: ProgressionService
 var _community: CommunityService
 var _zombies: ZombieService
+var _world_atmosphere: WorldAtmosphereService
 var _save: SaveService
 var _base_stash_chest: BaseStashChest3D
 var _ui: SandboxUiCoordinator
@@ -32,6 +33,15 @@ func _ready() -> void:
 	_player.name = "Player"
 	_player.position = Vector3(0.0, 0.1, 0.0)
 	add_child(_player)
+
+	_world_atmosphere = WorldAtmosphereService.new()
+	_world_atmosphere.name = "WorldAtmosphereService"
+	_world_atmosphere.follow_target = _player
+	add_child(_world_atmosphere)
+	_world_atmosphere.bind_environment(
+		get_node_or_null("WorldEnvironment") as WorldEnvironment,
+		get_node_or_null("SunLight") as DirectionalLight3D
+	)
 
 	var reticle_hud := WeaponReticleHud.new()
 	reticle_hud.name = "WeaponReticleHud"
@@ -76,6 +86,7 @@ func _ready() -> void:
 	_save.register_section(&"community", Callable(_community, "export_state"), Callable(_community, "import_state"), 20)
 	_save.register_section(&"player", Callable(_player, "export_state"), Callable(_player, "import_state"), 30)
 	_save.register_section(&"zombies", Callable(_zombies, "export_state"), Callable(_zombies, "import_state"), 40)
+	_save.register_section(&"world", Callable(_world_atmosphere, "export_state"), Callable(_world_atmosphere, "import_state"), 50)
 	_save.summary_provider = Callable(self, "_build_save_summary")
 
 	_ui = SandboxUiCoordinator.new()
@@ -98,6 +109,8 @@ func _on_main_character_confirmed(display_name: String, class_id: StringName, ro
 	if _save != null:
 		_save.playtime_sec = 0.0
 		_save.tracking_playtime = true
+	if _world_atmosphere != null:
+		_world_atmosphere.reset_cycle()
 
 	var main_tint: Color = GameDataCatalog.get_class_tint(class_id)
 	var main_id: StringName = _community.recruit_survivor(display_name, class_id, rolled_stats, main_tint)

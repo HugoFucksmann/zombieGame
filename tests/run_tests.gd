@@ -13,6 +13,7 @@ func _init() -> void:
 		TestZombies.new(),
 		TestAnimationClips.new(),
 		TestSaveAndSerialization.new(),
+		TestWorldCycle.new(),
 	]
 
 	var total_passed: int = 0

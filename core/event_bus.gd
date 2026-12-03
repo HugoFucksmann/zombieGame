@@ -73,3 +73,7 @@ signal load_game_requested(slot_name: String)
 signal save_game_completed(slot_name: String, success: bool, message: String)
 signal load_game_completed(slot_name: String, success: bool, message: String)
 signal world_state_reset()
+
+# --- Mundo y Atmósfera ---
+signal world_time_updated(time_of_day_hours: float, phase_id: StringName, day_count: int)
+signal weather_changed(weather_id: StringName, visibility_factor: float)

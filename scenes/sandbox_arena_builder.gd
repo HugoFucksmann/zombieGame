@@ -64,6 +64,7 @@ static func build(parent: Node3D, base_radius: float = 22.0) -> void:
 
 static func _setup_sky_and_sun(parent: Node3D) -> void:
 	var sun := DirectionalLight3D.new()
+	sun.name = "SunLight"
 	sun.rotation_degrees = Vector3(-28.0, 42.0, 0.0)
 	sun.light_color = Color(0.68, 0.72, 0.80, 1.0)
 	sun.light_energy = 0.65
@@ -72,6 +73,7 @@ static func _setup_sky_and_sun(parent: Node3D) -> void:
 	parent.add_child(sun)
 
 	var env_node := WorldEnvironment.new()
+	env_node.name = "WorldEnvironment"
 	var env := Environment.new()
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
@@ -88,6 +90,8 @@ static func _setup_sky_and_sun(parent: Node3D) -> void:
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_light_color = Color(0.11, 0.13, 0.155, 1.0)
 	env.fog_density = 0.015
+	env.fog_height = 1.65
+	env.fog_height_density = 0.22
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 1.08
 	env.ssao_enabled = true

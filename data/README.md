@@ -14,6 +14,7 @@ Definiciones basadas en `Resource` personalizados (`.gd`) e instancias editables
 - `medicine_data.gd` (`MedicineData`) y `ammo_type_data.gd` (`AmmoTypeData`): consumibles apilables de curación y munición.
 - `zombie_archetype_data.gd` (`ZombieArchetypeData`), `zombie_horde_config_data.gd` (`ZombieHordeConfigData`) y `zombie_variant_data.gd` (`ZombieVariantData`): arquetipos, parámetros tácticos de horda y variantes visuales.
 - `companion_ai_config_data.gd` (`CompanionAiConfigData`): bandas de combate, histéresis, fuego amigo y salto de acompañantes.
+- `world_atmosphere_config_data.gd` (`WorldAtmosphereConfigData`): duración del ciclo día/noche, perfiles climáticos de niebla por altura y parámetros de la capa rasante.
 - `game_data_catalog.gd` (`GameDataCatalog`): catálogo centralizado de rutas `.tres`, mapa unificado de ítems y nombres legibles (armas y planos).
 
 ## Instancias (`.tres`)
