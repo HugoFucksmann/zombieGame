@@ -50,6 +50,8 @@ var _active_tab: int = TabIndex.INVENTORY
 var _tab_buttons: Array[UiChrome.TacticalTabButton] = []
 var _section_title_label: Label
 var _inspected_chip: Label
+var _inventory_backdrop_sb: StyleBox
+var _default_backdrop_sb: StyleBox
 
 var _inventory_tab: InventoryTab
 var _roster_tab: CommunityRosterTab
@@ -83,7 +85,9 @@ func _build_ui() -> void:
 	offset_top = 0
 	offset_right = 0
 	offset_bottom = 0
-	add_theme_stylebox_override("panel", DarkThemeFactory.make_screen_backdrop_style())
+	_inventory_backdrop_sb = DarkThemeFactory.make_inventory_backdrop_style()
+	_default_backdrop_sb = DarkThemeFactory.make_screen_backdrop_style()
+	add_theme_stylebox_override("panel", _inventory_backdrop_sb)
 
 	add_child(DarkThemeFactory.create_grain_overlay())
 
@@ -146,7 +150,10 @@ func _build_ui() -> void:
 	_section_title_label = Label.new()
 	_section_title_label.text = "INVENTARIO"
 	_section_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_section_title_label.add_theme_font_size_override("font_size", 26)
+	_section_title_label.add_theme_font_size_override("font_size", 32)
+	_section_title_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.65))
+	_section_title_label.add_theme_constant_override("shadow_offset_x", 0)
+	_section_title_label.add_theme_constant_override("shadow_offset_y", 2)
 	_section_title_label.modulate = UiPalette.TEXT_TITLE
 	title_stack.add_child(_section_title_label)
 
@@ -159,14 +166,14 @@ func _build_ui() -> void:
 
 	var close_btn := Button.new()
 	close_btn.text = "VOLVER"
-	close_btn.custom_minimum_size = Vector2(98, 34)
+	close_btn.custom_minimum_size = Vector2(90, 32)
 	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	DarkThemeFactory.style_tactical_button(close_btn, false)
 	close_btn.pressed.connect(func() -> void: close_requested.emit())
 	top_bar.add_child(close_btn)
 
 	var header_rule := ColorRect.new()
-	header_rule.color = UiPalette.SECTION_LINE
+	header_rule.color = Color(UiPalette.SECTION_LINE.r, UiPalette.SECTION_LINE.g, UiPalette.SECTION_LINE.b, 0.28)
 	header_rule.custom_minimum_size = Vector2(0, 1)
 	header_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_v.add_child(header_rule)
@@ -245,6 +252,8 @@ func _build_progression_tab(parent: Control) -> void:
 
 func _select_tab(tab_idx: int) -> void:
 	_active_tab = tab_idx
+	if _inventory_backdrop_sb != null and _default_backdrop_sb != null:
+		add_theme_stylebox_override("panel", _inventory_backdrop_sb if _active_tab == TabIndex.INVENTORY else _default_backdrop_sb)
 	if _inventory_tab != null:
 		_inventory_tab.visible = (_active_tab == TabIndex.INVENTORY)
 	if _roster_tab != null:

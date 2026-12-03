@@ -20,6 +20,15 @@ const SLOT_HOVER_BG := Color(0.162, 0.178, 0.198, 0.98)
 const SLOT_SELECTED_BG := Color(0.185, 0.204, 0.228, 0.98)
 const SLOT_LOCKED_BG := Color(0.058, 0.064, 0.072, 0.92)
 
+const SLOT_SMOKY_BG := Color(0.088, 0.095, 0.106, 0.56)
+const SLOT_SMOKY_OCCUPIED_BG := Color(0.118, 0.128, 0.144, 0.72)
+const SLOT_SMOKY_SELECTED_BG := Color(0.168, 0.182, 0.204, 0.86)
+const SLOT_SMOKY_LOCKED_BG := Color(0.044, 0.048, 0.055, 0.34)
+const SLOT_SMOKY_BORDER := Color(0.285, 0.308, 0.340, 0.78)
+const SLOT_SMOKY_BORDER_ACTIVE := Color(0.86, 0.89, 0.94, 0.95)
+const SLOT_TAB_HEADER_BG := Color(0.235, 0.258, 0.288, 0.82)
+const SLOT_TAB_HEADER_ACTIVE_BG := Color(0.365, 0.398, 0.445, 0.94)
+
 const ALERT_DANGER_BG := Color(0.24, 0.085, 0.085, 0.95)
 const ALERT_WARN_BG := Color(0.19, 0.145, 0.075, 0.94)
 

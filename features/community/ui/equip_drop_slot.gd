@@ -11,6 +11,7 @@ signal slot_clicked(slot_card: EquipDropSlot)
 var slot_kind: StringName = &"armor_slot"
 var slot_title: String = ""
 var key_badge: String = ""
+var top_tab_centered: bool = false
 var armor_slot_key: int = 0
 var ranged_slot_idx: int = 0
 var mod_slot_type: int = 0
@@ -152,62 +153,89 @@ func _draw() -> void:
 	var rect := Rect2(Vector2.ZERO, size)
 	var font: Font = ThemeDB.fallback_font
 	var tmpl: Resource = bound_inst.get_template(templates) if bound_inst != null else null
-	var accent: Color = InventoryItemVisuals.get_category_color(tmpl) if bound_inst != null else Color.TRANSPARENT
 
-	var bg: Color = UiPalette.SLOT_BG
-	var brd: Color = UiPalette.BORDER_SLOT
-	var stripe: Color = Color.TRANSPARENT
+	var bg: Color = UiPalette.SLOT_SMOKY_BG
+	var brd: Color = UiPalette.SLOT_SMOKY_BORDER
 	if slot_kind == &"mod_socket" and not socket_supported:
-		bg = UiPalette.SLOT_LOCKED_BG
-		brd = UiPalette.BORDER_SLOT_LOCKED
+		bg = UiPalette.SLOT_SMOKY_LOCKED_BG
+		brd = Color(0.18, 0.20, 0.23, 0.42)
 	elif bound_inst != null:
-		bg = UiPalette.SLOT_SELECTED_BG if is_active_weapon else Color(0.140, 0.153, 0.172, 0.97)
-		brd = UiPalette.BORDER_SELECTED if is_active_weapon else Color(accent.r, accent.g, accent.b, 0.50)
-		stripe = accent
+		bg = UiPalette.SLOT_SMOKY_SELECTED_BG if is_active_weapon else UiPalette.SLOT_SMOKY_OCCUPIED_BG
+		if is_active_weapon:
+			brd = UiPalette.SLOT_SMOKY_BORDER_ACTIVE
+		elif slot_kind == &"mod_socket":
+			brd = Color(0.42, 0.80, 0.88, 0.78)
+		else:
+			brd = Color(0.40, 0.43, 0.48, 0.86)
 
 	if _hovering:
-		bg = Color(0.14, 0.34, 0.20, 0.90) if _hover_valid else Color(0.38, 0.13, 0.13, 0.90)
+		bg = Color(0.14, 0.34, 0.20, 0.82) if _hover_valid else Color(0.38, 0.13, 0.13, 0.82)
 		brd = UiPalette.STATUS_OK if _hover_valid else UiPalette.STATUS_DANGER
 
-	UiChrome.draw_recessed_slot(
+	if compact_mode:
+		UiChrome.draw_tactical_slot(self, rect, bg, brd, 1.4 if _hovering else 1.0, false)
+		if bound_inst != null:
+			InventoryItemVisuals.draw_item_graphic(self, Rect2(Vector2(4.0, 3.0), size - Vector2(8.0, 6.0)), bound_inst.item_id, tmpl)
+		else:
+			var lbl_col: Color = UiPalette.TEXT_SECONDARY if socket_supported else Color(0.36, 0.39, 0.43, 0.36)
+			draw_string(font, Vector2(2.0, size.y * 0.62), slot_title.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, size.x - 4.0, 8, lbl_col)
+			if not socket_supported:
+				draw_line(Vector2(4.0, 4.0), Vector2(size.x - 4.0, size.y - 4.0), Color(0.30, 0.33, 0.37, 0.20), 1.0)
+		return
+
+	UiChrome.draw_tactical_slot(
 		self,
 		rect,
 		bg,
 		brd,
-		1.5 if is_active_weapon or _hovering else 1.0,
+		1.5 if (is_active_weapon or _hovering) else 1.0,
 		is_active_weapon,
-		stripe,
-		key_badge if not compact_mode else ""
+		slot_title.to_upper(),
+		top_tab_centered,
+		key_badge
 	)
 
-	if compact_mode:
-		if bound_inst != null:
-			InventoryItemVisuals.draw_item_graphic(self, Rect2(Vector2(3, 2), size - Vector2(6, 12)), bound_inst.item_id, tmpl)
-			draw_string(font, Vector2(2.0, size.y - 3.0), InventoryItemVisuals.get_short_code(bound_inst.item_id, tmpl), HORIZONTAL_ALIGNMENT_CENTER, size.x - 4.0, 8, UiPalette.TEXT_TITLE)
-		else:
-			var lbl_col: Color = UiPalette.TEXT_SECONDARY if socket_supported else UiPalette.TEXT_DISABLED
-			draw_string(font, Vector2(2.0, size.y * 0.60), slot_title, HORIZONTAL_ALIGNMENT_CENTER, size.x - 4.0, 9, lbl_col)
-		return
-
-	# Etiqueta superior tipo pestaña de ranura
-	var hdr_col: Color = UiPalette.TEXT_TITLE if is_active_weapon else UiPalette.TEXT_SECONDARY
-	draw_string(font, Vector2(8.0, 14.0), slot_title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 16.0, 9, hdr_col)
-
+	var body_top: float = 16.0
 	if bound_inst != null:
-		var icon_rect := Rect2(Vector2(8.0, 18.0), Vector2(minf(52.0, size.x * 0.34), size.y - 24.0))
+		var icon_pad_x: float = 10.0 if size.x < 110.0 else 16.0
+		var icon_rect := Rect2(
+			Vector2(icon_pad_x, body_top + 4.0),
+			Vector2(maxf(12.0, size.x - icon_pad_x * 2.0), maxf(12.0, size.y - body_top - 10.0))
+		)
 		InventoryItemVisuals.draw_item_graphic(self, icon_rect, bound_inst.item_id, tmpl)
-		var txt_x: float = icon_rect.end.x + 8.0
-		var txt_w: float = size.x - txt_x - (22.0 if not key_badge.is_empty() else 8.0)
-		var item_name: String = GameDataCatalog.get_item_display_name(bound_inst.item_id, templates)
-		draw_string(font, Vector2(txt_x, 34.0), item_name, HORIZONTAL_ALIGNMENT_LEFT, txt_w, 11, UiPalette.TEXT_TITLE)
+
 		if tmpl is RangedWeaponData:
 			var eff: Dictionary = bound_inst.compute_effective_ranged_stats(templates, false)
-			draw_string(font, Vector2(txt_x, 50.0), "Daño %.0f · %d/%d" % [float(eff["damage"]), bound_inst.mag_ammo, int(eff["magazine_size"])], HORIZONTAL_ALIGNMENT_LEFT, txt_w, 10, Color(0.76, 0.86, 0.78, 0.95))
+			draw_string(
+				font,
+				Vector2(7.0, body_top + 11.0),
+				"%d/%d" % [bound_inst.mag_ammo, int(eff["magazine_size"])],
+				HORIZONTAL_ALIGNMENT_LEFT,
+				size.x - 14.0,
+				9,
+				UiPalette.TEXT_TITLE
+			)
+			var rw := tmpl as RangedWeaponData
+			var pip_i: int = 0
+			for m_slot: int in rw.supported_mod_slots:
+				var filled: bool = bound_inst.installed_mods.has(m_slot)
+				var px: float = 9.0 + float(pip_i) * 8.0
+				var py: float = size.y - 7.5
+				if filled:
+					draw_circle(Vector2(px, py), 2.3, Color(0.45, 0.88, 0.94, 0.95))
+				else:
+					draw_arc(Vector2(px, py), 2.1, 0.0, TAU, 10, Color(0.55, 0.60, 0.66, 0.42), 1.0)
+				pip_i += 1
 		elif tmpl is EquipmentData:
 			var clean: Dictionary = (tmpl as EquipmentData).get_sanitized_modifiers()
 			var dr_p: int = int(roundf(float(clean[&"damage_reduction_pct"]) * 100.0))
-			draw_string(font, Vector2(txt_x, 50.0), "Red. Daño +%d%%" % dr_p, HORIZONTAL_ALIGNMENT_LEFT, txt_w, 10, Color(0.70, 0.84, 0.92, 0.95))
+			if dr_p > 0:
+				draw_string(font, Vector2(6.0, body_top + 11.0), "+%d%%" % dr_p, HORIZONTAL_ALIGNMENT_LEFT, size.x - 12.0, 9, UiPalette.TEXT_SECONDARY)
 		elif tmpl is MeleeWeaponData:
-			draw_string(font, Vector2(txt_x, 50.0), "Daño %.0f · Sin mods" % (tmpl as MeleeWeaponData).damage, HORIZONTAL_ALIGNMENT_LEFT, txt_w, 10, UiPalette.TEXT_SECONDARY)
+			draw_string(font, Vector2(7.0, body_top + 11.0), "%.0f DMG" % (tmpl as MeleeWeaponData).damage, HORIZONTAL_ALIGNMENT_LEFT, size.x - 14.0, 9, UiPalette.TEXT_SECONDARY)
 	else:
-		draw_string(font, Vector2(8.0, size.y * 0.62), "Vacío", HORIZONTAL_ALIGNMENT_CENTER, size.x - 16.0, 10, UiPalette.TEXT_MUTED)
+		# Cruz táctica tenue en ranura vacía para mantener lectura limpia sin ruido visual
+		var c := Vector2(size.x * 0.5, (body_top + size.y) * 0.5)
+		var tick_col := Color(0.55, 0.60, 0.66, 0.14)
+		draw_line(c + Vector2(-5.0, 0.0), c + Vector2(5.0, 0.0), tick_col, 1.0)
+		draw_line(c + Vector2(0.0, -5.0), c + Vector2(0.0, 5.0), tick_col, 1.0)

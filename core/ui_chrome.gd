@@ -155,6 +155,97 @@ static func draw_recessed_slot(
 		)
 
 
+static func draw_tactical_slot(
+	canvas: Control,
+	rect: Rect2,
+	bg: Color,
+	border: Color,
+	border_w: float = 1.0,
+	active: bool = false,
+	top_tab_text: String = "",
+	top_tab_centered: bool = false,
+	key_badge: String = ""
+) -> void:
+	var body_top: float = rect.position.y
+	var has_tab: bool = not top_tab_text.is_empty()
+	var tab_h: float = 14.0 if has_tab else 0.0
+	var body_rect := Rect2(
+		Vector2(rect.position.x, body_top + (tab_h * 0.5 if has_tab else 0.0)),
+		Vector2(rect.size.x, maxf(4.0, rect.size.y - (tab_h * 0.5 if has_tab else 0.0)))
+	)
+
+	# Fondo translúcido con gradiente vertical sutil de profundidad
+	canvas.draw_rect(body_rect, bg, true)
+	var top_shade_h: float = minf(16.0, body_rect.size.y * 0.42)
+	canvas.draw_rect(Rect2(body_rect.position, Vector2(body_rect.size.x, top_shade_h)), Color(0.0, 0.0, 0.0, 0.22), true)
+	canvas.draw_line(
+		Vector2(body_rect.position.x + 1.0, body_rect.end.y - 1.0),
+		Vector2(body_rect.end.x - 1.0, body_rect.end.y - 1.0),
+		UiPalette.BORDER_BEVEL_LIGHT,
+		1.0
+	)
+	if active:
+		canvas.draw_rect(
+			Rect2(body_rect.position + Vector2(1.0, 1.0), Vector2(body_rect.size.x - 2.0, minf(14.0, body_rect.size.y * 0.32))),
+			Color(0.88, 0.92, 0.98, 0.08),
+			true
+		)
+
+	canvas.draw_rect(body_rect, border, false, border_w)
+
+	if active:
+		var t_len: float = minf(5.5, minf(body_rect.size.x, body_rect.size.y) * 0.20)
+		var tc: Color = UiPalette.TEXT_TITLE
+		var bl := Vector2(body_rect.position.x, body_rect.end.y)
+		var br: Vector2 = body_rect.end
+		canvas.draw_line(bl, bl + Vector2(t_len, 0.0), tc, 1.5)
+		canvas.draw_line(bl, bl + Vector2(0.0, -t_len), tc, 1.5)
+		canvas.draw_line(br, br + Vector2(-t_len, 0.0), tc, 1.5)
+		canvas.draw_line(br, br + Vector2(0.0, -t_len), tc, 1.5)
+		if not has_tab:
+			var tl: Vector2 = body_rect.position
+			var tr := Vector2(body_rect.end.x, body_rect.position.y)
+			canvas.draw_line(tl, tl + Vector2(t_len, 0.0), tc, 1.5)
+			canvas.draw_line(tl, tl + Vector2(0.0, t_len), tc, 1.5)
+			canvas.draw_line(tr, tr + Vector2(-t_len, 0.0), tc, 1.5)
+			canvas.draw_line(tr, tr + Vector2(0.0, t_len), tc, 1.5)
+
+	if has_tab:
+		var font: Font = ThemeDB.fallback_font
+		var txt_sz: Vector2 = font.get_string_size(top_tab_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9)
+		var tab_w: float = clampf(txt_sz.x + 14.0, 42.0, body_rect.size.x - 8.0)
+		var tab_x: float = body_rect.position.x + ((body_rect.size.x - tab_w) * 0.5 if top_tab_centered else 6.0)
+		var tab_rect := Rect2(Vector2(tab_x, rect.position.y), Vector2(tab_w, tab_h))
+		var tab_bg: Color = UiPalette.SLOT_TAB_HEADER_ACTIVE_BG if active else UiPalette.SLOT_TAB_HEADER_BG
+		canvas.draw_rect(tab_rect, tab_bg, true)
+		canvas.draw_rect(tab_rect, border if active else Color(border.r, border.g, border.b, 0.65), false, 1.0)
+		canvas.draw_string(
+			font,
+			Vector2(tab_rect.position.x + 2.0, tab_rect.position.y + 10.5),
+			top_tab_text,
+			HORIZONTAL_ALIGNMENT_CENTER,
+			tab_rect.size.x - 4.0,
+			9,
+			UiPalette.TEXT_TITLE
+		)
+
+	if not key_badge.is_empty():
+		var kw: float = maxf(16.0, float(key_badge.length()) * 7.0 + 8.0)
+		var kh: float = 15.0
+		var krect := Rect2(body_rect.end - Vector2(kw + 3.0, kh + 3.0), Vector2(kw, kh))
+		canvas.draw_rect(krect, Color(0.055, 0.062, 0.072, 0.94), true)
+		canvas.draw_rect(krect, Color(0.54, 0.58, 0.65, 0.85), false, 1.0)
+		canvas.draw_string(
+			ThemeDB.fallback_font,
+			krect.position + Vector2(1.0, kh - 3.5),
+			key_badge,
+			HORIZONTAL_ALIGNMENT_CENTER,
+			kw - 2.0,
+			9,
+			UiPalette.TEXT_TITLE
+		)
+
+
 class TacticalTabButton extends Button:
 	var is_active_tab: bool = false
 	var has_left_divider: bool = false

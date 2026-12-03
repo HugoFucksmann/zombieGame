@@ -304,8 +304,7 @@ class _ItemDragPreview extends Control:
 		if inst == null:
 			return
 		var tmpl: Resource = inst.get_template(templates)
-		var accent: Color = InventoryItemVisuals.get_category_color(tmpl)
 		var r := Rect2(Vector2.ZERO, size)
-		draw_rect(r, UiPalette.SLOT_SELECTED_BG.lerp(accent, 0.16), true)
-		draw_rect(r, UiPalette.BORDER_SELECTED, false, 1.5)
-		InventoryItemVisuals.draw_item_graphic(self, r, inst.item_id, tmpl)
+		UiChrome.draw_tactical_slot(self, r, UiPalette.SLOT_SMOKY_SELECTED_BG, UiPalette.SLOT_SMOKY_BORDER_ACTIVE, 1.5, true)
+		var icon_r := Rect2(Vector2(4.0, 4.0), size - Vector2(8.0, 8.0))
+		InventoryItemVisuals.draw_item_graphic(self, icon_r, inst.item_id, tmpl)

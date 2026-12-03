@@ -1,9 +1,9 @@
 class_name PaperDollViewport3D
-extends PanelContainer
+extends Control
 
-## Vista 3D en SubViewport del superviviente para PaperDollPreview:
-## construye el rig humanoide, actualiza armadura/armas/mods de forma incremental
-## y permite rotar el modelo con arrastre de ratón.
+## Vista 3D en SubViewport sin marco del superviviente para PaperDollPreview:
+## construye el rig humanoide con iluminación dramática de estudio,
+## actualiza armadura/armas/mods de forma incremental y permite rotar con arrastre de ratón.
 
 var _viewport_container: SubViewportContainer
 var _viewport: SubViewport
@@ -25,11 +25,9 @@ var _motion_state: Dictionary = {
 	"is_reloading": false,
 	"melee_swing_t": 0.0,
 }
-var _preview_yaw: float = 0.38
+var _preview_yaw: float = 0.34
 var _dragging_rot: bool = false
-
-var _char_header_label: Label
-var _dr_badge_label: Label
+var _char_title: String = "SUPERVIVIENTE"
 
 
 func _ready() -> void:
@@ -42,77 +40,82 @@ func _process(delta: float) -> void:
 	_motion_driver.step(_rig, delta, _motion_state)
 
 
+func _draw() -> void:
+	var w: float = size.x
+	var h: float = size.y
+	if w < 20.0 or h < 20.0:
+		return
+	# Halo ambiental tenue detrás del torso y sombra suave bajo los pies
+	var torso_c := Vector2(w * 0.5, h * 0.42)
+	for i: int in 3:
+		var r: float = minf(w, h) * (0.34 - float(i) * 0.07)
+		draw_circle(torso_c, r, Color(0.76, 0.82, 0.90, 0.018))
+
+	var foot_c := Vector2(w * 0.5, h * 0.89)
+	draw_set_transform(foot_c, 0.0, Vector2(1.0, 0.28))
+	draw_circle(Vector2.ZERO, minf(w * 0.24, 88.0), Color(0.0, 0.0, 0.0, 0.38))
+	draw_circle(Vector2.ZERO, minf(w * 0.14, 52.0), Color(0.0, 0.0, 0.0, 0.46))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
 func _build_ui() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_preset(Control.PRESET_FULL_RECT)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	custom_minimum_size = Vector2(220, 0)
-	add_theme_stylebox_override("panel", DarkThemeFactory.make_dark_glass_style(0.38, UiPalette.BORDER_RECESSED, 10))
-
-	var center_v := VBoxContainer.new()
-	center_v.add_theme_constant_override("separation", 6)
-	add_child(center_v)
-
-	_char_header_label = Label.new()
-	_char_header_label.text = "SUPERVIVIENTE"
-	_char_header_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_char_header_label.add_theme_font_size_override("font_size", 13)
-	_char_header_label.modulate = UiPalette.TEXT_TITLE
-	center_v.add_child(_char_header_label)
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 	_viewport_container = SubViewportContainer.new()
 	_viewport_container.stretch = true
-	_viewport_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_viewport_container.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_viewport_container.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_viewport_container.mouse_filter = Control.MOUSE_FILTER_STOP
-	_viewport_container.tooltip_text = "Arrastrá con el ratón para rotar la vista 3D del personaje"
+	_viewport_container.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	_viewport_container.tooltip_text = "%s · Arrastrá para rotar la vista 3D" % _char_title
 	_viewport_container.gui_input.connect(_on_viewport_gui_input)
-	center_v.add_child(_viewport_container)
+	add_child(_viewport_container)
 
 	_viewport = SubViewport.new()
 	_viewport.own_world_3d = true
 	_viewport.transparent_bg = true
-	_viewport.msaa_3d = Viewport.MSAA_2X
+	_viewport.msaa_3d = Viewport.MSAA_4X
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_viewport_container.add_child(_viewport)
 
 	_setup_preview_world()
-
-	_dr_badge_label = Label.new()
-	_dr_badge_label.text = "Red. Daño: 0% · Rotar ↻"
-	_dr_badge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_dr_badge_label.add_theme_font_size_override("font_size", 11)
-	_dr_badge_label.modulate = UiPalette.TEXT_SECONDARY
-	center_v.add_child(_dr_badge_label)
-
-	add_child(UiChrome.CornerReticleFrame.new(12.0, UiPalette.BRACKET_ACCENT))
 
 
 func _setup_preview_world() -> void:
 	var env_node := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.05, 0.06, 0.08, 0.0)
+	env.background_color = Color(0.04, 0.045, 0.055, 0.0)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.55, 0.62, 0.72, 1.0)
-	env.ambient_light_energy = 0.75
+	env.ambient_light_color = Color(0.46, 0.52, 0.60, 1.0)
+	env.ambient_light_energy = 0.42
 	env_node.environment = env
 	_viewport.add_child(env_node)
 
 	var key_light := DirectionalLight3D.new()
-	key_light.rotation_degrees = Vector3(-34.0, 32.0, 0.0)
-	key_light.light_energy = 1.45
-	key_light.light_color = Color(0.95, 0.92, 0.86, 1.0)
+	key_light.rotation_degrees = Vector3(-28.0, 38.0, 0.0)
+	key_light.light_energy = 1.85
+	key_light.light_color = Color(0.98, 0.96, 0.92, 1.0)
 	_viewport.add_child(key_light)
 
 	var rim_light := DirectionalLight3D.new()
-	rim_light.rotation_degrees = Vector3(-18.0, -145.0, 0.0)
-	rim_light.light_energy = 0.70
-	rim_light.light_color = Color(0.55, 0.74, 0.95, 1.0)
+	rim_light.rotation_degrees = Vector3(-16.0, -140.0, 0.0)
+	rim_light.light_energy = 1.45
+	rim_light.light_color = Color(0.70, 0.82, 0.98, 1.0)
 	_viewport.add_child(rim_light)
 
+	var fill_light := DirectionalLight3D.new()
+	fill_light.rotation_degrees = Vector3(12.0, -48.0, 0.0)
+	fill_light.light_energy = 0.36
+	fill_light.light_color = Color(0.62, 0.68, 0.76, 1.0)
+	_viewport.add_child(fill_light)
+
 	var cam := Camera3D.new()
-	cam.position = Vector3(0.0, 1.06, 2.55)
-	cam.look_at_from_position(Vector3(0.0, 1.06, 2.55), Vector3(0.0, 0.96, 0.0), Vector3.UP)
-	cam.fov = 38.0
+	cam.position = Vector3(0.0, 1.02, 2.34)
+	cam.look_at_from_position(Vector3(0.0, 1.02, 2.34), Vector3(0.0, 0.96, 0.0), Vector3.UP)
+	cam.fov = 34.0
 	_viewport.add_child(cam)
 
 	_preview_pivot = Node3D.new()
@@ -143,13 +146,12 @@ func _on_viewport_gui_input(event: InputEvent) -> void:
 
 
 func set_character_header(char_name: String) -> void:
-	if _char_header_label != null:
-		_char_header_label.text = char_name.to_upper()
+	_char_title = char_name.to_upper()
+	if _viewport_container != null:
+		_viewport_container.tooltip_text = "%s · Arrastrá para rotar la vista 3D" % _char_title
 
 
-func update_preview(inv: CharacterInventoryLogic, tint_color: Color, dr_pct: int) -> void:
-	if _dr_badge_label != null:
-		_dr_badge_label.text = "Red. Daño: %d%% · Arrastrá para rotar" % dr_pct
+func update_preview(inv: CharacterInventoryLogic, tint_color: Color, _dr_pct: int) -> void:
 	if inv == null or _rig.is_empty():
 		return
 

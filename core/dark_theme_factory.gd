@@ -9,6 +9,8 @@ const TEX_ASPHALT_GROUND: String = "res://assets/textures/env/asphalt_ground_til
 const TEX_ENV_RUST_METAL: String = "res://assets/textures/env/hud_plate_bg.jpg"
 const TEX_ENV_CRATE_WOOD: String = "res://assets/textures/env/community_panel_bg.jpg"
 
+const TEX_UI_INVENTORY_BACKDROP: String = "res://assets/textures/ui/inventory_backdrop.jpg"
+
 const DIR_PORTRAITS: String = "res://assets/textures/ui/portraits/"
 const DIR_ICONS: String = "res://assets/textures/ui/icons/"
 const DIR_ITEM_ICONS: String = "res://assets/textures/ui/icons/items/"
@@ -125,6 +127,16 @@ static func make_screen_backdrop_style(
 	var sbt := StyleBoxTexture.new()
 	sbt.texture = get_screen_backdrop_texture(center_col, edge_col)
 	return sbt
+
+
+static func make_inventory_backdrop_style() -> StyleBoxTexture:
+	var tex: Texture2D = load_texture(TEX_UI_INVENTORY_BACKDROP)
+	if tex != null:
+		var sbt := StyleBoxTexture.new()
+		sbt.texture = tex
+		sbt.modulate_color = Color(0.96, 0.97, 0.99, 1.0)
+		return sbt
+	return make_screen_backdrop_style()
 
 
 static func create_grain_overlay() -> TextureRect:

@@ -13,8 +13,10 @@ signal ranged_unequip_to_cell_requested(slot_idx: int, target_cell: Vector2i, de
 signal mod_detach_to_cell_requested(slot_idx: int, mod_slot_type: int, target_cell: Vector2i, dest_kind: StringName)
 signal grid_transfer_requested(from_kind: StringName, to_kind: StringName, instance_id: StringName, target_cell: Vector2i)
 
+const CELL_GAP: float = 4.0
+
 var source_kind: StringName = &"backpack"
-var cell_size: float = 36.0
+var cell_size: float = 48.0
 var grid_logic: GridInventoryLogic
 var templates: Dictionary = {}
 var char_id: StringName = &""
@@ -215,66 +217,76 @@ func _draw() -> void:
 	var max_r: int = grid_logic.max_rows if grid_logic != null else GridInventoryLogic.DEFAULT_MAX_ROWS
 	var unlocked_r: int = grid_logic.unlocked_rows if grid_logic != null else GridInventoryLogic.DEFAULT_BASE_ROWS
 	var font: Font = ThemeDB.fallback_font
+	var half_gap: float = CELL_GAP * 0.5
 
-	# 1. Celdas base (desbloqueadas vs bloqueadas por Capacidad de Carga)
+	# 1. Celdas base espaciadas y translúcidas (desbloqueadas vs bloqueadas por Capacidad de Carga)
 	for y: int in max_r:
 		var is_unlocked: bool = (y < unlocked_r) and not locked_override
 		for x: int in cols:
-			var cell_rect := Rect2(Vector2(float(x) * cell_size, float(y) * cell_size), Vector2(cell_size, cell_size))
+			var cell_rect := Rect2(
+				Vector2(float(x) * cell_size + half_gap, float(y) * cell_size + half_gap),
+				Vector2(cell_size - CELL_GAP, cell_size - CELL_GAP)
+			)
 			if is_unlocked:
-				UiChrome.draw_recessed_slot(self, cell_rect, UiPalette.SLOT_BG, UiPalette.BORDER_SLOT, 1.0)
+				UiChrome.draw_tactical_slot(self, cell_rect, UiPalette.SLOT_SMOKY_BG, UiPalette.SLOT_SMOKY_BORDER, 1.0, false)
 			else:
-				draw_rect(cell_rect, UiPalette.SLOT_LOCKED_BG, true)
-				draw_rect(cell_rect, UiPalette.BORDER_SLOT_LOCKED, false, 1.0)
-				draw_line(cell_rect.position + Vector2(5, 5), cell_rect.end - Vector2(5, 5), Color(0.28, 0.20, 0.20, 0.26), 1.0)
+				draw_rect(cell_rect, UiPalette.SLOT_SMOKY_LOCKED_BG, true)
+				draw_rect(cell_rect, Color(0.18, 0.20, 0.23, 0.36), false, 1.0)
+				var cc: Vector2 = cell_rect.get_center()
+				var tick_c := Color(0.38, 0.41, 0.46, 0.22)
+				draw_line(cc + Vector2(-3.0, -3.0), cc + Vector2(3.0, 3.0), tick_c, 1.0)
+				draw_line(cc + Vector2(3.0, -3.0), cc + Vector2(-3.0, 3.0), tick_c, 1.0)
 
 	if grid_logic == null:
 		return
 
-	# 2. Instancias de ítems en su rectángulo fijo sin rotación
+	# 2. Instancias de ítems en su rectángulo unificado con aire entre casillas
 	for inst: ItemInstanceLogic in grid_logic.items.values():
 		if inst.grid_pos.x < 0 or inst.grid_pos.y < 0:
 			continue
 		var sz: Vector2i = inst.get_grid_size(templates)
 		var tmpl: Resource = inst.get_template(templates)
-		var accent: Color = InventoryItemVisuals.get_category_color(tmpl)
 		var tile_rect := Rect2(
-			Vector2(float(inst.grid_pos.x) * cell_size + 1.5, float(inst.grid_pos.y) * cell_size + 1.5),
-			Vector2(float(sz.x) * cell_size - 3.0, float(sz.y) * cell_size - 3.0)
+			Vector2(float(inst.grid_pos.x) * cell_size + half_gap, float(inst.grid_pos.y) * cell_size + half_gap),
+			Vector2(float(sz.x) * cell_size - CELL_GAP, float(sz.y) * cell_size - CELL_GAP)
 		)
 		var is_sel: bool = (inst.instance_id == selected_instance_id)
-		var fill_col: Color = UiPalette.SLOT_SELECTED_BG if is_sel else Color(0.145, 0.158, 0.176, 0.98)
-		var border_col: Color = UiPalette.BORDER_SELECTED if is_sel else Color(accent.r, accent.g, accent.b, 0.45)
+		var fill_col: Color = UiPalette.SLOT_SMOKY_SELECTED_BG if is_sel else UiPalette.SLOT_SMOKY_OCCUPIED_BG
+		var border_col: Color = UiPalette.SLOT_SMOKY_BORDER_ACTIVE if is_sel else Color(0.38, 0.41, 0.46, 0.88)
 
-		UiChrome.draw_recessed_slot(self, tile_rect, fill_col, border_col, 1.5 if is_sel else 1.0, is_sel, accent)
+		UiChrome.draw_tactical_slot(self, tile_rect, fill_col, border_col, 1.5 if is_sel else 1.0, is_sel)
 
-		var icon_rect := Rect2(tile_rect.position + Vector2(3.0, 10.0), tile_rect.size - Vector2(6.0, 18.0))
+		var pad: float = 4.0 if cell_size >= 40.0 else 3.0
+		var icon_rect := Rect2(tile_rect.position + Vector2(pad, pad), tile_rect.size - Vector2(pad * 2.0, pad * 2.0))
 		InventoryItemVisuals.draw_item_graphic(self, icon_rect, inst.item_id, tmpl)
 
-		# Etiqueta corta en esquina superior izquierda
-		var code: String = InventoryItemVisuals.get_short_code(inst.item_id, tmpl)
-		draw_string(font, tile_rect.position + Vector2(6.0, 11.0), code, HORIZONTAL_ALIGNMENT_LEFT, tile_rect.size.x - 10.0, 9, UiPalette.TEXT_SECONDARY)
-
-		# Pila / cargador en esquina inferior derecha
-		if inst.stack_count > 1:
-			draw_string(font, Vector2(tile_rect.position.x + 4.0, tile_rect.end.y - 4.0), "x%d" % inst.stack_count, HORIZONTAL_ALIGNMENT_RIGHT, tile_rect.size.x - 8.0, 10, UiPalette.TEXT_TITLE)
+		# Contador limpio en esquina superior izquierda (pila, medicina o cargador)
+		if inst.stack_count > 1 or tmpl is MedicineData or tmpl is AmmoTypeData:
+			draw_string(font, tile_rect.position + Vector2(5.0, 12.0), "%d" % inst.stack_count, HORIZONTAL_ALIGNMENT_LEFT, tile_rect.size.x - 10.0, 10, UiPalette.TEXT_TITLE)
 		elif tmpl is RangedWeaponData:
-			draw_string(font, Vector2(tile_rect.position.x + 4.0, tile_rect.end.y - 4.0), "%d" % inst.mag_ammo, HORIZONTAL_ALIGNMENT_RIGHT, tile_rect.size.x - 8.0, 10, UiPalette.TEXT_SECONDARY)
-			# Pips de mods instalados
+			draw_string(font, tile_rect.position + Vector2(5.0, 12.0), "%d" % inst.mag_ammo, HORIZONTAL_ALIGNMENT_LEFT, tile_rect.size.x - 10.0, 10, UiPalette.TEXT_SECONDARY)
+
+		# Código corto discreto solo en munición/mods donde ayuda a distinguir calibres al instante
+		if tmpl is AmmoTypeData or tmpl is WeaponModData:
+			var code: String = InventoryItemVisuals.get_short_code(inst.item_id, tmpl)
+			draw_string(font, Vector2(tile_rect.position.x + 5.0, tile_rect.end.y - 4.0), code, HORIZONTAL_ALIGNMENT_LEFT, tile_rect.size.x - 10.0, 8, UiPalette.TEXT_MUTED)
+
+		# Pips de mods instalados en esquina inferior derecha de armas
+		if tmpl is RangedWeaponData and not inst.installed_mods.is_empty():
 			var pip_i: int = 0
 			for m_slot: Variant in inst.installed_mods.keys():
-				var px: float = tile_rect.position.x + 7.0 + float(pip_i) * 7.0
+				var px: float = tile_rect.end.x - 7.0 - float(pip_i) * 7.0
 				var py: float = tile_rect.end.y - 7.0
-				draw_circle(Vector2(px, py), 2.3, Color(0.38, 0.88, 0.92, 0.95))
+				draw_circle(Vector2(px, py), 2.2, Color(0.45, 0.88, 0.94, 0.95))
 				pip_i += 1
 
 	# 3. Preview verde/rojo al arrastrar encima
 	if _hover_active and _hover_cell.x >= 0 and _hover_cell.y >= 0:
 		var preview_rect := Rect2(
-			Vector2(float(_hover_cell.x) * cell_size + 1.0, float(_hover_cell.y) * cell_size + 1.0),
-			Vector2(float(_hover_size.x) * cell_size - 2.0, float(_hover_size.y) * cell_size - 2.0)
+			Vector2(float(_hover_cell.x) * cell_size + half_gap, float(_hover_cell.y) * cell_size + half_gap),
+			Vector2(float(_hover_size.x) * cell_size - CELL_GAP, float(_hover_size.y) * cell_size - CELL_GAP)
 		)
 		var h_fill := Color(0.18, 0.62, 0.30, 0.28) if _hover_valid else Color(0.78, 0.20, 0.20, 0.30)
 		var h_brd := UiPalette.STATUS_OK if _hover_valid else UiPalette.STATUS_DANGER
 		draw_rect(preview_rect, h_fill, true)
-		draw_rect(preview_rect, h_brd, false, 2.0)
+		draw_rect(preview_rect, h_brd, false, 1.5)
