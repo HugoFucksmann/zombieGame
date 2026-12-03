@@ -3,7 +3,7 @@ extends RefCounted
 
 ## Progresión pura de un superviviente:
 ## - Tirada inicial 4d6 en 6 stats base (Reducción de daño % arranca en 0).
-## - Grafo compartido de 67 nodos estilo PoE (6 inicios gratuitos por clase + 61 comprables).
+## - Grafo compartido de 102 nodos estilo PoE (6 inicios gratuitos por clase + 96 comprables).
 ## - Lee reglas, topes, curva de XP y árbol compartido desde `res://data/`.
 ## - Combina tirada + puntos + árbol + bonos de equipamiento por zona corporal.
 

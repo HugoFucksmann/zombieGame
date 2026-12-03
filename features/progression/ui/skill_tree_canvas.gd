@@ -1,7 +1,7 @@
 class_name SkillTreeCanvas
 extends Control
 
-## Lienzo interactivo con pan/zoom del árbol radial compartido (67 nodos estilo PoE):
+## Lienzo interactivo con pan/zoom del árbol radial compartido (102 nodos estilo PoE):
 ## - Rueda del ratón: zoom centrado en el cursor.
 ## - Arrastrar (izq >5px, medio o derecho): paneo libre.
 ## - Clic izquierdo: seleccionar nodo para inspeccionar / comprar.
@@ -9,7 +9,7 @@ extends Control
 
 signal node_selected(skill_id: StringName)
 
-const ZOOM_MIN: float = 0.32
+const ZOOM_MIN: float = 0.20
 const ZOOM_MAX: float = 1.85
 const ZOOM_STEP: float = 1.18
 const DRAG_THRESHOLD: float = 5.0
@@ -18,7 +18,7 @@ var prog: CharacterProgressionLogic
 var selected_skill_id: StringName = &""
 var hovered_skill_id: StringName = &""
 
-var zoom: float = 0.52
+var zoom: float = 0.36
 var pan_offset: Vector2 = Vector2.ZERO
 
 var _screen_centers: Dictionary = {} # skill_id -> Vector2 (coordenadas en pantalla)
@@ -146,8 +146,8 @@ func center_on_start() -> void:
 		fit_tree()
 		return
 	var view_h: float = maxf(260.0, size.y)
-	zoom = clampf(view_h / 980.0, 0.44, 0.88)
-	var focus_world: Vector2 = start_node.graph_pos * 0.48
+	zoom = clampf(view_h / 1220.0, 0.32, 0.78)
+	var focus_world: Vector2 = start_node.graph_pos * 0.58
 	pan_offset = -focus_world * zoom
 	_recompute_screen_positions()
 	queue_redraw()
@@ -323,43 +323,44 @@ func _draw_backdrop_and_guides(font: Font) -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.024, 0.032, 0.56), true)
 
 	var origin: Vector2 = _world_to_screen(Vector2.ZERO)
-	for r_world: float in [165.0, 320.0, 495.0, 695.0]:
+	for r_world: float in [108.0, 402.0, 490.0, 635.0, 1015.0]:
 		var r_px: float = r_world * zoom
-		var ring_col: Color = Color(0.72, 0.58, 0.30, 0.22) if is_equal_approx(r_world, 320.0) else Color(0.32, 0.36, 0.42, 0.14)
+		var is_ring: bool = is_equal_approx(r_world, 490.0) or is_equal_approx(r_world, 635.0)
+		var ring_col: Color = Color(0.72, 0.58, 0.30, 0.22) if is_ring else Color(0.32, 0.36, 0.42, 0.14)
 		draw_arc(origin, r_px, 0.0, TAU, 72, ring_col, 1.2, true)
 
 	for arm_idx: int in 6:
 		var ang: float = deg_to_rad(-90.0 + float(arm_idx) * 60.0)
-		var p_end: Vector2 = _world_to_screen(Vector2(cos(ang), sin(ang)) * 710.0)
+		var p_end: Vector2 = _world_to_screen(Vector2(cos(ang), sin(ang)) * 1030.0)
 		draw_line(origin, p_end, Color(0.36, 0.33, 0.26, 0.14), 1.0, true)
 
-	if zoom >= 0.36:
+	if zoom >= 0.22:
 		var lbl_specs: Array[Dictionary] = [
-			{"pos": Vector2(0.0, -748.0), "text": "SOLDADO (RIFLES)"},
-			{"pos": Vector2(648.0, -374.0), "text": "FRANCOTIRADOR"},
-			{"pos": Vector2(648.0, 374.0), "text": "CAZADOR (ARCOS)"},
-			{"pos": Vector2(0.0, 756.0), "text": "ASALTANTE (SUBFUSIL)"},
-			{"pos": Vector2(-648.0, 374.0), "text": "BREACHER (ESCOPETAS)"},
-			{"pos": Vector2(-648.0, -374.0), "text": "PISTOLERO"},
-			{"pos": Vector2(360.0, -610.0), "text": "DISTANCIA"},
-			{"pos": Vector2(690.0, 0.0), "text": "MOVILIDAD"},
-			{"pos": Vector2(-360.0, 610.0), "text": "MELEE"},
-			{"pos": Vector2(-690.0, 0.0), "text": "RESISTENCIA"},
-			{"pos": Vector2(-148.0, -245.0), "text": "MÉDICO"},
-			{"pos": Vector2(148.0, 245.0), "text": "MECÁNICO"},
+			{"pos": Vector2(0.0, -1072.0), "text": "SOLDADO (RIFLES)"},
+			{"pos": Vector2(930.0, -537.0), "text": "FRANCOTIRADOR"},
+			{"pos": Vector2(930.0, 537.0), "text": "CAZADOR (ARCOS)"},
+			{"pos": Vector2(0.0, 1078.0), "text": "ASALTANTE (SUBFUSIL)"},
+			{"pos": Vector2(-930.0, 537.0), "text": "BREACHER (ESCOPETAS)"},
+			{"pos": Vector2(-930.0, -537.0), "text": "PISTOLERO"},
+			{"pos": Vector2(215.0, -372.0), "text": "DISTANCIA"},
+			{"pos": Vector2(422.0, 0.0), "text": "MOVILIDAD"},
+			{"pos": Vector2(215.0, 372.0), "text": "MECÁNICO"},
+			{"pos": Vector2(-215.0, 372.0), "text": "MELEE"},
+			{"pos": Vector2(-422.0, 0.0), "text": "RESISTENCIA"},
+			{"pos": Vector2(-215.0, -372.0), "text": "MÉDICO"},
 		]
-		var fsize: int = clampi(int(roundf(14.0 * zoom)), 9, 14)
+		var fsize: int = clampi(int(roundf(15.0 * zoom)), 9, 14)
 		for spec: Dictionary in lbl_specs:
 			var sp: Vector2 = _world_to_screen(spec["pos"] as Vector2)
 			var txt: String = str(spec["text"])
 			draw_string(
 				font,
-				sp + Vector2(-72.0, 4.0),
+				sp + Vector2(-78.0, 4.0),
 				txt,
 				HORIZONTAL_ALIGNMENT_CENTER,
-				144.0,
+				156.0,
 				fsize,
-				Color(0.84, 0.76, 0.54, 0.62)
+				Color(0.84, 0.76, 0.54, 0.68)
 			)
 
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.36, 0.31, 0.22, 0.90), false, 1.5)
