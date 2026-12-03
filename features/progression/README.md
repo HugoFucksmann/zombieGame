@@ -1,19 +1,21 @@
 # features/progression/
 
-Progresión por personaje: tirada inicial `4d6`, árbol de habilidades por clase y mejora de atributos comunes.
+Progresión por personaje: tirada inicial `4d6`, árbol compartido radial de 67 nodos estilo *Path of Exile* y mejora de atributos comunes.
 
 ## Reglas
 
 - **XP exclusiva del activo**: la experiencia solo se otorga al matar `zombie_common` (`30`) y `zombie_tank` (`130`) y se asigna únicamente a `active_char_id`. Curva: `100 + 40 × (nivel − 1)`, tope nivel `25` (`+1` punto de árbol y `+2` de stats por nivel, incluido el `1`).
-- **Árbol de habilidades**: provisional por clase hasta Paso 2 (asignación irreversible).
-- **Atributos comunes**: `7` stats mejorables leídos desde `ProgressionConfigData` (`6` tirados con `4d6` con `mobility` unificada + `damage_reduction` iniciando en `0%`). Topes: `9` pts en `carry_capacity` (`+1` fila cada `3` pts y `+1` si tirada `>= 14`), `10` pts en el resto (`+5%` vida/stamina/recup, `+2%` movilidad, `-3%` cooldown de esquive, `+4%` DR multiplicativo hasta tope `70%`).
-- **Stats efectivos**: combinan tirada base + puntos de stat + nodos del árbol + bonos de equipamiento recibidos por evento (`base × (1 + stats + árbol)`).
+- **Árbol compartido (67 nodos)**: definido en `res://data/progression/shared_skill_tree.tres` (`SkillTreeData`). Todos los supervivientes ven el mismo grafo (`6` inicios gratuitos por clase + `61` nodos comprables en asignación irreversible, `1` punto por nodo con al menos un vecino comprado).
+  - **Puntas por clase**: los bonos de arma de cada punta aplican solo a la `weapon_category` de su clase; los bonos comunes de zonas/anillo aplican a todas las armas y los porcentajes del árbol se suman entre sí (`1 + stats + árbol`).
+  - **Nodos pendientes**: si dan paso a otros nodos (`zone_medic_2`, `zone_mechanic_1..3`) se pueden comprar con aviso; si cierran cadena (`zone_mechanic_4`, `zone_toughness_4`) permanecen visibles pero bloqueados (`pending_blocks_purchase = true`).
+- **Atributos comunes**: `7` stats mejorables leídos desde `ProgressionConfigData` (`6` tirados con `4d6` alrededor de `10` con `mobility` unificada + `damage_reduction` iniciando en `0%`). Topes: `9` pts en `carry_capacity` (`+1` fila si tirada `>= 14`, `+1` cada `3` pts, hasta `+2` árbol y `+3` equipo, máx `13`), `10` pts en el resto (`+5%` vida/stamina/recup, `+2%` movilidad, `-3%` cooldown de esquive, `+4%` DR multiplicativo más puntos porcentuales del árbol hasta tope `70%`).
+- **Stats efectivos**: combinan tirada base centrada en `10` + puntos de stat + nodos del árbol + bonos de equipamiento recibidos por evento (`base × (1 + stats + árbol)`).
 
 ## Capas
 
 - `logic/`: `StatRollerLogic`, `CharacterProgressionLogic` (`to_dict`/`from_dict`), `ClassCatalog`.
 - `nodes/`: `ProgressionService` (`export_state`/`import_state`).
-- `ui/`: `ProgressionPanel`, `SkillTreeCanvas`, `ProgressionAttributesView`.
+- `ui/`: `ProgressionPanel`, `SkillTreeCanvas` (pan/zoom radial), `ProgressionAttributesView`.
 
 ## Eventos (`EventBus`)
 

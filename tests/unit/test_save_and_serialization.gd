@@ -13,7 +13,7 @@ func run() -> void:
 	_test_zombie_record_and_sim_json_roundtrip()
 	_test_save_envelope_and_repository_backup_recovery()
 	_test_save_service_priority_order_and_reset()
-	_test_v1_to_v2_save_migration()
+	_test_rejects_v1_save_without_modifying_file()
 
 
 func _json_roundtrip(payload: Dictionary) -> Dictionary:
@@ -140,20 +140,23 @@ func _test_character_progression_json_roundtrip() -> void:
 	}
 	var prog := CharacterProgressionLogic.new(&"c1", breacher, rolled)
 	prog.add_xp(140)
-	prog.invest_skill(&"b_choke")
+	assert_true(prog.invest_skill(&"tip_breacher_1"), "invests connected tip_breacher_1 skill")
 	prog.invest_stat(StatDefinitionData.STAT_MAX_HP)
 	prog.invest_stat(StatDefinitionData.STAT_DAMAGE_REDUCTION)
 
 	var raw: Dictionary = _json_roundtrip(prog.to_dict())
-	# Incluye un skill inválido para comprobar saneado
+	# Incluye un skill inválido y el inicio de otra clase para comprobar saneado
 	(raw["skill_ranks"] as Dictionary)["nonexistent_skill"] = 3
+	(raw["skill_ranks"] as Dictionary)["start_soldier"] = 1
 
 	var restored := CharacterProgressionLogic.from_dict(raw, breacher)
 	assert_eq(restored.char_id, &"c1", "preserves progression char_id")
 	assert_eq(restored.level, prog.level, "preserves level")
 	assert_eq(restored.xp, prog.xp, "preserves remainder XP")
-	assert_eq(int(restored.skill_ranks.get(&"b_choke", 0)), 1, "preserves valid skill rank")
+	assert_eq(int(restored.skill_ranks.get(&"start_breacher", 0)), 1, "preserves free breacher starting node")
+	assert_eq(int(restored.skill_ranks.get(&"tip_breacher_1", 0)), 1, "preserves valid skill rank")
 	assert_false(restored.skill_ranks.has(&"nonexistent_skill"), "ignores unknown skill IDs")
+	assert_false(restored.skill_ranks.has(&"start_soldier"), "ignores other class starting node")
 	assert_eq(int(restored.stat_upgrade_levels.get(StatDefinitionData.STAT_MAX_HP, 0)), 1, "preserves stat upgrade level")
 	assert_eq(int(restored.rolled_base_stats.get(StatDefinitionData.STAT_CARRY_CAPACITY, 0)), 16, "preserves rolled base stat")
 
@@ -272,114 +275,79 @@ func _test_save_service_priority_order_and_reset() -> void:
 	svc.free()
 
 
-func _test_v1_to_v2_save_migration() -> void:
-	var templates: Dictionary = GameDataCatalog.load_all_item_templates()
-	var class_map: Dictionary = GameDataCatalog.load_class_map()
-	var soldier: CharacterClassData = class_map.get(&"soldier", null) as CharacterClassData
-	var id_gen := IdGenerator.new()
-
+func _test_rejects_v1_save_without_modifying_file() -> void:
 	var v1_envelope: Dictionary = {
 		"format": SaveEnvelopeLogic.FORMAT_ID,
 		"schema_version": 1,
 		"playtime_sec": 320.0,
 		"summary": {"active_name": "Rick"},
 		"sections": {
-			"progression": {
-				"active_char_id": "c_1",
-				"profiles": {
-					"c_1": {
-						"char_id": "c_1",
-						"class_id": "soldier",
-						"level": 4,
-						"xp": 300,
-						"xp_to_next": 210,
-						"available_skill_points": 0,
-						"available_stat_points": 1,
-						"rolled_base_stats": {
-							"max_hp": 12,
-							"max_stamina": 11,
-							"stamina_regen": 10,
-							"walk_speed": 15,
-							"sprint_speed": 12,
-							"carry_capacity": 12,
-							"dodge_cooldown": 10,
-						},
-						"skill_ranks": {"s_rifle": 2},
-						"stat_upgrade_levels": {"carry_capacity": 4, "max_hp": 3},
-					},
-				},
-			},
-			"community": {
-				"roster": {
-					"active_char_id": "c_1",
-					"members": {
-						"c_1": {
-							"char_id": "c_1",
-							"class_id": "soldier",
-							"rolled_stats": {
-								"max_hp": 12,
-								"walk_speed": 9,
-								"sprint_speed": 12,
-								"carry_capacity": 12,
-							},
-						},
-					},
-				},
-				"inventories": {
-					"c_1": {
-						"char_id": "c_1",
-						"class_id": "soldier",
-						"carry_stat_rows_bonus": 2,
-						"equipped_armor": {},
-						"backpack": {
-							"columns": 8,
-							"max_rows": 8,
-							"unlocked_rows": 6,
-							"items": [
-								{
-									"instance_id": "itm_row5",
-									"item_id": "med_bandage",
-									"stack_count": 2,
-									"mag_ammo": 0,
-									"grid_pos": [0, 5],
-									"installed_mods": {},
-								},
-							],
-						},
-					},
-				},
-			},
+			"progression": {"active_char_id": "c_1", "profiles": {}},
+			"community": {"roster": {}, "inventories": {}},
 		},
 	}
 
-	assert_true(bool(SaveEnvelopeLogic.validate(v1_envelope)["ok"]), "accepts v1 save envelope for migration")
-	var migrated: Dictionary = SaveEnvelopeLogic.migrate(v1_envelope)
-	assert_eq(int(migrated.get("schema_version", 0)), SaveEnvelopeLogic.SCHEMA_VERSION, "bumps schema_version to 2")
+	var val_v1: Dictionary = SaveEnvelopeLogic.validate(v1_envelope)
+	assert_false(bool(val_v1["ok"]), "rejects v1 save envelope")
+	assert_true(str(val_v1["error"]).contains("incompatible"), "v1 rejection explains incompatibility")
 
-	var m_prof: Dictionary = migrated["sections"]["progression"]["profiles"]["c_1"] as Dictionary
-	assert_eq(int(m_prof["level"]), 4, "preserves level across v1->v2 migration")
-	assert_eq(int(m_prof["xp_to_next"]), 220, "recomputes level 4 xp_to_next = 100 + 40*3")
-	assert_eq(int(m_prof["xp"]), 219, "clamps overflow xp to req - 1")
-	assert_eq(int(m_prof["available_skill_points"]), 4, "refunds level * 1 skill points")
-	assert_eq(int(m_prof["available_stat_points"]), 8, "refunds level * 2 stat points")
-	assert_true((m_prof["skill_ranks"] as Dictionary).is_empty(), "resets skill_ranks on v1->v2 migration")
-	assert_true((m_prof["stat_upgrade_levels"] as Dictionary).is_empty(), "resets stat_upgrade_levels on v1->v2 migration")
+	var v0_envelope: Dictionary = v1_envelope.duplicate(true)
+	v0_envelope["schema_version"] = 0
+	assert_false(bool(SaveEnvelopeLogic.validate(v0_envelope)["ok"]), "rejects legacy v0 save envelope")
 
-	var m_rolled: Dictionary = m_prof["rolled_base_stats"] as Dictionary
-	assert_eq(int(m_rolled["mobility"]), 14, "merges walk_speed(15) and sprint_speed(12) into rounded mobility(14)")
-	assert_false(m_rolled.has("walk_speed") or m_rolled.has("sprint_speed"), "removes legacy walk/sprint speed keys")
+	var repo := SaveRepositoryLogic.new(TEST_SAVE_DIR)
+	repo.delete_slot("legacy_v1")
+	assert_eq(repo.ensure_directory(), OK, "creates temp save directory for v1 rejection test")
 
-	var m_roster_rolled: Dictionary = migrated["sections"]["community"]["roster"]["members"]["c_1"]["rolled_stats"] as Dictionary
-	assert_eq(int(m_roster_rolled["mobility"]), 11, "migrates roster member walk(9)/sprint(12) to mobility(11)")
+	var primary_path: String = repo.get_slot_path("legacy_v1")
+	var bak_path: String = repo.get_backup_path("legacy_v1")
+	var v1_json: String = JSON.stringify(v1_envelope, "\t")
+	var f_prim: FileAccess = FileAccess.open(primary_path, FileAccess.WRITE)
+	assert_true(f_prim != null, "writes mock v1 primary save to disk")
+	f_prim.store_string(v1_json)
+	f_prim.close()
 
-	var m_inv_dict: Dictionary = migrated["sections"]["community"]["inventories"]["c_1"] as Dictionary
-	assert_eq(int(m_inv_dict["carry_stat_rows_bonus"]), 0, "resets carry_stat_rows_bonus after stat refund")
-	assert_eq(int(m_inv_dict["backpack"]["max_rows"]), 13, "upgrades backpack max_rows to 13")
+	var f_bak: FileAccess = FileAccess.open(bak_path, FileAccess.WRITE)
+	assert_true(f_bak != null, "writes mock v1 backup save to disk")
+	f_bak.store_string(v1_json)
+	f_bak.close()
 
-	var restored_prog := CharacterProgressionLogic.from_dict(m_prof, soldier)
-	assert_eq(restored_prog.level, 4, "restores migrated progression level")
-	assert_eq(restored_prog.available_stat_points, 8, "restores refunded stat points")
+	var inspect_res: Dictionary = repo.inspect_slot("legacy_v1")
+	assert_true(bool(inspect_res["exists"]), "inspect_slot detects existing v1 save")
+	assert_false(bool(inspect_res["ok"]), "inspect_slot marks v1 save incompatible")
+	assert_true(str(inspect_res["error"]).contains("incompatible"), "inspect_slot surfaces clear error")
 
-	var restored_inv := CharacterInventoryLogic.from_dict(m_inv_dict, soldier, templates, id_gen)
-	assert_eq(restored_inv.backpack.get_total_count(&"med_bandage"), 2, "preserves item on row 5 non-destructively after migration")
-	assert_true(restored_inv.has_overflow_rows(), "flags temporary overflow rows when item sits above new base capacity")
+	var svc := SaveService.new()
+	svc.repository = repo
+	var emitted_signals: Array[Dictionary] = []
+	var signal_cb := func(slot_name: String, success: bool, msg: String) -> void:
+		emitted_signals.append({"slot": slot_name, "ok": success, "msg": msg})
+	EventBus.load_game_completed.connect(signal_cb)
+
+	var load_ok: bool = svc.load_game("legacy_v1")
+	EventBus.load_game_completed.disconnect(signal_cb)
+
+	assert_false(load_ok, "SaveService.load_game refuses to load v1 save")
+	assert_eq(emitted_signals.size(), 1, "emits load_game_completed on rejection")
+	assert_false(bool(emitted_signals[0]["ok"]), "emitted load_game_completed reports failure")
+	assert_true(str(emitted_signals[0]["msg"]).contains("incompatible"), "emitted error explains incompatibility")
+
+	# Verifica que no se borró ni sobrescribió ningún archivo v1 en disco
+	assert_true(FileAccess.file_exists(primary_path), "does not delete rejected primary v1 save")
+	assert_true(FileAccess.file_exists(bak_path), "does not delete rejected backup v1 save")
+	var check_prim: FileAccess = FileAccess.open(primary_path, FileAccess.READ)
+	assert_eq(check_prim.get_as_text(), v1_json, "does not overwrite or alter primary v1 save file")
+	check_prim.close()
+	var check_bak: FileAccess = FileAccess.open(bak_path, FileAccess.READ)
+	assert_eq(check_bak.get_as_text(), v1_json, "does not overwrite or alter backup v1 save file")
+	check_bak.close()
+
+	# Verifica también respaldo v1 huérfano sin archivo primario
+	DirAccess.remove_absolute(primary_path)
+	var bak_only_load: Dictionary = repo.load_slot("legacy_v1")
+	assert_false(bool(bak_only_load["ok"]), "rejects standalone v1 backup")
+	assert_true(str(bak_only_load["error"]).contains("incompatible"), "standalone v1 backup returns incompatibility reason")
+
+	svc.free()
+	repo.delete_slot("legacy_v1")
+	DirAccess.remove_absolute(TEST_SAVE_DIR)

@@ -25,7 +25,6 @@ const CATEGORY_LABELS: Dictionary = {
 @export var starting_equipment_ids: Array[StringName] = []
 @export var starting_medicines: Dictionary = {"med_bandage": 2, "med_painkiller": 1}
 @export var starting_ammo: Dictionary = {"ammo_rifle": 90, "ammo_pistol": 30}
-@export var skill_nodes: Array[SkillNodeData] = []
 
 
 func allows_primary_category(category: int) -> bool:

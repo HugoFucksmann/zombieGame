@@ -96,30 +96,96 @@ func save_slot(slot_name: String, envelope: Dictionary) -> Dictionary:
 func load_slot(slot_name: String) -> Dictionary:
 	var slot_path: String = get_slot_path(slot_name)
 	var bak_path: String = get_backup_path(slot_name)
+	var has_primary: bool = FileAccess.file_exists(slot_path)
+	var has_bak: bool = FileAccess.file_exists(bak_path)
 
-	var primary_res: Dictionary = _try_read_and_validate(slot_path)
-	if bool(primary_res["ok"]):
-		return {
-			"ok": true,
-			"error": "",
-			"data": SaveEnvelopeLogic.migrate(primary_res["data"] as Dictionary),
-			"from_backup": false,
-		}
+	var primary_res: Dictionary = {}
+	if has_primary:
+		primary_res = _try_read_and_validate(slot_path)
+		if bool(primary_res["ok"]):
+			return {
+				"ok": true,
+				"error": "",
+				"data": (primary_res["data"] as Dictionary).duplicate(true),
+				"from_backup": false,
+			}
 
-	if FileAccess.file_exists(bak_path):
-		var bak_res: Dictionary = _try_read_and_validate(bak_path)
+	var bak_res: Dictionary = {}
+	if has_bak:
+		bak_res = _try_read_and_validate(bak_path)
 		if bool(bak_res["ok"]):
 			return {
 				"ok": true,
 				"error": "",
-				"data": SaveEnvelopeLogic.migrate(bak_res["data"] as Dictionary),
+				"data": (bak_res["data"] as Dictionary).duplicate(true),
 				"from_backup": true,
 			}
 
-	var err_msg: String = str(primary_res.get("error", "No existe la partida guardada."))
-	if not FileAccess.file_exists(slot_path) and not FileAccess.file_exists(bak_path):
-		err_msg = "No hay partida guardada en '%s'." % sanitize_slot_name(slot_name)
+	if not has_primary and not has_bak:
+		return {
+			"ok": false,
+			"error": "No hay partida guardada en '%s'." % sanitize_slot_name(slot_name),
+			"data": {},
+			"from_backup": false,
+		}
+
+	var err_msg: String = str(primary_res.get("error", "")) if has_primary else str(bak_res.get("error", ""))
+	if err_msg.is_empty():
+		err_msg = "Partida guardada inválida o incompatible en '%s'." % sanitize_slot_name(slot_name)
 	return {"ok": false, "error": err_msg, "data": {}, "from_backup": false}
+
+
+func inspect_slot(slot_name: String) -> Dictionary:
+	## Inspección de solo lectura de una ranura sin modificar ni borrar archivos en disco.
+	var slot_path: String = get_slot_path(slot_name)
+	var bak_path: String = get_backup_path(slot_name)
+	var has_primary: bool = FileAccess.file_exists(slot_path)
+	var has_bak: bool = FileAccess.file_exists(bak_path)
+	if not has_primary and not has_bak:
+		return {
+			"exists": false,
+			"ok": false,
+			"error": "",
+			"summary": {},
+			"from_backup": false,
+		}
+
+	var primary_res: Dictionary = {}
+	if has_primary:
+		primary_res = _try_read_and_validate(slot_path)
+		if bool(primary_res.get("ok", false)):
+			var p_data: Dictionary = primary_res["data"] as Dictionary
+			return {
+				"exists": true,
+				"ok": true,
+				"error": "",
+				"summary": (p_data.get("summary", {}) as Dictionary).duplicate(true),
+				"from_backup": false,
+			}
+
+	var bak_res: Dictionary = {}
+	if has_bak:
+		bak_res = _try_read_and_validate(bak_path)
+		if bool(bak_res.get("ok", false)):
+			var b_data: Dictionary = bak_res["data"] as Dictionary
+			return {
+				"exists": true,
+				"ok": true,
+				"error": "",
+				"summary": (b_data.get("summary", {}) as Dictionary).duplicate(true),
+				"from_backup": true,
+			}
+
+	var err_msg: String = str(primary_res.get("error", "")) if has_primary else str(bak_res.get("error", ""))
+	if err_msg.is_empty():
+		err_msg = "Partida guardada inválida o incompatible en '%s'." % sanitize_slot_name(slot_name)
+	return {
+		"exists": true,
+		"ok": false,
+		"error": err_msg,
+		"summary": {},
+		"from_backup": false,
+	}
 
 
 func delete_slot(slot_name: String) -> bool:

@@ -13,6 +13,12 @@ xp_by_entity_type = {
 &"zombie_common": 30,
 &"zombie_tank": 130
 }
+base_max_hp = 110.0
+hp_per_roll_point = 2.5
+base_max_stamina = 105.0
+stamina_per_roll_point = 2.5
+base_stamina_regen = 24.0
+stamina_regen_per_roll_point = 0.6
 default_stat_max_points = 10
 stat_max_points_overrides = {
 &"carry_capacity": 9
@@ -31,3 +37,5 @@ base_grid_rows = 4
 max_grid_rows = 13
 carry_roll_bonus_threshold = 14
 carry_points_per_row = 3
+max_carry_skill_rows = 2
+max_carry_equipment_rows = 3

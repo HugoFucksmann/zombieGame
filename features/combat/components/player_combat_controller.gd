@@ -155,7 +155,8 @@ func _step_weapons_and_aim(frame: PlayerInputFrame, delta: float) -> bool:
 	var was_reloading: bool = weapon.is_reloading if weapon != null else false
 	var res_ammo: int = _arsenal.get_reserve(weapon.data.weapon_id) if weapon != null else 0
 	if weapon != null:
-		var loaded: int = weapon.step_with_reserve(delta, _mods.reload_speed_mult, res_ammo)
+		var cat_reload_mult: float = _mods.get_reload_speed_mult(int(weapon.data.category))
+		var loaded: int = weapon.step_with_reserve(delta, cat_reload_mult, res_ammo)
 		if loaded >= 0:
 			_arsenal.set_reserve(weapon.data.weapon_id, res_ammo - loaded)
 			EventBus.character_ammo_sync.emit(

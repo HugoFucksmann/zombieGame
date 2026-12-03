@@ -5,6 +5,7 @@ extends RefCounted
 ## Incluye las 6 clases jugables, armas, equipamiento por zona, mods de armas, medicinas y munición.
 
 const PROGRESSION_CONFIG_PATH: String = "res://data/progression/progression_config.tres"
+const SHARED_SKILL_TREE_PATH: String = "res://data/progression/shared_skill_tree.tres"
 
 const CLASS_PATHS: Array[String] = [
 	"res://data/classes/breacher.tres",
@@ -104,6 +105,11 @@ const BLUEPRINT_DISPLAY_NAMES: Dictionary = {
 static func load_progression_config() -> ProgressionConfigData:
 	var cfg := load(PROGRESSION_CONFIG_PATH) as ProgressionConfigData
 	return cfg if cfg != null else ProgressionConfigData.new()
+
+
+static func load_skill_tree() -> SkillTreeData:
+	var tree := load(SHARED_SKILL_TREE_PATH) as SkillTreeData
+	return tree if tree != null else SkillTreeData.new()
 
 
 static func load_all_classes() -> Array[CharacterClassData]:

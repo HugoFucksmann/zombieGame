@@ -34,6 +34,7 @@ var _stats_box: VBoxContainer
 var _total_label: Label
 var _roll_count: int = 0
 var _roll_count_label: Label
+var _save_error_label: Label
 var _continue_btn: Button
 
 
@@ -294,6 +295,13 @@ func _build_ui() -> void:
 	reroll_btn.pressed.connect(_reroll_stats)
 	roll_footer.add_child(reroll_btn)
 
+	_save_error_label = Label.new()
+	_save_error_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_save_error_label.add_theme_font_size_override("font_size", 13)
+	_save_error_label.modulate = Color(0.96, 0.44, 0.36, 1.0)
+	_save_error_label.visible = false
+	root_vbox.add_child(_save_error_label)
+
 	# CTA principal
 	var cta_row := HBoxContainer.new()
 	cta_row.add_theme_constant_override("separation", 12)
@@ -410,14 +418,37 @@ func _refresh_class_info() -> void:
 	]
 
 
+func show_save_error(message: String) -> void:
+	if _save_error_label == null:
+		return
+	var clean: String = message.strip_edges()
+	_save_error_label.text = clean
+	_save_error_label.visible = not clean.is_empty()
+
+
+func clear_save_error() -> void:
+	show_save_error("")
+
+
 func set_continue_available(available: bool, info_text: String = "") -> void:
 	if _continue_btn == null:
 		return
 	_continue_btn.visible = available
+	_continue_btn.disabled = false
+	if available:
+		clear_save_error()
 	if available and not info_text.is_empty():
 		_continue_btn.text = "CONTINUAR (%s)" % info_text
 	else:
 		_continue_btn.text = "CONTINUAR PARTIDA GUARDADA"
+
+
+func set_continue_incompatible(error_text: String) -> void:
+	if _continue_btn != null:
+		_continue_btn.visible = true
+		_continue_btn.disabled = true
+		_continue_btn.text = "GUARDADO INCOMPATIBLE"
+	show_save_error(error_text)
 
 
 func _on_confirm_pressed() -> void:

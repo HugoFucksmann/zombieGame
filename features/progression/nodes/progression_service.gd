@@ -7,6 +7,7 @@ extends Node
 
 var catalog: ClassCatalog = ClassCatalog.new()
 var config: ProgressionConfigData
+var skill_tree: SkillTreeData
 var profiles: Dictionary = {} # char_id -> CharacterProgressionLogic
 var active_char_id: StringName = &""
 
@@ -14,6 +15,7 @@ var active_char_id: StringName = &""
 func _ready() -> void:
 	catalog.load_defaults()
 	config = _get_config()
+	skill_tree = _get_skill_tree()
 	EventBus.character_switched.connect(_on_character_switched)
 	EventBus.character_died_permanently.connect(_on_character_died_permanently)
 	EventBus.character_loadout_updated.connect(_on_character_loadout_updated)
@@ -28,9 +30,15 @@ func _get_config() -> ProgressionConfigData:
 	return config
 
 
+func _get_skill_tree() -> SkillTreeData:
+	if skill_tree == null:
+		skill_tree = GameDataCatalog.load_skill_tree()
+	return skill_tree
+
+
 func register_character(char_id: StringName, class_id: StringName, rolled_stats: Dictionary = {}) -> CharacterProgressionLogic:
 	var cls: CharacterClassData = catalog.get_by_id(class_id)
-	var prog := CharacterProgressionLogic.new(char_id, cls, rolled_stats, _get_config())
+	var prog := CharacterProgressionLogic.new(char_id, cls, rolled_stats, _get_config(), _get_skill_tree())
 	if _equipment_cache.has(char_id):
 		prog.set_equipment_bonuses(_equipment_cache[char_id])
 	profiles[char_id] = prog
@@ -160,7 +168,7 @@ func import_state(data: Dictionary) -> void:
 			p_dict["char_id"] = str(k)
 		var cls_id := StringName(str(p_dict.get("class_id", "soldier")))
 		var cls_data: CharacterClassData = catalog.get_by_id(cls_id)
-		var prog: CharacterProgressionLogic = CharacterProgressionLogic.from_dict(p_dict, cls_data, _get_config())
+		var prog: CharacterProgressionLogic = CharacterProgressionLogic.from_dict(p_dict, cls_data, _get_config(), _get_skill_tree())
 		if prog != null and prog.char_id != &"":
 			profiles[prog.char_id] = prog
 

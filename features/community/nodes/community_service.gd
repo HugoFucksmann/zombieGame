@@ -479,7 +479,6 @@ func import_state(data: Dictionary) -> void:
 	base_stash = loaded["base_stash"]
 	inventories = loaded["inventories"]
 
-	var has_overflow: bool = false
 	for cid: StringName in roster.get_alive_ids():
 		var rec: Dictionary = roster.members[cid]
 		var cls_id: StringName = StringName(str(rec.get("class_id", "soldier")))
@@ -488,8 +487,6 @@ func import_state(data: Dictionary) -> void:
 		EventBus.character_vitals_updated.emit(cid, float(rec["hp"]), float(rec["max_hp"]))
 		if inv != null:
 			EventBus.character_loadout_updated.emit(cid, CommunitySupplyLogic.build_loadout_snapshot(inv, rec))
-			if inv.has_overflow_rows():
-				has_overflow = true
 
 	if roster.active_char_id != &"":
 		EventBus.character_switched.emit(roster.active_char_id, &"")
@@ -498,8 +495,6 @@ func import_state(data: Dictionary) -> void:
 	_squad.import_states(data)
 
 	EventBus.expedition_squad_changed.emit(roster.community_id, roster.active_char_id, roster.companion_ids)
-	if has_overflow:
-		EventBus.system_notification.emit("Mochila con filas temporales tras migración: reubica objetos o asigna Capacidad de Carga")
 	roster_changed.emit()
 
 

@@ -46,6 +46,10 @@ func has_save(slot_name: String = "quicksave") -> bool:
 	return repository.has_slot(slot_name)
 
 
+func inspect_save(slot_name: String = "quicksave") -> Dictionary:
+	return repository.inspect_slot(slot_name)
+
+
 func list_saves() -> Array[Dictionary]:
 	return repository.list_slots()
 

@@ -3,13 +3,14 @@ extends RefCounted
 
 ## Progresión pura de un superviviente:
 ## - Tirada inicial 4d6 en 6 stats base (Reducción de daño % arranca en 0).
-## - Árbol de habilidades y puntos de stats compartidos entre todas las clases.
-## - Lee reglas, topes y curva de XP desde ProgressionConfigData sin constantes duplicadas.
+## - Grafo compartido de 67 nodos estilo PoE (6 inicios gratuitos por clase + 61 comprables).
+## - Lee reglas, topes, curva de XP y árbol compartido desde `res://data/`.
 ## - Combina tirada + puntos + árbol + bonos de equipamiento por zona corporal.
 
 var char_id: StringName
 var class_data: CharacterClassData
 var config: ProgressionConfigData
+var skill_tree: SkillTreeData
 var rolled_base_stats: Dictionary = {} # StringName -> int (3..18 para los 6 tirados)
 var equipment_bonuses: Dictionary = {} # StringName -> float (de CharacterInventoryLogic.get_equipment_modifiers)
 
@@ -28,15 +29,26 @@ func _init(
 	p_char_id: StringName,
 	p_class_data: CharacterClassData,
 	p_rolled_stats: Dictionary = {},
-	p_config: ProgressionConfigData = null
+	p_config: ProgressionConfigData = null,
+	p_skill_tree: SkillTreeData = null
 ) -> void:
 	char_id = p_char_id
 	class_data = p_class_data if p_class_data != null else CharacterClassData.new()
 	config = p_config if p_config != null else GameDataCatalog.load_progression_config()
+	skill_tree = p_skill_tree if p_skill_tree != null else GameDataCatalog.load_skill_tree()
 	rolled_base_stats = p_rolled_stats.duplicate() if not p_rolled_stats.is_empty() else StatRollerLogic.roll_all_stats()
 	xp_to_next = config.get_xp_for_level(level)
 	available_skill_points = config.skill_points_per_level
 	available_stat_points = config.stat_points_per_level
+	_grant_starting_skill()
+
+
+func _grant_starting_skill() -> void:
+	if skill_tree == null or class_data == null:
+		return
+	var start_id: StringName = skill_tree.get_starting_node_id(class_data.class_id)
+	if start_id != &"" and int(skill_ranks.get(start_id, 0)) <= 0:
+		skill_ranks[start_id] = 1
 
 
 func get_max_level() -> int:
@@ -69,29 +81,130 @@ func add_xp(amount: int) -> bool:
 	return leveled_up
 
 
+func get_all_skill_nodes() -> Array[SkillNodeData]:
+	return skill_tree.nodes if skill_tree != null else []
+
+
+func get_starting_skill_id() -> StringName:
+	if skill_tree == null or class_data == null:
+		return &""
+	return skill_tree.get_starting_node_id(class_data.class_id)
+
+
 func find_skill_node(skill_id: StringName) -> SkillNodeData:
-	for node: SkillNodeData in class_data.skill_nodes:
-		if node != null and node.skill_id == skill_id:
-			return node
-	return null
+	return skill_tree.find_node(skill_id) if skill_tree != null else null
+
+
+func is_node_pending_blocked(node: SkillNodeData) -> bool:
+	if node == null or not node.is_pending:
+		return false
+	if node.pending_blocks_purchase:
+		return true
+	var neighbors: Array[StringName] = skill_tree.get_neighbors(node.skill_id) if skill_tree != null else []
+	return neighbors.size() <= 1
+
+
+func get_skill_status(skill_id: StringName) -> Dictionary:
+	var node: SkillNodeData = find_skill_node(skill_id)
+	if node == null:
+		return {
+			"exists": false,
+			"owned": false,
+			"is_own_start": false,
+			"is_other_start": false,
+			"pending_warn": false,
+			"pending_blocked": false,
+			"can_buy": false,
+			"reason": "Nodo desconocido.",
+		}
+
+	if node.is_starting_node:
+		var is_mine: bool = (class_data != null and node.starting_class_id == class_data.class_id)
+		return {
+			"exists": true,
+			"owned": is_mine,
+			"is_own_start": is_mine,
+			"is_other_start": not is_mine,
+			"pending_warn": false,
+			"pending_blocked": false,
+			"can_buy": false,
+			"reason": "Inicio gratuito de tu clase." if is_mine else "Origen exclusivo de otra clase.",
+		}
+
+	var current_rank: int = int(skill_ranks.get(skill_id, 0))
+	if current_rank >= node.max_rank:
+		return {
+			"exists": true,
+			"owned": true,
+			"is_own_start": false,
+			"is_other_start": false,
+			"pending_warn": node.is_pending,
+			"pending_blocked": false,
+			"can_buy": false,
+			"reason": "Ya adquirido.",
+		}
+
+	if is_node_pending_blocked(node):
+		var blocked_msg: String = node.pending_note if not node.pending_note.is_empty() else "Pendiente de implementación (final de cadena no comprable)."
+		return {
+			"exists": true,
+			"owned": false,
+			"is_own_start": false,
+			"is_other_start": false,
+			"pending_warn": true,
+			"pending_blocked": true,
+			"can_buy": false,
+			"reason": blocked_msg,
+		}
+
+	var neighbors: Array[StringName] = skill_tree.get_neighbors(skill_id) if skill_tree != null else []
+	var has_connected_neighbor: bool = neighbors.is_empty() and get_all_skill_nodes().size() <= 1
+	for nb_id: StringName in neighbors:
+		if int(skill_ranks.get(nb_id, 0)) > 0:
+			has_connected_neighbor = true
+			break
+
+	if not has_connected_neighbor:
+		return {
+			"exists": true,
+			"owned": false,
+			"is_own_start": false,
+			"is_other_start": false,
+			"pending_warn": node.is_pending,
+			"pending_blocked": false,
+			"can_buy": false,
+			"reason": "Requiere un nodo conectado comprado.",
+		}
+
+	if available_skill_points <= 0:
+		return {
+			"exists": true,
+			"owned": false,
+			"is_own_start": false,
+			"is_other_start": false,
+			"pending_warn": node.is_pending,
+			"pending_blocked": false,
+			"can_buy": false,
+			"reason": "Sin puntos de árbol disponibles.",
+		}
+
+	var ok_reason: String = ""
+	if node.is_pending:
+		ok_reason = node.pending_note if not node.pending_note.is_empty() else "Aviso: efecto aún pendiente (se compra para avanzar)."
+	return {
+		"exists": true,
+		"owned": false,
+		"is_own_start": false,
+		"is_other_start": false,
+		"pending_warn": node.is_pending,
+		"pending_blocked": false,
+		"can_buy": true,
+		"reason": ok_reason,
+	}
 
 
 func can_invest_skill(skill_id: StringName) -> bool:
-	if available_skill_points <= 0:
-		return false
-	var node: SkillNodeData = find_skill_node(skill_id)
-	if node == null:
-		return false
-	var current_rank: int = int(skill_ranks.get(skill_id, 0))
-	if current_rank >= node.max_rank:
-		return false
-	if node.prerequisite_ids.is_empty():
-		return true
-	# Grafo estilo PoE: alcanza con tener al menos 1 nodo conectado desbloqueado
-	for req_id: StringName in node.prerequisite_ids:
-		if int(skill_ranks.get(req_id, 0)) > 0:
-			return true
-	return false
+	return bool(get_skill_status(skill_id).get("can_buy", false))
 
 
 func invest_skill(skill_id: StringName) -> bool:
@@ -127,7 +240,7 @@ func get_stat_upgrade_multiplier(stat_id: StringName) -> float:
 
 
 func compute_effective_stats() -> Dictionary:
-	## Combina tirada 4d6 + mejoras de stats + árbol + equipo equipado por zona.
+	## Combina tirada 4d6 + mejoras de stats + árbol compartido + equipo equipado por zona.
 	var hp_roll: int = int(rolled_base_stats.get(StatDefinitionData.STAT_MAX_HP, 10))
 	var stam_roll: int = int(rolled_base_stats.get(StatDefinitionData.STAT_MAX_STAMINA, 10))
 	var regen_roll: int = int(rolled_base_stats.get(StatDefinitionData.STAT_STAMINA_REGEN, 10))
@@ -144,10 +257,13 @@ func compute_effective_stats() -> Dictionary:
 	var skill_carry_rows: int = 0
 	var skill_melee_mult: float = 0.0
 	var skill_melee_speed_mult: float = 0.0
+	var skill_melee_arc_mult: float = 0.0
 	var skill_melee_stam_red: float = 0.0
 	var skill_ranged_mult: float = 0.0
-	var skill_pistol_mult: float = 0.0
 	var skill_reload_mult: float = 0.0
+	var skill_headshot_mult: float = 0.0
+	var skill_ranged_pierce_count: int = 0
+	var skill_stamina_on_own_kill: float = 0.0
 	var skill_spread_red: float = 0.0
 	var skill_recoil_red: float = 0.0
 	var skill_noise_red: float = 0.0
@@ -156,13 +272,18 @@ func compute_effective_stats() -> Dictionary:
 	var knockdown_bonus: float = 0.0
 	var instant_kill_bonus: float = 0.0
 	var skill_heal_eff: float = 0.0
+	var skill_heal_speed: float = 0.0
 	var skill_base_heal: float = 0.0
 	var skill_aura_radius: float = 0.0
 	var skill_build_speed: float = 0.0
 	var skill_repair_eff: float = 0.0
+	var skill_improved_constructions: float = 0.0
+	var skill_interruption_res: float = 0.0
+	var cat_ranged_dmg_bonus: Dictionary = {} # int (WeaponCategory) -> float
+	var cat_reload_bonus: Dictionary = {} # int (WeaponCategory) -> float
 	var blueprints: Array[StringName] = []
 
-	for node: SkillNodeData in class_data.skill_nodes:
+	for node: SkillNodeData in get_all_skill_nodes():
 		if node == null:
 			continue
 		var rank: int = int(skill_ranks.get(node.skill_id, 0))
@@ -178,10 +299,25 @@ func compute_effective_stats() -> Dictionary:
 		skill_carry_rows += int(b.get("carry_grid_rows", 0)) * rank
 		skill_melee_mult += float(b.get("melee_damage_mult", 0.0)) * float(rank)
 		skill_melee_speed_mult += float(b.get("melee_speed_mult", 0.0)) * float(rank)
+		skill_melee_arc_mult += float(b.get("melee_arc_mult", 0.0)) * float(rank)
 		skill_melee_stam_red += float(b.get("melee_stamina_cost_mult", 0.0)) * float(rank)
-		skill_ranged_mult += float(b.get("ranged_damage_mult", 0.0)) * float(rank)
-		skill_pistol_mult += float(b.get("pistol_damage_mult", 0.0)) * float(rank)
-		skill_reload_mult += float(b.get("reload_speed_mult", 0.0)) * float(rank)
+
+		if node.weapon_category >= 0:
+			var cat: int = node.weapon_category
+			cat_ranged_dmg_bonus[cat] = float(cat_ranged_dmg_bonus.get(cat, 0.0)) + float(b.get("ranged_damage_mult", 0.0)) * float(rank)
+			cat_reload_bonus[cat] = float(cat_reload_bonus.get(cat, 0.0)) + float(b.get("reload_speed_mult", 0.0)) * float(rank)
+		else:
+			skill_ranged_mult += float(b.get("ranged_damage_mult", 0.0)) * float(rank)
+			skill_reload_mult += float(b.get("reload_speed_mult", 0.0)) * float(rank)
+
+		var direct_pistol: float = float(b.get("pistol_damage_mult", 0.0)) * float(rank)
+		if direct_pistol != 0.0:
+			var p_cat: int = int(RangedWeaponData.WeaponCategory.PISTOL)
+			cat_ranged_dmg_bonus[p_cat] = float(cat_ranged_dmg_bonus.get(p_cat, 0.0)) + direct_pistol
+
+		skill_headshot_mult += float(b.get("headshot_damage_mult", 0.0)) * float(rank)
+		skill_ranged_pierce_count += int(b.get("ranged_pierce_count", 0)) * rank
+		skill_stamina_on_own_kill += float(b.get("stamina_on_own_kill", 0.0)) * float(rank)
 		skill_spread_red += float(b.get("spread_reduction_mult", 0.0)) * float(rank)
 		skill_recoil_red += float(b.get("recoil_reduction_mult", 0.0)) * float(rank)
 		skill_noise_red += float(b.get("noise_reduction_mult", 0.0)) * float(rank)
@@ -190,10 +326,13 @@ func compute_effective_stats() -> Dictionary:
 		knockdown_bonus += float(b.get("knockdown_bonus", 0.0)) * float(rank)
 		instant_kill_bonus += float(b.get("instant_kill_bonus", 0.0)) * float(rank)
 		skill_heal_eff += float(b.get("healing_efficiency_mult", 0.0)) * float(rank)
+		skill_heal_speed += float(b.get("heal_speed_mult", 0.0)) * float(rank)
 		skill_base_heal += float(b.get("base_heal_power", 0.0)) * float(rank)
 		skill_aura_radius += float(b.get("field_medic_aura_radius", 0.0)) * float(rank)
 		skill_build_speed += float(b.get("build_speed_mult", 0.0)) * float(rank)
 		skill_repair_eff += float(b.get("repair_efficiency_mult", 0.0)) * float(rank)
+		skill_improved_constructions += float(b.get("improved_constructions_mult", 0.0)) * float(rank)
+		skill_interruption_res += float(b.get("interruption_resistance", 0.0)) * float(rank)
 		for bp: StringName in node.unlocked_blueprints:
 			if not blueprints.has(bp):
 				blueprints.append(bp)
@@ -203,25 +342,33 @@ func compute_effective_stats() -> Dictionary:
 	var eq_regen_bonus: float = float(equipment_bonuses.get(&"stamina_regen_bonus", 0.0))
 	var eq_mobility_bonus: float = float(equipment_bonuses.get(&"mobility_mult_bonus", 0.0))
 	var eq_dodge_mult_bonus: float = float(equipment_bonuses.get(&"dodge_cooldown_mult_bonus", 0.0))
-	var eq_carry_rows: int = int(roundf(float(equipment_bonuses.get(&"carry_grid_rows_bonus", 0.0))))
+	var eq_carry_rows: int = clampi(
+		int(roundf(float(equipment_bonuses.get(&"carry_grid_rows_bonus", 0.0)))),
+		0,
+		config.max_carry_equipment_rows
+	)
 	var eq_noise_bonus: float = float(equipment_bonuses.get(&"noise_mult_bonus", 0.0))
 	var eq_dr: float = clampf(float(equipment_bonuses.get(&"damage_reduction_pct", 0.0)), 0.0, config.max_damage_reduction)
 
-	# Fórmula general: base * (1 + stats + árbol); equipo se aplica sobre la base como hoy.
+	# Fórmula general: base centrada en tirada 10 * (1 + stats + árbol); equipo se aplica sobre la base.
 	var stat_bonus_hp: float = get_stat_upgrade_bonus(StatDefinitionData.STAT_MAX_HP)
 	var stat_bonus_stam: float = get_stat_upgrade_bonus(StatDefinitionData.STAT_MAX_STAMINA)
 	var stat_bonus_regen: float = get_stat_upgrade_bonus(StatDefinitionData.STAT_STAMINA_REGEN)
 	var stat_bonus_mob: float = get_stat_upgrade_bonus(StatDefinitionData.STAT_MOBILITY)
 	var stat_bonus_dodge: float = get_stat_upgrade_bonus(StatDefinitionData.STAT_DODGE_COOLDOWN)
 
-	var max_hp: float = (85.0 + float(hp_roll) * 2.5 + eq_hp_bonus) * (1.0 + stat_bonus_hp + skill_max_hp_mult)
-	var max_stamina: float = (80.0 + float(stam_roll) * 2.5 + eq_stam_bonus) * (1.0 + stat_bonus_stam + skill_max_stam_mult)
-	var stamina_regen: float = (18.0 + float(regen_roll) * 0.6 + eq_regen_bonus) * (1.0 + stat_bonus_regen + skill_regen_mult)
+	var hp_base: float = config.base_max_hp + float(hp_roll - 10) * config.hp_per_roll_point
+	var stam_base: float = config.base_max_stamina + float(stam_roll - 10) * config.stamina_per_roll_point
+	var regen_base: float = config.base_stamina_regen + float(regen_roll - 10) * config.stamina_regen_per_roll_point
+
+	var max_hp: float = (hp_base + eq_hp_bonus) * (1.0 + stat_bonus_hp + skill_max_hp_mult)
+	var max_stamina: float = (stam_base + eq_stam_bonus) * (1.0 + stat_bonus_stam + skill_max_stam_mult)
+	var stamina_regen: float = (regen_base + eq_regen_bonus) * (1.0 + stat_bonus_regen + skill_regen_mult)
 
 	var mob_base: float = (1.0 + float(mob_roll - 10) * 0.02) * maxf(0.55, 1.0 + eq_mobility_bonus)
 	var mobility_mult: float = clampf(mob_base * (1.0 + stat_bonus_mob + skill_mobility_mult), 0.55, 1.95)
 
-	# Carga: tirada >= 14 (+1 fila) + cada 3 pts de stat (+1 fila, máx 9 pts = +3) + árbol + equipo -> 4..13 filas.
+	# Carga: tirada >= 14 (+1 fila) + cada 3 pts de stat (+1 fila, máx 9 pts = +3) + árbol (máx 2) + equipo (máx 3) -> 4..13 filas.
 	var carry_pts: int = clampi(
 		int(stat_upgrade_levels.get(StatDefinitionData.STAT_CARRY_CAPACITY, 0)),
 		0,
@@ -229,7 +376,8 @@ func compute_effective_stats() -> Dictionary:
 	)
 	var carry_roll_bonus: int = 1 if carry_roll >= config.carry_roll_bonus_threshold else 0
 	var carry_pts_bonus: int = carry_pts / maxi(1, config.carry_points_per_row)
-	var carry_stat_rows_bonus: int = carry_roll_bonus + carry_pts_bonus + skill_carry_rows
+	var clamped_skill_carry_rows: int = clampi(skill_carry_rows, 0, config.max_carry_skill_rows)
+	var carry_stat_rows_bonus: int = carry_roll_bonus + carry_pts_bonus + clamped_skill_carry_rows
 	var carry_grid_rows: int = clampi(
 		config.base_grid_rows + carry_stat_rows_bonus + eq_carry_rows,
 		config.base_grid_rows,
@@ -255,6 +403,20 @@ func compute_effective_stats() -> Dictionary:
 	var base_dr: float = 1.0 - (1.0 - eq_dr) * (1.0 - stat_dr)
 	var total_dr: float = clampf(base_dr + skill_damage_red, 0.0, config.max_damage_reduction)
 
+	var ranged_category_damage_mult: Dictionary = {}
+	var ranged_category_reload_mult: Dictionary = {}
+	for cat: int in [
+		RangedWeaponData.WeaponCategory.SHOTGUN,
+		RangedWeaponData.WeaponCategory.SNIPER,
+		RangedWeaponData.WeaponCategory.PISTOL,
+		RangedWeaponData.WeaponCategory.BOW_CROSSBOW,
+		RangedWeaponData.WeaponCategory.ASSAULT_RIFLE,
+		RangedWeaponData.WeaponCategory.SMG,
+	]:
+		ranged_category_damage_mult[cat] = 1.0 + skill_ranged_mult + float(cat_ranged_dmg_bonus.get(cat, 0.0))
+		ranged_category_reload_mult[cat] = 1.0 + skill_reload_mult + float(cat_reload_bonus.get(cat, 0.0))
+
+	var pistol_cat: int = int(RangedWeaponData.WeaponCategory.PISTOL)
 	var melee_damage_mult: float = 1.0 + skill_melee_mult
 	var reload_speed_mult: float = 1.0 + skill_reload_mult
 	var spread_mult: float = clampf(1.0 - skill_spread_red, 0.25, 1.4)
@@ -273,10 +435,16 @@ func compute_effective_stats() -> Dictionary:
 		"dodge_cooldown": dodge_cooldown,
 		"melee_damage_mult": melee_damage_mult,
 		"melee_speed_mult": 1.0 + skill_melee_speed_mult,
+		"melee_arc_mult": 1.0 + skill_melee_arc_mult,
 		"melee_stamina_cost_mult": clampf(1.0 - skill_melee_stam_red, 0.35, 1.0),
 		"ranged_damage_mult": 1.0 + skill_ranged_mult,
-		"pistol_damage_mult": 1.0 + skill_pistol_mult,
+		"pistol_damage_mult": float(ranged_category_damage_mult[pistol_cat]),
+		"ranged_category_damage_mult": ranged_category_damage_mult,
 		"reload_speed_mult": reload_speed_mult,
+		"ranged_category_reload_mult": ranged_category_reload_mult,
+		"headshot_damage_mult": 1.0 + skill_headshot_mult,
+		"ranged_pierce_count": skill_ranged_pierce_count,
+		"stamina_on_own_kill": skill_stamina_on_own_kill,
 		"spread_mult": spread_mult,
 		"recoil_mult": recoil_mult,
 		"noise_mult": noise_mult,
@@ -285,10 +453,13 @@ func compute_effective_stats() -> Dictionary:
 		"knockdown_bonus": knockdown_bonus,
 		"instant_kill_bonus": instant_kill_bonus,
 		"healing_efficiency_mult": 1.0 + skill_heal_eff,
+		"heal_speed_mult": 1.0 + skill_heal_speed,
 		"base_heal_power": skill_base_heal,
 		"field_medic_aura_radius": skill_aura_radius,
 		"build_speed_mult": 1.0 + skill_build_speed,
 		"repair_efficiency_mult": 1.0 + skill_repair_eff,
+		"improved_constructions_mult": 1.0 + skill_improved_constructions,
+		"interruption_resistance": skill_interruption_res,
 		"unlocked_blueprints": blueprints,
 		"preferred_weapon_id": class_data.preferred_weapon_id,
 		"allowed_primary_categories": class_data.allowed_primary_categories.duplicate(),
@@ -331,7 +502,8 @@ func to_dict() -> Dictionary:
 static func from_dict(
 	data: Dictionary,
 	p_class_data: CharacterClassData,
-	p_config: ProgressionConfigData = null
+	p_config: ProgressionConfigData = null,
+	p_skill_tree: SkillTreeData = null
 ) -> CharacterProgressionLogic:
 	var cfg: ProgressionConfigData = p_config if p_config != null else GameDataCatalog.load_progression_config()
 	var cid := StringName(str(data.get("char_id", "")))
@@ -343,7 +515,7 @@ static func from_dict(
 			if StatDefinitionData.is_rolled_stat(s_id):
 				rolled_in[s_id] = clampi(int((raw_rolled as Dictionary)[k]), 3, 18)
 
-	var prog := CharacterProgressionLogic.new(cid, p_class_data, rolled_in, cfg)
+	var prog := CharacterProgressionLogic.new(cid, p_class_data, rolled_in, cfg, p_skill_tree)
 	prog.level = clampi(int(data.get("level", 1)), 1, cfg.max_level)
 	prog.xp_to_next = maxi(1, int(data.get("xp_to_next", cfg.get_xp_for_level(prog.level))))
 	prog.xp = clampi(int(data.get("xp", 0)), 0, maxi(0, prog.xp_to_next - 1))
@@ -358,9 +530,12 @@ static func from_dict(
 			var node: SkillNodeData = prog.find_skill_node(skill_id)
 			if node == null:
 				continue
+			if node.is_starting_node and (prog.class_data == null or node.starting_class_id != prog.class_data.class_id):
+				continue
 			var rank: int = clampi(int((raw_skills as Dictionary)[k]), 0, node.max_rank)
 			if rank > 0:
 				prog.skill_ranks[skill_id] = rank
+	prog._grant_starting_skill()
 
 	prog.stat_upgrade_levels.clear()
 	var raw_upgrades: Variant = data.get("stat_upgrade_levels", {})

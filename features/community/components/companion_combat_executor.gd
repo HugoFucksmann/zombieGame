@@ -16,7 +16,9 @@ var damage_reduction: float = 0.0
 var melee_damage_mult: float = 1.0
 var ranged_damage_mult: float = 1.0
 var pistol_damage_mult: float = 1.0
+var ranged_category_damage_mult: Dictionary = {}
 var reload_speed_mult: float = 1.0
+var ranged_category_reload_mult: Dictionary = {}
 var spread_mult: float = 1.0
 var noise_mult: float = 1.0
 var melee_speed_mult: float = 1.0
@@ -63,7 +65,10 @@ func tick_timers(char_id: StringName, delta: float) -> float:
 		swing_t = melee_anim_timer / 0.18
 
 	if is_reloading:
-		reload_timer -= delta * maxf(0.25, reload_speed_mult)
+		var eff_reload_mult: float = reload_speed_mult
+		if ranged_data != null and ranged_category_reload_mult.has(int(ranged_data.category)):
+			eff_reload_mult = float(ranged_category_reload_mult[int(ranged_data.category)])
+		reload_timer -= delta * maxf(0.25, eff_reload_mult)
 		if reload_timer <= 0.0 and ranged_data != null:
 			is_reloading = false
 			var need: int = maxi(0, eff_mag_size - mag_ammo)
@@ -148,8 +153,13 @@ func perform_shot(
 
 	var dir: Vector3 = (aim_pt - fire_origin).normalized()
 	var eff_spread: float = maxf(0.03, eff_spread_deg * maxf(0.15, spread_mult))
-	var is_pistol: bool = (ranged_data.category == RangedWeaponData.WeaponCategory.PISTOL)
-	var dmg: float = eff_damage * (pistol_damage_mult if is_pistol else ranged_damage_mult) * 0.85
+	var cat_idx: int = int(ranged_data.category)
+	var dmg_mult: float = ranged_damage_mult
+	if ranged_category_damage_mult.has(cat_idx):
+		dmg_mult = float(ranged_category_damage_mult[cat_idx])
+	elif cat_idx == int(RangedWeaponData.WeaponCategory.PISTOL):
+		dmg_mult = pistol_damage_mult
+	var dmg: float = eff_damage * dmg_mult * 0.85
 
 	if ranged_data.category == RangedWeaponData.WeaponCategory.BOW_CROSSBOW:
 		var target_dist: float = fire_origin.distance_to(aim_pt)
@@ -210,7 +220,11 @@ func apply_stats(stats: Dictionary, current_hp: float, max_hp: float) -> Diction
 	melee_damage_mult = float(stats.get("melee_damage_mult", 1.0))
 	ranged_damage_mult = float(stats.get("ranged_damage_mult", 1.0))
 	pistol_damage_mult = float(stats.get("pistol_damage_mult", 1.0))
+	var raw_cat_dmg: Variant = stats.get("ranged_category_damage_mult", {})
+	ranged_category_damage_mult = (raw_cat_dmg as Dictionary).duplicate() if raw_cat_dmg is Dictionary else {}
 	reload_speed_mult = float(stats.get("reload_speed_mult", 1.0))
+	var raw_cat_rel: Variant = stats.get("ranged_category_reload_mult", {})
+	ranged_category_reload_mult = (raw_cat_rel as Dictionary).duplicate() if raw_cat_rel is Dictionary else {}
 	spread_mult = float(stats.get("spread_mult", 1.0))
 	noise_mult = float(stats.get("noise_mult", 1.0))
 	melee_speed_mult = float(stats.get("melee_speed_mult", 1.0))

@@ -60,9 +60,41 @@ func _test_progression_7_stats_dr_and_skill_tree() -> void:
 	assert_true(float(initial_eff["dodge_cooldown"]) > 0.65, "computes dodge_cooldown")
 	assert_eq(int(initial_eff["carry_grid_rows"]), CharacterInventoryLogic.BASE_GRID_ROWS, "starts with base 4 backpack rows at roll 12")
 
-	# No puede desbloquear Tier 2 sin Tier 1
-	assert_false(prog.invest_skill(&"b_fast_shells"), "blocks tier 2 without tier 1 prerequisite")
-	assert_true(prog.invest_skill(&"b_choke"), "unlocks tier 1 skill permanently")
+	# Fórmulas centradas en tirada 10 (bases 110, 105, 24)
+	var roll10_stats: Dictionary = {
+		StatDefinitionData.STAT_MAX_HP: 10,
+		StatDefinitionData.STAT_MAX_STAMINA: 10,
+		StatDefinitionData.STAT_STAMINA_REGEN: 10,
+		StatDefinitionData.STAT_MOBILITY: 10,
+		StatDefinitionData.STAT_CARRY_CAPACITY: 10,
+		StatDefinitionData.STAT_DODGE_COOLDOWN: 10,
+	}
+	var prog_10 := CharacterProgressionLogic.new(&"char_roll10", breacher, roll10_stats)
+	var eff_10: Dictionary = prog_10.compute_effective_stats()
+	assert_near(float(eff_10["max_hp"]), 110.0, 0.01, "roll 10 gives base 110 max_hp")
+	assert_near(float(eff_10["max_stamina"]), 105.0, 0.01, "roll 10 gives base 105 max_stamina")
+	assert_near(float(eff_10["stamina_regen"]), 24.0, 0.01, "roll 10 gives base 24 stamina_regen")
+
+	var roll14_stats: Dictionary = {
+		StatDefinitionData.STAT_MAX_HP: 14,
+		StatDefinitionData.STAT_MAX_STAMINA: 14,
+		StatDefinitionData.STAT_STAMINA_REGEN: 14,
+		StatDefinitionData.STAT_MOBILITY: 10,
+		StatDefinitionData.STAT_CARRY_CAPACITY: 10,
+		StatDefinitionData.STAT_DODGE_COOLDOWN: 10,
+	}
+	var prog_14 := CharacterProgressionLogic.new(&"char_roll14", breacher, roll14_stats)
+	var eff_14: Dictionary = prog_14.compute_effective_stats()
+	assert_near(float(eff_14["max_hp"]), 120.0, 0.01, "roll 14 gives 110 + 4*2.5 = 120 max_hp")
+	assert_near(float(eff_14["max_stamina"]), 115.0, 0.01, "roll 14 gives 105 + 4*2.5 = 115 max_stamina")
+	assert_near(float(eff_14["stamina_regen"]), 26.4, 0.01, "roll 14 gives 24 + 4*0.6 = 26.4 stamina_regen")
+
+	# Inicio gratuito de clase y compra por adyacencia en árbol compartido de 67 nodos
+	assert_eq(int(prog.skill_ranks.get(&"start_breacher", 0)), 1, "grants free starting node for class")
+	assert_eq(prog.available_skill_points, 1, "starting node does not spend level-1 skill point")
+	assert_false(prog.can_invest_skill(&"start_soldier"), "cannot buy other class starting node")
+	assert_false(prog.invest_skill(&"tip_breacher_2"), "blocks disconnected node without owned neighbor")
+	assert_true(prog.invest_skill(&"tip_breacher_1"), "unlocks first breacher tip node from free start")
 	assert_eq(prog.available_skill_points, 0, "skill point consumed permanently")
 
 	# Subir nivel da 1 punto de habilidad y 2 puntos de stat
@@ -71,8 +103,8 @@ func _test_progression_7_stats_dr_and_skill_tree() -> void:
 	assert_eq(prog.available_skill_points, 1, "gained 1 skill point on level up")
 	assert_eq(prog.available_stat_points, 4, "gained 2 stat points on level up (2 initial + 2)")
 
-	# Grafo PoE: nodo puente b_buckshot acepta cualquiera de sus padres (b_choke o b_grit)
-	assert_true(prog.invest_skill(&"b_buckshot"), "unlocks bridge node via OR prerequisite")
+	# Avanza por la punta del breacher (recarga +8% solo escopeta)
+	assert_true(prog.invest_skill(&"tip_breacher_2"), "unlocks second tip node via neighbor connection")
 
 	# Puntos de stat compartidos: Reducción de daño (+4% multiplicativo) + equipo capado a 70%
 	assert_true(prog.invest_stat(StatDefinitionData.STAT_DAMAGE_REDUCTION), "upgrades damage_reduction stat")
@@ -83,11 +115,16 @@ func _test_progression_7_stats_dr_and_skill_tree() -> void:
 	assert_near(float(eff["damage_reduction"]), expected_dr, 0.001, "combines armor DR and stat DR multiplicatively")
 	assert_true(int(eff["carry_grid_rows"]) >= 6, "equipment and carry capacity expand grid rows")
 
-	# Cap estricto de reducción de daño en 70%
+	# Cap estricto de reducción de daño en 70% y alcance por categoría en puntas
 	prog.set_equipment_bonuses({&"damage_reduction_pct": 0.70})
 	var capped_eff: Dictionary = prog.compute_effective_stats()
 	assert_true(float(capped_eff["damage_reduction"]) <= 0.7001, "damage reduction capped at 70%")
-	assert_true(float(capped_eff["ranged_damage_mult"]) > 1.15, "skill tree bonus applied to effective stats")
+	var cat_dmg: Dictionary = capped_eff["ranged_category_damage_mult"] as Dictionary
+	var cat_rel: Dictionary = capped_eff["ranged_category_reload_mult"] as Dictionary
+	assert_near(float(cat_dmg[RangedWeaponData.WeaponCategory.SHOTGUN]), 1.08, 0.001, "shotgun tip boosts shotgun damage")
+	assert_near(float(cat_dmg[RangedWeaponData.WeaponCategory.PISTOL]), 1.00, 0.001, "shotgun tip does not boost pistol damage")
+	assert_near(float(cat_rel[RangedWeaponData.WeaponCategory.SHOTGUN]), 1.08, 0.001, "shotgun tip boosts shotgun reload")
+	assert_near(float(capped_eff["ranged_damage_mult"]), 1.00, 0.001, "global ranged_damage_mult unchanged by category tip")
 
 	# Carga: tirada >= 14 da +1 fila, máximo 9 pts (+3 filas) y otros stats máx 10 pts
 	assert_eq(prog.get_stat_max_points(StatDefinitionData.STAT_CARRY_CAPACITY), 9, "carry_capacity capped at 9 points")
@@ -136,19 +173,28 @@ func _test_catalog_6_classes_equipment_mods_medicines_ammo() -> void:
 	for am: AmmoTypeData in GameDataCatalog.load_ammo_types():
 		assert_eq(am.grid_size, Vector2i(1, 1), "ammo %s occupies 1x1" % String(am.item_id))
 
+	var shared_tree: SkillTreeData = GameDataCatalog.load_skill_tree()
+	assert_true(shared_tree != null, "shared skill tree resource loads cleanly")
+	assert_eq(shared_tree.nodes.size(), 67, "shared skill tree has exactly 67 nodes (6 starts + 61 purchasable)")
+	var start_count: int = 0
+	for n: SkillNodeData in shared_tree.nodes:
+		assert_true(n != null and n.skill_id != &"", "shared node has valid skill_id")
+		if n.is_starting_node:
+			start_count += 1
+		for nb_id: StringName in n.neighbor_ids:
+			var nb: SkillNodeData = shared_tree.find_node(nb_id)
+			assert_true(nb != null and nb.neighbor_ids.has(n.skill_id), "edge %s <-> %s is symmetric" % [String(n.skill_id), String(nb_id)])
+	assert_eq(start_count, 6, "shared skill tree has exactly 6 free class start nodes")
+	assert_true(shared_tree.find_node(&"center").node_type == SkillNodeData.NodeType.CENTER, "center node uses CENTER type")
+
 	var prog_cfg: ProgressionConfigData = GameDataCatalog.load_progression_config()
 	assert_eq(prog_cfg.max_level, 25, "ProgressionConfigData max_level is 25")
 	for cls: CharacterClassData in all_classes:
 		assert_true(not cls.allowed_primary_categories.is_empty(), "%s has primary weapon categories" % String(cls.class_id))
 		assert_true(not cls.allowed_secondary_categories.is_empty(), "%s has secondary weapon categories" % String(cls.class_id))
 		assert_true(templates.has(cls.starting_melee_id), "%s starting melee exists in catalog" % String(cls.class_id))
-		var total_ranks: int = 0
-		for node: SkillNodeData in cls.skill_nodes:
-			total_ranks += node.max_rank
-		assert_true(
-			total_ranks > prog_cfg.max_level,
-			"%s tree ranks (%d) exceed max points (%d)" % [String(cls.class_id), total_ranks, prog_cfg.max_level]
-		)
+		var cls_start: SkillNodeData = shared_tree.get_starting_node(cls.class_id)
+		assert_true(cls_start != null and cls_start.node_type == SkillNodeData.NodeType.START, "%s has dedicated START node in shared tree" % String(cls.class_id))
 
 
 func _test_d2_grid_capacity_and_stacking() -> void:
@@ -645,11 +691,11 @@ func _test_progression_and_community_edge_cases() -> void:
 	assert_eq(prog.available_skill_points, 3, "awards +1 skill point per level (1 + 2)")
 	assert_eq(prog.available_stat_points, 6, "awards +2 stat points per level (2 + 4)")
 
-	var choke_node: SkillNodeData = prog.find_skill_node(&"b_choke")
-	assert_true(choke_node != null, "finds breacher root skill node")
-	for _r: int in choke_node.max_rank:
-		assert_true(prog.invest_skill(&"b_choke"), "invests skill up to max_rank")
-	assert_false(prog.can_invest_skill(&"b_choke"), "blocks investing beyond node.max_rank")
+	var tip1_node: SkillNodeData = prog.find_skill_node(&"tip_breacher_1")
+	assert_true(tip1_node != null, "finds breacher first tip skill node")
+	for _r: int in tip1_node.max_rank:
+		assert_true(prog.invest_skill(&"tip_breacher_1"), "invests skill up to max_rank")
+	assert_false(prog.can_invest_skill(&"tip_breacher_1"), "blocks investing beyond node.max_rank")
 	assert_false(prog.can_invest_stat(&"nonexistent_stat"), "rejects unknown stat_id")
 
 	var clamped_prog: CharacterProgressionLogic = CharacterProgressionLogic.from_dict({
@@ -660,7 +706,8 @@ func _test_progression_and_community_edge_cases() -> void:
 			String(StatDefinitionData.STAT_MOBILITY): 99,
 		},
 		"skill_ranks": {
-			"b_choke": 99,
+			"tip_breacher_1": 99,
+			"start_soldier": 1,
 			"ghost_skill": 5,
 		},
 		"stat_upgrade_levels": {
@@ -670,9 +717,51 @@ func _test_progression_and_community_edge_cases() -> void:
 	assert_eq(clamped_prog.level, clamped_prog.get_max_level(), "from_dict clamps level to max_level")
 	assert_eq(int(clamped_prog.rolled_base_stats[StatDefinitionData.STAT_MAX_HP]), 3, "from_dict clamps min stat roll to 3")
 	assert_eq(int(clamped_prog.rolled_base_stats[StatDefinitionData.STAT_MOBILITY]), 18, "from_dict clamps max stat roll to 18")
-	assert_eq(int(clamped_prog.skill_ranks.get(&"b_choke", 0)), choke_node.max_rank, "from_dict clamps skill rank to max_rank")
+	assert_eq(int(clamped_prog.skill_ranks.get(&"start_breacher", 0)), 1, "from_dict grants free breacher start")
+	assert_eq(int(clamped_prog.skill_ranks.get(&"tip_breacher_1", 0)), tip1_node.max_rank, "from_dict clamps skill rank to max_rank")
+	assert_false(clamped_prog.skill_ranks.has(&"start_soldier"), "from_dict ignores other class starting node")
 	assert_false(clamped_prog.skill_ranks.has(&"ghost_skill"), "from_dict ignores unknown skill IDs")
 	assert_false(clamped_prog.stat_upgrade_levels.has(&"invalid_stat"), "from_dict ignores unknown stat IDs")
+
+	# 1b) Árbol compartido: navegación anillo/centro/zonas, bonos por categoría vs comunes y nodos pendientes
+	var sol: CharacterClassData = catalog.get_by_id(&"soldier")
+	var sol_prog := CharacterProgressionLogic.new(&"c_sol_tree", sol)
+	for _lv: int in 24:
+		sol_prog.add_xp(5000)
+	for sid: StringName in [
+		&"tip_soldier_1", &"tip_soldier_2", &"tip_soldier_3", &"tip_soldier_4",
+		&"ring_r0", &"center",
+	]:
+		assert_true(sol_prog.invest_skill(sid), "soldier reaches center along tip and R0 (%s)" % String(sid))
+
+	# Center conecta con R0, R2, R4, R6, R8, R10 pero no desbloquea R1 directamente
+	assert_false(sol_prog.can_invest_skill(&"ring_r3"), "center does not directly unlock odd ring node R3")
+	assert_true(sol_prog.can_invest_skill(&"ring_r2"), "center directly unlocks even ring node R2")
+	assert_true(sol_prog.invest_skill(&"ring_r1"), "R0 unlocks adjacent odd ring node R1")
+	assert_true(sol_prog.invest_skill(&"zone_ranged_1"), "R1 unlocks Distancia chain")
+
+	# Bonos de punta solo aplican a rifle de asalto; bono común de Distancia aplica a rifle y pistola
+	var sol_eff: Dictionary = sol_prog.compute_effective_stats()
+	var sol_cat_dmg: Dictionary = sol_eff["ranged_category_damage_mult"] as Dictionary
+	assert_near(float(sol_cat_dmg[RangedWeaponData.WeaponCategory.ASSAULT_RIFLE]), 1.29, 0.001, "soldier tip (+8%+15%) + ranged zone (+6%) = +29% assault rifle")
+	assert_near(float(sol_cat_dmg[RangedWeaponData.WeaponCategory.PISTOL]), 1.06, 0.001, "pistol only receives common +6% from Distancia zone")
+
+	# Pendientes: Mecánico 1..3 comprables con aviso, Mecánico 4 bloqueado por fin de cadena
+	for m_sid: StringName in [&"zone_mechanic_1", &"zone_mechanic_2", &"zone_mechanic_3"]:
+		var st_m: Dictionary = sol_prog.get_skill_status(m_sid)
+		assert_true(bool(st_m["pending_warn"]) and bool(st_m["can_buy"]), "%s purchasable with warning" % String(m_sid))
+		assert_true(sol_prog.invest_skill(m_sid), "buys %s to advance Mechanic path" % String(m_sid))
+	var st_m4: Dictionary = sol_prog.get_skill_status(&"zone_mechanic_4")
+	assert_true(bool(st_m4["pending_blocked"]) and not bool(st_m4["can_buy"]), "zone_mechanic_4 visible but blocked as chain end")
+	assert_false(sol_prog.invest_skill(&"zone_mechanic_4"), "refuses investing blocked chain-end pending node")
+
+	# Resistencia 4 también bloqueado; Médico 2 comprable con aviso
+	var st_t4: Dictionary = sol_prog.get_skill_status(&"zone_toughness_4")
+	assert_true(bool(st_t4["pending_blocked"]) and not bool(st_t4["can_buy"]), "zone_toughness_4 blocked as chain-end pending")
+	assert_true(sol_prog.invest_skill(&"zone_medic_1"), "buys medic 1")
+	var st_med2: Dictionary = sol_prog.get_skill_status(&"zone_medic_2")
+	assert_true(bool(st_med2["pending_warn"]) and bool(st_med2["can_buy"]), "zone_medic_2 purchasable with warning because it leads to medic 3")
+	assert_true(sol_prog.invest_skill(&"zone_medic_2"), "buys zone_medic_2 with warning")
 
 	# 1b) ProgressionService: XP solo por zombie_common (30) y zombie_tank (130)
 	var prog_svc := ProgressionService.new()
@@ -786,6 +875,48 @@ func _test_progression_and_community_edge_cases() -> void:
 
 	tiny_wpn.apply_from_dict({})
 	assert_true(tiny_wpn.primary_weapon == null and tiny_wpn.secondary_weapon == null and tiny_wpn.melee_weapon == null, "weapons apply_from_dict({}) clears all slots")
+
+	# 6) Clamps explícitos de filas de carga: skill <= 2, equipo <= 3, total <= 13
+	var clamp_cls := CharacterClassData.new()
+	var greedy_skill := SkillNodeData.new()
+	greedy_skill.skill_id = &"test_greedy_carry"
+	greedy_skill.max_rank = 1
+	greedy_skill.bonuses_per_rank = {"carry_grid_rows": 5}
+	var clamp_tree := SkillTreeData.new()
+	clamp_tree.nodes = [greedy_skill]
+
+	var clamp_prog := CharacterProgressionLogic.new(&"c_carry_clamp", clamp_cls, {
+		StatDefinitionData.STAT_MAX_HP: 10,
+		StatDefinitionData.STAT_MAX_STAMINA: 10,
+		StatDefinitionData.STAT_STAMINA_REGEN: 10,
+		StatDefinitionData.STAT_MOBILITY: 10,
+		StatDefinitionData.STAT_CARRY_CAPACITY: 10,
+		StatDefinitionData.STAT_DODGE_COOLDOWN: 10,
+	}, null, clamp_tree)
+	assert_true(clamp_prog.invest_skill(&"test_greedy_carry"), "invests mock high-carry skill")
+	clamp_prog.set_equipment_bonuses({&"carry_grid_rows_bonus": 6.0})
+	var clamped_carry_eff: Dictionary = clamp_prog.compute_effective_stats()
+	assert_eq(int(clamped_carry_eff["carry_stat_rows_bonus"]), 2, "clamps skill carry rows bonus to max 2")
+	assert_eq(int(clamped_carry_eff["carry_grid_rows"]), 9, "base(4) + skill_clamped(2) + eq_clamped(3) = 9 rows")
+
+	# Clamps en InventoryArmorLogic aunque dos piezas sumen > 3 filas
+	var eq_body_bag := EquipmentData.new()
+	eq_body_bag.item_id = &"test_body_bag"
+	eq_body_bag.slot = EquipmentData.EquipSlot.BODY
+	eq_body_bag.carry_grid_rows_bonus = 3
+	var eq_legs_bag := EquipmentData.new()
+	eq_legs_bag.item_id = &"test_legs_bag"
+	eq_legs_bag.slot = EquipmentData.EquipSlot.LEGS
+	eq_legs_bag.carry_grid_rows_bonus = 3
+	var custom_templates: Dictionary = templates.duplicate()
+	custom_templates[&"test_body_bag"] = eq_body_bag
+	custom_templates[&"test_legs_bag"] = eq_legs_bag
+	var eq_clamp_bp := GridInventoryLogic.new(8, 4, 13)
+	var eq_clamp_armor := InventoryArmorLogic.new(eq_clamp_bp, custom_templates, 4, 13)
+	eq_clamp_armor.equipped_armor[EquipmentData.EquipSlot.BODY] = ItemInstanceLogic.new(&"eq_b", &"test_body_bag", 1)
+	eq_clamp_armor.equipped_armor[EquipmentData.EquipSlot.LEGS] = ItemInstanceLogic.new(&"eq_l", &"test_legs_bag", 1)
+	assert_near(float(eq_clamp_armor.get_equipment_modifiers()[&"carry_grid_rows_bonus"]), 3.0, 0.001, "InventoryArmorLogic clamps equipment carry bonus to 3 rows")
+	assert_eq(eq_clamp_armor.compute_target_rows(), 7, "InventoryArmorLogic computes 4 + 3 = 7 target rows")
 
 
 

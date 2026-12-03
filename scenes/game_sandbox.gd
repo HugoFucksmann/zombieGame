@@ -17,6 +17,9 @@ var _game_over_panel: SandboxGameOverPanel
 var _reticle_hud: WeaponReticleHud
 var _status_bar: PanelContainer
 var _status_hint: Label
+var _ui_alert_banner: PanelContainer
+var _ui_alert_label: Label
+var _ui_alert_timer: float = 0.0
 
 var _class_names: Dictionary = {}
 var _game_started: bool = false
@@ -90,6 +93,13 @@ func _ready() -> void:
 	EventBus.character_vitals_updated.connect(_on_character_vitals_live_updated)
 	EventBus.character_died_permanently.connect(_on_character_died_permanently)
 	EventBus.load_game_completed.connect(_on_load_game_completed)
+
+
+func _process(delta: float) -> void:
+	if _ui_alert_timer > 0.0:
+		_ui_alert_timer -= delta
+		if _ui_alert_timer <= 0.0 and _ui_alert_banner != null:
+			_ui_alert_banner.visible = false
 
 
 func _build_ui_overlay() -> void:
@@ -227,6 +237,28 @@ func _build_ui_overlay() -> void:
 	_game_over_panel.retry_requested.connect(func() -> void: get_tree().reload_current_scene())
 	_ui_layer.add_child(_game_over_panel)
 
+	_ui_alert_banner = PanelContainer.new()
+	_ui_alert_banner.theme = DarkThemeFactory.get_survival_theme()
+	_ui_alert_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_ui_alert_banner.offset_left = -320
+	_ui_alert_banner.offset_top = 18
+	_ui_alert_banner.offset_right = 320
+	_ui_alert_banner.offset_bottom = 66
+	_ui_alert_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui_alert_banner.visible = false
+	_ui_alert_banner.add_theme_stylebox_override(
+		"panel",
+		DarkThemeFactory.make_sub_panel_style(10, Color(0.55, 0.18, 0.16, 0.94))
+	)
+	_ui_layer.add_child(_ui_alert_banner)
+
+	_ui_alert_label = Label.new()
+	_ui_alert_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ui_alert_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ui_alert_label.add_theme_font_size_override("font_size", 13)
+	_ui_alert_label.modulate = Color(0.98, 0.86, 0.82, 1.0)
+	_ui_alert_banner.add_child(_ui_alert_label)
+
 
 func _on_main_character_confirmed(display_name: String, class_id: StringName, rolled_stats: Dictionary) -> void:
 	_creator_panel.visible = false
@@ -328,7 +360,15 @@ func _on_character_died_permanently(_dead_id: StringName, _community_id: StringN
 		_zombies.set_hostility_enabled(false)
 		if _save != null:
 			_save.tracking_playtime = false
-		_game_over_panel.set_load_available(_save != null and _save.has_save("quicksave"))
+		var save_info: Dictionary = _save.inspect_save("quicksave") if _save != null else {"exists": false, "ok": false, "error": ""}
+		if bool(save_info.get("exists", false)):
+			if bool(save_info.get("ok", false)):
+				_game_over_panel.set_load_available(true)
+			else:
+				_game_over_panel.set_load_incompatible(str(save_info.get("error", "Partida guardada incompatible.")))
+		else:
+			_game_over_panel.clear_load_error()
+			_game_over_panel.set_load_available(false)
 		_game_over_panel.visible = true
 		_status_bar.visible = false
 		if _reticle_hud != null:
@@ -403,28 +443,53 @@ func _build_save_summary() -> Dictionary:
 func _update_creator_continue_state() -> void:
 	if _creator_panel == null or _save == null:
 		return
-	if not _save.has_save("quicksave"):
+	var info_res: Dictionary = _save.inspect_save("quicksave")
+	if not bool(info_res.get("exists", false)):
+		_creator_panel.clear_save_error()
 		_creator_panel.set_continue_available(false)
 		return
-	var slots: Array[Dictionary] = _save.list_saves()
+	if not bool(info_res.get("ok", false)):
+		_creator_panel.set_continue_incompatible(str(info_res.get("error", "Partida guardada incompatible.")))
+		return
+	var s: Dictionary = info_res.get("summary", {}) as Dictionary
+	var aname: String = str(s.get("active_name", ""))
+	var lvl: int = int(s.get("level", 1))
+	var alive: int = int(s.get("alive_count", 0))
 	var info: String = ""
-	for slot_info: Dictionary in slots:
-		if str(slot_info.get("slot_name", "")) == "quicksave":
-			var s: Dictionary = slot_info.get("summary", {}) as Dictionary
-			var aname: String = str(s.get("active_name", ""))
-			var lvl: int = int(s.get("level", 1))
-			var alive: int = int(s.get("alive_count", 0))
-			if not aname.is_empty():
-				info = "%s Nv.%d · %d sup." % [aname, lvl, alive]
-			break
+	if not aname.is_empty():
+		info = "%s Nv.%d · %d sup." % [aname, lvl, alive]
 	_creator_panel.set_continue_available(true, info)
 
 
-func _on_load_game_completed(_slot_name: String, success: bool, _message: String) -> void:
-	if not success:
+func _show_ui_alert(message: String) -> void:
+	if _ui_alert_banner == null or _ui_alert_label == null:
 		return
-	_creator_panel.visible = false
-	_game_over_panel.visible = false
+	var clean: String = message.strip_edges()
+	if clean.is_empty():
+		return
+	_ui_alert_label.text = clean
+	_ui_alert_banner.visible = true
+	_ui_alert_timer = 5.0
+
+
+func _on_load_game_completed(_slot_name: String, success: bool, message: String) -> void:
+	if not success:
+		if _creator_panel != null and _creator_panel.visible:
+			_creator_panel.show_save_error(message)
+		if _game_over_panel != null and _game_over_panel.visible:
+			_game_over_panel.show_load_error(message)
+		if _community_panel != null and _community_panel.visible:
+			_show_ui_alert(message)
+		return
+	_ui_alert_timer = 0.0
+	if _ui_alert_banner != null:
+		_ui_alert_banner.visible = false
+	if _creator_panel != null:
+		_creator_panel.clear_save_error()
+		_creator_panel.visible = false
+	if _game_over_panel != null:
+		_game_over_panel.clear_load_error()
+		_game_over_panel.visible = false
 	_community_panel.visible = false
 	_status_bar.visible = true
 	if _reticle_hud != null:

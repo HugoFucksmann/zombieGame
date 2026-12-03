@@ -6,6 +6,7 @@ extends PanelContainer
 signal load_save_requested()
 signal retry_requested()
 
+var _load_error_label: Label
 var _load_last_btn: Button
 
 
@@ -52,6 +53,14 @@ func _init() -> void:
 	go_lbl.modulate = Color(0.84, 0.84, 0.82, 1.0)
 	go_vbox.add_child(go_lbl)
 
+	_load_error_label = Label.new()
+	_load_error_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_load_error_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_load_error_label.add_theme_font_size_override("font_size", 12)
+	_load_error_label.modulate = Color(0.96, 0.44, 0.36, 1.0)
+	_load_error_label.visible = false
+	go_vbox.add_child(_load_error_label)
+
 	_load_last_btn = Button.new()
 	_load_last_btn.text = "CARGAR ÚLTIMO GUARDADO [F9]"
 	_load_last_btn.custom_minimum_size = Vector2(0, 42)
@@ -68,6 +77,30 @@ func _init() -> void:
 	go_vbox.add_child(retry_btn)
 
 
+func show_load_error(message: String) -> void:
+	if _load_error_label == null:
+		return
+	var clean: String = message.strip_edges()
+	_load_error_label.text = clean
+	_load_error_label.visible = not clean.is_empty()
+
+
+func clear_load_error() -> void:
+	show_load_error("")
+
+
 func set_load_available(available: bool) -> void:
 	if _load_last_btn != null:
 		_load_last_btn.visible = available
+		_load_last_btn.disabled = false
+		_load_last_btn.text = "CARGAR ÚLTIMO GUARDADO [F9]"
+	if available:
+		clear_load_error()
+
+
+func set_load_incompatible(error_text: String) -> void:
+	if _load_last_btn != null:
+		_load_last_btn.visible = true
+		_load_last_btn.disabled = true
+		_load_last_btn.text = "GUARDADO INCOMPATIBLE"
+	show_load_error(error_text)

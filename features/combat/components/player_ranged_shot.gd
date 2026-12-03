@@ -20,8 +20,7 @@ static func fire(
 	var muzzle_pos: Vector3 = muzzle_marker.global_position
 	var chest_pos: Vector3 = body.global_position + Vector3(0.0, 1.35, 0.0)
 	var spread_rad: float = weapon.get_spread_rad(stats.spread_mult)
-	var is_pistol: bool = (weapon.data.category == RangedWeaponData.WeaponCategory.PISTOL)
-	var dmg_mult: float = stats.pistol_damage_mult if is_pistol else stats.ranged_damage_mult
+	var dmg_mult: float = stats.get_ranged_damage_mult(int(weapon.data.category))
 	var shot_damage: float = weapon.effective_damage * dmg_mult
 	var max_range: float = weapon.effective_max_range
 

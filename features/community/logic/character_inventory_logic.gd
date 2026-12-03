@@ -91,10 +91,6 @@ func update_grid_capacity(carry_stat_rows_bonus: int) -> int:
 	return _armor.update_grid_capacity(carry_stat_rows_bonus)
 
 
-func has_overflow_rows() -> bool:
-	return _armor.has_overflow_rows()
-
-
 func get_equipment_modifiers() -> Dictionary:
 	return _armor.get_equipment_modifiers()
 

@@ -137,13 +137,26 @@ func _refresh_role_summary(prog: CharacterProgressionLogic, eff: Dictionary) -> 
 	var kd_pct: int = int(roundf(float(eff.get("knockdown_bonus", 0.0)) * 100.0))
 	var ik_pct: int = int(roundf(float(eff.get("instant_kill_bonus", 0.0)) * 100.0))
 	var dr_pct: int = int(roundf(float(eff.get("damage_reduction", 0.0)) * 100.0))
+	var cat_dmg: Dictionary = eff.get("ranged_category_damage_mult", {}) as Dictionary
+	var cat_reload: Dictionary = eff.get("ranged_category_reload_mult", {}) as Dictionary
+	var pistol_cat: int = int(RangedWeaponData.WeaponCategory.PISTOL)
+	var pistol_dmg: float = float(cat_dmg.get(pistol_cat, eff.get("pistol_damage_mult", 1.0)))
+	var pistol_reload: float = float(cat_reload.get(pistol_cat, eff.get("reload_speed_mult", 1.0)))
+	var primary_txt_parts: Array[String] = []
+	for p_cat: int in prog.class_data.allowed_primary_categories:
+		var lbl_cat: String = RangedWeaponData.get_category_label(p_cat as RangedWeaponData.WeaponCategory)
+		var d_val: float = float(cat_dmg.get(p_cat, eff.get("ranged_damage_mult", 1.0)))
+		var r_val: float = float(cat_reload.get(p_cat, eff.get("reload_speed_mult", 1.0)))
+		primary_txt_parts.append("%s x%.2f (Rec. x%.2f)" % [lbl_cat, d_val, r_val])
+	var primary_line: String = ", ".join(primary_txt_parts) if not primary_txt_parts.is_empty() else ("Global x%.2f" % float(eff.get("ranged_damage_mult", 1.0)))
+
 	var lines: Array[String] = [
 		"ESTADÍSTICAS EFECTIVAS",
 		"",
 		"• Vida máx: %.0f  |  Stamina: %.0f (%.1f/s)" % [
-			float(eff.get("max_hp", 100.0)),
-			float(eff.get("max_stamina", 100.0)),
-			float(eff.get("stamina_regen", 20.0)),
+			float(eff.get("max_hp", 110.0)),
+			float(eff.get("max_stamina", 105.0)),
+			float(eff.get("stamina_regen", 24.0)),
 		],
 		"• Reducción de daño: %d%% (máx. %d%%)" % [dr_pct, int(roundf(prog.config.max_damage_reduction * 100.0))],
 		"• Movilidad: x%.2f  |  Ruido: x%.2f" % [
@@ -155,17 +168,24 @@ func _refresh_role_summary(prog: CharacterProgressionLogic, eff: Dictionary) -> 
 			int(eff.get("carry_grid_rows", prog.config.base_grid_rows)),
 			prog.config.max_grid_rows,
 		],
-		"• Daño Melee: x%.2f  |  Vel. Melee: x%.2f" % [
+		"• Melee: Daño x%.2f  |  Vel x%.2f  |  Arco x%.2f" % [
 			float(eff.get("melee_damage_mult", 1.0)),
 			float(eff.get("melee_speed_mult", 1.0)),
+			float(eff.get("melee_arc_mult", 1.0)),
 		],
-		"• Daño Fuego: x%.2f (Pistola x%.2f)  |  Recarga: x%.2f" % [
-			float(eff.get("ranged_damage_mult", 1.0)),
-			float(eff.get("pistol_damage_mult", 1.0)),
-			float(eff.get("reload_speed_mult", 1.0)),
+		"• Fuego (%s): %s" % [prog.class_data.specialty_label, primary_line],
+		"• Pistola: Daño x%.2f (Rec. x%.2f)  |  Headshot: x%.2f" % [
+			pistol_dmg,
+			pistol_reload,
+			float(eff.get("headshot_damage_mult", 1.0)),
 		],
 		"• Críticos Melee: +%d%% Desm · +%d%% Derribo · +%d%% Instakill" % [dism_pct, kd_pct, ik_pct],
-		"• Eficiencia curación: x%.2f" % float(eff.get("healing_efficiency_mult", 1.0)),
+		"• Curación: x%.2f (Aura: %.1fm)  |  Stamina/baja: +%.0f · Perforar: +%d" % [
+			float(eff.get("healing_efficiency_mult", 1.0)),
+			float(eff.get("field_medic_aura_radius", 0.0)),
+			float(eff.get("stamina_on_own_kill", 0.0)),
+			int(eff.get("ranged_pierce_count", 0)),
+		],
 		"",
 		"EQUIPO PERMITIDO",
 		"• Categorías de armas: %s" % categories_txt,

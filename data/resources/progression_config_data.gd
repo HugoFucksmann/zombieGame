@@ -2,7 +2,7 @@ class_name ProgressionConfigData
 extends Resource
 
 ## Configuración centralizada de progresión, curva de XP, límites de atributos y filas de carga.
-## Fuente única compartida entre `features/progression/` y `features/save/` (migración).
+## Fuente única compartida de reglas y topes en `data/`.
 
 @export_group("Niveles y Puntos")
 @export var max_level: int = 25
@@ -18,6 +18,12 @@ extends Resource
 }
 
 @export_group("Atributos y Fórmulas")
+@export var base_max_hp: float = 110.0
+@export var hp_per_roll_point: float = 2.5
+@export var base_max_stamina: float = 105.0
+@export var stamina_per_roll_point: float = 2.5
+@export var base_stamina_regen: float = 24.0
+@export var stamina_regen_per_roll_point: float = 0.6
 @export var default_stat_max_points: int = 10
 @export var stat_max_points_overrides: Dictionary = {
 	&"carry_capacity": 9,
@@ -38,6 +44,8 @@ extends Resource
 @export var max_grid_rows: int = 13
 @export var carry_roll_bonus_threshold: int = 14
 @export var carry_points_per_row: int = 3
+@export var max_carry_skill_rows: int = 2
+@export var max_carry_equipment_rows: int = 3
 
 
 func get_xp_for_level(p_level: int) -> int:

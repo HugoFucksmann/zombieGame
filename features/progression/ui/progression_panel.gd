@@ -160,6 +160,7 @@ func set_view_mode(mode: int) -> void:
 func refresh(prog: CharacterProgressionLogic, char_name: String, is_active: bool) -> void:
 	if prog == null:
 		return
+	var char_changed: bool = (_current_char_id != prog.char_id)
 	_last_prog = prog
 	_current_char_id = prog.char_id
 	var active_tag: String = "ACTIVO" if is_active else "BASE / ACOMPAÑANTE"
@@ -181,8 +182,14 @@ func refresh(prog: CharacterProgressionLogic, char_name: String, is_active: bool
 		prog.available_stat_points,
 	]
 
-	if prog.find_skill_node(_selected_skill_id) == null and not prog.class_data.skill_nodes.is_empty():
-		_selected_skill_id = prog.class_data.skill_nodes[0].skill_id
+	if char_changed or prog.find_skill_node(_selected_skill_id) == null:
+		var start_id: StringName = prog.get_starting_skill_id()
+		if start_id != &"":
+			_selected_skill_id = start_id
+		else:
+			var all_nodes: Array[SkillNodeData] = prog.get_all_skill_nodes()
+			if not all_nodes.is_empty() and all_nodes[0] != null:
+				_selected_skill_id = all_nodes[0].skill_id
 
 	_tree_canvas.set_data(prog, _selected_skill_id)
 	_refresh_selected_node_detail()
@@ -199,26 +206,92 @@ func _refresh_selected_node_detail() -> void:
 		return
 	var node: SkillNodeData = _last_prog.find_skill_node(_selected_skill_id)
 	if node == null:
-		_node_detail_label.text = "Seleccioná un nodo del árbol."
+		_node_detail_label.text = "Seleccioná un nodo del árbol compartido (arrastrá para mover, rueda para zoom)."
+		_node_detail_label.modulate = Color(0.88, 0.88, 0.84, 1.0)
+		_invest_skill_btn.text = "Comprar"
 		_invest_skill_btn.disabled = true
 		return
+
+	var st: Dictionary = _last_prog.get_skill_status(node.skill_id)
 	var rank: int = int(_last_prog.skill_ranks.get(node.skill_id, 0))
 	var t_name: String = "Normal"
-	if node.node_type == SkillNodeData.NodeType.NOTABLE:
-		t_name = "Notable"
-	elif node.node_type == SkillNodeData.NodeType.KEYSTONE:
-		t_name = "Keystone"
+	match node.node_type:
+		SkillNodeData.NodeType.NOTABLE:
+			t_name = "Notable"
+		SkillNodeData.NodeType.KEYSTONE:
+			t_name = "Keystone"
+		SkillNodeData.NodeType.START:
+			t_name = "Inicio"
+		SkillNodeData.NodeType.CENTER:
+			t_name = "Centro"
+
+	var cat_txt: String = ""
+	if node.weapon_category >= 0:
+		cat_txt = " · Solo %s" % RangedWeaponData.get_category_label(node.weapon_category as RangedWeaponData.WeaponCategory)
+
 	var bp_txt: String = ""
 	if not node.unlocked_blueprints.is_empty():
 		bp_txt = " | Planos: %s" % GameDataCatalog.format_blueprint_list(node.unlocked_blueprints)
-	_node_detail_label.text = "[%s · %s] %s (%d/%d)%s\n%s" % [
+
+	var is_owned: bool = bool(st.get("owned", false))
+	var is_own_start: bool = bool(st.get("is_own_start", false))
+	var is_other_start: bool = bool(st.get("is_other_start", false))
+	var pending_warn: bool = bool(st.get("pending_warn", false))
+	var pending_blocked: bool = bool(st.get("pending_blocked", false))
+	var can_buy: bool = bool(st.get("can_buy", false))
+	var reason: String = str(st.get("reason", ""))
+
+	var state_badge: String = "BLOQUEADO"
+	if is_own_start:
+		state_badge = "INICIO DE TU CLASE"
+	elif is_other_start:
+		state_badge = "INICIO DE OTRA CLASE"
+	elif is_owned:
+		state_badge = "ADQUIRIDO"
+	elif pending_blocked:
+		state_badge = "PENDIENTE (NO COMPRABLE)"
+	elif can_buy and pending_warn:
+		state_badge = "COMPRABLE CON AVISO"
+	elif can_buy:
+		state_badge = "DISPONIBLE (1 pt)"
+
+	var extra_line: String = ""
+	if not reason.is_empty() and not is_owned:
+		extra_line = "\n[%s] %s" % [state_badge, reason]
+	else:
+		extra_line = "\nEstado: %s" % state_badge
+
+	_node_detail_label.text = "[%s · %s%s] %s (%d/%d)%s — %s%s" % [
 		node.branch_name,
 		t_name,
+		cat_txt,
 		node.display_name,
 		rank,
 		node.max_rank,
 		bp_txt,
 		node.description,
+		extra_line,
 	]
-	_invest_skill_btn.text = "MÁXIMO" if rank >= node.max_rank else "Invertir (+1 fijo)"
-	_invest_skill_btn.disabled = not _last_prog.can_invest_skill(node.skill_id)
+
+	if pending_blocked:
+		_node_detail_label.modulate = Color(0.95, 0.62, 0.58, 1.0)
+	elif pending_warn and not is_owned:
+		_node_detail_label.modulate = Color(0.98, 0.80, 0.48, 1.0)
+	elif is_owned:
+		_node_detail_label.modulate = Color(0.76, 0.96, 0.80, 1.0)
+	else:
+		_node_detail_label.modulate = Color(0.92, 0.92, 0.88, 1.0)
+
+	if is_own_start:
+		_invest_skill_btn.text = "INICIO CLASE"
+	elif is_other_start:
+		_invest_skill_btn.text = "OTRA CLASE"
+	elif is_owned:
+		_invest_skill_btn.text = "ADQUIRIDO"
+	elif pending_blocked:
+		_invest_skill_btn.text = "PENDIENTE"
+	elif can_buy and pending_warn:
+		_invest_skill_btn.text = "Comprar (c/aviso)"
+	else:
+		_invest_skill_btn.text = "Comprar (1 pt)"
+	_invest_skill_btn.disabled = not can_buy

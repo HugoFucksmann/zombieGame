@@ -4,6 +4,8 @@ extends RefCounted
 ## Gestión pura de ranuras de ropa/armadura por zona (HEAD, BODY, LEGS, FEET),
 ## agregación sanitizada de modificadores y capacidad dinámica de filas de mochila.
 
+const MAX_EQUIPMENT_CARRY_ROWS: int = 3
+
 var equipped_armor: Dictionary = {
 	EquipmentData.EquipSlot.HEAD: null,
 	EquipmentData.EquipSlot.BODY: null,
@@ -51,14 +53,8 @@ func compute_target_rows() -> int:
 
 
 func refresh_backpack_rows() -> int:
-	var target_rows: int = compute_target_rows()
-	var occupied_rows: int = _backpack.get_highest_occupied_row(_templates) + 1
-	_backpack.set_unlocked_rows(clampi(maxi(target_rows, occupied_rows), _base_rows, _max_rows))
+	_backpack.set_unlocked_rows(compute_target_rows())
 	return _backpack.unlocked_rows
-
-
-func has_overflow_rows() -> bool:
-	return (_backpack.get_highest_occupied_row(_templates) + 1) > compute_target_rows()
 
 
 func get_equipment_modifiers() -> Dictionary:
@@ -96,7 +92,7 @@ func get_equipment_modifiers() -> Dictionary:
 		&"stamina_regen_bonus": stamina_regen_bonus,
 		&"mobility_mult_bonus": mobility_mult_bonus,
 		&"dodge_cooldown_mult_bonus": dodge_cooldown_mult_bonus,
-		&"carry_grid_rows_bonus": carry_grid_rows_bonus,
+		&"carry_grid_rows_bonus": clampf(carry_grid_rows_bonus, 0.0, float(MAX_EQUIPMENT_CARRY_ROWS)),
 		&"noise_mult_bonus": noise_mult_bonus,
 	}
 
