@@ -5,6 +5,7 @@ extends PanelContainer
 
 signal load_save_requested()
 signal retry_requested()
+signal main_menu_requested()
 
 var _load_error_label: Label
 var _load_last_btn: Button
@@ -71,6 +72,13 @@ func _init() -> void:
 	DarkThemeFactory.style_tactical_button(retry_btn, true)
 	retry_btn.pressed.connect(func() -> void: retry_requested.emit())
 	go_vbox.add_child(retry_btn)
+
+	var main_menu_btn := Button.new()
+	main_menu_btn.text = "MENÚ PRINCIPAL"
+	main_menu_btn.custom_minimum_size = Vector2(0, 40)
+	DarkThemeFactory.style_tactical_button(main_menu_btn, false)
+	main_menu_btn.pressed.connect(func() -> void: main_menu_requested.emit())
+	go_vbox.add_child(main_menu_btn)
 
 	go_card.add_child(UiChrome.CornerReticleFrame.new(12.0, Color(0.86, 0.32, 0.30, 0.65)))
 

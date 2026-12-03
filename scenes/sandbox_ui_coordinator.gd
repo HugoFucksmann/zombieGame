@@ -2,12 +2,16 @@ class_name SandboxUiCoordinator
 extends Node
 
 ## Coordinador de composición de UI de GameSandbox (`scenes/`).
-## Conecta MenuRouter (`features/menus/`), InventoryOverlayPanel, CommunityPanel,
-## ProgressionPanel, CharacterCreatorPanel, PauseMenuPanel y GameOverPanel sin acoplarlos entre sí.
+## Conecta MenuRouter (`features/menus/`), MainMenuPanel, OptionsMenuPanel, ConfirmDialogModal,
+## InventoryOverlayPanel, CommunityPanel, ProgressionPanel, CharacterCreatorPanel,
+## PauseMenuPanel y GameOverPanel sin acoplarlos entre sí.
 
 signal main_character_confirmed(display_name: String, class_id: StringName, rolled_stats: Dictionary)
 
 const SAFE_ZOMBIE_ALERT_RADIUS: float = 18.0
+const CONFIRM_RESTART: StringName = &"restart_match"
+const CONFIRM_MAIN_MENU: StringName = &"return_main_menu"
+const CONFIRM_QUIT: StringName = &"quit_app"
 
 var _community: CommunityService
 var _progression: ProgressionService
@@ -20,6 +24,7 @@ var _class_names: Dictionary = {}
 
 var _hud_layer: CanvasLayer
 var _modal_layer: CanvasLayer
+var _overlay_modal_layer: CanvasLayer
 var _menu_router: MenuRouter
 
 var _status_bar: PanelContainer
@@ -29,11 +34,14 @@ var _ui_alert_banner: PanelContainer
 var _ui_alert_label: Label
 var _ui_alert_timer: float = 0.0
 
+var _main_menu_panel: MainMenuPanel
 var _creator_panel: CharacterCreatorPanel
 var _inventory_panel: InventoryOverlayPanel
 var _community_panel: CommunityPanel
 var _progression_panel: ProgressionPanel
 var _pause_panel: PauseMenuPanel
+var _options_panel: OptionsMenuPanel
+var _confirm_modal: ConfirmDialogModal
 var _game_over_panel: GameOverPanel
 
 var _game_started: bool = false
@@ -64,7 +72,7 @@ func setup(
 
 	_build_layers_and_panels()
 	_wire_signals()
-	_update_creator_continue_state()
+	_update_main_menu_continue_state()
 
 
 func _process(delta: float) -> void:
@@ -75,13 +83,22 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if (_confirm_modal != null and _confirm_modal.visible) or (_options_panel != null and _options_panel.visible):
+		return
+
 	if _save != null and event.is_action_pressed(InputActions.QUICK_LOAD):
 		if _game_started or (_game_over_panel != null and _game_over_panel.visible):
 			_save.load_game("quicksave")
 			get_viewport().set_input_as_handled()
 			return
 
-	if not _game_started or (_game_over_panel != null and _game_over_panel.visible):
+	if not _game_started:
+		if _creator_panel != null and _creator_panel.visible and event.is_action_pressed(InputActions.TOGGLE_MOUSE):
+			_return_to_main_menu_from_creator()
+			get_viewport().set_input_as_handled()
+		return
+
+	if _game_over_panel != null and _game_over_panel.visible:
 		return
 
 	if event.is_action_pressed(InputActions.TOGGLE_MOUSE):
@@ -137,8 +154,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func on_game_started() -> void:
+	if _main_menu_panel != null:
+		_main_menu_panel.visible = false
 	if _creator_panel != null:
 		_creator_panel.visible = false
+	if _options_panel != null:
+		_options_panel.visible = false
+	if _confirm_modal != null:
+		_confirm_modal.close_silent()
 	_game_started = true
 	_menu_router.gameplay_active = true
 	_sync_hud_visibility()
@@ -239,12 +262,28 @@ func _build_layers_and_panels() -> void:
 	_modal_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_modal_layer)
 
+	_main_menu_panel = MainMenuPanel.new()
+	_main_menu_panel.visible = true
+	_modal_layer.add_child(_main_menu_panel)
+
 	_creator_panel = CharacterCreatorPanel.new()
 	_creator_panel.setup(_progression.catalog.get_all())
+	_creator_panel.visible = false
 	_modal_layer.add_child(_creator_panel)
 
 	_game_over_panel = GameOverPanel.new()
 	_modal_layer.add_child(_game_over_panel)
+
+	_overlay_modal_layer = CanvasLayer.new()
+	_overlay_modal_layer.layer = 34
+	_overlay_modal_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_overlay_modal_layer)
+
+	_options_panel = OptionsMenuPanel.new()
+	_overlay_modal_layer.add_child(_options_panel)
+
+	_confirm_modal = ConfirmDialogModal.new()
+	_overlay_modal_layer.add_child(_confirm_modal)
 
 
 func _build_status_bar() -> void:
@@ -329,13 +368,32 @@ func _wire_signals() -> void:
 				_inventory_panel.set_container_mode(false)
 		)
 
-	_creator_panel.character_confirmed.connect(func(display_name: String, class_id: StringName, rolled_stats: Dictionary) -> void:
-		main_character_confirmed.emit(display_name, class_id, rolled_stats)
-	)
-	_creator_panel.continue_save_requested.connect(func() -> void:
+	_main_menu_panel.continue_requested.connect(func() -> void:
 		if _save != null:
 			_save.load_game("quicksave")
 	)
+	_main_menu_panel.new_game_requested.connect(func() -> void:
+		_main_menu_panel.visible = false
+		_creator_panel.visible = true
+	)
+	_main_menu_panel.options_requested.connect(func() -> void:
+		_options_panel.open_options()
+	)
+	_main_menu_panel.quit_requested.connect(func() -> void:
+		_confirm_modal.open_confirm(
+			CONFIRM_QUIT,
+			"SALIR DEL JUEGO",
+			"¿Deseas cerrar DEADLINE SANCTUARY?",
+			"SALIR",
+			"CANCELAR [ESC]",
+			true
+		)
+	)
+
+	_creator_panel.character_confirmed.connect(func(display_name: String, class_id: StringName, rolled_stats: Dictionary) -> void:
+		main_character_confirmed.emit(display_name, class_id, rolled_stats)
+	)
+	_creator_panel.back_requested.connect(_return_to_main_menu_from_creator)
 
 	_inventory_panel.backpack_move_requested.connect(func(cid: StringName, iid: StringName, cell: Vector2i) -> void:
 		_community.move_backpack_item(cid, iid, cell)
@@ -435,9 +493,38 @@ func _wire_signals() -> void:
 		if _save != null:
 			_save.load_game("quicksave")
 	)
+	_pause_panel.options_requested.connect(func() -> void:
+		_options_panel.open_options()
+	)
 	_pause_panel.restart_requested.connect(func() -> void:
-		get_tree().paused = false
-		get_tree().reload_current_scene()
+		_confirm_modal.open_confirm(
+			CONFIRM_RESTART,
+			"REINICIAR PARTIDA",
+			"Se perderá el progreso no guardado de la sesión actual.",
+			"REINICIAR",
+			"CANCELAR [ESC]",
+			true
+		)
+	)
+	_pause_panel.main_menu_requested.connect(func() -> void:
+		_confirm_modal.open_confirm(
+			CONFIRM_MAIN_MENU,
+			"MENÚ PRINCIPAL",
+			"¿Volver al menú principal? Se perderá el progreso no guardado.",
+			"MENÚ PRINCIPAL",
+			"CANCELAR [ESC]",
+			true
+		)
+	)
+	_pause_panel.quit_requested.connect(func() -> void:
+		_confirm_modal.open_confirm(
+			CONFIRM_QUIT,
+			"SALIR DEL JUEGO",
+			"¿Cerrar el juego? Se perderá el progreso no guardado.",
+			"SALIR",
+			"CANCELAR [ESC]",
+			true
+		)
 	)
 
 	_game_over_panel.load_save_requested.connect(func() -> void:
@@ -448,6 +535,15 @@ func _wire_signals() -> void:
 		get_tree().paused = false
 		get_tree().reload_current_scene()
 	)
+	_game_over_panel.main_menu_requested.connect(func() -> void:
+		get_tree().paused = false
+		get_tree().reload_current_scene()
+	)
+
+	_options_panel.close_requested.connect(func() -> void:
+		_options_panel.visible = false
+	)
+	_confirm_modal.confirmed.connect(_on_confirm_modal_accepted)
 
 	_community.roster_changed.connect(refresh_all)
 	EventBus.character_progressed.connect(_on_live_data_event_3)
@@ -546,16 +642,34 @@ func _on_character_died_permanently(_dead_id: StringName, _community_id: StringN
 		refresh_all()
 
 
-func _update_creator_continue_state() -> void:
-	if _creator_panel == null or _save == null:
+func _return_to_main_menu_from_creator() -> void:
+	if _creator_panel != null:
+		_creator_panel.visible = false
+	if _main_menu_panel != null:
+		_main_menu_panel.visible = true
+	_update_main_menu_continue_state()
+
+
+func _on_confirm_modal_accepted(action_id: StringName) -> void:
+	match action_id:
+		CONFIRM_RESTART, CONFIRM_MAIN_MENU:
+			get_tree().paused = false
+			get_tree().reload_current_scene()
+		CONFIRM_QUIT:
+			get_tree().paused = false
+			get_tree().quit()
+
+
+func _update_main_menu_continue_state() -> void:
+	if _main_menu_panel == null or _save == null:
 		return
 	var info_res: Dictionary = _save.inspect_save("quicksave")
 	if not bool(info_res.get("exists", false)):
-		_creator_panel.clear_save_error()
-		_creator_panel.set_continue_available(false)
+		_main_menu_panel.clear_save_error()
+		_main_menu_panel.set_continue_available(false)
 		return
 	if not bool(info_res.get("ok", false)):
-		_creator_panel.set_continue_incompatible(str(info_res.get("error", "Partida guardada incompatible.")))
+		_main_menu_panel.set_continue_incompatible(str(info_res.get("error", "Partida guardada incompatible.")))
 		return
 	var s: Dictionary = info_res.get("summary", {}) as Dictionary
 	var aname: String = str(s.get("active_name", ""))
@@ -564,7 +678,7 @@ func _update_creator_continue_state() -> void:
 	var info: String = ""
 	if not aname.is_empty():
 		info = "%s Nv.%d · %d sup." % [aname, lvl, alive]
-	_creator_panel.set_continue_available(true, info)
+	_main_menu_panel.set_continue_available(true, info)
 
 
 func _show_ui_alert(message: String) -> void:
@@ -580,8 +694,8 @@ func _show_ui_alert(message: String) -> void:
 
 func _on_load_game_completed(_slot_name: String, success: bool, message: String) -> void:
 	if not success:
-		if _creator_panel != null and _creator_panel.visible:
-			_creator_panel.show_save_error(message)
+		if _main_menu_panel != null and _main_menu_panel.visible:
+			_main_menu_panel.show_save_error(message)
 		if _game_over_panel != null and _game_over_panel.visible:
 			_game_over_panel.show_load_error(message)
 		if _menu_router.has_open_window():
@@ -591,9 +705,15 @@ func _on_load_game_completed(_slot_name: String, success: bool, message: String)
 	_ui_alert_timer = 0.0
 	if _ui_alert_banner != null:
 		_ui_alert_banner.visible = false
+	if _main_menu_panel != null:
+		_main_menu_panel.clear_save_error()
+		_main_menu_panel.visible = false
 	if _creator_panel != null:
-		_creator_panel.clear_save_error()
 		_creator_panel.visible = false
+	if _options_panel != null:
+		_options_panel.visible = false
+	if _confirm_modal != null:
+		_confirm_modal.close_silent()
 	if _game_over_panel != null:
 		_game_over_panel.clear_load_error()
 		_game_over_panel.visible = false

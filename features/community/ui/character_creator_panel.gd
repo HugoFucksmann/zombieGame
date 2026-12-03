@@ -6,7 +6,7 @@ extends PanelContainer
 ## - Lista táctica de clases, retrato circular vivo, armas iniciales y barras graduadas 4d6.
 
 signal character_confirmed(display_name: String, class_id: StringName, rolled_stats: Dictionary)
-signal continue_save_requested()
+signal back_requested()
 
 
 class VignetteOverlay extends Control:
@@ -34,8 +34,6 @@ var _stats_box: VBoxContainer
 var _total_label: Label
 var _roll_count: int = 0
 var _roll_count_label: Label
-var _save_error_label: Label
-var _continue_btn: Button
 
 
 func setup(classes: Array[CharacterClassData]) -> void:
@@ -275,26 +273,18 @@ func _build_ui() -> void:
 	reroll_btn.pressed.connect(_reroll_stats)
 	roll_footer.add_child(reroll_btn)
 
-	_save_error_label = Label.new()
-	_save_error_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_save_error_label.add_theme_font_size_override("font_size", 13)
-	_save_error_label.modulate = UiPalette.STATUS_DANGER
-	_save_error_label.visible = false
-	stage_v.add_child(_save_error_label)
-
 	# CTA principal + barra de atajos
 	var cta_row := HBoxContainer.new()
 	cta_row.add_theme_constant_override("separation", 14)
 	stage_v.add_child(cta_row)
 
-	_continue_btn = Button.new()
-	_continue_btn.text = "CONTINUAR PARTIDA GUARDADA"
-	_continue_btn.custom_minimum_size = Vector2(310, 48)
-	_continue_btn.add_theme_font_size_override("font_size", 14)
-	_continue_btn.visible = false
-	DarkThemeFactory.style_tactical_button(_continue_btn, false)
-	_continue_btn.pressed.connect(func() -> void: continue_save_requested.emit())
-	cta_row.add_child(_continue_btn)
+	var back_btn := Button.new()
+	back_btn.text = "VOLVER [ESC]"
+	back_btn.custom_minimum_size = Vector2(200, 48)
+	back_btn.add_theme_font_size_override("font_size", 14)
+	DarkThemeFactory.style_tactical_button(back_btn, false)
+	back_btn.pressed.connect(func() -> void: back_requested.emit())
+	cta_row.add_child(back_btn)
 
 	var confirm_btn := Button.new()
 	confirm_btn.text = "ENTRAR A LA ZONA CON ESTE SUPERVIVIENTE"
@@ -308,6 +298,7 @@ func _build_ui() -> void:
 	stage_v.add_child(UiChrome.make_footer_bar([
 		{"key": "Clic", "label": "Elegir especialización"},
 		{"key": "Enter", "label": "Confirmar y desplegar"},
+		{"key": "ESC", "label": "Menú principal"},
 	]))
 
 
@@ -404,39 +395,6 @@ func _refresh_class_info() -> void:
 		cls.starting_equipment_ids.size(),
 		med_total,
 	]
-
-
-func show_save_error(message: String) -> void:
-	if _save_error_label == null:
-		return
-	var clean: String = message.strip_edges()
-	_save_error_label.text = clean
-	_save_error_label.visible = not clean.is_empty()
-
-
-func clear_save_error() -> void:
-	show_save_error("")
-
-
-func set_continue_available(available: bool, info_text: String = "") -> void:
-	if _continue_btn == null:
-		return
-	_continue_btn.visible = available
-	_continue_btn.disabled = false
-	if available:
-		clear_save_error()
-	if available and not info_text.is_empty():
-		_continue_btn.text = "CONTINUAR (%s)" % info_text
-	else:
-		_continue_btn.text = "CONTINUAR PARTIDA GUARDADA"
-
-
-func set_continue_incompatible(error_text: String) -> void:
-	if _continue_btn != null:
-		_continue_btn.visible = true
-		_continue_btn.disabled = true
-		_continue_btn.text = "GUARDADO INCOMPATIBLE"
-	show_save_error(error_text)
 
 
 func _on_confirm_pressed() -> void:

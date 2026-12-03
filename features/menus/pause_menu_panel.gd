@@ -7,7 +7,10 @@ extends Control
 signal resume_requested()
 signal quick_save_requested()
 signal quick_load_requested()
+signal options_requested()
 signal restart_requested()
+signal main_menu_requested()
+signal quit_requested()
 
 var _load_btn: Button
 var _status_label: Label
@@ -34,7 +37,7 @@ func _build_ui() -> void:
 	add_child(center)
 
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(330, 0)
+	card.custom_minimum_size = Vector2(340, 0)
 	card.add_theme_stylebox_override("panel", DarkThemeFactory.make_main_frame_style(22))
 	center.add_child(card)
 
@@ -76,12 +79,39 @@ func _build_ui() -> void:
 	_load_btn.pressed.connect(func() -> void: quick_load_requested.emit())
 	vbox.add_child(_load_btn)
 
+	var options_btn := Button.new()
+	options_btn.text = "OPCIONES"
+	options_btn.custom_minimum_size = Vector2(0, 38)
+	DarkThemeFactory.style_tactical_button(options_btn, false)
+	options_btn.pressed.connect(func() -> void: options_requested.emit())
+	vbox.add_child(options_btn)
+
+	var mid_rule := ColorRect.new()
+	mid_rule.color = Color(UiPalette.SECTION_LINE.r, UiPalette.SECTION_LINE.g, UiPalette.SECTION_LINE.b, 0.35)
+	mid_rule.custom_minimum_size = Vector2(0, 1)
+	mid_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(mid_rule)
+
 	var restart_btn := Button.new()
 	restart_btn.text = "REINICIAR"
-	restart_btn.custom_minimum_size = Vector2(0, 38)
+	restart_btn.custom_minimum_size = Vector2(0, 36)
 	DarkThemeFactory.style_tactical_button(restart_btn, false)
 	restart_btn.pressed.connect(func() -> void: restart_requested.emit())
 	vbox.add_child(restart_btn)
+
+	var main_menu_btn := Button.new()
+	main_menu_btn.text = "MENÚ PRINCIPAL"
+	main_menu_btn.custom_minimum_size = Vector2(0, 36)
+	DarkThemeFactory.style_tactical_button(main_menu_btn, false)
+	main_menu_btn.pressed.connect(func() -> void: main_menu_requested.emit())
+	vbox.add_child(main_menu_btn)
+
+	var quit_btn := Button.new()
+	quit_btn.text = "SALIR"
+	quit_btn.custom_minimum_size = Vector2(0, 36)
+	DarkThemeFactory.style_tactical_button(quit_btn, false)
+	quit_btn.pressed.connect(func() -> void: quit_requested.emit())
+	vbox.add_child(quit_btn)
 
 	_status_label = Label.new()
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
