@@ -8,17 +8,6 @@ extends Control
 signal character_confirmed(display_name: String, class_id: StringName, rolled_stats: Dictionary)
 signal back_requested()
 
-const CLASS_TINTS: Dictionary = {
-	&"soldier": Color(0.24, 0.36, 0.52, 1.0),
-	&"breacher": Color(0.55, 0.32, 0.24, 1.0),
-	&"sniper": Color(0.38, 0.34, 0.52, 1.0),
-	&"medic": Color(0.24, 0.48, 0.44, 1.0),
-	&"mechanic": Color(0.48, 0.38, 0.24, 1.0),
-	&"hunter": Color(0.28, 0.45, 0.28, 1.0),
-	&"raider": Color(0.52, 0.44, 0.22, 1.0),
-	&"gunslinger": Color(0.24, 0.44, 0.48, 1.0),
-}
-
 var _classes: Array[CharacterClassData] = []
 var _item_templates: Dictionary = {}
 var _selected_class_idx: int = 0
@@ -318,7 +307,7 @@ func _refresh_class_info() -> void:
 			var eq := _item_templates.get(eq_id, null) as EquipmentData
 			if eq != null:
 				armor_map[int(eq.slot)] = eq_id
-		var tint_col: Color = CLASS_TINTS.get(cls.class_id, Color(0.24, 0.36, 0.52, 1.0)) as Color
+		var tint_col: Color = GameDataCatalog.get_class_tint(cls.class_id)
 		_diorama.show_single_preview(tint_col, armor_map, cls.preferred_weapon_id, cls.starting_melee_id)
 
 

@@ -153,11 +153,7 @@ func _build_stats_strip() -> VBoxContainer:
 	var wrap := VBoxContainer.new()
 	wrap.add_theme_constant_override("separation", 5)
 
-	var rule := ColorRect.new()
-	rule.color = Color(UiPalette.SECTION_LINE.r, UiPalette.SECTION_LINE.g, UiPalette.SECTION_LINE.b, 0.36)
-	rule.custom_minimum_size = Vector2(0, 1)
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	wrap.add_child(rule)
+	wrap.add_child(UiChrome.make_divider_rule(0.36))
 
 	var stats_grid := GridContainer.new()
 	stats_grid.columns = 4

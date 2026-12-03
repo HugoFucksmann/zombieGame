@@ -40,11 +40,7 @@ func _build() -> void:
 	_roster_count_badge.modulate = UiPalette.TEXT_SECONDARY
 	hdr.add_child(_roster_count_badge)
 
-	var rule := ColorRect.new()
-	rule.color = Color(UiPalette.SECTION_LINE.r, UiPalette.SECTION_LINE.g, UiPalette.SECTION_LINE.b, 0.35)
-	rule.custom_minimum_size = Vector2(0.0, 1.0)
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(rule)
+	add_child(UiChrome.make_divider_rule(0.35))
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -62,8 +58,7 @@ func _build() -> void:
 	add_child(_dead_row)
 
 	var skull_icon := TextureRect.new()
-	var vec_skull: Texture2D = UiIcons.get_icon(&"skull_danger", 32)
-	skull_icon.texture = vec_skull if vec_skull != null else DarkThemeFactory.get_item_icon(&"skull")
+	skull_icon.texture = UiIcons.get_icon(&"skull_danger", 32)
 	skull_icon.custom_minimum_size = Vector2(18.0, 18.0)
 	skull_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	skull_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

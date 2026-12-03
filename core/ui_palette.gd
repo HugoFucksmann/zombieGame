@@ -10,21 +10,16 @@ const BG_SPOTLIGHT := Color(0.133, 0.145, 0.161, 1.0)
 const BG_CRIMSON_TOP := Color(0.135, 0.052, 0.052, 0.98)
 const BG_CRIMSON_EDGE := Color(0.045, 0.025, 0.028, 0.99)
 
-const PANEL_MAIN_BG := Color(0.082, 0.090, 0.100, 0.97)
 const PANEL_SUB_BG := Color(0.104, 0.114, 0.127, 0.96)
 const PANEL_RECESSED_BG := Color(0.070, 0.077, 0.086, 0.97)
 const PANEL_SELECTED_BG := Color(0.138, 0.152, 0.170, 0.98)
 
 const SLOT_BG := Color(0.125, 0.137, 0.153, 0.96)
 const SLOT_HOVER_BG := Color(0.162, 0.178, 0.198, 0.98)
-const SLOT_SELECTED_BG := Color(0.185, 0.204, 0.228, 0.98)
-const SLOT_LOCKED_BG := Color(0.058, 0.064, 0.072, 0.92)
 
 const SLOT_SMOKY_OCCUPIED_BG := Color(0.118, 0.128, 0.144, 0.72)
 const SLOT_SMOKY_SELECTED_BG := Color(0.168, 0.182, 0.204, 0.86)
 const SLOT_SMOKY_BORDER_ACTIVE := Color(0.86, 0.89, 0.94, 0.95)
-const SLOT_TAB_HEADER_BG := Color(0.235, 0.258, 0.288, 0.82)
-const SLOT_TAB_HEADER_ACTIVE_BG := Color(0.365, 0.398, 0.445, 0.94)
 
 const ALERT_DANGER_BG := Color(0.24, 0.085, 0.085, 0.95)
 const ALERT_WARN_BG := Color(0.19, 0.145, 0.075, 0.94)
@@ -34,7 +29,6 @@ const BORDER_MAIN := Color(0.245, 0.268, 0.298, 0.98)
 const BORDER_SUB := Color(0.188, 0.206, 0.232, 0.96)
 const BORDER_RECESSED := Color(0.150, 0.165, 0.186, 0.94)
 const BORDER_SLOT := Color(0.235, 0.258, 0.290, 0.95)
-const BORDER_SLOT_LOCKED := Color(0.125, 0.136, 0.152, 0.65)
 const BORDER_FOCUS := Color(0.76, 0.80, 0.86, 0.96)
 const BORDER_SELECTED := Color(0.84, 0.87, 0.92, 0.98)
 
@@ -82,7 +76,6 @@ const PANEL_DARK_GLASS := Color(0.068, 0.075, 0.086, 0.78)
 
 # Geometría común
 const CORNER_RADIUS_PANEL := 2
-const CORNER_RADIUS_SLOT := 1
 const CORNER_RADIUS_BTN := 2
 const BORDER_THICKNESS := 1
 
@@ -91,7 +84,6 @@ const SMOKY_PANEL_DARK := Color(0.044, 0.058, 0.072, 0.90)
 const SMOKY_PANEL_TINT := Color(0.110, 0.155, 0.195, 1.0)
 const HORROR_FOG_COLD := Color(0.14, 0.21, 0.25, 0.14)
 const HORROR_EMBER := Color(0.92, 0.48, 0.18, 1.0)
-const HORROR_EMBER_SOFT := Color(0.86, 0.42, 0.16, 0.34)
 const HORROR_BLOOD := Color(0.76, 0.18, 0.16, 1.0)
 
 const RAIL_BG := Color(0.032, 0.038, 0.046, 0.88)

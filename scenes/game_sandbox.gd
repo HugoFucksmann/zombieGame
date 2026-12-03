@@ -99,22 +99,25 @@ func _on_main_character_confirmed(display_name: String, class_id: StringName, ro
 		_save.playtime_sec = 0.0
 		_save.tracking_playtime = true
 
-	var main_id: StringName = _community.recruit_survivor(display_name, class_id, rolled_stats, Color(0.24, 0.36, 0.52, 1.0))
+	var main_tint: Color = GameDataCatalog.get_class_tint(class_id)
+	var main_id: StringName = _community.recruit_survivor(display_name, class_id, rolled_stats, main_tint)
 	_progression.register_character(main_id, class_id, rolled_stats)
 
 	# Comunidad inicial de 7 miembros (clases repetibles incluidas) con tiradas propias
 	var initial_recruits: Array[Dictionary] = [
 		{"name": "Elena", "class": &"soldier", "color": Color(0.25, 0.50, 0.36, 1.0), "comp": true},
-		{"name": "Marcus", "class": &"breacher", "color": Color(0.55, 0.32, 0.24, 1.0), "comp": true},
-		{"name": "Vera", "class": &"sniper", "color": Color(0.38, 0.34, 0.52, 1.0), "comp": false},
-		{"name": "Tomás", "class": &"raider", "color": Color(0.52, 0.44, 0.22, 1.0), "comp": false},
-		{"name": "Lucía", "class": &"hunter", "color": Color(0.28, 0.45, 0.28, 1.0), "comp": false},
-		{"name": "Dante", "class": &"gunslinger", "color": Color(0.24, 0.44, 0.48, 1.0), "comp": false},
+		{"name": "Marcus", "class": &"breacher", "comp": true},
+		{"name": "Vera", "class": &"sniper", "comp": false},
+		{"name": "Tomás", "class": &"raider", "comp": false},
+		{"name": "Lucía", "class": &"hunter", "comp": false},
+		{"name": "Dante", "class": &"gunslinger", "comp": false},
 	]
 	for rec: Dictionary in initial_recruits:
 		var r_stats: Dictionary = StatUpgradeLogic.roll_all_stats()
-		var cid: StringName = _community.recruit_survivor(rec["name"], rec["class"], r_stats, rec["color"])
-		_progression.register_character(cid, rec["class"], r_stats)
+		var r_class: StringName = rec["class"] as StringName
+		var r_tint: Color = rec.get("color", GameDataCatalog.get_class_tint(r_class)) as Color
+		var cid: StringName = _community.recruit_survivor(rec["name"], r_class, r_stats, r_tint)
+		_progression.register_character(cid, r_class, r_stats)
 		if bool(rec["comp"]):
 			_community.toggle_companion(cid)
 

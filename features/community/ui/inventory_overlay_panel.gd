@@ -138,21 +138,11 @@ func _build() -> void:
 	_container_badge.add_child(stash_top_ico)
 	top_bar.add_child(_container_badge)
 
-	var close_btn := Button.new()
-	close_btn.text = "×"
-	close_btn.tooltip_text = "Cerrar [I] / [ESC]"
-	close_btn.custom_minimum_size = Vector2(28, 26)
-	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	close_btn.focus_mode = Control.FOCUS_NONE
-	DarkThemeFactory.style_tactical_button(close_btn, false)
+	var close_btn: Button = UiChrome.make_close_button("Cerrar [I] / [ESC]", Vector2(28, 26))
 	close_btn.pressed.connect(func() -> void: close_requested.emit())
 	top_bar.add_child(close_btn)
 
-	var top_rule := ColorRect.new()
-	top_rule.color = Color(UiPalette.SECTION_LINE.r, UiPalette.SECTION_LINE.g, UiPalette.SECTION_LINE.b, 0.32)
-	top_rule.custom_minimum_size = Vector2(0, 1)
-	top_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root_v.add_child(top_rule)
+	root_v.add_child(UiChrome.make_divider_rule(0.32))
 
 	# 2. Workspace compacto: PaperDoll 3D (izq) | Mochila (+ Baúl opcional) (der)
 	var workspace := HBoxContainer.new()

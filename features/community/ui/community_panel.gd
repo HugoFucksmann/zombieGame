@@ -41,7 +41,7 @@ var _char_meta: Dictionary = {}
 
 var _diorama: CampfireDiorama3D
 var _smoky_overlay: ColorRect
-var _rail_buttons: Array[UiChrome.IconRailButton] = []
+var _rail_panel: UiChrome.IconRailPanel
 var _roster_tab: CommunityRosterTab
 var _progression_tab: VBoxContainer
 var _progression_slot: VBoxContainer
@@ -57,17 +57,12 @@ func _init() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or _rail_panel == null:
 		return
-	if event is InputEventKey:
-		var ek := event as InputEventKey
-		if ek.pressed and not ek.echo and not (get_viewport().gui_get_focus_owner() is LineEdit):
-			if ek.keycode == KEY_Q:
-				_select_tab(posmod(_active_tab - 1, _rail_buttons.size()))
-				get_viewport().set_input_as_handled()
-			elif ek.keycode == KEY_E:
-				_select_tab(posmod(_active_tab + 1, _rail_buttons.size()))
-				get_viewport().set_input_as_handled()
+	var next_tab: int = _rail_panel.resolve_qe_step(event, _active_tab, get_viewport())
+	if next_tab >= 0:
+		_select_tab(next_tab)
+		get_viewport().set_input_as_handled()
 
 
 func _build_ui() -> void:
@@ -102,53 +97,20 @@ func _build_ui() -> void:
 	main_h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(main_h)
 
-	var rail_panel := PanelContainer.new()
-	rail_panel.custom_minimum_size = Vector2(64.0, 0.0)
-	rail_panel.add_theme_stylebox_override(
-		"panel",
-		DarkThemeFactory.make_flat_style(UiPalette.RAIL_BG, UiPalette.BORDER_SUB, 6, 0, 1)
-	)
-	main_h.add_child(rail_panel)
-
-	var rail_v := VBoxContainer.new()
-	rail_v.add_theme_constant_override("separation", 8)
-	rail_panel.add_child(rail_v)
-
-	var top_pad := Control.new()
-	top_pad.custom_minimum_size = Vector2(0.0, 14.0)
-	top_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rail_v.add_child(top_pad)
-
-	var q_badge := UiChrome.make_keycap_badge("Q", 10)
-	q_badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	rail_v.add_child(q_badge)
-
+	var rail_specs: Array[Dictionary] = []
 	for t_idx: int in TAB_TITLES.size():
-		var target_idx: int = t_idx
-		var rbtn := UiChrome.IconRailButton.new(TAB_ICONS[t_idx], "%s [Q/E]" % TAB_TITLES[t_idx], 48.0)
-		rbtn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		rbtn.pressed.connect(func() -> void: _select_tab(target_idx))
-		rail_v.add_child(rbtn)
-		_rail_buttons.append(rbtn)
-
-	var e_badge := UiChrome.make_keycap_badge("E", 10)
-	e_badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	rail_v.add_child(e_badge)
-
-	var rail_sp := Control.new()
-	rail_sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	rail_sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rail_v.add_child(rail_sp)
-
-	var close_rail := UiChrome.IconRailButton.new(&"action_back", "Cerrar [C / ESC]", 46.0)
-	close_rail.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	close_rail.pressed.connect(func() -> void: close_requested.emit())
-	rail_v.add_child(close_rail)
-
-	var bot_pad := Control.new()
-	bot_pad.custom_minimum_size = Vector2(0.0, 10.0)
-	bot_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rail_v.add_child(bot_pad)
+		rail_specs.append({"icon": TAB_ICONS[t_idx], "tooltip": "%s [Q/E]" % TAB_TITLES[t_idx]})
+	_rail_panel = UiChrome.IconRailPanel.new(
+		rail_specs,
+		64.0,
+		48.0,
+		false,
+		&"action_back",
+		"Cerrar [C / ESC]"
+	)
+	_rail_panel.tab_selected.connect(_select_tab)
+	_rail_panel.bottom_action_pressed.connect(func() -> void: close_requested.emit())
+	main_h.add_child(_rail_panel)
 
 	# Escenario de contenido
 	var stage_margin := MarginContainer.new()
@@ -238,13 +200,7 @@ func _build_top_right_switcher() -> void:
 	next_btn.pressed.connect(func() -> void: _cycle_selected_char(1))
 	row.add_child(next_btn)
 
-	var close_btn := Button.new()
-	close_btn.text = "×"
-	close_btn.tooltip_text = "Cerrar [C / ESC]"
-	close_btn.custom_minimum_size = Vector2(30.0, 30.0)
-	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	close_btn.focus_mode = Control.FOCUS_NONE
-	DarkThemeFactory.style_tactical_button(close_btn, false)
+	var close_btn: Button = UiChrome.make_close_button("Cerrar [C / ESC]", Vector2(30.0, 30.0))
 	close_btn.pressed.connect(func() -> void: close_requested.emit())
 	row.add_child(close_btn)
 
@@ -286,8 +242,8 @@ func _select_tab(tab_idx: int) -> void:
 		_roster_tab.visible = (_active_tab == TabIndex.COMMUNITY)
 	if _progression_tab != null:
 		_progression_tab.visible = (_active_tab == TabIndex.SKILLS or _active_tab == TabIndex.ATTRIBUTES)
-	for i: int in _rail_buttons.size():
-		_rail_buttons[i].set_active_rail(i == _active_tab)
+	if _rail_panel != null:
+		_rail_panel.set_active_index(_active_tab)
 
 	if _smoky_overlay != null:
 		var mat := _smoky_overlay.material as ShaderMaterial
@@ -351,8 +307,8 @@ func refresh(
 	if _hdr_name_lbl != null:
 		_hdr_name_lbl.text = str(sel_rec.get("name", "SUPERVIVIENTE")).to_upper()
 
-	if _rail_buttons.size() > TabIndex.ATTRIBUTES:
-		_rail_buttons[TabIndex.SKILLS].set_badge(str(skill_pts) if skill_pts > 0 else "")
-		_rail_buttons[TabIndex.ATTRIBUTES].set_badge(str(stat_pts) if stat_pts > 0 else "")
+	if _rail_panel != null:
+		_rail_panel.set_badge(TabIndex.SKILLS, str(skill_pts) if skill_pts > 0 else "")
+		_rail_panel.set_badge(TabIndex.ATTRIBUTES, str(stat_pts) if stat_pts > 0 else "")
 
 	_roster_tab.refresh(roster, class_names, switch_checks, _selected_char_id, companion_orders, _char_meta)

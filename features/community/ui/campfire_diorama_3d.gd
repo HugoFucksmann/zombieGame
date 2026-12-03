@@ -319,21 +319,13 @@ func sync_roster(roster: CommunityRosterLogic, inventories: Dictionary, selected
 		var rec: Dictionary = roster.members.get(cid, {}) as Dictionary
 		var tint_col: Color = rec.get("tint_color", Color(0.24, 0.36, 0.52, 1.0)) as Color
 		var inv: CharacterInventoryLogic = inventories.get(cid, null) as CharacterInventoryLogic
-		var armor_sig: Dictionary = {}
-		var ranged_id: StringName = &"pistol"
-		var melee_id: StringName = &"combat_knife"
-		var mods_sig: Dictionary = {}
-		if inv != null:
-			var snap: Dictionary = inv.to_snapshot()
-			armor_sig = snap.get("equipped_armor_ids", {}) as Dictionary
-			var r_eq: StringName = inv.get_equipped_ranged_id()
-			var m_eq: StringName = inv.get_equipped_melee_id()
-			ranged_id = r_eq if r_eq != &"" else &"pistol"
-			melee_id = m_eq if m_eq != &"" else &"combat_knife"
-			var active_inst: ItemInstanceLogic = inv.get_active_ranged_instance()
-			var slot_idx: int = 1 if (active_inst != null and active_inst == inv.secondary_weapon) else 0
-			var mods_by_slot: Dictionary = snap.get("equipped_mod_ids_by_slot", {}) as Dictionary
-			mods_sig = mods_by_slot.get(slot_idx, {}) as Dictionary
+		var sig: Dictionary = InventoryItemVisuals.extract_3d_loadout_signature(inv)
+		var armor_sig: Dictionary = sig["armor_sig"] as Dictionary
+		var r_raw: StringName = sig["ranged_id"] as StringName
+		var m_raw: StringName = sig["melee_id"] as StringName
+		var ranged_id: StringName = r_raw if r_raw != &"" else &"pistol"
+		var melee_id: StringName = m_raw if m_raw != &"" else &"combat_knife"
+		var mods_sig: Dictionary = sig["mods_sig"] as Dictionary
 
 		_upsert_actor(cid, tint_col, armor_sig, ranged_id, melee_id, mods_sig, float(idx) * 0.9)
 

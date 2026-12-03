@@ -80,11 +80,7 @@ func _build_ui() -> void:
 	_title_label.modulate = UiPalette.TEXT_TITLE
 	hdr.add_child(_title_label)
 
-	var rule := ColorRect.new()
-	rule.color = Color(UiPalette.SECTION_LINE.r, UiPalette.SECTION_LINE.g, UiPalette.SECTION_LINE.b, 0.40)
-	rule.custom_minimum_size = Vector2(0.0, 1.0)
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(rule)
+	vbox.add_child(UiChrome.make_divider_rule(0.40))
 
 	_message_label = Label.new()
 	_message_label.text = "¿Deseas continuar?"

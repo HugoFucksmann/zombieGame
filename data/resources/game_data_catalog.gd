@@ -102,6 +102,19 @@ const BLUEPRINT_DISPLAY_NAMES: Dictionary = {
 	&"auto_turret": "Torreta Automática",
 }
 
+const DEFAULT_SURVIVOR_TINT: Color = Color(0.24, 0.36, 0.52, 1.0)
+
+const CLASS_TINTS: Dictionary = {
+	&"soldier": Color(0.24, 0.36, 0.52, 1.0),
+	&"breacher": Color(0.55, 0.32, 0.24, 1.0),
+	&"sniper": Color(0.38, 0.34, 0.52, 1.0),
+	&"medic": Color(0.24, 0.48, 0.44, 1.0),
+	&"mechanic": Color(0.48, 0.38, 0.24, 1.0),
+	&"hunter": Color(0.28, 0.45, 0.28, 1.0),
+	&"raider": Color(0.52, 0.44, 0.22, 1.0),
+	&"gunslinger": Color(0.24, 0.44, 0.48, 1.0),
+}
+
 
 static func load_progression_config() -> ProgressionConfigData:
 	var cfg := load(PROGRESSION_CONFIG_PATH) as ProgressionConfigData
@@ -291,6 +304,10 @@ static func get_weapon_display_name(weapon_id: StringName) -> String:
 
 static func get_blueprint_display_name(bp_id: StringName) -> String:
 	return str(BLUEPRINT_DISPLAY_NAMES.get(bp_id, String(bp_id)))
+
+
+static func get_class_tint(class_id: StringName) -> Color:
+	return CLASS_TINTS.get(class_id, DEFAULT_SURVIVOR_TINT) as Color
 
 
 static func format_blueprint_list(bp_ids: Array) -> String:

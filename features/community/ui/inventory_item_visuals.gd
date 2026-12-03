@@ -287,6 +287,27 @@ static func build_item_tooltip(inst: ItemInstanceLogic, templates: Dictionary, c
 	return "\n".join(lines)
 
 
+static func extract_3d_loadout_signature(inv: CharacterInventoryLogic) -> Dictionary:
+	if inv == null:
+		return {
+			"armor_sig": {},
+			"ranged_id": &"",
+			"melee_id": &"",
+			"mods_sig": {},
+		}
+	var snap: Dictionary = inv.to_snapshot()
+	var active_inst: ItemInstanceLogic = inv.get_active_ranged_instance()
+	var slot_idx: int = 1 if (active_inst != null and active_inst == inv.secondary_weapon) else 0
+	var mods_by_slot: Dictionary = snap.get("equipped_mod_ids_by_slot", {}) as Dictionary
+	var active_mods: Dictionary = (mods_by_slot.get(slot_idx, {}) as Dictionary) if active_inst != null else {}
+	return {
+		"armor_sig": snap.get("equipped_armor_ids", {}) as Dictionary,
+		"ranged_id": inv.get_equipped_ranged_id(),
+		"melee_id": inv.get_equipped_melee_id(),
+		"mods_sig": active_mods,
+	}
+
+
 static func create_drag_preview(inst: ItemInstanceLogic, templates: Dictionary, preview_size: Vector2) -> Control:
 	var ctrl := _ItemDragPreview.new()
 	ctrl.inst = inst

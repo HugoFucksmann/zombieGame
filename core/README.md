@@ -33,8 +33,9 @@ Zombis y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esce
 - `ui_palette.gd` (`UiPalette`): paleta centralizada oscura mate (carbón/obsidiana/acero), tokens ahumados horror y ranuras transparentes.
 - `ui_shaders.gd` (`UiShaders`): fábrica cacheada de shaders nativos 2D (`canvas_item`) para paneles ahumados, viñeta/niebla horror y fondos vivos.
 - `ui_icons.gd` (`UiIcons`): librería nativa de íconos vectoriales SVG cacheados a `ImageTexture` con transparencia alpha.
-- `ui_chrome.gd` (`UiChrome`): cabeceras editoriales con línea, badges keycap, rail icónico (`IconRailButton`), botones horror (`HorrorMenuButton`), barras graduadas segmentadas, capas ahumadas/atmosféricas y ranuras tácticas (`draw_tactical_slot`).
+- `ui_chrome.gd` (`UiChrome`): cabeceras editoriales con línea, divisores horizontales (`make_divider_rule`), badges keycap, botón de cierre (`make_close_button`), rail icónico (`IconRailPanel` / `IconRailButton`), botones horror (`HorrorMenuButton`), barras graduadas segmentadas, capas ahumadas/atmosféricas y ranuras tácticas (`draw_tactical_slot`).
 - `ui_portrait_ring.gd` (`UiPortraitRing`): marco circular vectorial nativo con aro radial horario de vida opcional.
+- `game_settings.gd` (`GameSettings`): persistencia (`user://settings.cfg`) y aplicación en runtime de ajustes de vídeo, audio, sensibilidad, inversión de eje Y, sacudida de cámara y atajos HUD.
 - `dark_theme_factory.gd` (`DarkThemeFactory`): tema visual nativo (`StyleBoxFlat` + fondos oscuros atmosféricos) y carga segura de retratos, íconos, miniaturas y texturas de entorno 3D.
 - `humanoid_rig_builder.gd` (`HumanoidRigBuilder`): constructor procedural compartido de supervivientes, armadura y armas 3D.
 - `humanoid_motion_driver.gd` (`HumanoidMotionDriver`): animación procedural sobre rig de pivotes.

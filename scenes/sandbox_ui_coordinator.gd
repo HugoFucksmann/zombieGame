@@ -29,6 +29,7 @@ var _menu_router: MenuRouter
 
 var _status_bar: PanelContainer
 var _status_label: Label
+var _hud_hints_row: HBoxContainer
 var _interact_key_badge: PanelContainer
 var _ui_alert_banner: PanelContainer
 var _ui_alert_label: Label
@@ -72,7 +73,18 @@ func setup(
 
 	_build_layers_and_panels()
 	_wire_signals()
+	var loaded_cfg: Dictionary = GameSettings.load_and_apply(get_tree())
+	if _options_panel != null:
+		_options_panel.set_settings(loaded_cfg)
+	_sync_hud_hints()
 	_update_main_menu_continue_state()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		GameSettings.set_application_focused(false)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		GameSettings.set_application_focused(true)
 
 
 func _process(delta: float) -> void:
@@ -323,15 +335,20 @@ func _build_status_bar() -> void:
 	_status_label.text = "—"
 	row.add_child(_status_label)
 
+	_hud_hints_row = HBoxContainer.new()
+	_hud_hints_row.add_theme_constant_override("separation", 8)
+	_hud_hints_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_hud_hints_row)
+
 	var div := ColorRect.new()
 	div.color = UiPalette.TAB_DIVIDER
 	div.custom_minimum_size = Vector2(1.0, 14.0)
 	div.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	div.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(div)
+	_hud_hints_row.add_child(div)
 
 	for k_txt: String in ["I", "C", "F", "G"]:
-		row.add_child(UiChrome.make_keycap_badge(k_txt, 10))
+		_hud_hints_row.add_child(UiChrome.make_keycap_badge(k_txt, 10))
 
 	_interact_key_badge = UiChrome.make_keycap_badge("E", 10)
 	_interact_key_badge.modulate = Color(0.98, 0.86, 0.45, 1.0)
@@ -549,6 +566,14 @@ func _wire_signals() -> void:
 		get_tree().reload_current_scene()
 	)
 
+	_options_panel.settings_applied.connect(func(cfg: Dictionary) -> void:
+		GameSettings.save_and_apply(cfg, get_tree())
+		_sync_hud_hints()
+	)
+	_options_panel.defaults_restored.connect(func() -> void:
+		GameSettings.save_and_apply(GameSettings.DEFAULT_SETTINGS, get_tree())
+		_sync_hud_hints()
+	)
 	_options_panel.close_requested.connect(func() -> void:
 		_options_panel.visible = false
 	)
@@ -609,6 +634,12 @@ func _sync_hud_visibility() -> void:
 		_status_bar.visible = in_live_play and not menu_open
 	if _reticle_hud != null:
 		_reticle_hud.visible = in_live_play and not menu_open
+	_sync_hud_hints()
+
+
+func _sync_hud_hints() -> void:
+	if _hud_hints_row != null:
+		_hud_hints_row.visible = GameSettings.should_show_hud_hints()
 
 
 func _on_live_data_event_3(_a: StringName, _b: int, _c: int, _d: int) -> void:

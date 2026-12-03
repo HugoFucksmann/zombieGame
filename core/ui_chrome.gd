@@ -88,6 +88,29 @@ static func make_footer_bar(hints: Array[Dictionary]) -> HBoxContainer:
 
 
 
+static func make_divider_rule(alpha: float = 0.35, base_color: Color = UiPalette.SECTION_LINE) -> ColorRect:
+	var rule := ColorRect.new()
+	rule.color = Color(base_color.r, base_color.g, base_color.b, alpha)
+	rule.custom_minimum_size = Vector2(0.0, 1.0)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return rule
+
+
+static func make_close_button(
+	tooltip_txt: String = "Cerrar [ESC]",
+	size_px: Vector2 = Vector2(30.0, 30.0)
+) -> Button:
+	var close_btn := Button.new()
+	close_btn.text = "×"
+	close_btn.tooltip_text = tooltip_txt
+	close_btn.custom_minimum_size = size_px
+	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	close_btn.focus_mode = Control.FOCUS_NONE
+	close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	DarkThemeFactory.style_tactical_button(close_btn, false)
+	return close_btn
+
+
 static func draw_tactical_slot(
 	canvas: Control,
 	rect: Rect2,
@@ -95,77 +118,47 @@ static func draw_tactical_slot(
 	border: Color,
 	border_w: float = 1.0,
 	active: bool = false,
-	top_tab_text: String = "",
-	top_tab_centered: bool = false,
 	key_badge: String = ""
 ) -> void:
-	var body_top: float = rect.position.y
-	var has_tab: bool = not top_tab_text.is_empty()
-	var tab_h: float = 14.0 if has_tab else 0.0
-	var body_rect := Rect2(
-		Vector2(rect.position.x, body_top + (tab_h * 0.5 if has_tab else 0.0)),
-		Vector2(rect.size.x, maxf(4.0, rect.size.y - (tab_h * 0.5 if has_tab else 0.0)))
-	)
-
 	# Fondo translúcido con gradiente vertical sutil de profundidad
-	canvas.draw_rect(body_rect, bg, true)
-	var top_shade_h: float = minf(16.0, body_rect.size.y * 0.42)
-	canvas.draw_rect(Rect2(body_rect.position, Vector2(body_rect.size.x, top_shade_h)), Color(0.0, 0.0, 0.0, 0.22), true)
+	canvas.draw_rect(rect, bg, true)
+	var top_shade_h: float = minf(16.0, rect.size.y * 0.42)
+	canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x, top_shade_h)), Color(0.0, 0.0, 0.0, 0.22), true)
 	canvas.draw_line(
-		Vector2(body_rect.position.x + 1.0, body_rect.end.y - 1.0),
-		Vector2(body_rect.end.x - 1.0, body_rect.end.y - 1.0),
+		Vector2(rect.position.x + 1.0, rect.end.y - 1.0),
+		Vector2(rect.end.x - 1.0, rect.end.y - 1.0),
 		UiPalette.BORDER_BEVEL_LIGHT,
 		1.0
 	)
 	if active:
 		canvas.draw_rect(
-			Rect2(body_rect.position + Vector2(1.0, 1.0), Vector2(body_rect.size.x - 2.0, minf(14.0, body_rect.size.y * 0.32))),
+			Rect2(rect.position + Vector2(1.0, 1.0), Vector2(rect.size.x - 2.0, minf(14.0, rect.size.y * 0.32))),
 			Color(0.88, 0.92, 0.98, 0.08),
 			true
 		)
 
-	canvas.draw_rect(body_rect, border, false, border_w)
+	canvas.draw_rect(rect, border, false, border_w)
 
 	if active:
-		var t_len: float = minf(5.5, minf(body_rect.size.x, body_rect.size.y) * 0.20)
+		var t_len: float = minf(5.5, minf(rect.size.x, rect.size.y) * 0.20)
 		var tc: Color = UiPalette.TEXT_TITLE
-		var bl := Vector2(body_rect.position.x, body_rect.end.y)
-		var br: Vector2 = body_rect.end
+		var tl: Vector2 = rect.position
+		var tr := Vector2(rect.end.x, rect.position.y)
+		var bl := Vector2(rect.position.x, rect.end.y)
+		var br: Vector2 = rect.end
+		canvas.draw_line(tl, tl + Vector2(t_len, 0.0), tc, 1.5)
+		canvas.draw_line(tl, tl + Vector2(0.0, t_len), tc, 1.5)
+		canvas.draw_line(tr, tr + Vector2(-t_len, 0.0), tc, 1.5)
+		canvas.draw_line(tr, tr + Vector2(0.0, t_len), tc, 1.5)
 		canvas.draw_line(bl, bl + Vector2(t_len, 0.0), tc, 1.5)
 		canvas.draw_line(bl, bl + Vector2(0.0, -t_len), tc, 1.5)
 		canvas.draw_line(br, br + Vector2(-t_len, 0.0), tc, 1.5)
 		canvas.draw_line(br, br + Vector2(0.0, -t_len), tc, 1.5)
-		if not has_tab:
-			var tl: Vector2 = body_rect.position
-			var tr := Vector2(body_rect.end.x, body_rect.position.y)
-			canvas.draw_line(tl, tl + Vector2(t_len, 0.0), tc, 1.5)
-			canvas.draw_line(tl, tl + Vector2(0.0, t_len), tc, 1.5)
-			canvas.draw_line(tr, tr + Vector2(-t_len, 0.0), tc, 1.5)
-			canvas.draw_line(tr, tr + Vector2(0.0, t_len), tc, 1.5)
-
-	if has_tab:
-		var font: Font = ThemeDB.fallback_font
-		var txt_sz: Vector2 = font.get_string_size(top_tab_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9)
-		var tab_w: float = clampf(txt_sz.x + 14.0, 42.0, body_rect.size.x - 8.0)
-		var tab_x: float = body_rect.position.x + ((body_rect.size.x - tab_w) * 0.5 if top_tab_centered else 6.0)
-		var tab_rect := Rect2(Vector2(tab_x, rect.position.y), Vector2(tab_w, tab_h))
-		var tab_bg: Color = UiPalette.SLOT_TAB_HEADER_ACTIVE_BG if active else UiPalette.SLOT_TAB_HEADER_BG
-		canvas.draw_rect(tab_rect, tab_bg, true)
-		canvas.draw_rect(tab_rect, border if active else Color(border.r, border.g, border.b, 0.65), false, 1.0)
-		canvas.draw_string(
-			font,
-			Vector2(tab_rect.position.x + 2.0, tab_rect.position.y + 10.5),
-			top_tab_text,
-			HORIZONTAL_ALIGNMENT_CENTER,
-			tab_rect.size.x - 4.0,
-			9,
-			UiPalette.TEXT_TITLE
-		)
 
 	if not key_badge.is_empty():
 		var kw: float = maxf(16.0, float(key_badge.length()) * 7.0 + 8.0)
 		var kh: float = 15.0
-		var krect := Rect2(body_rect.end - Vector2(kw + 3.0, kh + 3.0), Vector2(kw, kh))
+		var krect := Rect2(rect.end - Vector2(kw + 3.0, kh + 3.0), Vector2(kw, kh))
 		canvas.draw_rect(krect, Color(0.055, 0.062, 0.072, 0.94), true)
 		canvas.draw_rect(krect, Color(0.54, 0.58, 0.65, 0.85), false, 1.0)
 		canvas.draw_string(
@@ -505,4 +498,97 @@ class HorrorMenuButton extends Button:
 			draw_line(Vector2(0.0, size.y - 1.0), Vector2(size.x * 0.72, size.y - 1.0), Color(bar_col.r, bar_col.g, bar_col.b, 0.35), 1.0)
 		elif is_primary_action:
 			draw_rect(Rect2(Vector2(0.0, 6.0), Vector2(2.0, size.y - 12.0)), Color(bar_col.r, bar_col.g, bar_col.b, 0.72), true)
+
+
+class IconRailPanel extends PanelContainer:
+	signal tab_selected(index: int)
+	signal bottom_action_pressed()
+
+	var _buttons: Array[IconRailButton] = []
+
+	func _init(
+		tab_specs: Array[Dictionary],
+		panel_width: float = 66.0,
+		btn_size: float = 48.0,
+		center_vertically: bool = false,
+		bottom_icon_id: StringName = &"",
+		bottom_tooltip: String = ""
+	) -> void:
+		custom_minimum_size = Vector2(panel_width, 0.0)
+		add_theme_stylebox_override(
+			"panel",
+			DarkThemeFactory.make_flat_style(UiPalette.RAIL_BG, UiPalette.BORDER_SUB, 6, 0, 1)
+		)
+
+		var rail_v := VBoxContainer.new()
+		rail_v.add_theme_constant_override("separation", 8)
+		if center_vertically:
+			rail_v.alignment = BoxContainer.ALIGNMENT_CENTER
+		add_child(rail_v)
+
+		if not center_vertically:
+			var top_pad := Control.new()
+			top_pad.custom_minimum_size = Vector2(0.0, 14.0)
+			top_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			rail_v.add_child(top_pad)
+
+		var q_badge := UiChrome.make_keycap_badge("Q", 10)
+		q_badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		rail_v.add_child(q_badge)
+
+		for t_idx: int in tab_specs.size():
+			var spec: Dictionary = tab_specs[t_idx]
+			var target_idx: int = t_idx
+			var rbtn := IconRailButton.new(
+				spec.get("icon", &"") as StringName,
+				str(spec.get("tooltip", "")),
+				btn_size
+			)
+			rbtn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			rbtn.pressed.connect(func() -> void: tab_selected.emit(target_idx))
+			rail_v.add_child(rbtn)
+			_buttons.append(rbtn)
+
+		var e_badge := UiChrome.make_keycap_badge("E", 10)
+		e_badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		rail_v.add_child(e_badge)
+
+		if bottom_icon_id != &"":
+			var rail_sp := Control.new()
+			rail_sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			rail_sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			rail_v.add_child(rail_sp)
+
+			var bot_btn := IconRailButton.new(bottom_icon_id, bottom_tooltip, maxf(44.0, btn_size - 2.0))
+			bot_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			bot_btn.pressed.connect(func() -> void: bottom_action_pressed.emit())
+			rail_v.add_child(bot_btn)
+
+			var bot_pad := Control.new()
+			bot_pad.custom_minimum_size = Vector2(0.0, 10.0)
+			bot_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			rail_v.add_child(bot_pad)
+
+	func set_active_index(index: int) -> void:
+		for i: int in _buttons.size():
+			_buttons[i].set_active_rail(i == index)
+
+	func set_badge(index: int, text_val: String) -> void:
+		if index >= 0 and index < _buttons.size():
+			_buttons[index].set_badge(text_val)
+
+	func resolve_qe_step(event: InputEvent, current_index: int, viewport: Viewport = null) -> int:
+		if _buttons.is_empty() or not (event is InputEventKey):
+			return -1
+		var ek := event as InputEventKey
+		if not ek.pressed or ek.echo:
+			return -1
+		if viewport != null and viewport.gui_get_focus_owner() is LineEdit:
+			return -1
+		if ek.keycode == KEY_Q:
+			return posmod(current_index - 1, _buttons.size())
+		if ek.keycode == KEY_E:
+			return posmod(current_index + 1, _buttons.size())
+		return -1
+
 

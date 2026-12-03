@@ -36,27 +36,6 @@ const FPS_OPTIONS: Array[String] = ["60 FPS", "120 FPS", "144 FPS", "Sin límite
 const QUALITY_OPTIONS: Array[String] = ["Baja", "Media", "Alta", "Ultra"]
 const LANGUAGE_OPTIONS: Array[String] = ["Español", "English"]
 
-const DEFAULT_SETTINGS: Dictionary = {
-	"window_mode": 0,
-	"resolution": 1,
-	"vsync": true,
-	"fps_limit": 1,
-	"quality": 2,
-	"gamma": 1.0,
-	"master_volume": 80.0,
-	"sfx_volume": 85.0,
-	"ambient_volume": 75.0,
-	"music_volume": 65.0,
-	"ui_volume": 80.0,
-	"mute_unfocused": false,
-	"mouse_sensitivity": 1.0,
-	"aim_sensitivity": 0.75,
-	"invert_y": false,
-	"camera_shake": true,
-	"show_hud_hints": true,
-	"language": 0,
-}
-
 const CONTROL_BINDINGS_SPEC: Array[Dictionary] = [
 	{"label": "Moverse", "keys": ["W", "A", "S", "D"]},
 	{"label": "Esprintar", "keys": ["SHIFT"]},
@@ -80,10 +59,10 @@ const CONTROL_BINDINGS_SPEC: Array[Dictionary] = [
 ]
 
 var _active_tab: int = TabIndex.VIDEO
-var _draft: Dictionary = DEFAULT_SETTINGS.duplicate(true)
+var _draft: Dictionary = GameSettings.DEFAULT_SETTINGS.duplicate(true)
 var _sync_callbacks: Array[Callable] = []
 
-var _rail_buttons: Array[UiChrome.IconRailButton] = []
+var _rail_panel: UiChrome.IconRailPanel
 var _tab_pages: Array[Control] = []
 var _section_title_label: Label
 var _section_icon: TextureRect
@@ -108,15 +87,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		close_requested.emit()
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventKey:
-		var ek := event as InputEventKey
-		if ek.pressed and not ek.echo:
-			if ek.keycode == KEY_Q:
-				_select_tab(posmod(_active_tab - 1, _rail_buttons.size()))
-				get_viewport().set_input_as_handled()
-			elif ek.keycode == KEY_E:
-				_select_tab(posmod(_active_tab + 1, _rail_buttons.size()))
-				get_viewport().set_input_as_handled()
+	if _rail_panel != null:
+		var next_tab: int = _rail_panel.resolve_qe_step(event, _active_tab, get_viewport())
+		if next_tab >= 0:
+			_select_tab(next_tab)
+			get_viewport().set_input_as_handled()
 
 
 func open_options() -> void:
@@ -130,7 +105,7 @@ func get_current_settings() -> Dictionary:
 
 
 func set_settings(values: Dictionary) -> void:
-	for k: String in DEFAULT_SETTINGS.keys():
+	for k: String in GameSettings.DEFAULT_SETTINGS.keys():
 		if values.has(k):
 			_draft[k] = values[k]
 	_sync_controls_from_draft()
@@ -166,34 +141,12 @@ func _build_ui() -> void:
 	frame.add_child(main_h)
 
 	# 1. Rail vertical izquierdo icónico
-	var rail_panel := PanelContainer.new()
-	rail_panel.custom_minimum_size = Vector2(68.0, 0.0)
-	rail_panel.add_theme_stylebox_override(
-		"panel",
-		DarkThemeFactory.make_flat_style(UiPalette.RAIL_BG, UiPalette.BORDER_SUB, 8, 0, 1)
-	)
-	main_h.add_child(rail_panel)
-
-	var rail_v := VBoxContainer.new()
-	rail_v.add_theme_constant_override("separation", 8)
-	rail_v.alignment = BoxContainer.ALIGNMENT_CENTER
-	rail_panel.add_child(rail_v)
-
-	var q_badge := UiChrome.make_keycap_badge("Q", 10)
-	q_badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	rail_v.add_child(q_badge)
-
+	var rail_specs: Array[Dictionary] = []
 	for t_idx: int in TAB_TITLES.size():
-		var target_idx: int = t_idx
-		var rbtn := UiChrome.IconRailButton.new(TAB_ICONS[t_idx], TAB_TITLES[t_idx], 50.0)
-		rbtn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		rbtn.pressed.connect(func() -> void: _select_tab(target_idx))
-		rail_v.add_child(rbtn)
-		_rail_buttons.append(rbtn)
-
-	var e_badge := UiChrome.make_keycap_badge("E", 10)
-	e_badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	rail_v.add_child(e_badge)
+		rail_specs.append({"icon": TAB_ICONS[t_idx], "tooltip": TAB_TITLES[t_idx]})
+	_rail_panel = UiChrome.IconRailPanel.new(rail_specs, 68.0, 50.0, true)
+	_rail_panel.tab_selected.connect(_select_tab)
+	main_h.add_child(_rail_panel)
 
 	# 2. Área principal de ajustes
 	var content_margin := MarginContainer.new()
@@ -229,20 +182,11 @@ func _build_ui() -> void:
 	_section_title_label.modulate = UiPalette.TEXT_TITLE
 	top_bar.add_child(_section_title_label)
 
-	var close_btn := Button.new()
-	close_btn.text = "×"
-	close_btn.tooltip_text = "Cerrar [ESC]"
-	close_btn.custom_minimum_size = Vector2(32.0, 30.0)
-	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	DarkThemeFactory.style_tactical_button(close_btn, false)
+	var close_btn: Button = UiChrome.make_close_button("Cerrar [ESC]", Vector2(32.0, 30.0))
 	close_btn.pressed.connect(func() -> void: close_requested.emit())
 	top_bar.add_child(close_btn)
 
-	var header_rule := ColorRect.new()
-	header_rule.color = Color(UiPalette.SECTION_LINE.r, UiPalette.SECTION_LINE.g, UiPalette.SECTION_LINE.b, 0.35)
-	header_rule.custom_minimum_size = Vector2(0.0, 1.0)
-	header_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root_v.add_child(header_rule)
+	root_v.add_child(UiChrome.make_divider_rule(0.35))
 
 	# Páginas de pestañas
 	var stage := Control.new()
@@ -255,11 +199,7 @@ func _build_ui() -> void:
 	_tab_pages.append(_build_gameplay_tab(stage))
 	_tab_pages.append(_build_controls_tab(stage))
 
-	var bottom_rule := ColorRect.new()
-	bottom_rule.color = Color(UiPalette.SECTION_LINE.r, UiPalette.SECTION_LINE.g, UiPalette.SECTION_LINE.b, 0.35)
-	bottom_rule.custom_minimum_size = Vector2(0.0, 1.0)
-	bottom_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root_v.add_child(bottom_rule)
+	root_v.add_child(UiChrome.make_divider_rule(0.35))
 
 	# Barra inferior con íconos y botones compactos
 	var footer_row := HBoxContainer.new()
@@ -567,8 +507,8 @@ func _select_tab(tab_idx: int) -> void:
 	_active_tab = clampi(tab_idx, 0, maxi(0, _tab_pages.size() - 1))
 	for i: int in _tab_pages.size():
 		_tab_pages[i].visible = (i == _active_tab)
-	for i: int in _rail_buttons.size():
-		_rail_buttons[i].set_active_rail(i == _active_tab)
+	if _rail_panel != null:
+		_rail_panel.set_active_index(_active_tab)
 	if _section_title_label != null and _active_tab >= 0 and _active_tab < TAB_TITLES.size():
 		_section_title_label.text = TAB_TITLES[_active_tab]
 	if _section_icon != null and _active_tab >= 0 and _active_tab < TAB_ICONS.size():
@@ -587,7 +527,7 @@ func _on_apply_pressed() -> void:
 
 
 func _on_restore_defaults_pressed() -> void:
-	_draft = DEFAULT_SETTINGS.duplicate(true)
+	_draft = GameSettings.DEFAULT_SETTINGS.duplicate(true)
 	_sync_controls_from_draft()
 	_show_status("Valores restaurados")
 	defaults_restored.emit()

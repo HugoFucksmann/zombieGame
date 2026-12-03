@@ -51,8 +51,7 @@ func _build_ui() -> void:
 	card.add_child(vbox)
 
 	var skull := TextureRect.new()
-	var vec_skull: Texture2D = UiIcons.get_icon(&"skull_danger", 64)
-	skull.texture = vec_skull if vec_skull != null else DarkThemeFactory.get_item_icon(&"skull")
+	skull.texture = UiIcons.get_icon(&"skull_danger", 64)
 	skull.custom_minimum_size = Vector2(52.0, 52.0)
 	skull.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	skull.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -68,11 +67,7 @@ func _build_ui() -> void:
 	DarkThemeFactory.apply_text_outline(title, 2)
 	vbox.add_child(title)
 
-	var rule := ColorRect.new()
-	rule.color = Color(0.76, 0.22, 0.20, 0.45)
-	rule.custom_minimum_size = Vector2(0.0, 1.0)
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(rule)
+	vbox.add_child(UiChrome.make_divider_rule(0.45, Color(0.76, 0.22, 0.20, 1.0)))
 
 	_load_error_label = Label.new()
 	_load_error_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

@@ -217,8 +217,6 @@ func _draw() -> void:
 		brd,
 		1.5 if (is_active_weapon or _hovering) else 1.0,
 		is_active_weapon,
-		"",
-		false,
 		key_badge
 	)
 

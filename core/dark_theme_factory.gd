@@ -68,13 +68,6 @@ static func get_item_icon(icon_id: StringName) -> Texture2D:
 	return load_texture("%s%s.png" % [DIR_ICONS, iid])
 
 
-static func get_ui_icon(icon_id: StringName, size_px: int = 48) -> Texture2D:
-	var vec_tex: Texture2D = UiIcons.get_icon(icon_id, size_px)
-	if vec_tex != null:
-		return vec_tex
-	return get_item_icon(icon_id)
-
-
 static func get_screen_backdrop_texture(
 	center_col: Color = UiPalette.BG_SPOTLIGHT,
 	edge_col: Color = UiPalette.BG_OBSIDIAN
@@ -132,17 +125,6 @@ static func make_flat_style(
 	return sb
 
 
-static func make_main_frame_style(content_margin: int = 20) -> StyleBoxFlat:
-	return make_flat_style(
-		UiPalette.PANEL_MAIN_BG,
-		UiPalette.BORDER_MAIN,
-		content_margin,
-		UiPalette.CORNER_RADIUS_PANEL,
-		UiPalette.BORDER_THICKNESS,
-		16
-	)
-
-
 static func make_sub_panel_style(
 	content_margin: int = 12,
 	bg_color: Color = UiPalette.PANEL_SUB_BG,
@@ -165,12 +147,6 @@ static func make_alert_panel_style(content_margin: int = 10, danger: bool = true
 	var bg: Color = UiPalette.ALERT_DANGER_BG if danger else UiPalette.ALERT_WARN_BG
 	var brd: Color = UiPalette.STATUS_DANGER if danger else UiPalette.STATUS_WARN
 	return make_sub_panel_style(content_margin, bg, Color(brd.r, brd.g, brd.b, 0.72))
-
-
-static func make_slot_style(content_margin: int = 6, active: bool = false) -> StyleBoxFlat:
-	var bg: Color = UiPalette.SLOT_SELECTED_BG if active else UiPalette.SLOT_BG
-	var brd: Color = UiPalette.BORDER_SELECTED if active else UiPalette.BORDER_SLOT
-	return make_flat_style(bg, brd, content_margin, UiPalette.CORNER_RADIUS_SLOT, UiPalette.BORDER_THICKNESS)
 
 
 static func make_dark_glass_style(
@@ -321,23 +297,6 @@ static func style_tactical_button(btn: Button, is_accent: bool = false) -> void:
 	else:
 		btn.add_theme_color_override("font_color", UiPalette.TEXT_PRIMARY)
 		btn.add_theme_color_override("font_hover_color", UiPalette.TEXT_TITLE)
-
-
-
-static func style_progress_bar(
-	bar: ProgressBar,
-	fill_color: Color,
-	bg_color: Color = UiPalette.PANEL_RECESSED_BG
-) -> void:
-	if bar == null:
-		return
-	var bg: StyleBoxFlat = _make_bar_bg_style(bg_color)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = fill_color
-	fill.set_corner_radius_all(1)
-
-	bar.add_theme_stylebox_override("background", bg)
-	bar.add_theme_stylebox_override("fill", fill)
 
 
 static func apply_text_outline(lbl: Label, outline_size: int) -> void:

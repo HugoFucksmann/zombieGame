@@ -44,9 +44,12 @@ func _ready() -> void:
 
 
 func add_look_input(relative: Vector2) -> void:
-	var sens_scale: float = lerpf(1.0, 0.56, logic.aim_alpha)
+	var base_scale: float = GameSettings.get_mouse_sensitivity()
+	var aim_factor: float = 0.56 * (GameSettings.get_aim_sensitivity() / 0.75)
+	var sens_scale: float = base_scale * lerpf(1.0, aim_factor, logic.aim_alpha)
+	var y_sign: float = -1.0 if GameSettings.is_invert_y() else 1.0
 	yaw -= relative.x * mouse_sensitivity * sens_scale
-	pitch -= relative.y * mouse_sensitivity * sens_scale
+	pitch -= relative.y * y_sign * mouse_sensitivity * sens_scale
 	pitch = clampf(pitch, deg_to_rad(min_pitch_deg), deg_to_rad(max_pitch_deg))
 
 
@@ -69,7 +72,7 @@ func update_rig(delta: float, is_crouching: bool = false, flat_speed: float = 0.
 	_lateral_pivot.position = Vector3(logic.get_lateral_offset(), logic.get_height_offset(), 0.0)
 	_spring_arm.spring_length = logic.get_distance()
 	_camera.fov = logic.get_fov()
-	_camera.position = logic.get_bob_offset()
+	_camera.position = logic.get_bob_offset() if GameSettings.is_camera_shake_enabled() else Vector3.ZERO
 
 
 func get_aim_ray(spread_rad: float = 0.0, advance_past_point: Vector3 = Vector3.INF) -> Dictionary:

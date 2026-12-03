@@ -35,19 +35,16 @@ func _build_ui() -> void:
 	add_child(UiChrome.make_horror_atmosphere_layer(0.66, 0.0))
 
 	# Panel izquierdo ahumado disuelto sobre el mundo en pausa
-	var smoky_left := ColorRect.new()
+	var smoky_left: ColorRect = UiChrome.make_smoky_panel_layer(
+		Color(0.032, 0.044, 0.056, 0.94),
+		0.50,
+		0.98,
+		0.15
+	)
 	smoky_left.anchor_left = 0.0
 	smoky_left.anchor_top = 0.0
 	smoky_left.anchor_right = 0.42
 	smoky_left.anchor_bottom = 1.0
-	smoky_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	smoky_left.material = UiShaders.make_smoky_panel_material(
-		Color(0.032, 0.044, 0.056, 0.94),
-		0.50,
-		0.98,
-		0.15,
-		UiPalette.SMOKY_PANEL_TINT
-	)
 	add_child(smoky_left)
 
 	var margin := MarginContainer.new()
@@ -114,11 +111,7 @@ func _build_ui() -> void:
 	options_btn.pressed.connect(func() -> void: options_requested.emit())
 	nav_v.add_child(options_btn)
 
-	var mid_rule := ColorRect.new()
-	mid_rule.color = Color(UiPalette.SECTION_LINE.r, UiPalette.SECTION_LINE.g, UiPalette.SECTION_LINE.b, 0.30)
-	mid_rule.custom_minimum_size = Vector2(0.0, 1.0)
-	mid_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	nav_v.add_child(mid_rule)
+	nav_v.add_child(UiChrome.make_divider_rule(0.30))
 
 	var restart_btn := UiChrome.HorrorMenuButton.new("REINICIAR", &"action_restart", false, "", 40.0)
 	restart_btn.pressed.connect(func() -> void: restart_requested.emit())

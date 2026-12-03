@@ -160,18 +160,15 @@ func update_preview(inv: CharacterInventoryLogic, tint_color: Color, _dr_pct: in
 		HumanoidRigBuilder.set_rig_tint(_rig, tint_color)
 		_motion_driver.set_base_tint(tint_color)
 
-	var snap: Dictionary = inv.to_snapshot()
-	var eq_ids: Dictionary = snap.get("equipped_armor_ids", {})
+	var sig: Dictionary = InventoryItemVisuals.extract_3d_loadout_signature(inv)
+	var eq_ids: Dictionary = sig["armor_sig"] as Dictionary
 	if eq_ids != _last_armor_sig:
 		_last_armor_sig = eq_ids.duplicate(true)
 		HumanoidRigBuilder.apply_equipped_armor(_rig, _last_armor_sig)
 
-	var active_inst: ItemInstanceLogic = inv.get_active_ranged_instance()
-	var active_slot_idx: int = 1 if (active_inst != null and active_inst == inv.secondary_weapon) else 0
-	var r_id: StringName = inv.get_equipped_ranged_id()
-	var m_id: StringName = inv.get_equipped_melee_id()
-	var mods_by_slot: Dictionary = snap.get("equipped_mod_ids_by_slot", {}) as Dictionary
-	var active_mods: Dictionary = (mods_by_slot.get(active_slot_idx, {}) as Dictionary) if active_inst != null else {}
+	var r_id: StringName = sig["ranged_id"] as StringName
+	var m_id: StringName = sig["melee_id"] as StringName
+	var active_mods: Dictionary = sig["mods_sig"] as Dictionary
 	if r_id != _last_ranged_id or m_id != _last_melee_id or active_mods != _last_mods_sig or _weapon_meshes.is_empty():
 		_last_ranged_id = r_id
 		_last_melee_id = m_id
