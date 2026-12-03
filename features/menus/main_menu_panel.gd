@@ -27,6 +27,24 @@ func _init() -> void:
 	_build_ui()
 
 
+func _ready() -> void:
+	_focus_default_button()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and visible:
+		_focus_default_button()
+
+
+func _focus_default_button() -> void:
+	if not is_inside_tree() or not visible:
+		return
+	if _continue_btn != null and _continue_btn.visible and not _continue_btn.disabled:
+		_continue_btn.call_deferred("grab_focus")
+	elif _new_game_btn != null:
+		_new_game_btn.call_deferred("grab_focus")
+
+
 func _build_ui() -> void:
 	# Base oscura de respaldo
 	var base_bg := ColorRect.new()
@@ -211,6 +229,7 @@ func set_continue_available(available: bool, info_text: String = "") -> void:
 		_save_info_label.modulate = UiPalette.TEXT_SECONDARY
 	if available:
 		clear_save_error()
+	_focus_default_button()
 
 
 func set_continue_incompatible(error_text: String) -> void:
@@ -226,6 +245,7 @@ func set_continue_incompatible(error_text: String) -> void:
 		_save_info_label.text = "Archivo incompatible"
 		_save_info_label.modulate = UiPalette.STATUS_DANGER
 	show_save_error(error_text)
+	_focus_default_button()
 
 
 func show_save_error(message: String) -> void:

@@ -9,6 +9,7 @@ extends RefCounted
 static var _smoky_panel_shader: Shader
 static var _atmosphere_shader: Shader
 static var _backdrop_motion_shader: Shader
+static var _damage_vignette_shader: Shader
 
 
 static func make_smoky_panel_material(
@@ -197,4 +198,32 @@ void fragment() {
 	mat.shader = _backdrop_motion_shader
 	mat.set_shader_parameter("ember_pos", ember_pos)
 	mat.set_shader_parameter("ember_radius", ember_radius)
+	return mat
+
+
+static func make_damage_vignette_material() -> ShaderMaterial:
+	if _damage_vignette_shader == null:
+		_damage_vignette_shader = Shader.new()
+		_damage_vignette_shader.code = """
+shader_type canvas_item;
+
+uniform float hit_intensity = 0.0;
+uniform float low_hp_intensity = 0.0;
+
+void fragment() {
+	vec2 centered = (UV - vec2(0.5)) * vec2(1.18, 1.05);
+	float dist = length(centered);
+	float edge = smoothstep(0.36, 0.86, dist);
+	float pulse = 0.72 + 0.28 * sin(TIME * 4.8);
+	float low_part = clamp(low_hp_intensity, 0.0, 1.0) * 0.42 * pulse;
+	float hit_part = clamp(hit_intensity, 0.0, 1.0) * 0.68;
+	float alpha = clamp(edge * (hit_part + low_part), 0.0, 0.78);
+	vec3 col = mix(vec3(0.42, 0.03, 0.03), vec3(0.66, 0.05, 0.04), clamp(hit_intensity, 0.0, 1.0));
+	COLOR = vec4(col, alpha);
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = _damage_vignette_shader
+	mat.set_shader_parameter("hit_intensity", 0.0)
+	mat.set_shader_parameter("low_hp_intensity", 0.0)
 	return mat

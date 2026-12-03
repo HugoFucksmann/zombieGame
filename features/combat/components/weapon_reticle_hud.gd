@@ -5,6 +5,7 @@ extends CanvasLayer
 ## conecta los eventos de combate/comunidad a `HudReticleCanvas`, `HudCompassBar`,
 ## `SquadPortraitRow`, `HudLoadoutPanel` y `HudBannerOverlay`.
 
+var _vignette_rect: ColorRect
 var _reticle_canvas: HudReticleCanvas
 var _compass_bar: HudCompassBar
 var _squad_row: SquadPortraitRow
@@ -13,6 +14,8 @@ var _banner_overlay: HudBannerOverlay
 
 var _last_hp: float = -1.0
 var _last_entity_id: StringName = &""
+var _hit_vignette_alpha: float = 0.0
+var _low_hp_intensity: float = 0.0
 var _weapon_name_to_id: Dictionary = {} # String -> StringName
 var _melee_count_by_char: Dictionary = {} # char_id -> int
 
@@ -22,6 +25,12 @@ func _ready() -> void:
 	_index_weapon_names()
 	_build_hud_layers()
 	_connect_events()
+	sync_settings()
+
+
+func sync_settings() -> void:
+	if _loadout_panel != null:
+		_loadout_panel.set_hints_visible(GameSettings.should_show_hud_hints())
 
 
 func _index_weapon_names() -> void:
@@ -38,6 +47,12 @@ func _index_weapon_names() -> void:
 
 
 func _build_hud_layers() -> void:
+	_vignette_rect = ColorRect.new()
+	_vignette_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_vignette_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vignette_rect.material = UiShaders.make_damage_vignette_material()
+	add_child(_vignette_rect)
+
 	_reticle_canvas = HudReticleCanvas.new()
 	_reticle_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_reticle_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -103,12 +118,17 @@ func _process(delta: float) -> void:
 			_compass_bar.yaw_deg = fposmod(ang, 360.0)
 			_compass_bar.queue_redraw()
 
+	if _hit_vignette_alpha > 0.0:
+		_hit_vignette_alpha = maxf(0.0, _hit_vignette_alpha - delta * 2.2)
+	if _vignette_rect != null:
+		var vig_mat := _vignette_rect.material as ShaderMaterial
+		if vig_mat != null:
+			vig_mat.set_shader_parameter("hit_intensity", _hit_vignette_alpha)
+			vig_mat.set_shader_parameter("low_hp_intensity", _low_hp_intensity)
+
 	var needs_redraw: bool = false
 	if _reticle_canvas.hit_flash > 0.0:
 		_reticle_canvas.hit_flash = maxf(0.0, _reticle_canvas.hit_flash - delta * 6.0)
-		needs_redraw = true
-	if _reticle_canvas.damage_vignette > 0.0:
-		_reticle_canvas.damage_vignette = maxf(0.0, _reticle_canvas.damage_vignette - delta * 2.2)
 		needs_redraw = true
 	if _reticle_canvas.is_reloading:
 		_reticle_canvas.reload_spin += delta * 6.8
@@ -170,6 +190,8 @@ func _on_world_state_reset() -> void:
 	_squad_row.clear_all()
 	_last_hp = -1.0
 	_last_entity_id = &""
+	_hit_vignette_alpha = 0.0
+	_low_hp_intensity = 0.0
 	if _loadout_panel != null:
 		_loadout_panel.set_melee_hint_visible(false)
 	if _banner_overlay != null:
@@ -178,7 +200,6 @@ func _on_world_state_reset() -> void:
 		_reticle_canvas.is_aiming = false
 		_reticle_canvas.is_reloading = false
 		_reticle_canvas.hit_flash = 0.0
-		_reticle_canvas.damage_vignette = 0.0
 		_reticle_canvas.queue_redraw()
 
 
@@ -248,8 +269,10 @@ func _on_combat_hud_updated(
 		_last_entity_id = p_entity_id
 		_last_hp = hp
 	elif _last_hp > hp + 0.5:
-		_reticle_canvas.damage_vignette = 1.0
+		_hit_vignette_alpha = 1.0
 	_last_hp = hp
+	var hp_ratio: float = clampf(hp / maxf(1.0, max_hp), 0.0, 1.0)
+	_low_hp_intensity = clampf((0.35 - hp_ratio) / 0.35, 0.0, 1.0)
 
 	_squad_row.update_from_hud(p_entity_id, hp, max_hp)
 

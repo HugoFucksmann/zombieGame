@@ -28,12 +28,14 @@ var _overlay_modal_layer: CanvasLayer
 var _menu_router: MenuRouter
 
 var _status_bar: PanelContainer
+var _zone_icon: TextureRect
 var _status_label: Label
 var _hud_hints_row: HBoxContainer
-var _interact_key_badge: PanelContainer
+var _interact_prompt: PanelContainer
 var _ui_alert_banner: PanelContainer
 var _ui_alert_label: Label
 var _ui_alert_timer: float = 0.0
+var _stash_in_range: bool = false
 
 var _main_menu_panel: MainMenuPanel
 var _creator_panel: CharacterCreatorPanel
@@ -90,8 +92,12 @@ func _notification(what: int) -> void:
 func _process(delta: float) -> void:
 	if _ui_alert_timer > 0.0:
 		_ui_alert_timer -= delta
-		if _ui_alert_timer <= 0.0 and _ui_alert_banner != null:
-			_ui_alert_banner.visible = false
+		if _ui_alert_banner != null:
+			if _ui_alert_timer <= 0.0:
+				_ui_alert_banner.visible = false
+				_ui_alert_banner.modulate.a = 1.0
+			elif _ui_alert_timer < 0.45:
+				_ui_alert_banner.modulate.a = clampf(_ui_alert_timer / 0.45, 0.0, 1.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -189,10 +195,15 @@ func refresh_all() -> void:
 	var active_name: String = str(active_rec.get("name", ""))
 	var active_prog: CharacterProgressionLogic = _progression.get_profile(_community.roster.active_char_id)
 	var active_lvl: int = active_prog.level if active_prog != null else 1
-	var zone_txt: String = "BASE" if _community.is_player_in_base() else "ZONA"
+	var in_base: bool = _community.is_player_in_base()
+
+	if _zone_icon != null:
+		_zone_icon.texture = UiIcons.get_icon(&"action_home" if in_base else &"zone_wild", 28)
+		_zone_icon.modulate = UiPalette.STATUS_OK if in_base else UiPalette.HORROR_EMBER
+		_zone_icon.tooltip_text = "En base" if in_base else "En zona"
 
 	if _status_label != null:
-		_status_label.text = "%s · Nv.%d · %s" % [active_name.to_upper(), active_lvl, zone_txt]
+		_status_label.text = "%s · Nv.%d" % [active_name.to_upper(), active_lvl]
 
 	if _inventory_panel != null:
 		_inventory_panel.refresh(
@@ -237,6 +248,7 @@ func _build_layers_and_panels() -> void:
 	add_child(_hud_layer)
 
 	_build_status_bar()
+	_build_interact_prompt()
 	_build_alert_banner()
 
 	_menu_router = MenuRouter.new()
@@ -320,7 +332,7 @@ func _build_status_bar() -> void:
 	_status_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status_bar.add_theme_stylebox_override(
 		"panel",
-		DarkThemeFactory.make_dark_glass_style(0.74, UiPalette.BORDER_SUB, 8)
+		DarkThemeFactory.make_transparent_glass_style(0.38, 0.28, 8)
 	)
 	_hud_layer.add_child(_status_bar)
 
@@ -329,6 +341,16 @@ func _build_status_bar() -> void:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status_bar.add_child(row)
 
+	_zone_icon = TextureRect.new()
+	_zone_icon.texture = UiIcons.get_icon(&"action_home", 28)
+	_zone_icon.custom_minimum_size = Vector2(14.0, 14.0)
+	_zone_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_zone_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_zone_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_zone_icon.modulate = UiPalette.STATUS_OK
+	_zone_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_zone_icon)
+
 	_status_label = Label.new()
 	_status_label.add_theme_font_size_override("font_size", 11)
 	_status_label.modulate = UiPalette.TEXT_PRIMARY
@@ -336,7 +358,7 @@ func _build_status_bar() -> void:
 	row.add_child(_status_label)
 
 	_hud_hints_row = HBoxContainer.new()
-	_hud_hints_row.add_theme_constant_override("separation", 8)
+	_hud_hints_row.add_theme_constant_override("separation", 10)
 	_hud_hints_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(_hud_hints_row)
 
@@ -347,23 +369,56 @@ func _build_status_bar() -> void:
 	div.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud_hints_row.add_child(div)
 
-	for k_txt: String in ["I", "C", "F", "G"]:
-		_hud_hints_row.add_child(UiChrome.make_keycap_badge(k_txt, 10))
+	var hint_specs: Array[Dictionary] = [
+		{"icon": &"tab_inventory", "key": "I"},
+		{"icon": &"tab_community", "key": "C"},
+		{"icon": &"switch_char", "key": "F"},
+		{"icon": &"order_follow", "key": "G"},
+	]
+	for spec: Dictionary in hint_specs:
+		var chip: Dictionary = UiChrome.make_icon_key_chip(
+			spec["icon"] as StringName,
+			str(spec["key"]),
+			"",
+			13.0
+		)
+		_hud_hints_row.add_child(chip["row"] as Control)
 
-	_interact_key_badge = UiChrome.make_keycap_badge("E", 10)
-	_interact_key_badge.modulate = Color(0.98, 0.86, 0.45, 1.0)
-	_interact_key_badge.visible = false
-	row.add_child(_interact_key_badge)
+
+func _build_interact_prompt() -> void:
+	_interact_prompt = PanelContainer.new()
+	_interact_prompt.theme = DarkThemeFactory.get_survival_theme()
+	_interact_prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_interact_prompt.offset_left = -36
+	_interact_prompt.offset_top = -132
+	_interact_prompt.offset_right = 36
+	_interact_prompt.offset_bottom = -98
+	_interact_prompt.visible = false
+	_interact_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_interact_prompt.add_theme_stylebox_override(
+		"panel",
+		DarkThemeFactory.make_transparent_glass_style(0.52, 0.48, 8)
+	)
+	_hud_layer.add_child(_interact_prompt)
+
+	var chip: Dictionary = UiChrome.make_icon_key_chip(&"slot_stash", "E", "", 18.0)
+	var row := chip["row"] as HBoxContainer
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 6)
+	var ico := chip["icon"] as TextureRect
+	ico.modulate = Color(0.98, 0.86, 0.45, 1.0)
+	_interact_prompt.add_child(row)
+	_interact_prompt.add_child(UiChrome.CornerReticleFrame.new(5.0, UiPalette.HORROR_EMBER))
 
 
 func _build_alert_banner() -> void:
 	_ui_alert_banner = PanelContainer.new()
 	_ui_alert_banner.theme = DarkThemeFactory.get_survival_theme()
 	_ui_alert_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_ui_alert_banner.offset_left = -220
-	_ui_alert_banner.offset_top = 18
-	_ui_alert_banner.offset_right = 220
-	_ui_alert_banner.offset_bottom = 54
+	_ui_alert_banner.offset_left = -210
+	_ui_alert_banner.offset_top = 42
+	_ui_alert_banner.offset_right = 210
+	_ui_alert_banner.offset_bottom = 76
 	_ui_alert_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui_alert_banner.visible = false
 	_ui_alert_banner.add_theme_stylebox_override(
@@ -372,12 +427,28 @@ func _build_alert_banner() -> void:
 	)
 	_hud_layer.add_child(_ui_alert_banner)
 
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui_alert_banner.add_child(row)
+
+	var warn_ico := TextureRect.new()
+	warn_ico.texture = UiIcons.get_icon(&"zone_wild", 28)
+	warn_ico.custom_minimum_size = Vector2(15.0, 15.0)
+	warn_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	warn_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	warn_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	warn_ico.modulate = UiPalette.HORROR_EMBER
+	warn_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(warn_ico)
+
 	_ui_alert_label = Label.new()
 	_ui_alert_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_ui_alert_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_ui_alert_label.add_theme_font_size_override("font_size", 13)
+	_ui_alert_label.add_theme_font_size_override("font_size", 12)
 	_ui_alert_label.modulate = Color(0.98, 0.86, 0.82, 1.0)
-	_ui_alert_banner.add_child(_ui_alert_label)
+	row.add_child(_ui_alert_label)
 
 
 func _wire_signals() -> void:
@@ -388,8 +459,8 @@ func _wire_signals() -> void:
 
 	if _base_stash_chest != null:
 		_base_stash_chest.player_proximity_changed.connect(func(in_range: bool) -> void:
-			if _interact_key_badge != null:
-				_interact_key_badge.visible = in_range
+			_stash_in_range = in_range
+			_sync_hud_visibility()
 			if not in_range and _menu_router.is_open(&"inventory") and _inventory_panel.is_container_mode():
 				_inventory_panel.set_container_mode(false)
 		)
@@ -632,6 +703,8 @@ func _sync_hud_visibility() -> void:
 	var menu_open: bool = _menu_router.has_open_window()
 	if _status_bar != null:
 		_status_bar.visible = in_live_play and not menu_open
+	if _interact_prompt != null:
+		_interact_prompt.visible = in_live_play and not menu_open and _stash_in_range
 	if _reticle_hud != null:
 		_reticle_hud.visible = in_live_play and not menu_open
 	_sync_hud_hints()
@@ -640,6 +713,8 @@ func _sync_hud_visibility() -> void:
 func _sync_hud_hints() -> void:
 	if _hud_hints_row != null:
 		_hud_hints_row.visible = GameSettings.should_show_hud_hints()
+	if _reticle_hud != null:
+		_reticle_hud.sync_settings()
 
 
 func _on_live_data_event_3(_a: StringName, _b: int, _c: int, _d: int) -> void:
@@ -728,6 +803,7 @@ func _show_ui_alert(message: String) -> void:
 	if clean.is_empty():
 		return
 	_ui_alert_label.text = clean
+	_ui_alert_banner.modulate.a = 1.0
 	_ui_alert_banner.visible = true
 	_ui_alert_timer = 3.0
 

@@ -12,6 +12,7 @@ signal restart_requested()
 signal main_menu_requested()
 signal quit_requested()
 
+var _resume_btn: UiChrome.HorrorMenuButton
 var _load_btn: UiChrome.HorrorMenuButton
 var _status_label: Label
 
@@ -23,6 +24,12 @@ func _init() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_ui()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and visible and is_inside_tree():
+		if _resume_btn != null:
+			_resume_btn.call_deferred("grab_focus")
 
 
 func _build_ui() -> void:
@@ -95,9 +102,9 @@ func _build_ui() -> void:
 	nav_v.add_theme_constant_override("separation", 7)
 	root_v.add_child(nav_v)
 
-	var resume_btn := UiChrome.HorrorMenuButton.new("REANUDAR", &"action_continue", true, "ESC", 48.0)
-	resume_btn.pressed.connect(func() -> void: resume_requested.emit())
-	nav_v.add_child(resume_btn)
+	_resume_btn = UiChrome.HorrorMenuButton.new("REANUDAR", &"action_continue", true, "ESC", 48.0)
+	_resume_btn.pressed.connect(func() -> void: resume_requested.emit())
+	nav_v.add_child(_resume_btn)
 
 	var save_btn := UiChrome.HorrorMenuButton.new("GUARDAR", &"action_save", false, "F5", 42.0)
 	save_btn.pressed.connect(func() -> void: quick_save_requested.emit())

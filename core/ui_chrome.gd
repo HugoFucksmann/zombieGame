@@ -111,6 +111,35 @@ static func make_close_button(
 	return close_btn
 
 
+static func make_icon_key_chip(
+	icon_id: StringName,
+	key_text: String,
+	tooltip_txt: String = "",
+	icon_size: float = 14.0
+) -> Dictionary:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE if tooltip_txt.is_empty() else Control.MOUSE_FILTER_PASS
+	row.tooltip_text = tooltip_txt
+
+	var ico := TextureRect.new()
+	ico.texture = UiIcons.get_icon(icon_id, 28)
+	ico.custom_minimum_size = Vector2(icon_size, icon_size)
+	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ico.modulate = UiPalette.ICON_IDLE
+	row.add_child(ico)
+
+	var badge: PanelContainer = null
+	if not key_text.is_empty():
+		badge = make_keycap_badge(key_text, 9)
+		row.add_child(badge)
+
+	return {"row": row, "icon": ico, "badge": badge}
+
+
 static func draw_tactical_slot(
 	canvas: Control,
 	rect: Rect2,

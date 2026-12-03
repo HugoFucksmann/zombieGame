@@ -101,7 +101,7 @@ func _add_portrait_badge(char_id: StringName, is_active: bool) -> void:
 	add_child(root)
 
 	var hp_lbl: Label = null
-	var order_lbl: Label = null
+	var order_icon: TextureRect = null
 	if is_active:
 		hp_lbl = Label.new()
 		hp_lbl.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -116,23 +116,37 @@ func _add_portrait_badge(char_id: StringName, is_active: bool) -> void:
 		hp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		root.add_child(hp_lbl)
 	else:
-		order_lbl = Label.new()
-		order_lbl.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-		order_lbl.offset_left = -30
-		order_lbl.offset_top = -15
-		order_lbl.offset_right = 30
-		order_lbl.offset_bottom = 2
-		order_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		order_lbl.add_theme_font_size_override("font_size", 9)
-		DarkThemeFactory.apply_text_outline(order_lbl, 3)
-		order_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		root.add_child(order_lbl)
+		var order_badge := PanelContainer.new()
+		order_badge.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		order_badge.offset_left = -21.0
+		order_badge.offset_top = -21.0
+		order_badge.offset_right = 2.0
+		order_badge.offset_bottom = 2.0
+		order_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ob_sb := StyleBoxFlat.new()
+		ob_sb.bg_color = Color(0.05, 0.06, 0.08, 0.92)
+		ob_sb.border_color = UiPalette.BORDER_SLOT
+		ob_sb.set_border_width_all(1)
+		ob_sb.set_corner_radius_all(11)
+		ob_sb.content_margin_left = 4.0
+		ob_sb.content_margin_top = 4.0
+		ob_sb.content_margin_right = 4.0
+		ob_sb.content_margin_bottom = 4.0
+		order_badge.add_theme_stylebox_override("panel", ob_sb)
+		root.add_child(order_badge)
+
+		order_icon = TextureRect.new()
+		order_icon.custom_minimum_size = Vector2(13.0, 13.0)
+		order_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		order_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		order_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		order_badge.add_child(order_icon)
 
 	_badges[char_id] = {
 		"root": root,
 		"ring": root,
 		"hp_lbl": hp_lbl,
-		"order_lbl": order_lbl,
+		"order_icon": order_icon,
 	}
 
 	var vit: Vector2 = _char_vitals.get(char_id, Vector2(100.0, 100.0)) as Vector2
@@ -145,16 +159,16 @@ func _apply_badge_order(char_id: StringName, order_id: StringName) -> void:
 	if not _badges.has(char_id):
 		return
 	var badge: Dictionary = _badges[char_id]
-	var order_lbl := badge.get("order_lbl") as Label
-	if order_lbl == null:
+	var order_icon := badge.get("order_icon") as TextureRect
+	if order_icon == null:
 		return
-	order_lbl.text = EntityTags.get_companion_order_label(order_id).to_upper()
+	order_icon.texture = UiIcons.get_icon(UiIcons.get_order_icon_id(order_id), 28)
 	var col := Color(0.72, 0.90, 0.74, 0.95)
 	if order_id == EntityTags.ORDER_HOLD:
 		col = Color(0.96, 0.78, 0.34, 0.98)
 	elif order_id == EntityTags.ORDER_STEALTH:
 		col = Color(0.54, 0.90, 0.95, 0.98)
-	order_lbl.add_theme_color_override("font_color", col)
+	order_icon.modulate = col
 
 
 func _apply_badge_vitals(char_id: StringName, hp: float, max_hp: float) -> void:

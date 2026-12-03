@@ -64,6 +64,14 @@ const ICON_PATHS: Dictionary = {
 	&"companion_remove": '<circle cx="9" cy="8" r="3"/><path d="M3 19a6 6 0 0 1 12 0"/><line x1="16" y1="12" x2="22" y2="12"/>',
 	&"switch_char": '<polyline points="17 2 21 6 17 10"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><polyline points="7 22 3 18 7 14"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
 	&"skull_danger": '<circle cx="12" cy="10" r="6"/><path d="M8 15v4h8v-4"/><circle cx="9.8" cy="10" r="1"/><circle cx="14.2" cy="10" r="1"/>',
+
+	# HUD de combate y zonas (sin texto)
+	&"stance_stand": '<circle cx="12" cy="4.5" r="2"/><path d="M12 7v6"/><path d="M8.5 10.5 12 8.5l3.5 2"/><path d="M12 13l-2.5 7"/><path d="M12 13l2.5 7"/>',
+	&"stance_crouch": '<circle cx="11" cy="7.5" r="2"/><path d="M11 10v4.5l4 1.5-1 4"/><path d="M11 14.5 7.5 17v3"/><path d="M8.5 12l4-1"/>',
+	&"stance_flashlight": '<path d="M14 6l4 4-6 6-4-4z"/><path d="M7.5 12.5 4 16l4 4 3.5-3.5"/><line x1="17" y1="3" x2="19" y2="1"/><line x1="20" y1="7" x2="23" y2="7"/><line x1="19" y1="11" x2="22" y2="13"/>',
+	&"zone_wild": '<polygon points="12 3 21 19 3 19"/><line x1="12" y1="9" x2="12" y2="14"/><circle cx="12" cy="16.8" r="0.8"/>',
+	&"action_heal": '<rect x="3.5" y="5.5" width="17" height="14" rx="2"/><path d="M9 5.5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1.5"/><line x1="12" y1="9.5" x2="12" y2="15.5"/><line x1="9" y1="12.5" x2="15" y2="12.5"/>',
+	&"action_equip": '<polyline points="12 3 12 15"/><polyline points="7 10 12 15 17 10"/><path d="M5 19h14"/>',
 }
 
 
@@ -86,3 +94,13 @@ static func get_icon(icon_id: StringName, size_px: int = 48) -> Texture2D:
 	var tex := ImageTexture.create_from_image(img)
 	_cache[key] = tex
 	return tex
+
+
+static func get_order_icon_id(order_id: StringName) -> StringName:
+	match order_id:
+		EntityTags.ORDER_HOLD:
+			return &"order_hold"
+		EntityTags.ORDER_STEALTH:
+			return &"order_stealth"
+		_:
+			return &"order_follow"

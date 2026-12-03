@@ -209,13 +209,8 @@ func refresh(
 
 			ord_row.add_child(UiChrome.make_keycap_badge("G", 9))
 
-			var order_icons: Dictionary = {
-				EntityTags.ORDER_FOLLOW: &"order_follow",
-				EntityTags.ORDER_HOLD: &"order_hold",
-				EntityTags.ORDER_STEALTH: &"order_stealth",
-			}
 			for oid: StringName in EntityTags.ORDER_CYCLE:
-				var icon_id: StringName = StringName(order_icons.get(oid, &"order_follow"))
+				var icon_id: StringName = UiIcons.get_order_icon_id(oid)
 				var obtn := UiChrome.make_icon_button(
 					icon_id,
 					"Orden: %s" % EntityTags.get_companion_order_label(oid),

@@ -455,7 +455,7 @@ func _refresh_quick_bar(inst: ItemInstanceLogic, src_kind: StringName = SRC_BACK
 	_quick_item_label.tooltip_text = InventoryItemVisuals.build_item_tooltip(inst, _last_inv.templates, _last_inv.class_data)
 
 	if src_kind == SRC_STASH and _last_in_base:
-		_add_quick_btn("Mochila", true, func() -> void:
+		_add_quick_icon_btn(&"tab_inventory", "Mover a mochila", true, func() -> void:
 			stash_withdraw_requested.emit(_active_char_id, inst.instance_id, NO_CELL)
 		)
 		return
@@ -464,49 +464,75 @@ func _refresh_quick_bar(inst: ItemInstanceLogic, src_kind: StringName = SRC_BACK
 		return
 
 	if tmpl is EquipmentData:
-		_add_quick_btn("Equipar", true, func() -> void:
+		_add_quick_icon_btn(&"action_equip", "Equipar armadura", true, func() -> void:
 			armor_equip_requested.emit(_active_char_id, inst.instance_id)
 		)
 	elif tmpl is RangedWeaponData:
 		var rw := tmpl as RangedWeaponData
 		if _last_inv.can_equip_in_ranged_slot(0, rw):
-			_add_quick_btn("[1]", true, func() -> void:
+			_add_quick_icon_btn(&"slot_ranged", "Equipar en ranura primaria [1]", true, func() -> void:
 				ranged_equip_requested.emit(_active_char_id, inst.instance_id, 0)
-			)
+			, "1")
 		if _last_inv.can_equip_in_ranged_slot(1, rw):
-			_add_quick_btn("[2]", false, func() -> void:
+			_add_quick_icon_btn(&"slot_ranged", "Equipar en ranura secundaria [2]", false, func() -> void:
 				ranged_equip_requested.emit(_active_char_id, inst.instance_id, 1)
-			)
+			, "2")
 	elif tmpl is MeleeWeaponData:
-		_add_quick_btn("[V]", true, func() -> void:
+		_add_quick_icon_btn(&"slot_melee", "Equipar cuerpo a cuerpo [V]", true, func() -> void:
 			melee_equip_requested.emit(_active_char_id, inst.instance_id)
-		)
+		, "V")
 	elif tmpl is WeaponModData:
+		var mod_data := tmpl as WeaponModData
+		var mod_icon: StringName = _get_mod_slot_icon(mod_data.slot_type)
 		for r_idx: int in [0, 1]:
 			var w_inst: ItemInstanceLogic = _last_inv.get_ranged_slot(r_idx)
 			if w_inst != null and w_inst.can_attach_mod(inst, _last_inv.templates):
 				var s_idx: int = r_idx
-				_add_quick_btn("[%d] Acoplar" % (r_idx + 1), r_idx == _last_inv.active_ranged_slot, func() -> void:
+				_add_quick_icon_btn(mod_icon, "Acoplar en ranura %d" % (r_idx + 1), r_idx == _last_inv.active_ranged_slot, func() -> void:
 					mod_attach_requested.emit(_active_char_id, s_idx, inst.instance_id)
-				)
+				, str(r_idx + 1))
 	elif tmpl is MedicineData:
-		_add_quick_btn("Usar", true, func() -> void:
+		_add_quick_icon_btn(&"action_heal", "Usar medicina", true, func() -> void:
 			medicine_use_requested.emit(_active_char_id, inst.instance_id)
 		)
 
 	if _last_in_base and _show_stash_mode:
-		_add_quick_btn("Baúl", false, func() -> void:
+		_add_quick_icon_btn(&"slot_stash", "Depositar en baúl", false, func() -> void:
 			stash_deposit_requested.emit(_active_char_id, inst.instance_id, NO_CELL)
 		)
 
 
-func _add_quick_btn(label_txt: String, is_accent: bool, cb: Callable) -> void:
-	var btn := Button.new()
-	btn.text = label_txt
-	btn.custom_minimum_size = Vector2(0.0, 24.0)
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_theme_font_size_override("font_size", 11)
-	DarkThemeFactory.style_tactical_button(btn, is_accent)
+func _get_mod_slot_icon(slot_type: WeaponModData.ModSlotType) -> StringName:
+	match slot_type:
+		WeaponModData.ModSlotType.MUZZLE:
+			return &"slot_muzzle"
+		WeaponModData.ModSlotType.MAGAZINE:
+			return &"slot_magazine"
+		WeaponModData.ModSlotType.UNDERBARREL:
+			return &"slot_underbarrel"
+		_:
+			return &"slot_optic"
+
+
+func _add_quick_icon_btn(
+	icon_id: StringName,
+	tooltip_txt: String,
+	is_accent: bool,
+	cb: Callable,
+	key_badge: String = ""
+) -> void:
+	var has_badge: bool = not key_badge.is_empty()
+	var btn: Button = UiChrome.make_icon_button(
+		icon_id,
+		tooltip_txt,
+		Vector2(42.0 if has_badge else 28.0, 26.0),
+		is_accent
+	)
+	if has_badge:
+		btn.text = key_badge
+		btn.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.add_theme_font_size_override("font_size", 10)
+		btn.add_theme_constant_override("h_separation", 4)
 	btn.pressed.connect(cb)
 	_quick_actions_row.add_child(btn)
 
