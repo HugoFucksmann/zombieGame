@@ -2,11 +2,11 @@ class_name SquadPortraitRow
 extends HBoxContainer
 
 ## Fila de retratos circulares del HUD (personaje activo + acompañantes) con aro radial de vida.
-## Mantiene su propio estado por ID (clase, vida) alimentado por eventos que reenvía el HUD.
+## Mantiene su propio estado por ID (aspecto, vida) alimentado por eventos que reenvía el HUD.
 
 var _active_char_id: StringName = &""
 var _companion_ids: Array[StringName] = []
-var _char_classes: Dictionary = {} # char_id -> StringName
+var _char_skins: Dictionary = {} # char_id -> StringName
 var _char_vitals: Dictionary = {}  # char_id -> Vector2(hp, max_hp)
 var _char_orders: Dictionary = {}  # char_id -> StringName
 var _badges: Dictionary = {} # char_id -> Dictionary {root, hp_ring, hp_lbl, order_lbl}
@@ -23,8 +23,8 @@ func get_active_char_id() -> StringName:
 	return _active_char_id
 
 
-func register_class(char_id: StringName, class_id: StringName) -> void:
-	_char_classes[char_id] = class_id
+func register_skin(char_id: StringName, skin_id: StringName) -> void:
+	_char_skins[char_id] = skin_id
 
 
 func set_active(char_id: StringName) -> void:
@@ -49,7 +49,7 @@ func set_order(char_id: StringName, order_id: StringName) -> void:
 
 
 func remove_character(char_id: StringName) -> void:
-	_char_classes.erase(char_id)
+	_char_skins.erase(char_id)
 	_char_vitals.erase(char_id)
 	_char_orders.erase(char_id)
 	_companion_ids.erase(char_id)
@@ -61,7 +61,7 @@ func remove_character(char_id: StringName) -> void:
 func clear_all() -> void:
 	_active_char_id = &""
 	_companion_ids.clear()
-	_char_classes.clear()
+	_char_skins.clear()
 	_char_vitals.clear()
 	_char_orders.clear()
 	_rebuild_badges()
@@ -71,8 +71,8 @@ func update_from_hud(entity_id: StringName, hp: float, max_hp: float) -> void:
 	## Respaldo: si el HUD se usa en una escena aislada sin CommunityService, adopta al emisor como activo.
 	if _active_char_id == &"":
 		_active_char_id = entity_id
-		if not _char_classes.has(entity_id):
-			_char_classes[entity_id] = &"soldier"
+		if not _char_skins.has(entity_id):
+			_char_skins[entity_id] = GameDataCatalog.DEFAULT_SKIN_ID
 		_rebuild_badges()
 	var badge_id: StringName = _active_char_id if _badges.has(_active_char_id) else entity_id
 	set_vitals(badge_id, hp, max_hp)
@@ -96,8 +96,8 @@ func _add_portrait_badge(char_id: StringName, is_active: bool) -> void:
 	var size_px: float = 84.0 if is_active else 58.0
 	var root := UiPortraitRing.new(size_px, true, is_active)
 	root.size_flags_vertical = Control.SIZE_SHRINK_END
-	var cls_id: StringName = StringName(_char_classes.get(char_id, &"soldier"))
-	root.set_portrait(DarkThemeFactory.get_portrait_texture(cls_id))
+	var skin_id: StringName = StringName(_char_skins.get(char_id, GameDataCatalog.DEFAULT_SKIN_ID))
+	root.set_portrait(DarkThemeFactory.get_portrait_texture(skin_id))
 	add_child(root)
 
 	var hp_lbl: Label = null

@@ -39,7 +39,7 @@ signal combat_hud_updated(
 )
 
 # --- Comunidad ---
-signal character_recruited(char_id: StringName, community_id: StringName, class_id: StringName)
+signal character_recruited(char_id: StringName, community_id: StringName, skin_id: StringName)
 signal character_switched(new_active_id: StringName, previous_active_id: StringName)
 signal character_died_permanently(char_id: StringName, community_id: StringName)
 signal expedition_squad_changed(community_id: StringName, active_id: StringName, companion_ids: Array[StringName])

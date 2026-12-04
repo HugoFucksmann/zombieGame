@@ -63,14 +63,13 @@ static func build_snapshot(
 
 static func to_dict(
 	char_id: StringName,
-	class_data: CharacterClassData,
+	_class_data: CharacterClassData,
 	backpack: GridInventoryLogic,
 	armor: InventoryArmorLogic,
 	weapons: InventoryWeaponsLogic
 ) -> Dictionary:
 	return {
 		"char_id": String(char_id),
-		"class_id": String(class_data.class_id) if class_data != null else "",
 		"active_ranged_slot": weapons.active_ranged_slot,
 		"carry_stat_rows_bonus": armor.carry_stat_rows_bonus,
 		"equipped_armor": armor.to_dict(),

@@ -10,6 +10,7 @@ extends RefCounted
 ## - `ProgressionSerializer`: serialización y saneado (`to_dict`/`from_dict`).
 
 var char_id: StringName
+var skin_id: StringName = GameDataCatalog.DEFAULT_SKIN_ID
 var class_data: CharacterClassData
 var config: ProgressionConfigData
 var skill_tree: SkillTreeData
@@ -54,19 +55,25 @@ var stat_upgrade_levels: Dictionary:
 
 func _init(
 	p_char_id: StringName,
-	p_class_data: CharacterClassData,
+	p_class_data: CharacterClassData = null,
 	p_rolled_stats: Dictionary = {},
 	p_config: ProgressionConfigData = null,
-	p_skill_tree: SkillTreeData = null
+	p_skill_tree: SkillTreeData = null,
+	p_skin_id: StringName = &""
 ) -> void:
 	char_id = p_char_id
-	class_data = p_class_data if p_class_data != null else CharacterClassData.new()
+	class_data = p_class_data
+	if p_skin_id != &"":
+		skin_id = p_skin_id
+	elif p_class_data != null and p_class_data.class_id != &"":
+		skin_id = p_class_data.class_id
+	else:
+		skin_id = GameDataCatalog.DEFAULT_SKIN_ID
 	config = p_config if p_config != null else GameDataCatalog.load_progression_config()
 	skill_tree = p_skill_tree if p_skill_tree != null else GameDataCatalog.load_skill_tree()
 	_xp_logic = XpLevelLogic.new(config)
 	_stat_logic = StatUpgradeLogic.new(config, p_rolled_stats)
 	_graph_logic = SkillTreeGraphLogic.new(skill_tree, class_data)
-	_graph_logic.grant_starting_skill()
 
 
 func get_xp_logic() -> XpLevelLogic:

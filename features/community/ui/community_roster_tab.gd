@@ -73,16 +73,15 @@ func _build() -> void:
 	_dead_row.add_child(_dead_label)
 
 
-func _make_portrait_avatar(class_id: StringName, px: float, is_highlighted: bool, hp: float, max_hp: float) -> Control:
+func _make_portrait_avatar(skin_id: StringName, px: float, is_highlighted: bool, hp: float, max_hp: float) -> Control:
 	var badge := UiPortraitRing.new(px, true, is_highlighted)
-	badge.set_portrait(DarkThemeFactory.get_portrait_texture(class_id))
+	badge.set_portrait(DarkThemeFactory.get_portrait_texture(skin_id))
 	badge.set_vitals(hp, max_hp)
 	return badge
 
 
 func refresh(
 	roster: CommunityRosterLogic,
-	class_names: Dictionary,
 	switch_checks: Dictionary,
 	selected_char_id: StringName,
 	companion_orders: Dictionary = {},
@@ -101,8 +100,7 @@ func refresh(
 
 	for cid: StringName in roster.get_alive_ids():
 		var rec: Dictionary = roster.members[cid]
-		var cls_id: StringName = StringName(rec.get("class_id", &"soldier"))
-		var cls_name: String = str(class_names.get(cls_id, cls_id))
+		var skin_id: StringName = StringName(rec.get("skin_id", rec.get("class_id", GameDataCatalog.DEFAULT_SKIN_ID)))
 		var meta: Dictionary = char_meta.get(cid, {}) as Dictionary
 		var lvl: int = int(meta.get("level", 1))
 		var unspent_pts: int = int(meta.get("skill_points", 0)) + int(meta.get("stat_points", 0))
@@ -143,7 +141,7 @@ func refresh(
 		role_stripe.tooltip_text = role_tip
 		card_row.add_child(role_stripe)
 
-		card_row.add_child(_make_portrait_avatar(cls_id, 44.0, is_sel or cid == roster.active_char_id, hp, max_hp))
+		card_row.add_child(_make_portrait_avatar(skin_id, 44.0, is_sel or cid == roster.active_char_id, hp, max_hp))
 
 		var info_v := VBoxContainer.new()
 		info_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -163,7 +161,7 @@ func refresh(
 		inspect_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		inspect_btn.clip_text = true
 		inspect_btn.text = str(rec["name"]).to_upper()
-		inspect_btn.tooltip_text = "%s · %s · Nv.%d" % [str(rec["name"]), cls_name, lvl]
+		inspect_btn.tooltip_text = "%s · Nv.%d" % [str(rec["name"]), lvl]
 		inspect_btn.add_theme_font_size_override("font_size", 13)
 		inspect_btn.add_theme_color_override("font_color", UiPalette.TEXT_TITLE if is_sel else UiPalette.TEXT_PRIMARY)
 		inspect_btn.add_theme_color_override("font_hover_color", UiPalette.TEXT_TITLE)

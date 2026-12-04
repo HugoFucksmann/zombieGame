@@ -300,7 +300,6 @@ func set_diorama_context(inventories: Dictionary, char_meta: Dictionary) -> void
 
 func refresh(
 	roster: CommunityRosterLogic,
-	class_names: Dictionary,
 	switch_checks: Dictionary = {},
 	companion_orders: Dictionary = {}
 ) -> void:
@@ -322,8 +321,8 @@ func refresh(
 	var stat_pts: int = int(sel_meta.get("stat_points", 0))
 
 	if _hdr_portrait != null:
-		var cls_id: StringName = StringName(sel_rec.get("class_id", &"soldier"))
-		_hdr_portrait.set_portrait(DarkThemeFactory.get_portrait_texture(cls_id))
+		var skin_id: StringName = StringName(sel_rec.get("skin_id", sel_rec.get("class_id", GameDataCatalog.DEFAULT_SKIN_ID)))
+		_hdr_portrait.set_portrait(DarkThemeFactory.get_portrait_texture(skin_id))
 	if _hdr_level_lbl != null:
 		_hdr_level_lbl.text = "NV. %d" % sel_lvl
 	if _hdr_name_lbl != null:
@@ -333,4 +332,4 @@ func refresh(
 		_rail_panel.set_badge(TabIndex.SKILLS, str(skill_pts) if skill_pts > 0 else "")
 		_rail_panel.set_badge(TabIndex.ATTRIBUTES, str(stat_pts) if stat_pts > 0 else "")
 
-	_roster_tab.refresh(roster, class_names, switch_checks, _selected_char_id, companion_orders, _char_meta)
+	_roster_tab.refresh(roster, switch_checks, _selected_char_id, companion_orders, _char_meta)

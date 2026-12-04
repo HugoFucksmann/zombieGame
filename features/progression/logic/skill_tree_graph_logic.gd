@@ -1,14 +1,13 @@
 class_name SkillTreeGraphLogic
 extends RefCounted
 
-## Gestión del grafo compartido de habilidades:
-## - Nodo de inicio gratuito por clase.
-## - Validación de conectividad bidireccional, nodos pendientes (aviso vs bloqueo) y rangos.
+## Gestión del grafo compartido de habilidades (sistema sin clases):
+## - Nivel 1 inicia con 0 nodos adquiridos y 1 punto de habilidad para elegir cualquiera de los 6 orígenes.
+## - Validación de conectividad bidireccional abierta (incluidos otros nodos de origen), nodos pendientes y rangos.
 
 enum StatusCode {
 	UNKNOWN,
 	OWN_START,
-	OTHER_START,
 	OWNED,
 	PENDING_BLOCKED,
 	DISCONNECTED,
@@ -22,27 +21,22 @@ var class_data: CharacterClassData
 var skill_ranks: Dictionary = {} # skill_id -> int (irreversible)
 
 
-func _init(p_skill_tree: SkillTreeData, p_class_data: CharacterClassData) -> void:
+func _init(p_skill_tree: SkillTreeData, p_class_data: CharacterClassData = null) -> void:
 	skill_tree = p_skill_tree
 	class_data = p_class_data
 
 
-func grant_starting_skill() -> void:
-	if skill_tree == null or class_data == null:
-		return
-	var start_id: StringName = skill_tree.get_starting_node_id(class_data.class_id)
-	if start_id != &"" and int(skill_ranks.get(start_id, 0)) <= 0:
-		skill_ranks[start_id] = 1
-
-
 func get_all_nodes() -> Array[SkillNodeData]:
-	return skill_tree.nodes if skill_tree != null else []
+	return skill_tree.nodes if skill_tree != null else ([] as Array[SkillNodeData])
 
 
 func get_starting_skill_id() -> StringName:
-	if skill_tree == null or class_data == null:
+	if skill_tree == null:
 		return &""
-	return skill_tree.get_starting_node_id(class_data.class_id)
+	for node: SkillNodeData in skill_tree.nodes:
+		if node != null and node.is_starting_node and int(skill_ranks.get(node.skill_id, 0)) > 0:
+			return node.skill_id
+	return &""
 
 
 func find_node(skill_id: StringName) -> SkillNodeData:
@@ -64,8 +58,8 @@ func get_skill_status(skill_id: StringName, available_skill_points: int) -> Dict
 		return {
 			"exists": false,
 			"owned": false,
+			"is_start_node": false,
 			"is_own_start": false,
-			"is_other_start": false,
 			"pending_warn": false,
 			"pending_blocked": false,
 			"can_buy": false,
@@ -73,32 +67,19 @@ func get_skill_status(skill_id: StringName, available_skill_points: int) -> Dict
 			"reason": "Nodo desconocido.",
 		}
 
-	if node.is_starting_node:
-		var is_mine: bool = (class_data != null and node.starting_class_id == class_data.class_id)
-		return {
-			"exists": true,
-			"owned": is_mine,
-			"is_own_start": is_mine,
-			"is_other_start": not is_mine,
-			"pending_warn": false,
-			"pending_blocked": false,
-			"can_buy": false,
-			"status_code": StatusCode.OWN_START if is_mine else StatusCode.OTHER_START,
-			"reason": "Inicio gratuito de tu clase." if is_mine else "Origen exclusivo de otra clase.",
-		}
-
+	var is_start: bool = node.is_starting_node
 	var current_rank: int = int(skill_ranks.get(skill_id, 0))
 	if current_rank >= node.max_rank:
 		return {
 			"exists": true,
 			"owned": true,
-			"is_own_start": false,
-			"is_other_start": false,
+			"is_start_node": is_start,
+			"is_own_start": is_start,
 			"pending_warn": node.is_pending,
 			"pending_blocked": false,
 			"can_buy": false,
-			"status_code": StatusCode.OWNED,
-			"reason": "Ya adquirido.",
+			"status_code": StatusCode.OWN_START if is_start else StatusCode.OWNED,
+			"reason": "Origen adquirido." if is_start else "Ya adquirido.",
 		}
 
 	if is_node_pending_blocked(node):
@@ -106,8 +87,8 @@ func get_skill_status(skill_id: StringName, available_skill_points: int) -> Dict
 		return {
 			"exists": true,
 			"owned": false,
+			"is_start_node": is_start,
 			"is_own_start": false,
-			"is_other_start": false,
 			"pending_warn": true,
 			"pending_blocked": true,
 			"can_buy": false,
@@ -115,33 +96,37 @@ func get_skill_status(skill_id: StringName, available_skill_points: int) -> Dict
 			"reason": blocked_msg,
 		}
 
+	var tree_is_empty: bool = skill_ranks.is_empty()
 	var neighbors: Array[StringName] = skill_tree.get_neighbors(skill_id) if skill_tree != null else []
-	# Compatibilidad con árboles unitarios mínimos de 1 solo nodo sin vecinos.
 	var has_connected_neighbor: bool = neighbors.is_empty() and get_all_nodes().size() <= 1
-	for nb_id: StringName in neighbors:
-		if int(skill_ranks.get(nb_id, 0)) > 0:
-			has_connected_neighbor = true
-			break
+	if is_start and tree_is_empty:
+		has_connected_neighbor = true
+	else:
+		for nb_id: StringName in neighbors:
+			if int(skill_ranks.get(nb_id, 0)) > 0:
+				has_connected_neighbor = true
+				break
 
 	if not has_connected_neighbor:
+		var disc_reason: String = "Elige uno de los 6 nodos de origen para iniciar tu recorrido." if tree_is_empty else "Requiere un nodo conectado comprado."
 		return {
 			"exists": true,
 			"owned": false,
+			"is_start_node": is_start,
 			"is_own_start": false,
-			"is_other_start": false,
 			"pending_warn": node.is_pending,
 			"pending_blocked": false,
 			"can_buy": false,
 			"status_code": StatusCode.DISCONNECTED,
-			"reason": "Requiere un nodo conectado comprado.",
+			"reason": disc_reason,
 		}
 
 	if available_skill_points <= 0:
 		return {
 			"exists": true,
 			"owned": false,
+			"is_start_node": is_start,
 			"is_own_start": false,
-			"is_other_start": false,
 			"pending_warn": node.is_pending,
 			"pending_blocked": false,
 			"can_buy": false,
@@ -150,13 +135,15 @@ func get_skill_status(skill_id: StringName, available_skill_points: int) -> Dict
 		}
 
 	var ok_reason: String = ""
-	if node.is_pending:
+	if is_start and tree_is_empty:
+		ok_reason = "Puerta de origen disponible para iniciar tu camino."
+	elif node.is_pending:
 		ok_reason = node.pending_note if not node.pending_note.is_empty() else "Aviso: efecto aún pendiente (se compra para avanzar)."
 	return {
 		"exists": true,
 		"owned": false,
+		"is_start_node": is_start,
 		"is_own_start": false,
-		"is_other_start": false,
 		"pending_warn": node.is_pending,
 		"pending_blocked": false,
 		"can_buy": true,

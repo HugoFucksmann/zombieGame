@@ -151,7 +151,7 @@ func _build_bottom_right_controls() -> void:
 	btn_fit.pressed.connect(fit_tree)
 	_controls_bar.add_child(btn_fit)
 
-	var btn_start := _make_overlay_btn("Inicio", "Centrar en el origen de tu clase")
+	var btn_start := _make_overlay_btn("Inicio", "Centrar en tu origen o ver el anillo completo")
 	btn_start.custom_minimum_size = Vector2(58.0, 24.0)
 	btn_start.pressed.connect(center_on_start)
 	_controls_bar.add_child(btn_start)

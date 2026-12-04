@@ -208,7 +208,7 @@ static func draw_item_graphic(canvas: Control, rect: Rect2, item_id: StringName,
 			canvas.draw_rect(Rect2(Vector2(bx, c.y - s * 0.58), Vector2(s * 0.28, s * 1.16)), accent, false, 1.4)
 
 
-static func build_item_tooltip(inst: ItemInstanceLogic, templates: Dictionary, class_data: CharacterClassData = null) -> String:
+static func build_item_tooltip(inst: ItemInstanceLogic, templates: Dictionary, _class_data: CharacterClassData = null) -> String:
 	if inst == null:
 		return ""
 	var tmpl: Resource = inst.get_template(templates)
@@ -229,11 +229,6 @@ static func build_item_tooltip(inst: ItemInstanceLogic, templates: Dictionary, c
 			int(eff.get("magazine_size", rw.magazine_size)),
 			float(eff.get("noise_radius", rw.noise_radius)),
 		])
-		if class_data != null:
-			var p_ok: bool = class_data.allows_primary_category(int(rw.category))
-			var s_ok: bool = class_data.allows_secondary_category(int(rw.category))
-			if not p_ok and not s_ok:
-				lines.append("Incompatible con la clase %s" % class_data.display_name)
 		if not inst.installed_mods.is_empty():
 			var mod_names: Array[String] = []
 			for m_inst: ItemInstanceLogic in inst.installed_mods.values():

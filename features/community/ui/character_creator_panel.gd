@@ -2,36 +2,31 @@ class_name CharacterCreatorPanel
 extends Control
 
 ## Pantalla horror AA de creación del personaje principal:
-## - Diorama 3D nocturno de fogata a la derecha mostrando en vivo la clase, armadura y arma seleccionada.
-## - Panel izquierdo ahumado con selector de clase compacto, tirada 4d6 y acciones directas.
+## - Diorama 3D nocturno de fogata mostrando en vivo el aspecto elegido y el kit inicial común.
+## - Panel izquierdo ahumado con selector opcional de aspecto, tirada 4d6 y acciones directas.
 
-signal character_confirmed(display_name: String, class_id: StringName, rolled_stats: Dictionary)
+signal character_confirmed(display_name: String, skin_id: StringName, rolled_stats: Dictionary)
 signal back_requested()
 
-var _classes: Array[CharacterClassData] = []
-var _item_templates: Dictionary = {}
-var _selected_class_idx: int = 0
+var _selected_skin_idx: int = 0
 var _rolled_stats: Dictionary = {}
 
 var _diorama: CampfireDiorama3D
 var _name_input: LineEdit
-var _class_buttons: Array[Button] = []
-var _class_badge: Label
+var _skin_buttons: Array[Button] = []
 var _ranged_preview_icon: TextureRect
 var _melee_preview_icon: TextureRect
-var _class_desc: Label
+var _kit_summary_label: Label
 var _stats_box: VBoxContainer
 var _total_label: Label
 var _roll_count: int = 0
 var _roll_count_label: Label
 
 
-func setup(classes: Array[CharacterClassData]) -> void:
-	_classes = classes
-	_item_templates = GameDataCatalog.load_all_item_templates()
+func setup() -> void:
 	_build_ui()
 	_reroll_stats()
-	_refresh_class_info()
+	_refresh_skin_info()
 
 
 func _build_ui() -> void:
@@ -93,12 +88,6 @@ func _build_ui() -> void:
 	DarkThemeFactory.apply_text_outline(title, 2)
 	header.add_child(title)
 
-	_class_badge = Label.new()
-	_class_badge.text = "[ASALTO]"
-	_class_badge.add_theme_font_size_override("font_size", 12)
-	_class_badge.modulate = UiPalette.HORROR_EMBER
-	header.add_child(_class_badge)
-
 	# Nombre + armas iniciales compactas
 	var identity_row := HBoxContainer.new()
 	identity_row.add_theme_constant_override("separation", 8)
@@ -132,21 +121,37 @@ func _build_ui() -> void:
 	_melee_preview_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	melee_slot.add_child(_melee_preview_icon)
 
-	# Grilla compacta de clases (2 columnas)
-	var class_grid := GridContainer.new()
-	class_grid.columns = 2
-	class_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	class_grid.add_theme_constant_override("h_separation", 6)
-	class_grid.add_theme_constant_override("v_separation", 6)
-	root_v.add_child(class_grid)
+	# Selector opcional de aspecto cosmético (reutiliza los 6 retratos y tintes)
+	var skin_hdr := HBoxContainer.new()
+	skin_hdr.add_theme_constant_override("separation", 8)
+	root_v.add_child(skin_hdr)
 
-	_class_buttons.clear()
-	for i: int in _classes.size():
-		var cls: CharacterClassData = _classes[i]
-		var c_idx: int = i
+	var skin_title := Label.new()
+	skin_title.text = "ASPECTO (OPCIONAL)"
+	skin_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	skin_title.add_theme_font_size_override("font_size", 11)
+	skin_title.modulate = UiPalette.TEXT_SECTION
+	skin_hdr.add_child(skin_title)
+
+	var rand_skin_btn := UiChrome.make_icon_button(&"action_reset", "Elegir aspecto al azar", Vector2(28.0, 26.0), false)
+	rand_skin_btn.pressed.connect(_pick_random_skin)
+	skin_hdr.add_child(rand_skin_btn)
+
+	var skin_grid := GridContainer.new()
+	skin_grid.columns = 3
+	skin_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	skin_grid.add_theme_constant_override("h_separation", 6)
+	skin_grid.add_theme_constant_override("v_separation", 6)
+	root_v.add_child(skin_grid)
+
+	_skin_buttons.clear()
+	for i: int in GameDataCatalog.SURVIVOR_SKINS.size():
+		var skin_entry: Dictionary = GameDataCatalog.SURVIVOR_SKINS[i]
+		var s_id: StringName = skin_entry["id"] as StringName
+		var s_idx: int = i
 		var btn := Button.new()
-		btn.text = "%s · %s" % [cls.display_name.to_upper(), cls.specialty_label]
-		btn.icon = DarkThemeFactory.get_portrait_texture(cls.class_id)
+		btn.text = str(skin_entry["label"]).to_upper()
+		btn.icon = DarkThemeFactory.get_portrait_texture(s_id)
 		btn.expand_icon = true
 		btn.clip_text = true
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -155,18 +160,18 @@ func _build_ui() -> void:
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.add_theme_font_size_override("font_size", 11)
 		btn.pressed.connect(func() -> void:
-			_selected_class_idx = c_idx
-			_refresh_class_info()
+			_selected_skin_idx = s_idx
+			_refresh_skin_info()
 		)
-		class_grid.add_child(btn)
-		_class_buttons.append(btn)
+		skin_grid.add_child(btn)
+		_skin_buttons.append(btn)
 
-	# Breve nota de clase
-	_class_desc = Label.new()
-	_class_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_class_desc.add_theme_font_size_override("font_size", 11)
-	_class_desc.modulate = UiPalette.TEXT_SECONDARY
-	root_v.add_child(_class_desc)
+	_kit_summary_label = Label.new()
+	_kit_summary_label.text = "Kit inicial común: Pistola 9mm · Cuchillo · 45 balas · 2 vendas · 1 analgésico"
+	_kit_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_kit_summary_label.add_theme_font_size_override("font_size", 11)
+	_kit_summary_label.modulate = UiPalette.TEXT_SECONDARY
+	root_v.add_child(_kit_summary_label)
 
 	# Tarjeta compacta de atributos 4d6
 	var stats_card := PanelContainer.new()
@@ -287,35 +292,41 @@ func _reroll_stats() -> void:
 	_total_label.modulate = tier_col
 
 
-func _refresh_class_info() -> void:
-	if _classes.is_empty():
+func _pick_random_skin() -> void:
+	if GameDataCatalog.SURVIVOR_SKINS.is_empty():
 		return
-	for i: int in _class_buttons.size():
-		DarkThemeFactory.style_tactical_button(_class_buttons[i], i == _selected_class_idx)
+	var next_idx: int = randi() % GameDataCatalog.SURVIVOR_SKINS.size()
+	if GameDataCatalog.SURVIVOR_SKINS.size() > 1 and next_idx == _selected_skin_idx:
+		next_idx = (next_idx + 1) % GameDataCatalog.SURVIVOR_SKINS.size()
+	_selected_skin_idx = next_idx
+	_refresh_skin_info()
 
-	var cls: CharacterClassData = _classes[_selected_class_idx]
-	_class_badge.text = "[%s]" % cls.specialty_label.to_upper()
-	_ranged_preview_icon.texture = DarkThemeFactory.get_weapon_icon(cls.preferred_weapon_id)
-	_ranged_preview_icon.tooltip_text = GameDataCatalog.get_weapon_display_name(cls.preferred_weapon_id)
-	_melee_preview_icon.texture = DarkThemeFactory.get_weapon_icon(cls.starting_melee_id)
-	_melee_preview_icon.tooltip_text = GameDataCatalog.get_weapon_display_name(cls.starting_melee_id)
-	_class_desc.text = cls.description
+
+func _refresh_skin_info() -> void:
+	if GameDataCatalog.SURVIVOR_SKINS.is_empty():
+		return
+	for i: int in _skin_buttons.size():
+		DarkThemeFactory.style_tactical_button(_skin_buttons[i], i == _selected_skin_idx)
+
+	var skin_entry: Dictionary = GameDataCatalog.SURVIVOR_SKINS[_selected_skin_idx]
+	var skin_id: StringName = skin_entry["id"] as StringName
+	var ranged_id: StringName = GameDataCatalog.STARTER_RANGED_ID
+	var melee_id: StringName = GameDataCatalog.STARTER_MELEE_ID
+	_ranged_preview_icon.texture = DarkThemeFactory.get_weapon_icon(ranged_id)
+	_ranged_preview_icon.tooltip_text = GameDataCatalog.get_weapon_display_name(ranged_id)
+	_melee_preview_icon.texture = DarkThemeFactory.get_weapon_icon(melee_id)
+	_melee_preview_icon.tooltip_text = GameDataCatalog.get_weapon_display_name(melee_id)
 
 	if _diorama != null:
-		var armor_map: Dictionary = {}
-		for eq_id: StringName in cls.starting_equipment_ids:
-			var eq := _item_templates.get(eq_id, null) as EquipmentData
-			if eq != null:
-				armor_map[int(eq.slot)] = eq_id
-		var tint_col: Color = GameDataCatalog.get_class_tint(cls.class_id)
-		_diorama.show_single_preview(tint_col, armor_map, cls.preferred_weapon_id, cls.starting_melee_id)
+		var tint_col: Color = GameDataCatalog.get_skin_tint(skin_id)
+		_diorama.show_single_preview(tint_col, {}, ranged_id, melee_id)
 
 
 func _on_confirm_pressed() -> void:
-	if _classes.is_empty():
-		return
-	var cls: CharacterClassData = _classes[_selected_class_idx]
+	var skin_id: StringName = GameDataCatalog.DEFAULT_SKIN_ID
+	if _selected_skin_idx >= 0 and _selected_skin_idx < GameDataCatalog.SURVIVOR_SKINS.size():
+		skin_id = GameDataCatalog.SURVIVOR_SKINS[_selected_skin_idx]["id"] as StringName
 	var final_name: String = _name_input.text.strip_edges()
 	if final_name.is_empty():
 		final_name = "Superviviente"
-	character_confirmed.emit(final_name, cls.class_id, _rolled_stats.duplicate())
+	character_confirmed.emit(final_name, skin_id, _rolled_stats.duplicate())

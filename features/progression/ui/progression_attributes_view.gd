@@ -125,24 +125,27 @@ func _rebuild_stats(prog: CharacterProgressionLogic, eff: Dictionary) -> void:
 
 
 func _refresh_role_summary(prog: CharacterProgressionLogic, eff: Dictionary) -> void:
-	var categories_txt: String = prog.class_data.format_allowed_categories()
-	var melee_name: String = GameDataCatalog.get_weapon_display_name(StringName(str(eff.get("starting_melee_id", &"crowbar"))))
 	var dism_pct: int = int(roundf(float(eff.get("dismember_bonus", 0.0)) * 100.0))
 	var kd_pct: int = int(roundf(float(eff.get("knockdown_bonus", 0.0)) * 100.0))
 	var ik_pct: int = int(roundf(float(eff.get("instant_kill_bonus", 0.0)) * 100.0))
 	var dr_pct: int = int(roundf(float(eff.get("damage_reduction", 0.0)) * 100.0))
+	var global_ranged_dmg: float = float(eff.get("ranged_damage_mult", 1.0))
+	var global_reload: float = float(eff.get("reload_speed_mult", 1.0))
 	var cat_dmg: Dictionary = eff.get("ranged_category_damage_mult", {}) as Dictionary
 	var cat_reload: Dictionary = eff.get("ranged_category_reload_mult", {}) as Dictionary
-	var pistol_cat: int = int(RangedWeaponData.WeaponCategory.PISTOL)
-	var pistol_dmg: float = float(cat_dmg.get(pistol_cat, eff.get("pistol_damage_mult", 1.0)))
-	var pistol_reload: float = float(cat_reload.get(pistol_cat, eff.get("reload_speed_mult", 1.0)))
-	var primary_txt_parts: Array[String] = []
-	for p_cat: int in prog.class_data.allowed_primary_categories:
-		var lbl_cat: String = RangedWeaponData.get_category_label(p_cat as RangedWeaponData.WeaponCategory)
-		var d_val: float = float(cat_dmg.get(p_cat, eff.get("ranged_damage_mult", 1.0)))
-		var r_val: float = float(cat_reload.get(p_cat, eff.get("reload_speed_mult", 1.0)))
-		primary_txt_parts.append("%s x%.2f (Rec. x%.2f)" % [lbl_cat, d_val, r_val])
-	var primary_line: String = ", ".join(primary_txt_parts) if not primary_txt_parts.is_empty() else ("Global x%.2f" % float(eff.get("ranged_damage_mult", 1.0)))
+
+	var mastery_parts: Array[String] = []
+	for cat_var: Variant in RangedWeaponData.WeaponCategory.values():
+		var cat: int = int(cat_var)
+		var d_val: float = float(cat_dmg.get(cat, global_ranged_dmg))
+		var r_val: float = float(cat_reload.get(cat, global_reload))
+		if absf(d_val - 1.0) > 0.005 or absf(r_val - 1.0) > 0.005:
+			var lbl_cat: String = RangedWeaponData.get_category_label(cat as RangedWeaponData.WeaponCategory)
+			mastery_parts.append("%s x%.2f (Rec. x%.2f)" % [lbl_cat, d_val, r_val])
+	var masteries_line: String = ", ".join(mastery_parts) if not mastery_parts.is_empty() else "Sin especialización aún (Global x%.2f)" % global_ranged_dmg
+
+	var blueprints: Array = eff.get("unlocked_blueprints", []) as Array
+	var bp_line: String = GameDataCatalog.format_blueprint_list(blueprints) if not blueprints.is_empty() else "Ninguno"
 
 	var lines: Array[String] = [
 		"SUPERVIVENCIA Y MOVILIDAD",
@@ -162,18 +165,18 @@ func _refresh_role_summary(prog: CharacterProgressionLogic, eff: Dictionary) -> 
 			prog.config.max_grid_rows,
 		],
 		"",
-		"COMBATE Y ESPECIALIDAD",
+		"COMBATE Y MAESTRÍAS",
 		"• Melee: Daño x%.2f   |   Vel x%.2f   |   Arco x%.2f" % [
 			float(eff.get("melee_damage_mult", 1.0)),
 			float(eff.get("melee_speed_mult", 1.0)),
 			float(eff.get("melee_arc_mult", 1.0)),
 		],
-		"• Fuego (%s): %s" % [prog.class_data.specialty_label, primary_line],
-		"• Pistola: Daño x%.2f (Rec. x%.2f)   |   Headshot: x%.2f" % [
-			pistol_dmg,
-			pistol_reload,
+		"• Fuego global: Daño x%.2f (Rec. x%.2f)   |   Headshot: x%.2f" % [
+			global_ranged_dmg,
+			global_reload,
 			float(eff.get("headshot_damage_mult", 1.0)),
 		],
+		"• Maestrías activas: %s" % masteries_line,
 		"• Críticos Melee: +%d%% Desm · +%d%% Derribo · +%d%% Instakill" % [dism_pct, kd_pct, ik_pct],
 		"• Curación: x%.2f (Aura: %.1fm)   |   Stamina/baja: +%.0f · Perforar: +%d" % [
 			float(eff.get("healing_efficiency_mult", 1.0)),
@@ -182,8 +185,8 @@ func _refresh_role_summary(prog: CharacterProgressionLogic, eff: Dictionary) -> 
 			int(eff.get("ranged_pierce_count", 0)),
 		],
 		"",
-		"EQUIPO PERMITIDO",
-		"• Categorías de armas: %s" % categories_txt,
-		"• Arma melee base: %s (sin mods)" % melee_name,
+		"ACCESO Y PLANOS",
+		"• Armamento: Todas las armas a distancia y melee disponibles",
+		"• Planos desbloqueados: %s" % bp_line,
 	]
 	_role_summary_label.text = "\n".join(lines)

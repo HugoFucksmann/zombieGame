@@ -20,7 +20,6 @@ var id_gen: IdGenerator = IdGenerator.new()
 var base_position: Vector3 = Vector3.ZERO
 
 var inventories: Dictionary = {} # char_id -> CharacterInventoryLogic
-var _class_catalog: Dictionary = {} # class_id -> CharacterClassData
 var _ranged_catalog: Dictionary = {} # weapon_id -> RangedWeaponData
 var _melee_catalog: Dictionary = {} # weapon_id -> MeleeWeaponData
 var _item_templates: Dictionary = {} # item_id -> Resource
@@ -72,7 +71,6 @@ func _process(delta: float) -> void:
 
 
 func _load_data_catalogs() -> void:
-	_class_catalog = GameDataCatalog.load_class_map()
 	_ranged_catalog = GameDataCatalog.load_ranged_weapon_map()
 	_melee_catalog = GameDataCatalog.load_melee_weapon_map()
 	_item_templates = GameDataCatalog.load_all_item_templates()
@@ -85,17 +83,23 @@ func bind_player_node(player_node: Node3D) -> void:
 	_sync_companions_3d()
 
 
-func recruit_survivor(display_name: String, class_id: StringName, rolled_stats: Dictionary, tint_color: Color) -> StringName:
+func recruit_survivor(
+	display_name: String,
+	skin_id: StringName,
+	rolled_stats: Dictionary,
+	tint_color: Color,
+	starting_melee_id: StringName = &""
+) -> StringName:
 	var char_id: StringName = id_gen.next_id(&"char")
-	if not roster.recruit_member(char_id, display_name, class_id, rolled_stats, tint_color):
+	var safe_skin: StringName = skin_id if skin_id != &"" else GameDataCatalog.DEFAULT_SKIN_ID
+	if not roster.recruit_member(char_id, display_name, safe_skin, rolled_stats, tint_color):
 		return &""
 
-	var cls: CharacterClassData = _class_catalog.get(class_id, null) as CharacterClassData
-	var inv := CharacterInventoryLogic.new(char_id, cls, _item_templates, id_gen)
+	var inv := CharacterInventoryLogic.new(char_id, null, _item_templates, id_gen, true, starting_melee_id)
 	inventories[char_id] = inv
 
 	var rec: Dictionary = roster.members.get(char_id, {})
-	EventBus.character_recruited.emit(char_id, roster.community_id, class_id)
+	EventBus.character_recruited.emit(char_id, roster.community_id, safe_skin)
 	EventBus.character_loadout_updated.emit(char_id, CommunitySupplyLogic.build_loadout_snapshot(inv, rec))
 	EventBus.character_vitals_updated.emit(char_id, float(rec.get("hp", 100.0)), float(rec.get("max_hp", 100.0)))
 	if roster.active_char_id == char_id:
@@ -250,7 +254,7 @@ func unequip_armor_item(char_id: StringName, slot_key: int, preferred_pos: Vecto
 func equip_ranged_item(char_id: StringName, instance_id: StringName, slot_idx: int) -> bool:
 	return _run_inventory_action(char_id, func(inv: CharacterInventoryLogic) -> bool:
 		return inv.equip_ranged_from_backpack(instance_id, slot_idx),
-		"Arma incompatible con la clase o sin espacio para intercambio")
+		"No se pudo equipar el arma en esa ranura o falta espacio")
 
 
 func unequip_ranged_item(char_id: StringName, slot_idx: int, preferred_pos: Vector2i = Vector2i(-1, -1)) -> bool:
@@ -267,7 +271,7 @@ func select_ranged_slot(char_id: StringName, slot_idx: int) -> bool:
 func swap_ranged_slots(char_id: StringName) -> bool:
 	return _run_inventory_action(char_id, func(inv: CharacterInventoryLogic) -> bool:
 		return inv.swap_ranged_slots(),
-		"Tu clase no permite intercambiar esas ranuras de arma")
+		"No se pudieron intercambiar las ranuras de arma")
 
 
 func equip_melee_item(char_id: StringName, instance_id: StringName) -> bool:
@@ -472,7 +476,7 @@ func import_state(data: Dictionary) -> void:
 	_reset_runtime_state()
 
 	var loaded: Dictionary = CommunitySaveLogic.import_core_state(
-		data, id_gen, _class_catalog, _item_templates
+		data, id_gen, {}, _item_templates
 	)
 	base_position = loaded["base_position"]
 	roster = loaded["roster"]
@@ -481,9 +485,9 @@ func import_state(data: Dictionary) -> void:
 
 	for cid: StringName in roster.get_alive_ids():
 		var rec: Dictionary = roster.members[cid]
-		var cls_id: StringName = StringName(str(rec.get("class_id", "soldier")))
+		var skin_id: StringName = StringName(str(rec.get("skin_id", rec.get("class_id", String(GameDataCatalog.DEFAULT_SKIN_ID)))))
 		var inv: CharacterInventoryLogic = get_inventory(cid)
-		EventBus.character_recruited.emit(cid, roster.community_id, cls_id)
+		EventBus.character_recruited.emit(cid, roster.community_id, skin_id)
 		EventBus.character_vitals_updated.emit(cid, float(rec["hp"]), float(rec["max_hp"]))
 		if inv != null:
 			EventBus.character_loadout_updated.emit(cid, CommunitySupplyLogic.build_loadout_snapshot(inv, rec))

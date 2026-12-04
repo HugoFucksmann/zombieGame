@@ -6,7 +6,7 @@ extends Node
 ## InventoryOverlayPanel, CommunityPanel, ProgressionPanel, CharacterCreatorPanel,
 ## PauseMenuPanel y GameOverPanel sin acoplarlos entre sí.
 
-signal main_character_confirmed(display_name: String, class_id: StringName, rolled_stats: Dictionary)
+signal main_character_confirmed(display_name: String, skin_id: StringName, rolled_stats: Dictionary)
 
 const SAFE_ZOMBIE_ALERT_RADIUS: float = 18.0
 const CONFIRM_RESTART: StringName = &"restart_match"
@@ -20,7 +20,6 @@ var _zombies: ZombieService
 var _player: Node3D
 var _reticle_hud: WeaponReticleHud
 var _base_stash_chest: BaseStashChest3D
-var _class_names: Dictionary = {}
 
 var _hud_layer: CanvasLayer
 var _modal_layer: CanvasLayer
@@ -61,8 +60,7 @@ func setup(
 	p_zombies: ZombieService,
 	p_player: Node3D,
 	p_reticle_hud: WeaponReticleHud,
-	p_base_stash_chest: BaseStashChest3D,
-	p_class_names: Dictionary
+	p_base_stash_chest: BaseStashChest3D
 ) -> void:
 	_community = p_community
 	_progression = p_progression
@@ -71,7 +69,6 @@ func setup(
 	_player = p_player
 	_reticle_hud = p_reticle_hud
 	_base_stash_chest = p_base_stash_chest
-	_class_names = p_class_names
 
 	_build_layers_and_panels()
 	_wire_signals()
@@ -230,7 +227,6 @@ func refresh_all() -> void:
 		_community_panel.set_diorama_context(_community.inventories, char_meta)
 		_community_panel.refresh(
 			_community.roster,
-			_class_names,
 			switch_checks,
 			_community.companion_orders
 		)
@@ -300,7 +296,7 @@ func _build_layers_and_panels() -> void:
 	_modal_layer.add_child(_main_menu_panel)
 
 	_creator_panel = CharacterCreatorPanel.new()
-	_creator_panel.setup(_progression.catalog.get_all())
+	_creator_panel.setup()
 	_creator_panel.visible = false
 	_modal_layer.add_child(_creator_panel)
 
@@ -487,8 +483,8 @@ func _wire_signals() -> void:
 		)
 	)
 
-	_creator_panel.character_confirmed.connect(func(display_name: String, class_id: StringName, rolled_stats: Dictionary) -> void:
-		main_character_confirmed.emit(display_name, class_id, rolled_stats)
+	_creator_panel.character_confirmed.connect(func(display_name: String, skin_id: StringName, rolled_stats: Dictionary) -> void:
+		main_character_confirmed.emit(display_name, skin_id, rolled_stats)
 	)
 	_creator_panel.back_requested.connect(_return_to_main_menu_from_creator)
 

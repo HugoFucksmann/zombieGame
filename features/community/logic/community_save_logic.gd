@@ -30,7 +30,7 @@ static func export_core_state(
 static func import_core_state(
 	data: Dictionary,
 	id_gen: IdGenerator,
-	class_catalog: Dictionary,
+	_class_catalog: Dictionary,
 	item_templates: Dictionary
 ) -> Dictionary:
 	var counters_raw: Variant = data.get("id_counters", {})
@@ -59,15 +59,12 @@ static func import_core_state(
 	var inv_raw: Variant = data.get("inventories", {})
 	var inv_dict: Dictionary = inv_raw as Dictionary if inv_raw is Dictionary else {}
 	for cid: StringName in roster.get_alive_ids():
-		var rec: Dictionary = roster.members.get(cid, {})
-		var cls_id: StringName = StringName(str(rec.get("class_id", "soldier")))
-		var cls_data: CharacterClassData = class_catalog.get(cls_id, null) as CharacterClassData
 		var raw_char_inv: Variant = inv_dict.get(String(cid), null)
 		var inv: CharacterInventoryLogic
 		if raw_char_inv is Dictionary and not (raw_char_inv as Dictionary).is_empty():
-			inv = CharacterInventoryLogic.from_dict(raw_char_inv as Dictionary, cls_data, item_templates, id_gen)
+			inv = CharacterInventoryLogic.from_dict(raw_char_inv as Dictionary, null, item_templates, id_gen)
 		else:
-			inv = CharacterInventoryLogic.new(cid, cls_data, item_templates, id_gen)
+			inv = CharacterInventoryLogic.new(cid, null, item_templates, id_gen)
 		inventories[cid] = inv
 
 	return {

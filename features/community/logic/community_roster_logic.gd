@@ -2,7 +2,7 @@ class_name CommunityRosterLogic
 extends RefCounted
 
 ## Lógica pura de la comunidad del jugador:
-## - Entre 6 y 8 miembros vivos (clases repetibles).
+## - Hasta 8 miembros vivos (sin clases fijas; aspecto cosmético opcional).
 ## - 1 personaje activo + hasta 2 acompañantes de expedición; el resto queda en base.
 ## - Muerte permanente e intercambio de personaje activo.
 
@@ -23,7 +23,7 @@ func _init(p_community_id: StringName = &"player_community") -> void:
 func recruit_member(
 	char_id: StringName,
 	display_name: String,
-	class_id: StringName,
+	skin_id: StringName,
 	rolled_stats: Dictionary,
 	tint_color: Color
 ) -> bool:
@@ -33,7 +33,7 @@ func recruit_member(
 	members[char_id] = {
 		"id": char_id,
 		"name": display_name,
-		"class_id": class_id,
+		"skin_id": skin_id if skin_id != &"" else GameDataCatalog.DEFAULT_SKIN_ID,
 		"rolled_stats": rolled_stats.duplicate(),
 		"tint_color": tint_color,
 		"alive": true,
@@ -208,7 +208,7 @@ func to_dict() -> Dictionary:
 		members_out[String(cid)] = {
 			"id": String(cid),
 			"name": str(rec.get("name", "")),
-			"class_id": String(rec.get("class_id", "")),
+			"skin_id": String(rec.get("skin_id", rec.get("class_id", String(GameDataCatalog.DEFAULT_SKIN_ID)))),
 			"rolled_stats": rolled_out,
 			"tint_color": [col.r, col.g, col.b, col.a],
 			"alive": bool(rec.get("alive", true)),
@@ -275,7 +275,7 @@ static func from_dict(data: Dictionary) -> CommunityRosterLogic:
 		roster.members[m_id] = {
 			"id": m_id,
 			"name": str(m_raw.get("name", String(m_id))),
-			"class_id": StringName(str(m_raw.get("class_id", "soldier"))),
+			"skin_id": StringName(str(m_raw.get("skin_id", m_raw.get("class_id", String(GameDataCatalog.DEFAULT_SKIN_ID))))),
 			"rolled_stats": rolled,
 			"tint_color": col,
 			"alive": alive,

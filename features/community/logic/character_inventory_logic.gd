@@ -51,10 +51,11 @@ var active_ranged_slot: int:
 
 func _init(
 	p_char_id: StringName,
-	p_class_data: CharacterClassData,
+	p_class_data: CharacterClassData = null,
 	p_templates: Dictionary = {},
 	p_id_gen: IdGenerator = null,
-	p_populate_starting_gear: bool = true
+	p_populate_starting_gear: bool = true,
+	p_starting_melee_override: StringName = &""
 ) -> void:
 	char_id = p_char_id
 	class_data = p_class_data
@@ -68,15 +69,10 @@ func _init(
 		_armor.refresh_backpack_rows()
 		return
 
-	if class_data != null:
-		_armor.populate_starting_armor(class_data, id_gen)
-		_armor.refresh_backpack_rows()
-		_weapons.populate_starting_weapons()
-		_populate_starting_stackables(class_data.starting_medicines)
-		_populate_starting_stackables(class_data.starting_ammo)
-	else:
-		_weapons.populate_starting_weapons()
-		_armor.refresh_backpack_rows()
+	_weapons.populate_starting_weapons(p_starting_melee_override)
+	_populate_starting_stackables(GameDataCatalog.STARTER_MEDICINES)
+	_populate_starting_stackables(GameDataCatalog.STARTER_AMMO)
+	_armor.refresh_backpack_rows()
 
 
 func _populate_starting_stackables(entries: Dictionary) -> void:

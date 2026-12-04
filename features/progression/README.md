@@ -5,7 +5,8 @@ Progresión por personaje: tirada inicial `4d6`, árbol compartido radial de 174
 ## Reglas
 
 - **XP exclusiva del activo**: la experiencia solo se otorga al matar `zombie_common` (`30`) y `zombie_tank` (`130`) y se asigna únicamente a `active_char_id`. Curva: `100 + 40 × (nivel − 1)`, tope nivel `25` (`+1` punto de árbol y `+2` de stats por nivel, incluido el `1`).
-- **Árbol compartido (174 nodos)**: definido en `res://data/progression/shared_skill_tree.tres` (`SkillTreeData`). Todos los supervivientes ven el mismo grafo (`6` inicios gratuitos por clase en el borde exterior + `168` nodos comprables en asignación irreversible, `1` punto por nodo con al menos un vecino comprado): `84` nodos Comunes de tránsito (`6` sectores de clase con `2` hileras de `3` comunes + unión Notable, 2.º hexágono de `12`, `6` puentes de zona de `3` y hexágono central de `6`) y `90` nodos Especiales agrupados en **`18` clusters** (`12` especializaciones A/B de clase + `6` clusters de zonas de utilidad).
+- **Sistema sin clases**: todos los personajes arrancan en nivel `1` sin nodos comprados (`0`), con `1` punto de habilidad para abrir cualquiera de las `6` puertas de origen del árbol compartido y moldear su estilo libremente sin bloqueos entre ramas.
+- **Árbol compartido (174 nodos)**: definido en `res://data/progression/shared_skill_tree.tres` (`SkillTreeData`). Todos los supervivientes ven el mismo grafo (`6` puertas de origen en el borde exterior + `168` nodos internos en asignación irreversible, `1` punto por nodo): `84` nodos Comunes de tránsito (`6` sectores con `2` hileras de `3` comunes + unión Notable, 2.º hexágono de `12`, `6` puentes de zona de `3` y hexágono central de `6`) y `90` nodos Especiales agrupados en **`18` clusters** (`12` especializaciones A/B + `6` clusters de zonas de utilidad). Al inicio (árbol vacío), las `6` puertas `START` están disponibles; tras adquirir una, la progresión continúa por adyacencia sin bloquear otros `START`.
   - **Estructura de cada cluster (`5` nodos)**: `1` entrada → `2` nodos laterales con bonos distintos rodeando un aro circular → `1` Notable en el borde opuesto → `1` Keystone grande con borde naranja en el exterior. Cada cluster lleva un color temático según el tipo de bono (`Daño`, `Defensa`, `Movilidad` o `Utilidad`).
   - **Nodos Comunes vs Especiales**: los caminos finos `COMMON` dan bonos generales válidos para cualquier superviviente; los clusters `SPECIAL` no bloquean el tránsito entre sectores.
   - **Nodos pendientes**: si dan paso a otros nodos (`zone_med_2`, `zone_med_a3`, `zone_mec_1..3`, `zone_mec_a1..a3`, `zone_mec_an`) se pueden comprar con aviso; si cierran cadena (`zone_mec_ka`, `zone_res_ka`) permanecen visibles pero bloqueados (`pending_blocks_purchase = true`).
@@ -14,7 +15,7 @@ Progresión por personaje: tirada inicial `4d6`, árbol compartido radial de 174
 
 ## Capas
 
-- `logic/`: `XpLevelLogic`, `StatUpgradeLogic` (incluye tirada 4d6 + mejoras), `SkillTreeGraphLogic`, `EffectiveStatsCalculator`, `ProgressionSerializer` (`to_dict`/`from_dict`), `CharacterProgressionLogic` (fachada), `ClassCatalog`.
+- `logic/`: `XpLevelLogic`, `StatUpgradeLogic` (incluye tirada 4d6 + mejoras), `SkillTreeGraphLogic`, `EffectiveStatsCalculator`, `ProgressionSerializer` (`to_dict`/`from_dict`), `CharacterProgressionLogic` (fachada), `ClassCatalog` (legado hasta limpieza de Phase 4).
 - `nodes/`: `ProgressionService` (`export_state`/`import_state`).
 - `ui/`: `ProgressionPanel`, `SkillTreeCanvas` (orquestador 360° con contador y controles integrados), `SkillTreeCamera`, `SkillTreePalette`, `SkillTreeIconMapper`, `SkillTreeRenderCache`, `SkillTreeRenderer`, `SkillNodeInspector` (flotante), `ProgressionAttributesView`.
 

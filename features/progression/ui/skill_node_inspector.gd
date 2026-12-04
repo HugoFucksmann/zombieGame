@@ -111,11 +111,16 @@ func refresh(prog: CharacterProgressionLogic, skill_id: StringName) -> void:
 
 	var node: SkillNodeData = prog.find_skill_node(skill_id)
 	if node == null:
-		_title_label.text = "ÁRBOL DE HABILIDADES"
-		_cost_label.text = "EXPLORA LOS NODOS"
-		_cost_label.modulate = SkillTreePalette.INSPECTOR_COST_LOCKED
-		_branch_label.text = ""
-		_desc_label.text = "Selecciona un nodo del árbol para inspeccionar su mejora."
+		var is_empty_tree: bool = prog.skill_ranks.is_empty()
+		_title_label.text = "ELIGE TU ORIGEN" if is_empty_tree else "ÁRBOL DE HABILIDADES"
+		_cost_label.text = "1 PUNTO INICIAL" if is_empty_tree else "EXPLORA LOS NODOS"
+		_cost_label.modulate = SkillTreePalette.INSPECTOR_COST_BUYABLE if is_empty_tree else SkillTreePalette.INSPECTOR_COST_LOCKED
+		_branch_label.text = "6 puertas abiertas" if is_empty_tree else ""
+		_desc_label.text = (
+			"Selecciona cualquiera de los 6 nodos de origen iluminados en el anillo exterior para iniciar tu especialización."
+			if is_empty_tree
+			else "Selecciona un nodo del árbol para inspeccionar su mejora."
+		)
 		_invest_skill_btn.visible = false
 		_hint_label.visible = false
 		return
@@ -123,8 +128,7 @@ func refresh(prog: CharacterProgressionLogic, skill_id: StringName) -> void:
 	var st: Dictionary = prog.get_skill_status(node.skill_id)
 	var rank: int = int(prog.skill_ranks.get(node.skill_id, 0))
 	var is_owned: bool = bool(st.get("owned", false))
-	var is_own_start: bool = bool(st.get("is_own_start", false))
-	var is_other_start: bool = bool(st.get("is_other_start", false))
+	var is_start_node: bool = bool(st.get("is_start_node", node.is_starting_node))
 	var pending_warn: bool = bool(st.get("pending_warn", false))
 	var pending_blocked: bool = bool(st.get("pending_blocked", false))
 	var can_buy: bool = bool(st.get("can_buy", false))
@@ -140,12 +144,9 @@ func refresh(prog: CharacterProgressionLogic, skill_id: StringName) -> void:
 		branch_parts.append(RangedWeaponData.get_category_label(node.weapon_category as RangedWeaponData.WeaponCategory))
 	_branch_label.text = " · ".join(branch_parts)
 
-	if is_own_start:
-		_cost_label.text = "ORIGEN DE CLASE"
+	if is_owned and is_start_node:
+		_cost_label.text = "ORIGEN ADQUIRIDO"
 		_cost_label.modulate = SkillTreePalette.INSPECTOR_COST_OWNED
-	elif is_other_start:
-		_cost_label.text = "OTRA CLASE"
-		_cost_label.modulate = SkillTreePalette.INSPECTOR_COST_LOCKED
 	elif is_owned:
 		_cost_label.text = "ADQUIRIDO (%d/%d)" % [rank, node.max_rank]
 		_cost_label.modulate = SkillTreePalette.INSPECTOR_COST_OWNED
@@ -155,6 +156,9 @@ func refresh(prog: CharacterProgressionLogic, skill_id: StringName) -> void:
 	elif can_buy and pending_warn:
 		_cost_label.text = "1 PUNTO · CON AVISO"
 		_cost_label.modulate = SkillTreePalette.INSPECTOR_COST_WARN
+	elif can_buy and is_start_node and prog.skill_ranks.is_empty():
+		_cost_label.text = "ORIGEN DISPONIBLE · 1 PT"
+		_cost_label.modulate = SkillTreePalette.INSPECTOR_COST_BUYABLE
 	elif can_buy:
 		_cost_label.text = "1 PUNTO DE HABILIDAD"
 		_cost_label.modulate = SkillTreePalette.INSPECTOR_COST_BUYABLE
@@ -169,9 +173,11 @@ func refresh(prog: CharacterProgressionLogic, skill_id: StringName) -> void:
 		desc_lines.append(reason)
 	_desc_label.text = "\n".join(desc_lines)
 
-	_invest_skill_btn.visible = not is_owned and not is_own_start and not is_other_start
+	_invest_skill_btn.visible = not is_owned
 	if can_buy and pending_warn:
 		_invest_skill_btn.text = "Adquirir (aviso)"
+	elif can_buy and is_start_node and prog.skill_ranks.is_empty():
+		_invest_skill_btn.text = "Elegir origen (1 pt)"
 	elif can_buy:
 		_invest_skill_btn.text = "Adquirir (1 pt)"
 	elif pending_blocked:

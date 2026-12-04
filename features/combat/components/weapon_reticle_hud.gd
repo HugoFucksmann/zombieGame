@@ -137,8 +137,8 @@ func _process(delta: float) -> void:
 		_reticle_canvas.queue_redraw()
 
 
-func _on_character_recruited(char_id: StringName, _community_id: StringName, class_id: StringName) -> void:
-	_squad_row.register_class(char_id, class_id)
+func _on_character_recruited(char_id: StringName, _community_id: StringName, skin_id: StringName) -> void:
+	_squad_row.register_skin(char_id, skin_id)
 
 
 func _on_character_switched(new_active_id: StringName, _previous_active_id: StringName) -> void:

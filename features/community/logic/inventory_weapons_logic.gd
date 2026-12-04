@@ -1,7 +1,7 @@
 class_name InventoryWeaponsLogic
 extends RefCounted
 
-## Gestión pura de armamento equipado del personaje (2 ranuras a distancia por clase + 1 melee),
+## Gestión pura de armamento equipado del personaje (2 ranuras a distancia libres + 1 melee),
 ## acoplamiento de mods, munición en cargador/reserva y recarga desde mochila.
 
 var primary_weapon: ItemInstanceLogic = null
@@ -27,26 +27,16 @@ func _init(
 	_id_gen = p_id_gen
 
 
-func populate_starting_weapons() -> void:
-	if _class_data == null:
-		var pistol_data: RangedWeaponData = _templates.get(&"pistol", null) as RangedWeaponData
-		var mag_sz: int = pistol_data.magazine_size if pistol_data != null else 15
-		primary_weapon = ItemInstanceLogic.new(_id_gen.next_id(&"wpn"), &"pistol", 1, mag_sz)
-		melee_weapon = ItemInstanceLogic.new(_id_gen.next_id(&"mel"), &"combat_knife", 1)
-		return
+func populate_starting_weapons(melee_override: StringName = &"") -> void:
+	var starter_ranged_id: StringName = GameDataCatalog.STARTER_RANGED_ID
+	var pistol_data: RangedWeaponData = _templates.get(starter_ranged_id, null) as RangedWeaponData
+	var mag_sz: int = pistol_data.magazine_size if pistol_data != null else 15
+	primary_weapon = ItemInstanceLogic.new(_id_gen.next_id(&"wpn"), starter_ranged_id, 1, mag_sz)
 
-	if _class_data.preferred_weapon_id != &"" and _templates.has(_class_data.preferred_weapon_id):
-		var pw: RangedWeaponData = _templates[_class_data.preferred_weapon_id] as RangedWeaponData
-		if pw != null:
-			primary_weapon = ItemInstanceLogic.new(_id_gen.next_id(&"wpn"), pw.weapon_id, 1, pw.magazine_size)
-
-	if _class_data.starting_secondary_id != &"" and _templates.has(_class_data.starting_secondary_id):
-		var sw: RangedWeaponData = _templates[_class_data.starting_secondary_id] as RangedWeaponData
-		if sw != null:
-			secondary_weapon = ItemInstanceLogic.new(_id_gen.next_id(&"wpn"), sw.weapon_id, 1, sw.magazine_size)
-
-	if _class_data.starting_melee_id != &"" and _templates.has(_class_data.starting_melee_id):
-		melee_weapon = ItemInstanceLogic.new(_id_gen.next_id(&"mel"), _class_data.starting_melee_id, 1)
+	var target_melee: StringName = GameDataCatalog.STARTER_MELEE_ID
+	if melee_override != &"" and _templates.has(melee_override):
+		target_melee = melee_override
+	melee_weapon = ItemInstanceLogic.new(_id_gen.next_id(&"mel"), target_melee, 1)
 
 
 func get_ranged_slot(slot_idx: int) -> ItemInstanceLogic:
@@ -84,24 +74,11 @@ func get_owned_melee_ids() -> Array[StringName]:
 
 
 func can_use_ranged(weapon_id: StringName) -> bool:
-	var wdata: RangedWeaponData = _templates.get(weapon_id, null) as RangedWeaponData
-	if wdata == null:
-		return false
-	if _class_data == null:
-		return true
-	return _class_data.allows_ranged_category(int(wdata.category))
+	return (_templates.get(weapon_id, null) as RangedWeaponData) != null
 
 
 func can_equip_in_ranged_slot(slot_idx: int, weapon_data: RangedWeaponData) -> bool:
-	if weapon_data == null:
-		return false
-	if _class_data == null:
-		return true
-	if slot_idx == 0:
-		return _class_data.allows_primary_category(int(weapon_data.category))
-	if slot_idx == 1:
-		return _class_data.allows_secondary_category(int(weapon_data.category))
-	return false
+	return weapon_data != null and (slot_idx == 0 or slot_idx == 1)
 
 
 func select_ranged_slot(slot_idx: int) -> bool:
@@ -125,8 +102,7 @@ func equip_ranged(weapon_id: StringName) -> bool:
 		return false
 	var inst: ItemInstanceLogic = _backpack.find_first_instance_by_id(weapon_id)
 	if inst != null:
-		var wdata: RangedWeaponData = inst.get_template(_templates) as RangedWeaponData
-		var target_slot: int = 0 if can_equip_in_ranged_slot(0, wdata) else 1
+		var target_slot: int = 0 if primary_weapon == null else (1 if secondary_weapon == null else 0)
 		if equip_ranged_from_backpack(inst.instance_id, target_slot):
 			active_ranged_slot = target_slot
 			return true
@@ -182,12 +158,6 @@ func unequip_ranged_slot(slot_idx: int, preferred_pos: Vector2i = Vector2i(-1, -
 
 func swap_ranged_slots() -> bool:
 	if primary_weapon == null and secondary_weapon == null:
-		return false
-	var p_data: RangedWeaponData = primary_weapon.get_template(_templates) as RangedWeaponData if primary_weapon != null else null
-	var s_data: RangedWeaponData = secondary_weapon.get_template(_templates) as RangedWeaponData if secondary_weapon != null else null
-	if p_data != null and not can_equip_in_ranged_slot(1, p_data):
-		return false
-	if s_data != null and not can_equip_in_ranged_slot(0, s_data):
 		return false
 	var tmp: ItemInstanceLogic = primary_weapon
 	primary_weapon = secondary_weapon

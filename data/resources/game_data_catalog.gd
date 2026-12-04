@@ -103,6 +103,27 @@ const BLUEPRINT_DISPLAY_NAMES: Dictionary = {
 }
 
 const DEFAULT_SURVIVOR_TINT: Color = Color(0.24, 0.36, 0.52, 1.0)
+const DEFAULT_SKIN_ID: StringName = &"soldier"
+
+const STARTER_RANGED_ID: StringName = &"pistol"
+const STARTER_MELEE_ID: StringName = &"combat_knife"
+const COMPANION_STARTER_MELEE_ID: StringName = &"crowbar"
+const STARTER_AMMO: Dictionary = {
+	&"ammo_pistol": 45,
+}
+const STARTER_MEDICINES: Dictionary = {
+	&"med_bandage": 2,
+	&"med_painkiller": 1,
+}
+
+const SURVIVOR_SKINS: Array[Dictionary] = [
+	{"id": &"soldier", "label": "Táctico", "tint": Color(0.24, 0.36, 0.52, 1.0)},
+	{"id": &"breacher", "label": "Asalto", "tint": Color(0.55, 0.32, 0.24, 1.0)},
+	{"id": &"sniper", "label": "Centinela", "tint": Color(0.38, 0.34, 0.52, 1.0)},
+	{"id": &"hunter", "label": "Explorador", "tint": Color(0.28, 0.45, 0.28, 1.0)},
+	{"id": &"raider", "label": "Incursor", "tint": Color(0.52, 0.44, 0.22, 1.0)},
+	{"id": &"gunslinger", "label": "Tirador", "tint": Color(0.24, 0.44, 0.48, 1.0)},
+]
 
 const CLASS_TINTS: Dictionary = {
 	&"soldier": Color(0.24, 0.36, 0.52, 1.0),
@@ -306,8 +327,39 @@ static func get_blueprint_display_name(bp_id: StringName) -> String:
 	return str(BLUEPRINT_DISPLAY_NAMES.get(bp_id, String(bp_id)))
 
 
+static func get_skin_ids() -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for entry: Dictionary in SURVIVOR_SKINS:
+		ids.append(entry["id"] as StringName)
+	return ids
+
+
+static func get_skin_label(skin_id: StringName) -> String:
+	for entry: Dictionary in SURVIVOR_SKINS:
+		if entry["id"] == skin_id:
+			return str(entry.get("label", String(skin_id)))
+	return String(skin_id).capitalize()
+
+
+static func get_skin_tint(skin_id: StringName) -> Color:
+	for entry: Dictionary in SURVIVOR_SKINS:
+		if entry["id"] == skin_id:
+			return entry["tint"] as Color
+	return CLASS_TINTS.get(skin_id, DEFAULT_SURVIVOR_TINT) as Color
+
+
+static func pick_random_skin_id(exclude_id: StringName = &"") -> StringName:
+	var pool: Array[StringName] = []
+	for sid: StringName in get_skin_ids():
+		if sid != exclude_id:
+			pool.append(sid)
+	if pool.is_empty():
+		return DEFAULT_SKIN_ID
+	return pool[randi() % pool.size()]
+
+
 static func get_class_tint(class_id: StringName) -> Color:
-	return CLASS_TINTS.get(class_id, DEFAULT_SURVIVOR_TINT) as Color
+	return get_skin_tint(class_id)
 
 
 static func format_blueprint_list(bp_ids: Array) -> String:

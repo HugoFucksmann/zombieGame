@@ -211,8 +211,7 @@ static func _draw_nodes(
 			continue
 
 		var owned: bool = bool(nds["owned"])
-		var is_own_start: bool = bool(nds["is_own_start"])
-		var is_other_start: bool = bool(nds["is_other_start"])
+		var is_start_node: bool = bool(nds.get("is_start_node", false))
 		var can_buy: bool = bool(nds["can_buy"])
 		var pending_warn: bool = bool(nds["pending_warn"])
 		var pending_blocked: bool = bool(nds["pending_blocked"])
@@ -250,7 +249,7 @@ static func _draw_nodes(
 		elif is_center:
 			canvas.draw_arc(c, radius + 2.2, 0.0, TAU, 28, SkillTreePalette.RING_CENTER_COLOR, 1.4, true)
 		elif is_start:
-			var start_ring_col: Color = SkillTreePalette.RING_OWN_START_COLOR if is_own_start else SkillTreePalette.RING_OTHER_START_COLOR
+			var start_ring_col: Color = SkillTreePalette.RING_START_OWNED_COLOR if owned else (SkillTreePalette.RING_START_BUYABLE_COLOR if can_buy else SkillTreePalette.RING_START_IDLE_COLOR)
 			canvas.draw_arc(c, radius + 2.2, 0.0, TAU, 28, start_ring_col, 1.5, true)
 
 		# Cuerpo circular medallón
@@ -273,9 +272,9 @@ static func _draw_nodes(
 			var badge_c: Vector2 = c + Vector2(radius * 0.72, -radius * 0.72)
 			canvas.draw_circle(badge_c, clampf(radius * 0.28, 3.2, 5.5), SkillTreePalette.BADGE_WARN_BG)
 
-		if (is_own_start or is_other_start) and zoom >= 0.36 and font != null:
-			var tag: String = "INICIO" if is_own_start else "OTRA CLASE"
-			var tag_col: Color = Color(0.92, 0.94, 0.98, 0.92) if is_own_start else Color(0.60, 0.72, 0.86, 0.85)
+		if is_start_node and (owned or can_buy) and zoom >= 0.22 and font != null:
+			var tag: String = "INICIO" if owned else "ORIGEN"
+			var tag_col: Color = Color(0.92, 0.94, 0.98, 0.92) if owned else SkillTreePalette.NODE_BUYABLE_RIM
 			canvas.draw_string(font, Vector2(c.x - 42.0, c.y - radius - 8.0), tag, HORIZONTAL_ALIGNMENT_CENTER, 84.0, 9, tag_col)
 
 		var is_focus: bool = (sid == selected_skill_id or sid == hovered_skill_id)

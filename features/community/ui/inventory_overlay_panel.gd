@@ -530,9 +530,9 @@ func refresh(
 
 	var rec: Dictionary = roster.members.get(_active_char_id, {})
 	if not rec.is_empty():
-		var cls_id: StringName = StringName(rec.get("class_id", &"soldier"))
+		var skin_id: StringName = StringName(rec.get("skin_id", rec.get("class_id", GameDataCatalog.DEFAULT_SKIN_ID)))
 		if _portrait_ring != null:
-			_portrait_ring.set_portrait(DarkThemeFactory.get_portrait_texture(cls_id))
+			_portrait_ring.set_portrait(DarkThemeFactory.get_portrait_texture(skin_id))
 		_active_name_label.text = str(rec.get("name", "SUPERVIVIENTE")).to_upper()
 		_active_lvl_label.text = "Nv.%d" % active_level
 

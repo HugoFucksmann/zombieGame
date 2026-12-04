@@ -147,9 +147,8 @@ func refresh(prog: CharacterProgressionLogic, char_name: String, _is_active: boo
 	_last_prog = prog
 	_current_char_id = prog.char_id
 	var cap_tag: String = " (MÁX)" if prog.level >= prog.get_max_level() else ""
-	_header_label.text = "%s · %s · Nv.%d%s" % [
+	_header_label.text = "%s · Nv.%d%s" % [
 		char_name,
-		prog.class_data.specialty_label,
 		prog.level,
 		cap_tag,
 	]
@@ -161,14 +160,8 @@ func refresh(prog: CharacterProgressionLogic, char_name: String, _is_active: boo
 		prog.available_stat_points,
 	]
 
-	if char_changed or prog.find_skill_node(_selected_skill_id) == null:
-		var start_id: StringName = prog.get_starting_skill_id()
-		if start_id != &"":
-			_selected_skill_id = start_id
-		else:
-			var all_nodes: Array[SkillNodeData] = prog.get_all_skill_nodes()
-			if not all_nodes.is_empty() and all_nodes[0] != null:
-				_selected_skill_id = all_nodes[0].skill_id
+	if char_changed or (_selected_skill_id != &"" and prog.find_skill_node(_selected_skill_id) == null):
+		_selected_skill_id = prog.get_starting_skill_id()
 
 	_tree_canvas.set_data(prog, _selected_skill_id)
 	_attributes_view.refresh(prog)

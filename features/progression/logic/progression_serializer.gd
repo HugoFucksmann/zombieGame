@@ -21,10 +21,10 @@ static func to_dict(prog: CharacterProgressionLogic) -> Dictionary:
 		if lvl > 0:
 			upgrades_out[str(k)] = lvl
 
-	var default_cls_id: String = String(prog.config.default_class_id) if prog.config != null else "soldier"
+	var resolved_skin_id: String = String(prog.skin_id) if prog.skin_id != &"" else String(GameDataCatalog.DEFAULT_SKIN_ID)
 	return {
 		"char_id": String(prog.char_id),
-		"class_id": String(prog.class_data.class_id) if prog.class_data != null else default_cls_id,
+		"skin_id": resolved_skin_id,
 		"level": prog.level,
 		"xp": prog.xp,
 		"xp_to_next": prog.xp_to_next,
@@ -38,12 +38,14 @@ static func to_dict(prog: CharacterProgressionLogic) -> Dictionary:
 
 static func from_dict(
 	data: Dictionary,
-	p_class_data: CharacterClassData,
+	p_class_data: CharacterClassData = null,
 	p_config: ProgressionConfigData = null,
 	p_skill_tree: SkillTreeData = null
 ) -> CharacterProgressionLogic:
 	var cfg: ProgressionConfigData = p_config if p_config != null else GameDataCatalog.load_progression_config()
 	var cid := StringName(str(data.get("char_id", "")))
+	var fallback_skin: String = String(p_class_data.class_id) if (p_class_data != null and p_class_data.class_id != &"") else String(GameDataCatalog.DEFAULT_SKIN_ID)
+	var skin_id := StringName(str(data.get("skin_id", data.get("class_id", fallback_skin))))
 	var rolled_in: Dictionary = {}
 	var raw_rolled: Variant = data.get("rolled_base_stats", {})
 	if raw_rolled is Dictionary:
@@ -52,7 +54,7 @@ static func from_dict(
 			if StatDefinitionData.is_rolled_stat(s_id):
 				rolled_in[s_id] = clampi(int((raw_rolled as Dictionary)[k]), cfg.stat_roll_min, cfg.stat_roll_max)
 
-	var prog := CharacterProgressionLogic.new(cid, p_class_data, rolled_in, cfg, p_skill_tree)
+	var prog := CharacterProgressionLogic.new(cid, p_class_data, rolled_in, cfg, p_skill_tree, skin_id)
 	prog.level = clampi(int(data.get("level", 1)), 1, cfg.max_level)
 	prog.xp_to_next = maxi(1, int(data.get("xp_to_next", cfg.get_xp_for_level(prog.level))))
 	prog.xp = clampi(int(data.get("xp", 0)), 0, maxi(0, prog.xp_to_next - 1))
@@ -67,12 +69,9 @@ static func from_dict(
 			var node: SkillNodeData = prog.find_skill_node(skill_id)
 			if node == null:
 				continue
-			if node.is_starting_node and (prog.class_data == null or node.starting_class_id != prog.class_data.class_id):
-				continue
 			var rank: int = clampi(int((raw_skills as Dictionary)[k]), 0, node.max_rank)
 			if rank > 0:
 				prog.skill_ranks[skill_id] = rank
-	prog.get_graph_logic().grant_starting_skill()
 
 	prog.stat_upgrade_levels.clear()
 	var raw_upgrades: Variant = data.get("stat_upgrade_levels", {})

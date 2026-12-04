@@ -138,8 +138,7 @@ func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 	elif slot_kind == &"ranged_slot":
 		if src == &"backpack":
 			if tmpl is RangedWeaponData:
-				var rw := tmpl as RangedWeaponData
-				ok = (class_data == null) or (class_data.allows_primary_category(int(rw.category)) if ranged_slot_idx == 0 else class_data.allows_secondary_category(int(rw.category)))
+				ok = true
 			elif tmpl is WeaponModData and bound_inst != null:
 				var rw_eq := bound_inst.get_template(templates) as RangedWeaponData
 				ok = rw_eq != null and (tmpl as WeaponModData).is_compatible_with(rw_eq)

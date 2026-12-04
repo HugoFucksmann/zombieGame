@@ -27,7 +27,6 @@ var _topo_version: int = 0
 
 var _prog_dirty: bool = true
 var _prog_char_id: StringName = &""
-var _prog_class_id: StringName = &""
 var _prog_points: int = -1
 var _prog_ranks_hash: int = -1
 var _prog_topo_version: int = -1
@@ -155,13 +154,11 @@ func sync_topology(tree: SkillTreeData) -> void:
 func sync_progression(prog: CharacterProgressionLogic) -> void:
 	if prog == null:
 		return
-	var cls_id: StringName = prog.class_data.class_id if prog.class_data != null else &""
 	var ranks_hash: int = prog.skill_ranks.hash()
 	if (
 		not _prog_dirty
 		and _prog_topo_version == _topo_version
 		and _prog_char_id == prog.char_id
-		and _prog_class_id == cls_id
 		and _prog_points == prog.available_skill_points
 		and _prog_ranks_hash == ranks_hash
 	):
@@ -170,7 +167,6 @@ func sync_progression(prog: CharacterProgressionLogic) -> void:
 	_prog_dirty = false
 	_prog_topo_version = _topo_version
 	_prog_char_id = prog.char_id
-	_prog_class_id = cls_id
 	_prog_points = prog.available_skill_points
 	_prog_ranks_hash = ranks_hash
 
@@ -284,8 +280,7 @@ func find_node_at(screen_pos: Vector2, zoom: float) -> StringName:
 
 static func _build_node_draw_state(node: SkillNodeData, st: Dictionary, icon_id: StringName) -> Dictionary:
 	var owned: bool = bool(st.get("owned", false))
-	var is_own_start: bool = bool(st.get("is_own_start", false))
-	var is_other_start: bool = bool(st.get("is_other_start", false))
+	var is_start_node: bool = bool(st.get("is_start_node", node.is_starting_node))
 	var can_buy: bool = bool(st.get("can_buy", false))
 	var pending_warn: bool = bool(st.get("pending_warn", false))
 	var pending_blocked: bool = bool(st.get("pending_blocked", false))
@@ -296,7 +291,7 @@ static func _build_node_draw_state(node: SkillNodeData, st: Dictionary, icon_id:
 	var icon_col: Color = SkillTreePalette.NODE_LOCKED_ICON
 	var halo_col := Color(0, 0, 0, 0)
 
-	if is_own_start or owned:
+	if owned:
 		fill_col = SkillTreePalette.NODE_OWNED_FILL
 		rim_col = SkillTreePalette.NODE_OWNED_RIM
 		icon_col = SkillTreePalette.NODE_OWNED_ICON
@@ -315,10 +310,10 @@ static func _build_node_draw_state(node: SkillNodeData, st: Dictionary, icon_id:
 		rim_col = SkillTreePalette.NODE_BUYABLE_RIM
 		icon_col = SkillTreePalette.NODE_BUYABLE_ICON
 		halo_col = SkillTreePalette.NODE_BUYABLE_HALO
-	elif is_other_start:
-		fill_col = SkillTreePalette.NODE_OTHER_START_FILL
-		rim_col = SkillTreePalette.NODE_OTHER_START_RIM
-		icon_col = SkillTreePalette.NODE_OTHER_START_ICON
+	elif is_start_node:
+		fill_col = SkillTreePalette.NODE_START_IDLE_FILL
+		rim_col = SkillTreePalette.NODE_START_IDLE_RIM
+		icon_col = SkillTreePalette.NODE_START_IDLE_ICON
 
 	var cap_col := Color(0.92, 0.93, 0.96, 0.96)
 	if can_buy:
@@ -328,8 +323,7 @@ static func _build_node_draw_state(node: SkillNodeData, st: Dictionary, icon_id:
 
 	return {
 		"owned": owned,
-		"is_own_start": is_own_start,
-		"is_other_start": is_other_start,
+		"is_start_node": is_start_node,
 		"can_buy": can_buy,
 		"pending_warn": pending_warn,
 		"pending_blocked": pending_blocked,

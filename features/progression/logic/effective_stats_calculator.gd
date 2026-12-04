@@ -74,7 +74,6 @@ static func compute(
 	var pistol_cat: int = int(RangedWeaponData.WeaponCategory.PISTOL)
 	var eq_noise_bonus: float = float(equipment_bonuses.get(&"noise_mult_bonus", 0.0))
 
-	out["class_id"] = class_data.class_id if class_data != null else config.default_class_id
 	out["melee_stamina_cost_mult"] = clampf(
 		1.0 - float(acc["skill_melee_stam_red"]),
 		config.min_melee_stamina_cost_mult,
@@ -106,10 +105,10 @@ static func compute(
 		out[k] = int(int_adds.get(k, 0))
 
 	out["unlocked_blueprints"] = acc["blueprints"]
-	out["preferred_weapon_id"] = class_data.preferred_weapon_id if class_data != null else &""
-	out["allowed_primary_categories"] = class_data.allowed_primary_categories.duplicate() if class_data != null else ([] as Array[int])
-	out["allowed_secondary_categories"] = class_data.allowed_secondary_categories.duplicate() if class_data != null else ([] as Array[int])
-	out["starting_melee_id"] = class_data.starting_melee_id if class_data != null else &""
+	out["preferred_weapon_id"] = GameDataCatalog.STARTER_RANGED_ID
+	out["allowed_primary_categories"] = [] as Array[int]
+	out["allowed_secondary_categories"] = [] as Array[int]
+	out["starting_melee_id"] = GameDataCatalog.STARTER_MELEE_ID
 
 	return out
 

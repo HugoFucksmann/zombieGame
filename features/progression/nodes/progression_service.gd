@@ -36,9 +36,9 @@ func _get_skill_tree() -> SkillTreeData:
 	return skill_tree
 
 
-func register_character(char_id: StringName, class_id: StringName, rolled_stats: Dictionary = {}) -> CharacterProgressionLogic:
-	var cls: CharacterClassData = catalog.get_by_id(class_id)
-	var prog := CharacterProgressionLogic.new(char_id, cls, rolled_stats, _get_config(), _get_skill_tree())
+func register_character(char_id: StringName, skin_id: StringName = GameDataCatalog.DEFAULT_SKIN_ID, rolled_stats: Dictionary = {}) -> CharacterProgressionLogic:
+	var resolved_skin: StringName = skin_id if skin_id != &"" else GameDataCatalog.DEFAULT_SKIN_ID
+	var prog := CharacterProgressionLogic.new(char_id, null, rolled_stats, _get_config(), _get_skill_tree(), resolved_skin)
 	if _equipment_cache.has(char_id):
 		prog.set_equipment_bonuses(_equipment_cache[char_id])
 	profiles[char_id] = prog
@@ -166,9 +166,7 @@ func import_state(data: Dictionary) -> void:
 		if str(p_dict.get("char_id", "")).is_empty():
 			p_dict = p_dict.duplicate()
 			p_dict["char_id"] = str(k)
-		var cls_id := StringName(str(p_dict.get("class_id", "soldier")))
-		var cls_data: CharacterClassData = catalog.get_by_id(cls_id)
-		var prog: CharacterProgressionLogic = CharacterProgressionLogic.from_dict(p_dict, cls_data, _get_config(), _get_skill_tree())
+		var prog: CharacterProgressionLogic = CharacterProgressionLogic.from_dict(p_dict, null, _get_config(), _get_skill_tree())
 		if prog != null and prog.char_id != &"":
 			profiles[prog.char_id] = prog
 
