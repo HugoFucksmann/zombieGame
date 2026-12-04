@@ -359,6 +359,19 @@ func _test_player_hud_emitter_throttling() -> void:
 	var after_reset: Dictionary = emitter.evaluate_updates([95, 100, 30, 60], [false, false, true], 0.0)
 	assert_true(bool(after_reset["emit_hud"]) and bool(after_reset["emit_stance"]), "reset clears cached keys for fresh emit")
 
+	# evaluate_player_snapshot construye claves y payload desde estado puro
+	var h := HealthLogic.new(120.0)
+	h.current_hp = 85.0
+	var s := StaminaLogic.new(100.0)
+	s.current_stamina = 64.0
+	var d := DodgeLogic.new()
+	var a := PlayerArsenalLogic.new()
+	a.setup(GameDataCatalog.load_ranged_weapons(), GameDataCatalog.load_melee_weapons())
+	var snap: Dictionary = emitter.evaluate_player_snapshot(&"c1", h, s, d, a, true, false, true, 0.0)
+	assert_true(bool(snap["emit_hud"]) and bool(snap["emit_stance"]), "player snapshot emits on first evaluation")
+	assert_near(float(snap["current_hp"]), 85.0, 0.001, "player snapshot preserves hp")
+	assert_true(bool(snap["is_aiming"]), "player snapshot preserves aiming state when ranged weapon active")
+
 
 func _test_arsenal_unarmed_ranged_clears_slots() -> void:
 	var ranged_map: Dictionary = GameDataCatalog.load_ranged_weapon_map()

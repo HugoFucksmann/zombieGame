@@ -202,10 +202,7 @@ func _check_line_of_sight(from_pos: Vector3, to_pos: Vector3) -> bool:
 	var space_state: PhysicsDirectSpaceState3D = _actor_container.get_world_3d().direct_space_state
 	var start: Vector3 = from_pos + Vector3(0.0, 1.35, 0.0)
 	var finish: Vector3 = to_pos + Vector3(0.0, 1.35, 0.0)
-	var query := PhysicsRayQueryParameters3D.create(start, finish)
-	query.collision_mask = 1
-	var hit: Dictionary = space_state.intersect_ray(query)
-	return hit.is_empty()
+	return ObstacleProbeUtils.has_line_of_sight(space_state, start, finish)
 
 
 func _sync_near_pool(delta: float) -> void:
@@ -347,9 +344,7 @@ func _on_shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3,
 		return
 	var hit_pos: Vector3 = mid_hit["position"]
 	var space_state: PhysicsDirectSpaceState3D = _actor_container.get_world_3d().direct_space_state
-	var wall_query := PhysicsRayQueryParameters3D.create(origin, hit_pos)
-	wall_query.collision_mask = 1 | 4 | 8
-	if not space_state.intersect_ray(wall_query).is_empty():
+	if not ObstacleProbeUtils.has_line_of_sight(space_state, origin, hit_pos, [], 1 | 4 | 8):
 		return
 
 	if _apply_mid_zombie_hit(mid_hit["zombie_id"] as StringName, shooter_id, hit_pos, damage):

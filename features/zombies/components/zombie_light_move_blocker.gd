@@ -6,7 +6,6 @@ extends RefCounted
 
 const MARGIN: float = 0.45
 const RAY_HEIGHT: float = 0.9
-const ENV_MASK: int = 1
 
 
 ## Devuelve la posición alcanzable al ir de `from_pos` a `to_pos` (se detiene antes del muro y desliza a lo largo de él).
@@ -40,12 +39,8 @@ static func resolve(space_state: PhysicsDirectSpaceState3D, from_pos: Vector3, t
 
 static func _cast(space_state: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3) -> Dictionary:
 	var up := Vector3(0.0, RAY_HEIGHT, 0.0)
-	return ObstacleProbeUtils.cast_env_ray(space_state, a + up, b + up, [], ENV_MASK)
+	return ObstacleProbeUtils.cast_env_ray(space_state, a + up, b + up)
 
 
 static func _is_crossable(hit: Dictionary) -> bool:
-	var collider: Node = hit.get("collider", null) as Node
-	return collider != null and (
-		collider.is_in_group(EntityTags.GROUP_CLIMBABLE_OBSTACLE)
-		or collider.is_in_group(EntityTags.GROUP_VAULTABLE_OBSTACLE)
-	)
+	return ObstacleProbeUtils.is_climbable_collider(hit.get("collider", null) as Object)

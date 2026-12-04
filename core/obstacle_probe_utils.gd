@@ -7,7 +7,8 @@ extends RefCounted
 ##   con chequeo de espacio superior, piso firme y aterrizaje despejado.
 ## - Consulta de línea de visión (`has_line_of_sight`).
 
-const DEFAULT_WAIST_Y: float = 0.55
+## Más bajo que la cintura real: detecta también muros bajos de ~0,5 m (con 0,55 pasaba por encima).
+const DEFAULT_WAIST_Y: float = 0.30
 const DEFAULT_CHEST_Y: float = 1.40
 const DEFAULT_PROBE_DIST: float = 1.55
 const DEFAULT_WHISKER_RAD: float = 0.56
@@ -87,10 +88,7 @@ static func probe_forward_and_vault(
 		if collider != null:
 			if collider.has_meta(EntityTags.META_OBSTACLE_KIND):
 				obstacle_kind = StringName(str(collider.get_meta(EntityTags.META_OBSTACLE_KIND)))
-			climbable = (
-				collider.is_in_group(EntityTags.GROUP_CLIMBABLE_OBSTACLE)
-				or collider.is_in_group(EntityTags.GROUP_VAULTABLE_OBSTACLE)
-			)
+			climbable = is_climbable_collider(collider)
 		if climbable:
 			var hit_pos: Vector3 = center_hit["position"]
 			if measure_extent:
@@ -101,12 +99,14 @@ static func probe_forward_and_vault(
 			# borde, el obstáculo es más alto de lo medible (o hay un voladizo) y se reporta TOO_TALL_HEIGHT.
 			var top_xz: Vector3 = Vector3(hit_pos.x, 0.0, hit_pos.z) + fwd * TOP_PROBE_INSET
 			var top_from := Vector3(top_xz.x, origin_pos.y + MAX_MEASURE_HEIGHT, top_xz.z)
-			var top_query := PhysicsRayQueryParameters3D.create(top_from, top_from + Vector3.DOWN * (MAX_MEASURE_HEIGHT + 0.15))
-			top_query.collision_mask = env_mask
-			top_query.hit_from_inside = true
-			if not exclude_rids.is_empty():
-				top_query.exclude = exclude_rids
-			var top_hit: Dictionary = space_state.intersect_ray(top_query)
+			var top_hit: Dictionary = cast_ray(
+				space_state,
+				top_from,
+				top_from + Vector3.DOWN * (MAX_MEASURE_HEIGHT + 0.15),
+				exclude_rids,
+				env_mask,
+				true
+			)
 			# Un impacto en el propio origen del rayo = el punto de partida está dentro de un sólido
 			# (obstáculo más alto que MAX_MEASURE_HEIGHT o voladizo): no hay borde medible.
 			var started_inside: bool = (
@@ -200,6 +200,16 @@ static func _measure_extent(
 	return result
 
 
+static func is_climbable_collider(collider: Object) -> bool:
+	var node := collider as Node
+	if node == null:
+		return false
+	return (
+		node.is_in_group(EntityTags.GROUP_CLIMBABLE_OBSTACLE)
+		or node.is_in_group(EntityTags.GROUP_VAULTABLE_OBSTACLE)
+	)
+
+
 static func has_line_of_sight(
 	space_state: PhysicsDirectSpaceState3D,
 	from_pos: Vector3,
@@ -219,8 +229,22 @@ static func cast_env_ray(
 	exclude_rids: Array[RID] = [],
 	env_mask: int = DEFAULT_ENV_MASK
 ) -> Dictionary:
+	return cast_ray(space_state, from_pos, to_pos, exclude_rids, env_mask, false)
+
+
+static func cast_ray(
+	space_state: PhysicsDirectSpaceState3D,
+	from_pos: Vector3,
+	to_pos: Vector3,
+	exclude_rids: Array[RID] = [],
+	collision_mask: int = DEFAULT_ENV_MASK,
+	hit_from_inside: bool = false
+) -> Dictionary:
+	if space_state == null:
+		return {}
 	var query := PhysicsRayQueryParameters3D.create(from_pos, to_pos)
-	query.collision_mask = env_mask
+	query.collision_mask = collision_mask
+	query.hit_from_inside = hit_from_inside
 	if not exclude_rids.is_empty():
 		query.exclude = exclude_rids
 	return space_state.intersect_ray(query)

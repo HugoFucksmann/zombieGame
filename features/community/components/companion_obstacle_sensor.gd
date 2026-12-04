@@ -7,9 +7,7 @@ extends RefCounted
 ## - Detecta aliados dentro del cono frontal de disparo (fuego amigo) y posiciones hermanas.
 
 const MAX_LOS_CANDIDATES_PER_SCAN: int = 10
-const ENV_MASK: int = 1
-## Más bajo que la cintura real: detecta también muros bajos de ~0,5 m (con 0,55 pasaba por encima).
-const WAIST_RAY_Y: float = 0.30
+const PROBE_DISTANCE: float = 1.45
 
 
 static func probe_environment(
@@ -23,11 +21,7 @@ static func probe_environment(
 		pos,
 		fwd,
 		exclude_rids,
-		1.45,
-		0.56,
-		WAIST_RAY_Y,
-		1.40,
-		ENV_MASK
+		PROBE_DISTANCE
 	)
 
 
@@ -43,8 +37,7 @@ static func has_los_to_node(
 		space_state,
 		eye_pos,
 		target.global_position + Vector3(0.0, 1.1, 0.0),
-		exclude_rids,
-		ENV_MASK
+		exclude_rids
 	)
 
 
@@ -167,8 +160,7 @@ static func find_ground_y(
 		space_state,
 		pos + Vector3(0.0, 1.2, 0.0),
 		pos + Vector3(0.0, -4.0, 0.0),
-		exclude_rids,
-		ENV_MASK
+		exclude_rids
 	)
 	if not hit.is_empty():
 		return float((hit["position"] as Vector3).y)

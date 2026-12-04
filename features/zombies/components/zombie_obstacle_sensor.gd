@@ -2,15 +2,8 @@ class_name ZombieObstacleSensor
 extends RefCounted
 
 ## Sonda física escalonada para zombis NEAR.
-## Mantiene un presupuesto fijo de rayos por frame y distingue muros altos
-## de rejas/barricadas bajas salteables mediante grupo + altura libre + aterrizaje seguro.
+## Mantiene un presupuesto fijo de rayos por frame y delega la geometría en ObstacleProbeUtils.
 
-## Más bajo que la cintura real: así detecta también muros bajos de ~0,5 m (con 0,55 pasaba por encima).
-const WAIST_RAY_Y: float = 0.30
-const CHEST_RAY_Y: float = 1.40
-const PROBE_DISTANCE: float = 1.55
-const WHISKER_ANGLE_RAD: float = 0.56 # ~32 grados
-const ENV_COLLISION_MASK: int = 1
 
 var _round_robin_cursor: int = 0
 
@@ -70,17 +63,22 @@ static func _probe_with_archetype(
 	rec: ZombieRecord,
 	archetype_lookup: Callable
 ) -> Dictionary:
-	var lookahead: float = PROBE_DISTANCE
+	var lookahead: float = ObstacleProbeUtils.DEFAULT_PROBE_DIST
 	var measure_extent: bool = false
 	if archetype_lookup.is_valid():
 		var arch := archetype_lookup.call(rec.archetype_id) as ZombieArchetypeData
 		if arch != null:
-			lookahead = maxf(PROBE_DISTANCE, arch.obstacle_lookahead)
+			lookahead = maxf(ObstacleProbeUtils.DEFAULT_PROBE_DIST, arch.obstacle_lookahead)
 			measure_extent = arch.steps_over_obstacles
 	return probe_record(space_state, rec, lookahead, measure_extent)
 
 
-static func probe_record(space_state: PhysicsDirectSpaceState3D, rec: ZombieRecord, probe_distance: float = PROBE_DISTANCE, measure_extent: bool = false) -> Dictionary:
+static func probe_record(
+	space_state: PhysicsDirectSpaceState3D,
+	rec: ZombieRecord,
+	probe_distance: float = ObstacleProbeUtils.DEFAULT_PROBE_DIST,
+	measure_extent: bool = false
+) -> Dictionary:
 	var fwd := Vector3(-sin(rec.yaw), 0.0, -cos(rec.yaw))
 	if rec.desired_velocity.length_squared() > 0.04:
 		var vel_dir: Vector3 = MathUtils.flat_direction(rec.desired_velocity)
@@ -93,9 +91,9 @@ static func probe_record(space_state: PhysicsDirectSpaceState3D, rec: ZombieReco
 		fwd,
 		[],
 		probe_distance,
-		WHISKER_ANGLE_RAD,
-		WAIST_RAY_Y,
-		CHEST_RAY_Y,
-		ENV_COLLISION_MASK,
+		ObstacleProbeUtils.DEFAULT_WHISKER_RAD,
+		ObstacleProbeUtils.DEFAULT_WAIST_Y,
+		ObstacleProbeUtils.DEFAULT_CHEST_Y,
+		ObstacleProbeUtils.DEFAULT_ENV_MASK,
 		measure_extent
 	)

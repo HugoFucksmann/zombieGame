@@ -188,10 +188,7 @@ func perform_shot(
 			rng.randf_range(-spread_jit, spread_jit)
 		)).normalized()
 		var fire_end: Vector3 = fire_origin + spread_dir * eff_max_range
-		var q := PhysicsRayQueryParameters3D.create(fire_origin, fire_end)
-		q.exclude = [exclude_rid]
-		q.collision_mask = 1 | 4 | 8
-		var hit: Dictionary = space_state.intersect_ray(q)
+		var hit: Dictionary = ObstacleProbeUtils.cast_ray(space_state, fire_origin, fire_end, [exclude_rid], 1 | 4 | 8)
 		var hit_any: bool = not hit.is_empty()
 		var hit_entity: bool = false
 		var impact_pos: Vector3 = fire_end

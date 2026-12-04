@@ -33,10 +33,7 @@ static func resolve_hits(
 			continue
 
 		var hit_pos: Vector3 = target_node.global_position + Vector3(0.0, 1.0, 0.0)
-		var wall_q := PhysicsRayQueryParameters3D.create(origin, hit_pos)
-		wall_q.exclude = [body.get_rid()]
-		wall_q.collision_mask = 1
-		if not space_state.intersect_ray(wall_q).is_empty():
+		if not ObstacleProbeUtils.has_line_of_sight(space_state, origin, hit_pos, [body.get_rid()]):
 			continue
 
 		var target_id: StringName = collider.get_meta(EntityTags.META_ENTITY_ID)

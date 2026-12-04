@@ -56,10 +56,7 @@ static func fire(
 		var fire_dir: Vector3 = (aim_target - fire_origin).normalized()
 		var fire_end: Vector3 = fire_origin + fire_dir * max_range
 
-		var muzzle_query := PhysicsRayQueryParameters3D.create(fire_origin, fire_end)
-		muzzle_query.exclude = [body.get_rid()]
-		muzzle_query.collision_mask = 1 | 4 | 8
-		var hit: Dictionary = space_state.intersect_ray(muzzle_query)
+		var hit: Dictionary = ObstacleProbeUtils.cast_ray(space_state, fire_origin, fire_end, [body.get_rid()], 1 | 4 | 8)
 
 		var impact_pos: Vector3 = fire_end
 		var hit_any: bool = false
@@ -86,8 +83,5 @@ static func fire(
 
 
 static func _raycast_point(space_state: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, body: CharacterBody3D, mask: int) -> Vector3:
-	var query := PhysicsRayQueryParameters3D.create(from, to)
-	query.exclude = [body.get_rid()]
-	query.collision_mask = mask
-	var hit: Dictionary = space_state.intersect_ray(query)
+	var hit: Dictionary = ObstacleProbeUtils.cast_ray(space_state, from, to, [body.get_rid()], mask)
 	return hit["position"] if not hit.is_empty() else to

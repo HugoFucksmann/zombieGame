@@ -85,10 +85,7 @@ func _physics_process(delta: float) -> void:
 	var next_pos: Vector3 = prev_pos + step_vec
 
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(prev_pos, next_pos)
-	q.exclude = exclude_rids
-	q.collision_mask = 1 | 4 | 8
-	var hit: Dictionary = space_state.intersect_ray(q)
+	var hit: Dictionary = ObstacleProbeUtils.cast_ray(space_state, prev_pos, next_pos, exclude_rids, 1 | 4 | 8)
 
 	var hit_any: bool = not hit.is_empty()
 	var hit_entity: bool = false
