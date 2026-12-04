@@ -2,9 +2,9 @@ class_name SandboxUiCoordinator
 extends Node
 
 ## Coordinador de composición de UI de GameSandbox (`scenes/`).
-## Conecta MenuRouter (`features/menus/`), MainMenuPanel, OptionsMenuPanel, ConfirmDialogModal,
-## InventoryOverlayPanel, CommunityPanel, ProgressionPanel, CharacterCreatorPanel,
-## PauseMenuPanel y GameOverPanel sin acoplarlos entre sí.
+## Conecta MenuRouter (`features/menus/`), las pantallas de sistema (menú principal, creador,
+## pausa, opciones, confirmación y game over), el HUD (`SandboxHudOverlay`) y el puente de
+## paneles de partida (`SandboxPanelsBridge`) sin acoplar módulos entre sí.
 
 signal main_character_confirmed(display_name: String, skin_id: StringName, rolled_stats: Dictionary)
 
@@ -21,19 +21,12 @@ var _player: Node3D
 var _reticle_hud: WeaponReticleHud
 var _base_stash_chest: BaseStashChest3D
 
-var _hud_layer: CanvasLayer
+var _hud_overlay: SandboxHudOverlay
+var _panels_bridge: SandboxPanelsBridge = SandboxPanelsBridge.new()
 var _modal_layer: CanvasLayer
 var _overlay_modal_layer: CanvasLayer
 var _menu_router: MenuRouter
 
-var _status_bar: PanelContainer
-var _zone_icon: TextureRect
-var _status_label: Label
-var _hud_hints_row: HBoxContainer
-var _interact_prompt: PanelContainer
-var _ui_alert_banner: PanelContainer
-var _ui_alert_label: Label
-var _ui_alert_timer: float = 0.0
 var _stash_in_range: bool = false
 
 var _main_menu_panel: MainMenuPanel
@@ -75,7 +68,8 @@ func setup(
 	var loaded_cfg: Dictionary = GameSettings.load_and_apply(get_tree())
 	if _options_panel != null:
 		_options_panel.set_settings(loaded_cfg)
-	_sync_hud_hints()
+	if _hud_overlay != null:
+		_hud_overlay.sync_settings()
 	_update_main_menu_continue_state()
 
 
@@ -84,17 +78,6 @@ func _notification(what: int) -> void:
 		GameSettings.set_application_focused(false)
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		GameSettings.set_application_focused(true)
-
-
-func _process(delta: float) -> void:
-	if _ui_alert_timer > 0.0:
-		_ui_alert_timer -= delta
-		if _ui_alert_banner != null:
-			if _ui_alert_timer <= 0.0:
-				_ui_alert_banner.visible = false
-				_ui_alert_banner.modulate.a = 1.0
-			elif _ui_alert_timer < 0.45:
-				_ui_alert_banner.modulate.a = clampf(_ui_alert_timer / 0.45, 0.0, 1.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -194,58 +177,15 @@ func refresh_all() -> void:
 	var active_lvl: int = active_prog.level if active_prog != null else 1
 	var in_base: bool = _community.is_player_in_base()
 
-	if _zone_icon != null:
-		_zone_icon.texture = UiIcons.get_icon(&"action_home" if in_base else &"zone_wild", 28)
-		_zone_icon.modulate = UiPalette.STATUS_OK if in_base else UiPalette.HORROR_EMBER
-		_zone_icon.tooltip_text = "En base" if in_base else "En zona"
-
-	if _status_label != null:
-		_status_label.text = "%s · Nv.%d" % [active_name.to_upper(), active_lvl]
-
-	if _inventory_panel != null:
-		_inventory_panel.refresh(
-			_community.roster,
-			_community.inventories,
-			_community.base_stash,
-			_community.get_stats_cache(),
-			_community.is_player_in_base(),
-			active_lvl
-		)
-
-	if _community_panel != null:
-		var switch_checks: Dictionary = {}
-		var char_meta: Dictionary = {}
-		for cid: StringName in _community.roster.get_alive_ids():
-			switch_checks[cid] = _community.can_switch_to(cid)
-			var cid_prog: CharacterProgressionLogic = _progression.get_profile(cid)
-			if cid_prog != null:
-				char_meta[cid] = {
-					"level": cid_prog.level,
-					"skill_points": cid_prog.available_skill_points,
-					"stat_points": cid_prog.available_stat_points,
-				}
-		_community_panel.set_diorama_context(_community.inventories, char_meta)
-		_community_panel.refresh(
-			_community.roster,
-			switch_checks,
-			_community.companion_orders
-		)
-		var selected_id: StringName = _community_panel.get_selected_char_id()
-		var rec: Dictionary = _community.roster.members.get(selected_id, {})
-		if not rec.is_empty() and _progression_panel != null:
-			var prog: CharacterProgressionLogic = _progression.get_profile(selected_id)
-			var is_active: bool = (selected_id == _community.roster.active_char_id)
-			_progression_panel.refresh(prog, str(rec["name"]), is_active)
+	if _hud_overlay != null:
+		_hud_overlay.update_status(active_name, active_lvl, in_base)
+	_panels_bridge.refresh(_community, _progression, active_lvl)
 
 
 func _build_layers_and_panels() -> void:
-	_hud_layer = CanvasLayer.new()
-	_hud_layer.layer = 16
-	add_child(_hud_layer)
-
-	_build_status_bar()
-	_build_interact_prompt()
-	_build_alert_banner()
+	_hud_overlay = SandboxHudOverlay.new()
+	add_child(_hud_overlay)
+	_hud_overlay.setup(_reticle_hud)
 
 	_menu_router = MenuRouter.new()
 	_menu_router.layer = 24
@@ -315,142 +255,10 @@ func _build_layers_and_panels() -> void:
 	_overlay_modal_layer.add_child(_confirm_modal)
 
 
-func _build_status_bar() -> void:
-	_status_bar = PanelContainer.new()
-	_status_bar.theme = DarkThemeFactory.get_survival_theme()
-	_status_bar.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	_status_bar.offset_left = 18
-	_status_bar.offset_top = 12
-	_status_bar.offset_right = 18
-	_status_bar.offset_bottom = 38
-	_status_bar.grow_horizontal = Control.GROW_DIRECTION_END
-	_status_bar.visible = false
-	_status_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_status_bar.add_theme_stylebox_override(
-		"panel",
-		DarkThemeFactory.make_transparent_glass_style(0.38, 0.28, 8)
-	)
-	_hud_layer.add_child(_status_bar)
-
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_status_bar.add_child(row)
-
-	_zone_icon = TextureRect.new()
-	_zone_icon.texture = UiIcons.get_icon(&"action_home", 28)
-	_zone_icon.custom_minimum_size = Vector2(14.0, 14.0)
-	_zone_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_zone_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_zone_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_zone_icon.modulate = UiPalette.STATUS_OK
-	_zone_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(_zone_icon)
-
-	_status_label = Label.new()
-	_status_label.add_theme_font_size_override("font_size", 11)
-	_status_label.modulate = UiPalette.TEXT_PRIMARY
-	_status_label.text = "—"
-	row.add_child(_status_label)
-
-	_hud_hints_row = HBoxContainer.new()
-	_hud_hints_row.add_theme_constant_override("separation", 10)
-	_hud_hints_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(_hud_hints_row)
-
-	var div := ColorRect.new()
-	div.color = UiPalette.TAB_DIVIDER
-	div.custom_minimum_size = Vector2(1.0, 14.0)
-	div.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	div.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud_hints_row.add_child(div)
-
-	var hint_specs: Array[Dictionary] = [
-		{"icon": &"tab_inventory", "key": "I"},
-		{"icon": &"tab_community", "key": "C"},
-		{"icon": &"switch_char", "key": "F"},
-		{"icon": &"order_follow", "key": "G"},
-	]
-	for spec: Dictionary in hint_specs:
-		var chip: Dictionary = UiChrome.make_icon_key_chip(
-			spec["icon"] as StringName,
-			str(spec["key"]),
-			"",
-			13.0
-		)
-		_hud_hints_row.add_child(chip["row"] as Control)
-
-
-func _build_interact_prompt() -> void:
-	_interact_prompt = PanelContainer.new()
-	_interact_prompt.theme = DarkThemeFactory.get_survival_theme()
-	_interact_prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_interact_prompt.offset_left = -36
-	_interact_prompt.offset_top = -132
-	_interact_prompt.offset_right = 36
-	_interact_prompt.offset_bottom = -98
-	_interact_prompt.visible = false
-	_interact_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_interact_prompt.add_theme_stylebox_override(
-		"panel",
-		DarkThemeFactory.make_transparent_glass_style(0.52, 0.48, 8)
-	)
-	_hud_layer.add_child(_interact_prompt)
-
-	var chip: Dictionary = UiChrome.make_icon_key_chip(&"slot_stash", "E", "", 18.0)
-	var row := chip["row"] as HBoxContainer
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 6)
-	var ico := chip["icon"] as TextureRect
-	ico.modulate = Color(0.98, 0.86, 0.45, 1.0)
-	_interact_prompt.add_child(row)
-	_interact_prompt.add_child(UiChrome.CornerReticleFrame.new(5.0, UiPalette.HORROR_EMBER))
-
-
-func _build_alert_banner() -> void:
-	_ui_alert_banner = PanelContainer.new()
-	_ui_alert_banner.theme = DarkThemeFactory.get_survival_theme()
-	_ui_alert_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_ui_alert_banner.offset_left = -210
-	_ui_alert_banner.offset_top = 42
-	_ui_alert_banner.offset_right = 210
-	_ui_alert_banner.offset_bottom = 76
-	_ui_alert_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ui_alert_banner.visible = false
-	_ui_alert_banner.add_theme_stylebox_override(
-		"panel",
-		DarkThemeFactory.make_alert_panel_style(8, true)
-	)
-	_hud_layer.add_child(_ui_alert_banner)
-
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 8)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ui_alert_banner.add_child(row)
-
-	var warn_ico := TextureRect.new()
-	warn_ico.texture = UiIcons.get_icon(&"zone_wild", 28)
-	warn_ico.custom_minimum_size = Vector2(15.0, 15.0)
-	warn_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	warn_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	warn_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	warn_ico.modulate = UiPalette.HORROR_EMBER
-	warn_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(warn_ico)
-
-	_ui_alert_label = Label.new()
-	_ui_alert_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_ui_alert_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_ui_alert_label.add_theme_font_size_override("font_size", 12)
-	_ui_alert_label.modulate = Color(0.98, 0.86, 0.82, 1.0)
-	row.add_child(_ui_alert_label)
-
-
 func _wire_signals() -> void:
 	_menu_router.access_denied.connect(func(wid: StringName) -> void:
-		if wid == &"community":
-			_show_ui_alert("Zona insegura")
+		if wid == &"community" and _hud_overlay != null:
+			_hud_overlay.show_alert("Zona insegura")
 	)
 
 	if _base_stash_chest != null:
@@ -461,6 +269,27 @@ func _wire_signals() -> void:
 				_inventory_panel.set_container_mode(false)
 		)
 
+	_panels_bridge.bind(
+		_community,
+		_progression,
+		_menu_router,
+		_inventory_panel,
+		_community_panel,
+		_progression_panel,
+		Callable(self, "refresh_all")
+	)
+	_wire_system_menu_signals()
+
+	_community.roster_changed.connect(refresh_all)
+	EventBus.character_progressed.connect(_on_live_data_event_3)
+	EventBus.character_effective_stats_updated.connect(_on_live_data_event_2)
+	EventBus.character_loadout_updated.connect(_on_live_data_event_2)
+	EventBus.character_vitals_updated.connect(_on_live_vitals_event)
+	EventBus.character_died_permanently.connect(_on_character_died_permanently)
+	EventBus.load_game_completed.connect(_on_load_game_completed)
+
+
+func _wire_system_menu_signals() -> void:
 	_main_menu_panel.continue_requested.connect(func() -> void:
 		if _save != null:
 			_save.load_game("quicksave")
@@ -487,92 +316,6 @@ func _wire_signals() -> void:
 		main_character_confirmed.emit(display_name, skin_id, rolled_stats)
 	)
 	_creator_panel.back_requested.connect(_return_to_main_menu_from_creator)
-
-	_inventory_panel.backpack_move_requested.connect(func(cid: StringName, iid: StringName, cell: Vector2i) -> void:
-		_community.move_backpack_item(cid, iid, cell)
-	)
-	_inventory_panel.armor_equip_requested.connect(func(cid: StringName, iid: StringName) -> void:
-		_community.equip_armor_item(cid, iid)
-	)
-	_inventory_panel.armor_unequip_requested.connect(func(cid: StringName, skey: int, cell: Vector2i) -> void:
-		_community.unequip_armor_item(cid, skey, cell)
-	)
-	_inventory_panel.ranged_equip_requested.connect(func(cid: StringName, iid: StringName, sidx: int) -> void:
-		_community.equip_ranged_item(cid, iid, sidx)
-	)
-	_inventory_panel.ranged_unequip_requested.connect(func(cid: StringName, sidx: int, cell: Vector2i) -> void:
-		_community.unequip_ranged_item(cid, sidx, cell)
-	)
-	_inventory_panel.ranged_select_requested.connect(func(cid: StringName, sidx: int) -> void:
-		_community.select_ranged_slot(cid, sidx)
-	)
-	_inventory_panel.ranged_swap_requested.connect(func(cid: StringName) -> void:
-		_community.swap_ranged_slots(cid)
-	)
-	_inventory_panel.melee_equip_requested.connect(func(cid: StringName, iid: StringName) -> void:
-		_community.equip_melee_item(cid, iid)
-	)
-	_inventory_panel.mod_attach_requested.connect(func(cid: StringName, sidx: int, mid: StringName) -> void:
-		_community.attach_weapon_mod(cid, sidx, mid)
-	)
-	_inventory_panel.mod_detach_requested.connect(func(cid: StringName, sidx: int, mslot: int, cell: Vector2i) -> void:
-		_community.detach_weapon_mod(cid, sidx, mslot, cell)
-	)
-	_inventory_panel.medicine_use_requested.connect(func(cid: StringName, iid: StringName) -> void:
-		_community.use_medicine_item(cid, iid)
-	)
-	_inventory_panel.stash_deposit_requested.connect(func(cid: StringName, iid: StringName, cell: Vector2i) -> void:
-		_community.deposit_item_to_stash(cid, iid, cell)
-	)
-	_inventory_panel.stash_withdraw_requested.connect(func(cid: StringName, iid: StringName, cell: Vector2i) -> void:
-		_community.withdraw_item_from_stash(cid, iid, cell)
-	)
-	_inventory_panel.stash_move_requested.connect(func(iid: StringName, cell: Vector2i) -> void:
-		_community.move_stash_item(iid, cell)
-	)
-	_inventory_panel.close_requested.connect(func() -> void:
-		_menu_router.close_window(&"inventory")
-	)
-
-	_community_panel.tab_changed.connect(func(tab_idx: int) -> void:
-		if tab_idx == CommunityPanel.TabIndex.ATTRIBUTES:
-			_progression_panel.set_view_mode(ProgressionPanel.ViewMode.ATTRIBUTES)
-		elif tab_idx == CommunityPanel.TabIndex.SKILLS:
-			_progression_panel.set_view_mode(ProgressionPanel.ViewMode.SKILL_TREE)
-	)
-	_community_panel.inspect_character_requested.connect(func(_id: StringName) -> void: refresh_all())
-	_community_panel.switch_character_requested.connect(func(id: StringName) -> void:
-		_community.switch_to_character(id)
-		refresh_all()
-	)
-	_community_panel.toggle_companion_requested.connect(func(id: StringName) -> void:
-		_community.toggle_companion(id)
-		refresh_all()
-	)
-	_community_panel.companion_order_requested.connect(func(id: StringName, oid: StringName) -> void:
-		_community.set_companion_order(id, oid)
-	)
-	_community_panel.simulate_permadeath_requested.connect(func(id: StringName) -> void:
-		_community.kill_member_permanently(id)
-		refresh_all()
-	)
-	_community_panel.close_requested.connect(func() -> void:
-		_menu_router.close_window(&"community")
-	)
-
-	_progression_panel.skill_invest_requested.connect(func(cid: StringName, sid: StringName) -> void:
-		_progression.invest_skill(cid, sid)
-		refresh_all()
-	)
-	_progression_panel.stat_invest_requested.connect(func(cid: StringName, stid: StringName) -> void:
-		_progression.invest_stat(cid, stid)
-		refresh_all()
-	)
-	if OS.is_debug_build():
-		_progression_panel.test_xp_requested.connect(func() -> void:
-			_progression.grant_xp_to_active(50)
-			refresh_all()
-		)
 
 	_pause_panel.resume_requested.connect(func() -> void:
 		_menu_router.close_window(&"pause")
@@ -635,24 +378,18 @@ func _wire_signals() -> void:
 
 	_options_panel.settings_applied.connect(func(cfg: Dictionary) -> void:
 		GameSettings.save_and_apply(cfg, get_tree())
-		_sync_hud_hints()
+		if _hud_overlay != null:
+			_hud_overlay.sync_settings()
 	)
 	_options_panel.defaults_restored.connect(func() -> void:
 		GameSettings.save_and_apply(GameSettings.DEFAULT_SETTINGS, get_tree())
-		_sync_hud_hints()
+		if _hud_overlay != null:
+			_hud_overlay.sync_settings()
 	)
 	_options_panel.close_requested.connect(func() -> void:
 		_options_panel.visible = false
 	)
 	_confirm_modal.confirmed.connect(_on_confirm_modal_accepted)
-
-	_community.roster_changed.connect(refresh_all)
-	EventBus.character_progressed.connect(_on_live_data_event_3)
-	EventBus.character_effective_stats_updated.connect(_on_live_data_event_2)
-	EventBus.character_loadout_updated.connect(_on_live_data_event_2)
-	EventBus.character_vitals_updated.connect(_on_live_vitals_event)
-	EventBus.character_died_permanently.connect(_on_character_died_permanently)
-	EventBus.load_game_completed.connect(_on_load_game_completed)
 
 
 func _can_open_strategic_menu() -> bool:
@@ -695,22 +432,11 @@ func _on_menu_closed() -> void:
 
 
 func _sync_hud_visibility() -> void:
+	if _hud_overlay == null:
+		return
 	var in_live_play: bool = _game_started and (_game_over_panel == null or not _game_over_panel.visible)
 	var menu_open: bool = _menu_router.has_open_window()
-	if _status_bar != null:
-		_status_bar.visible = in_live_play and not menu_open
-	if _interact_prompt != null:
-		_interact_prompt.visible = in_live_play and not menu_open and _stash_in_range
-	if _reticle_hud != null:
-		_reticle_hud.visible = in_live_play and not menu_open
-	_sync_hud_hints()
-
-
-func _sync_hud_hints() -> void:
-	if _hud_hints_row != null:
-		_hud_hints_row.visible = GameSettings.should_show_hud_hints()
-	if _reticle_hud != null:
-		_reticle_hud.sync_settings()
+	_hud_overlay.sync_visibility(in_live_play, menu_open, _stash_in_range)
 
 
 func _on_live_data_event_3(_a: StringName, _b: int, _c: int, _d: int) -> void:
@@ -792,31 +518,18 @@ func _update_main_menu_continue_state() -> void:
 	_main_menu_panel.set_continue_available(true, info)
 
 
-func _show_ui_alert(message: String) -> void:
-	if _ui_alert_banner == null or _ui_alert_label == null:
-		return
-	var clean: String = message.strip_edges()
-	if clean.is_empty():
-		return
-	_ui_alert_label.text = clean
-	_ui_alert_banner.modulate.a = 1.0
-	_ui_alert_banner.visible = true
-	_ui_alert_timer = 3.0
-
-
 func _on_load_game_completed(_slot_name: String, success: bool, message: String) -> void:
 	if not success:
 		if _main_menu_panel != null and _main_menu_panel.visible:
 			_main_menu_panel.show_save_error(message)
 		if _game_over_panel != null and _game_over_panel.visible:
 			_game_over_panel.show_load_error(message)
-		if _menu_router.has_open_window():
-			_show_ui_alert(message)
+		if _menu_router.has_open_window() and _hud_overlay != null:
+			_hud_overlay.show_alert(message)
 		return
 
-	_ui_alert_timer = 0.0
-	if _ui_alert_banner != null:
-		_ui_alert_banner.visible = false
+	if _hud_overlay != null:
+		_hud_overlay.hide_alert()
 	if _main_menu_panel != null:
 		_main_menu_panel.clear_save_error()
 		_main_menu_panel.visible = false
