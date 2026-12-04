@@ -11,7 +11,6 @@ extends RefCounted
 
 var char_id: StringName
 var skin_id: StringName = GameDataCatalog.DEFAULT_SKIN_ID
-var class_data: CharacterClassData
 var config: ProgressionConfigData
 var skill_tree: SkillTreeData
 var equipment_bonuses: Dictionary = {} # StringName -> float (de CharacterInventoryLogic.get_equipment_modifiers)
@@ -55,25 +54,18 @@ var stat_upgrade_levels: Dictionary:
 
 func _init(
 	p_char_id: StringName,
-	p_class_data: CharacterClassData = null,
 	p_rolled_stats: Dictionary = {},
 	p_config: ProgressionConfigData = null,
 	p_skill_tree: SkillTreeData = null,
 	p_skin_id: StringName = &""
 ) -> void:
 	char_id = p_char_id
-	class_data = p_class_data
-	if p_skin_id != &"":
-		skin_id = p_skin_id
-	elif p_class_data != null and p_class_data.class_id != &"":
-		skin_id = p_class_data.class_id
-	else:
-		skin_id = GameDataCatalog.DEFAULT_SKIN_ID
+	skin_id = p_skin_id if p_skin_id != &"" else GameDataCatalog.DEFAULT_SKIN_ID
 	config = p_config if p_config != null else GameDataCatalog.load_progression_config()
 	skill_tree = p_skill_tree if p_skill_tree != null else GameDataCatalog.load_skill_tree()
 	_xp_logic = XpLevelLogic.new(config)
 	_stat_logic = StatUpgradeLogic.new(config, p_rolled_stats)
-	_graph_logic = SkillTreeGraphLogic.new(skill_tree, class_data)
+	_graph_logic = SkillTreeGraphLogic.new(skill_tree)
 
 
 func get_xp_logic() -> XpLevelLogic:
@@ -149,7 +141,7 @@ func get_stat_upgrade_multiplier(stat_id: StringName) -> float:
 
 
 func compute_effective_stats() -> Dictionary:
-	return EffectiveStatsCalculator.compute(class_data, config, _stat_logic, _graph_logic, equipment_bonuses)
+	return EffectiveStatsCalculator.compute(config, _stat_logic, _graph_logic, equipment_bonuses)
 
 
 func to_dict() -> Dictionary:
@@ -158,8 +150,7 @@ func to_dict() -> Dictionary:
 
 static func from_dict(
 	data: Dictionary,
-	p_class_data: CharacterClassData,
 	p_config: ProgressionConfigData = null,
 	p_skill_tree: SkillTreeData = null
 ) -> CharacterProgressionLogic:
-	return ProgressionSerializer.from_dict(data, p_class_data, p_config, p_skill_tree)
+	return ProgressionSerializer.from_dict(data, p_config, p_skill_tree)

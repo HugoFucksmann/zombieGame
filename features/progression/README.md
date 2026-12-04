@@ -15,7 +15,7 @@ Progresión por personaje: tirada inicial `4d6`, árbol compartido radial de 174
 
 ## Capas
 
-- `logic/`: `XpLevelLogic`, `StatUpgradeLogic` (incluye tirada 4d6 + mejoras), `SkillTreeGraphLogic`, `EffectiveStatsCalculator`, `ProgressionSerializer` (`to_dict`/`from_dict`), `CharacterProgressionLogic` (fachada), `ClassCatalog` (legado hasta limpieza de Phase 4).
+- `logic/`: `XpLevelLogic`, `StatUpgradeLogic` (incluye tirada 4d6 + mejoras), `SkillTreeGraphLogic`, `EffectiveStatsCalculator`, `ProgressionSerializer` (`to_dict`/`from_dict`), `CharacterProgressionLogic` (fachada).
 - `nodes/`: `ProgressionService` (`export_state`/`import_state`).
 - `ui/`: `ProgressionPanel`, `SkillTreeCanvas` (orquestador 360° con contador y controles integrados), `SkillTreeCamera`, `SkillTreePalette`, `SkillTreeIconMapper`, `SkillTreeRenderCache`, `SkillTreeRenderer`, `SkillNodeInspector` (flotante), `ProgressionAttributesView`.
 

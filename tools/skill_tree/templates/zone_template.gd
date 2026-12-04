@@ -1,7 +1,7 @@
 class_name SkillTreeZoneTemplate
 extends RefCounted
 
-## Plantilla estructural y de validación para una zona de utilidad entre clases (8 nodos):
+## Plantilla estructural y de validación para una zona de utilidad entre ramas (8 nodos):
 ## puente COMMON de 3 nodos + 1 cluster PoE SPECIAL de 5 nodos conectado al nodo central del puente.
 
 const EXPECTED_SECTION_NODES: int = 8

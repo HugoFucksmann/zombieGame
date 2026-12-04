@@ -1,22 +1,36 @@
 class_name CharacterCreatorPanel
 extends Control
 
-## Pantalla horror AA de creación del personaje principal:
-## - Diorama 3D nocturno de fogata mostrando en vivo el aspecto elegido y el kit inicial común.
-## - Panel izquierdo ahumado con selector opcional de aspecto, tirada 4d6 y acciones directas.
+## Pantalla de creación del personaje principal en 2 pasos sencillos:
+## 1) Nombre + elección de aspecto/skin (con preview 3D en vivo junto a la fogata).
+## 2) Tirada 4d6 de atributos base, resumen de identidad y confirmación.
 
 signal character_confirmed(display_name: String, skin_id: StringName, rolled_stats: Dictionary)
 signal back_requested()
 
+enum CreatorStep {
+	IDENTITY = 0,
+	STATS = 1,
+}
+
+var _current_step: int = CreatorStep.IDENTITY
 var _selected_skin_idx: int = 0
 var _rolled_stats: Dictionary = {}
 
 var _diorama: CampfireDiorama3D
+var _step_subtitle: Label
+var _step_identity_box: VBoxContainer
+var _step_stats_box: VBoxContainer
+
 var _name_input: LineEdit
 var _skin_buttons: Array[Button] = []
+var _skin_selected_label: Label
+
+var _summary_portrait: UiPortraitRing
+var _summary_name_label: Label
+var _summary_skin_label: Label
 var _ranged_preview_icon: TextureRect
 var _melee_preview_icon: TextureRect
-var _kit_summary_label: Label
 var _stats_box: VBoxContainer
 var _total_label: Label
 var _roll_count: int = 0
@@ -27,6 +41,14 @@ func setup() -> void:
 	_build_ui()
 	_reroll_stats()
 	_refresh_skin_info()
+	_set_step(CreatorStep.IDENTITY)
+	visibility_changed.connect(_on_visibility_changed)
+
+
+func _on_visibility_changed() -> void:
+	if visible:
+		_set_step(CreatorStep.IDENTITY)
+		_refresh_skin_info()
 
 
 func _build_ui() -> void:
@@ -57,92 +79,107 @@ func _build_ui() -> void:
 	var left_margin := MarginContainer.new()
 	left_margin.anchor_left = 0.0
 	left_margin.anchor_top = 0.0
-	left_margin.anchor_right = 0.52
+	left_margin.anchor_right = 0.50
 	left_margin.anchor_bottom = 1.0
 	left_margin.add_theme_constant_override("margin_left", 44)
-	left_margin.add_theme_constant_override("margin_top", 28)
+	left_margin.add_theme_constant_override("margin_top", 32)
 	left_margin.add_theme_constant_override("margin_right", 20)
-	left_margin.add_theme_constant_override("margin_bottom", 24)
+	left_margin.add_theme_constant_override("margin_bottom", 28)
 	add_child(left_margin)
 
 	var root_v := VBoxContainer.new()
-	root_v.add_theme_constant_override("separation", 10)
+	root_v.add_theme_constant_override("separation", 14)
 	left_margin.add_child(root_v)
 
-	# Cabecera mínima
+	# Cabecera
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 12)
 	root_v.add_child(header)
 
 	var accent_bar := ColorRect.new()
 	accent_bar.color = UiPalette.HORROR_EMBER
-	accent_bar.custom_minimum_size = Vector2(3.0, 34.0)
+	accent_bar.custom_minimum_size = Vector2(3.0, 38.0)
 	accent_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	header.add_child(accent_bar)
 
+	var header_titles := VBoxContainer.new()
+	header_titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header_titles.add_theme_constant_override("separation", 2)
+	header.add_child(header_titles)
+
 	var title := Label.new()
 	title.text = "NUEVO SUPERVIVIENTE"
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_size_override("font_size", 22)
 	title.modulate = UiPalette.TEXT_TITLE
 	DarkThemeFactory.apply_text_outline(title, 2)
-	header.add_child(title)
+	header_titles.add_child(title)
 
-	# Nombre + armas iniciales compactas
-	var identity_row := HBoxContainer.new()
-	identity_row.add_theme_constant_override("separation", 8)
-	root_v.add_child(identity_row)
+	_step_subtitle = Label.new()
+	_step_subtitle.text = "PASO 1 DE 2 · IDENTIDAD Y ASPECTO"
+	_step_subtitle.add_theme_font_size_override("font_size", 11)
+	_step_subtitle.modulate = UiPalette.HORROR_EMBER
+	header_titles.add_child(_step_subtitle)
+
+	root_v.add_child(UiChrome.make_divider_rule(0.35))
+
+	_build_step_identity(root_v)
+	_build_step_stats(root_v)
+
+
+func _build_step_identity(parent: VBoxContainer) -> void:
+	_step_identity_box = VBoxContainer.new()
+	_step_identity_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_step_identity_box.add_theme_constant_override("separation", 12)
+	parent.add_child(_step_identity_box)
+
+	var name_title := Label.new()
+	name_title.text = "NOMBRE"
+	name_title.add_theme_font_size_override("font_size", 11)
+	name_title.modulate = UiPalette.TEXT_SECTION
+	_step_identity_box.add_child(name_title)
 
 	_name_input = LineEdit.new()
 	_name_input.text = "Rick"
 	_name_input.placeholder_text = "Nombre del superviviente..."
-	_name_input.custom_minimum_size = Vector2(0.0, 36.0)
+	_name_input.custom_minimum_size = Vector2(0.0, 38.0)
 	_name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_name_input.text_submitted.connect(func(_t: String) -> void: _on_confirm_pressed())
-	identity_row.add_child(_name_input)
+	_name_input.text_submitted.connect(func(_t: String) -> void: _set_step(CreatorStep.STATS))
+	_step_identity_box.add_child(_name_input)
 
-	var ranged_slot := PanelContainer.new()
-	ranged_slot.add_theme_stylebox_override("panel", DarkThemeFactory.make_transparent_glass_style(0.45, 0.42, 4))
-	identity_row.add_child(ranged_slot)
-
-	_ranged_preview_icon = TextureRect.new()
-	_ranged_preview_icon.custom_minimum_size = Vector2(34.0, 28.0)
-	_ranged_preview_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_ranged_preview_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ranged_slot.add_child(_ranged_preview_icon)
-
-	var melee_slot := PanelContainer.new()
-	melee_slot.add_theme_stylebox_override("panel", DarkThemeFactory.make_transparent_glass_style(0.45, 0.42, 4))
-	identity_row.add_child(melee_slot)
-
-	_melee_preview_icon = TextureRect.new()
-	_melee_preview_icon.custom_minimum_size = Vector2(28.0, 28.0)
-	_melee_preview_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_melee_preview_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	melee_slot.add_child(_melee_preview_icon)
-
-	# Selector opcional de aspecto cosmético (reutiliza los 6 retratos y tintes)
 	var skin_hdr := HBoxContainer.new()
 	skin_hdr.add_theme_constant_override("separation", 8)
-	root_v.add_child(skin_hdr)
+	_step_identity_box.add_child(skin_hdr)
 
 	var skin_title := Label.new()
-	skin_title.text = "ASPECTO (OPCIONAL)"
+	skin_title.text = "ASPECTO"
 	skin_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	skin_title.add_theme_font_size_override("font_size", 11)
 	skin_title.modulate = UiPalette.TEXT_SECTION
 	skin_hdr.add_child(skin_title)
 
+	_skin_selected_label = Label.new()
+	_skin_selected_label.text = ""
+	_skin_selected_label.add_theme_font_size_override("font_size", 11)
+	_skin_selected_label.modulate = UiPalette.TEXT_SECONDARY
+	skin_hdr.add_child(_skin_selected_label)
+
 	var rand_skin_btn := UiChrome.make_icon_button(&"action_reset", "Elegir aspecto al azar", Vector2(28.0, 26.0), false)
 	rand_skin_btn.pressed.connect(_pick_random_skin)
 	skin_hdr.add_child(rand_skin_btn)
 
+	var skin_card := PanelContainer.new()
+	skin_card.add_theme_stylebox_override(
+		"panel",
+		DarkThemeFactory.make_transparent_glass_style(0.42, 0.36, 12)
+	)
+	_step_identity_box.add_child(skin_card)
+
 	var skin_grid := GridContainer.new()
-	skin_grid.columns = 3
+	skin_grid.columns = 2
 	skin_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	skin_grid.add_theme_constant_override("h_separation", 6)
-	skin_grid.add_theme_constant_override("v_separation", 6)
-	root_v.add_child(skin_grid)
+	skin_grid.add_theme_constant_override("h_separation", 8)
+	skin_grid.add_theme_constant_override("v_separation", 8)
+	skin_card.add_child(skin_grid)
 
 	_skin_buttons.clear()
 	for i: int in GameDataCatalog.SURVIVOR_SKINS.size():
@@ -156,9 +193,9 @@ func _build_ui() -> void:
 		btn.clip_text = true
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0.0, 36.0)
+		btn.custom_minimum_size = Vector2(0.0, 44.0)
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.add_theme_font_size_override("font_size", 11)
+		btn.add_theme_font_size_override("font_size", 12)
 		btn.pressed.connect(func() -> void:
 			_selected_skin_idx = s_idx
 			_refresh_skin_info()
@@ -166,24 +203,103 @@ func _build_ui() -> void:
 		skin_grid.add_child(btn)
 		_skin_buttons.append(btn)
 
-	_kit_summary_label = Label.new()
-	_kit_summary_label.text = "Kit inicial común: Pistola 9mm · Cuchillo · 45 balas · 2 vendas · 1 analgésico"
-	_kit_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_kit_summary_label.add_theme_font_size_override("font_size", 11)
-	_kit_summary_label.modulate = UiPalette.TEXT_SECONDARY
-	root_v.add_child(_kit_summary_label)
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_step_identity_box.add_child(spacer)
 
-	# Tarjeta compacta de atributos 4d6
+	var cta_row := HBoxContainer.new()
+	cta_row.add_theme_constant_override("separation", 10)
+	_step_identity_box.add_child(cta_row)
+
+	var back_btn := UiChrome.HorrorMenuButton.new("VOLVER", &"action_back", false, "ESC", 44.0)
+	back_btn.custom_minimum_size = Vector2(150.0, 44.0)
+	back_btn.pressed.connect(func() -> void: back_requested.emit())
+	cta_row.add_child(back_btn)
+
+	var next_btn := UiChrome.HorrorMenuButton.new("SIGUIENTE: TIRADA", &"action_continue", true, "ENTER", 46.0)
+	next_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	next_btn.pressed.connect(func() -> void: _set_step(CreatorStep.STATS))
+	cta_row.add_child(next_btn)
+
+
+func _build_step_stats(parent: VBoxContainer) -> void:
+	_step_stats_box = VBoxContainer.new()
+	_step_stats_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_step_stats_box.add_theme_constant_override("separation", 10)
+	parent.add_child(_step_stats_box)
+
+	# Resumen compacto del superviviente elegido + kit inicial común
+	var summary_card := PanelContainer.new()
+	summary_card.add_theme_stylebox_override(
+		"panel",
+		DarkThemeFactory.make_transparent_glass_style(0.42, 0.36, 10)
+	)
+	_step_stats_box.add_child(summary_card)
+
+	var summary_row := HBoxContainer.new()
+	summary_row.add_theme_constant_override("separation", 10)
+	summary_card.add_child(summary_row)
+
+	_summary_portrait = UiPortraitRing.new(42.0, false, true)
+	_summary_portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	summary_row.add_child(_summary_portrait)
+
+	var id_col := VBoxContainer.new()
+	id_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	id_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	id_col.add_theme_constant_override("separation", 2)
+	summary_row.add_child(id_col)
+
+	_summary_name_label = Label.new()
+	_summary_name_label.text = "RICK"
+	_summary_name_label.add_theme_font_size_override("font_size", 15)
+	_summary_name_label.modulate = UiPalette.TEXT_TITLE
+	id_col.add_child(_summary_name_label)
+
+	_summary_skin_label = Label.new()
+	_summary_skin_label.text = "Aspecto: Azul Acero"
+	_summary_skin_label.add_theme_font_size_override("font_size", 11)
+	_summary_skin_label.modulate = UiPalette.TEXT_SECONDARY
+	id_col.add_child(_summary_skin_label)
+
+	var ranged_slot := PanelContainer.new()
+	ranged_slot.add_theme_stylebox_override("panel", DarkThemeFactory.make_transparent_glass_style(0.45, 0.42, 4))
+	summary_row.add_child(ranged_slot)
+
+	_ranged_preview_icon = TextureRect.new()
+	_ranged_preview_icon.custom_minimum_size = Vector2(34.0, 28.0)
+	_ranged_preview_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_ranged_preview_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ranged_slot.add_child(_ranged_preview_icon)
+
+	var melee_slot := PanelContainer.new()
+	melee_slot.add_theme_stylebox_override("panel", DarkThemeFactory.make_transparent_glass_style(0.45, 0.42, 4))
+	summary_row.add_child(melee_slot)
+
+	_melee_preview_icon = TextureRect.new()
+	_melee_preview_icon.custom_minimum_size = Vector2(28.0, 28.0)
+	_melee_preview_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_melee_preview_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	melee_slot.add_child(_melee_preview_icon)
+
+	var kit_lbl := Label.new()
+	kit_lbl.text = "Kit inicial común: Pistola 9mm · Cuchillo · 45 balas · 2 vendas · 1 analgésico"
+	kit_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	kit_lbl.add_theme_font_size_override("font_size", 11)
+	kit_lbl.modulate = UiPalette.TEXT_SECONDARY
+	_step_stats_box.add_child(kit_lbl)
+
+	# Tarjeta de atributos 4d6
 	var stats_card := PanelContainer.new()
 	stats_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stats_card.add_theme_stylebox_override(
 		"panel",
 		DarkThemeFactory.make_transparent_glass_style(0.42, 0.36, 12)
 	)
-	root_v.add_child(stats_card)
+	_step_stats_box.add_child(stats_card)
 
 	var stats_v := VBoxContainer.new()
-	stats_v.add_theme_constant_override("separation", 8)
+	stats_v.add_theme_constant_override("separation", 10)
 	stats_card.add_child(stats_v)
 
 	var roll_hdr := HBoxContainer.new()
@@ -216,20 +332,48 @@ func _build_ui() -> void:
 	_stats_box.add_theme_constant_override("separation", 8)
 	stats_v.add_child(_stats_box)
 
-	# Botonera inferior
 	var cta_row := HBoxContainer.new()
 	cta_row.add_theme_constant_override("separation", 10)
-	root_v.add_child(cta_row)
+	_step_stats_box.add_child(cta_row)
 
-	var back_btn := UiChrome.HorrorMenuButton.new("VOLVER", &"action_back", false, "ESC", 44.0)
-	back_btn.custom_minimum_size = Vector2(160.0, 44.0)
-	back_btn.pressed.connect(func() -> void: back_requested.emit())
-	cta_row.add_child(back_btn)
+	var prev_step_btn := UiChrome.HorrorMenuButton.new("ATRÁS", &"action_back", false, "", 44.0)
+	prev_step_btn.custom_minimum_size = Vector2(150.0, 44.0)
+	prev_step_btn.pressed.connect(func() -> void: _set_step(CreatorStep.IDENTITY))
+	cta_row.add_child(prev_step_btn)
 
-	var confirm_btn := UiChrome.HorrorMenuButton.new("ENTRAR A LA ZONA", &"action_continue", true, "ENTER", 46.0)
+	var confirm_btn := UiChrome.HorrorMenuButton.new("ENTRAR A LA ZONA", &"action_continue", true, "", 46.0)
 	confirm_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	confirm_btn.pressed.connect(_on_confirm_pressed)
 	cta_row.add_child(confirm_btn)
+
+
+func _set_step(step: int) -> void:
+	_current_step = step
+	var is_identity: bool = (_current_step == CreatorStep.IDENTITY)
+	if _step_identity_box != null:
+		_step_identity_box.visible = is_identity
+	if _step_stats_box != null:
+		_step_stats_box.visible = not is_identity
+	if _step_subtitle != null:
+		_step_subtitle.text = (
+			"PASO 1 DE 2 · IDENTIDAD Y ASPECTO"
+			if is_identity
+			else "PASO 2 DE 2 · TIRADA DE ATRIBUTOS 4d6"
+		)
+	if not is_identity:
+		_refresh_summary_header()
+
+
+func _refresh_summary_header() -> void:
+	if _summary_name_label != null:
+		_summary_name_label.text = _get_sanitized_name().to_upper()
+	if not GameDataCatalog.SURVIVOR_SKINS.is_empty():
+		var skin_entry: Dictionary = GameDataCatalog.SURVIVOR_SKINS[_selected_skin_idx]
+		var skin_id: StringName = skin_entry["id"] as StringName
+		if _summary_skin_label != null:
+			_summary_skin_label.text = "Aspecto: %s" % str(skin_entry["label"])
+		if _summary_portrait != null:
+			_summary_portrait.set_portrait(DarkThemeFactory.get_portrait_texture(skin_id))
 
 
 func _reroll_stats() -> void:
@@ -310,23 +454,35 @@ func _refresh_skin_info() -> void:
 
 	var skin_entry: Dictionary = GameDataCatalog.SURVIVOR_SKINS[_selected_skin_idx]
 	var skin_id: StringName = skin_entry["id"] as StringName
+	if _skin_selected_label != null:
+		_skin_selected_label.text = str(skin_entry["label"]).to_upper()
+
 	var ranged_id: StringName = GameDataCatalog.STARTER_RANGED_ID
 	var melee_id: StringName = GameDataCatalog.STARTER_MELEE_ID
-	_ranged_preview_icon.texture = DarkThemeFactory.get_weapon_icon(ranged_id)
-	_ranged_preview_icon.tooltip_text = GameDataCatalog.get_weapon_display_name(ranged_id)
-	_melee_preview_icon.texture = DarkThemeFactory.get_weapon_icon(melee_id)
-	_melee_preview_icon.tooltip_text = GameDataCatalog.get_weapon_display_name(melee_id)
+	if _ranged_preview_icon != null:
+		_ranged_preview_icon.texture = DarkThemeFactory.get_weapon_icon(ranged_id)
+		_ranged_preview_icon.tooltip_text = GameDataCatalog.get_weapon_display_name(ranged_id)
+	if _melee_preview_icon != null:
+		_melee_preview_icon.texture = DarkThemeFactory.get_weapon_icon(melee_id)
+		_melee_preview_icon.tooltip_text = GameDataCatalog.get_weapon_display_name(melee_id)
 
 	if _diorama != null:
 		var tint_col: Color = GameDataCatalog.get_skin_tint(skin_id)
 		_diorama.show_single_preview(tint_col, {}, ranged_id, melee_id)
+
+	if _current_step == CreatorStep.STATS:
+		_refresh_summary_header()
+
+
+func _get_sanitized_name() -> String:
+	if _name_input == null:
+		return "Superviviente"
+	var final_name: String = _name_input.text.strip_edges()
+	return final_name if not final_name.is_empty() else "Superviviente"
 
 
 func _on_confirm_pressed() -> void:
 	var skin_id: StringName = GameDataCatalog.DEFAULT_SKIN_ID
 	if _selected_skin_idx >= 0 and _selected_skin_idx < GameDataCatalog.SURVIVOR_SKINS.size():
 		skin_id = GameDataCatalog.SURVIVOR_SKINS[_selected_skin_idx]["id"] as StringName
-	var final_name: String = _name_input.text.strip_edges()
-	if final_name.is_empty():
-		final_name = "Superviviente"
-	character_confirmed.emit(final_name, skin_id, _rolled_stats.duplicate())
+	character_confirmed.emit(_get_sanitized_name(), skin_id, _rolled_stats.duplicate())

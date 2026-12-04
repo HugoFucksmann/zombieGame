@@ -5,7 +5,6 @@ extends Resource
 ## Fuente única compartida de reglas y topes en `data/`.
 
 @export_group("Niveles y Puntos")
-@export var default_class_id: StringName = &"soldier"
 @export var max_level: int = 25
 @export var skill_points_per_level: int = 1
 @export var stat_points_per_level: int = 2

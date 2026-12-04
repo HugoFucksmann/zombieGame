@@ -2,20 +2,11 @@ class_name GameDataCatalog
 extends RefCounted
 
 ## Catálogo centralizado de rutas de Resources (.tres) y metadatos compartidos.
-## Incluye las 6 clases jugables, armas, equipamiento por zona, mods de armas, medicinas y munición.
+## Incluye armas, equipamiento por zona, mods de armas, medicinas, munición y aspectos de superviviente.
 
 const PROGRESSION_CONFIG_PATH: String = "res://data/progression/progression_config.tres"
 const SHARED_SKILL_TREE_PATH: String = "res://data/progression/shared_skill_tree.tres"
 const TREE_LAYOUT_CONFIG_PATH: String = "res://data/progression/tree_layout_config.tres"
-
-const CLASS_PATHS: Array[String] = [
-	"res://data/classes/breacher.tres",
-	"res://data/classes/sniper.tres",
-	"res://data/classes/gunslinger.tres",
-	"res://data/classes/hunter.tres",
-	"res://data/classes/soldier.tres",
-	"res://data/classes/raider.tres",
-]
 
 const RANGED_WEAPON_PATHS: Array[String] = [
 	"res://data/weapons/shotgun.tres",
@@ -103,7 +94,7 @@ const BLUEPRINT_DISPLAY_NAMES: Dictionary = {
 }
 
 const DEFAULT_SURVIVOR_TINT: Color = Color(0.24, 0.36, 0.52, 1.0)
-const DEFAULT_SKIN_ID: StringName = &"soldier"
+const DEFAULT_SKIN_ID: StringName = &"survivor_01"
 
 const STARTER_RANGED_ID: StringName = &"pistol"
 const STARTER_MELEE_ID: StringName = &"combat_knife"
@@ -117,24 +108,13 @@ const STARTER_MEDICINES: Dictionary = {
 }
 
 const SURVIVOR_SKINS: Array[Dictionary] = [
-	{"id": &"soldier", "label": "Táctico", "tint": Color(0.24, 0.36, 0.52, 1.0)},
-	{"id": &"breacher", "label": "Asalto", "tint": Color(0.55, 0.32, 0.24, 1.0)},
-	{"id": &"sniper", "label": "Centinela", "tint": Color(0.38, 0.34, 0.52, 1.0)},
-	{"id": &"hunter", "label": "Explorador", "tint": Color(0.28, 0.45, 0.28, 1.0)},
-	{"id": &"raider", "label": "Incursor", "tint": Color(0.52, 0.44, 0.22, 1.0)},
-	{"id": &"gunslinger", "label": "Tirador", "tint": Color(0.24, 0.44, 0.48, 1.0)},
+	{"id": &"survivor_01", "label": "Azul Acero", "tint": Color(0.24, 0.36, 0.52, 1.0)},
+	{"id": &"survivor_02", "label": "Óxido", "tint": Color(0.55, 0.32, 0.24, 1.0)},
+	{"id": &"survivor_03", "label": "Pizarra", "tint": Color(0.38, 0.34, 0.52, 1.0)},
+	{"id": &"survivor_04", "label": "Musgo", "tint": Color(0.28, 0.45, 0.28, 1.0)},
+	{"id": &"survivor_05", "label": "Ocre", "tint": Color(0.52, 0.44, 0.22, 1.0)},
+	{"id": &"survivor_06", "label": "Petróleo", "tint": Color(0.24, 0.44, 0.48, 1.0)},
 ]
-
-const CLASS_TINTS: Dictionary = {
-	&"soldier": Color(0.24, 0.36, 0.52, 1.0),
-	&"breacher": Color(0.55, 0.32, 0.24, 1.0),
-	&"sniper": Color(0.38, 0.34, 0.52, 1.0),
-	&"medic": Color(0.24, 0.48, 0.44, 1.0),
-	&"mechanic": Color(0.48, 0.38, 0.24, 1.0),
-	&"hunter": Color(0.28, 0.45, 0.28, 1.0),
-	&"raider": Color(0.52, 0.44, 0.22, 1.0),
-	&"gunslinger": Color(0.24, 0.44, 0.48, 1.0),
-}
 
 
 static func load_progression_config() -> ProgressionConfigData:
@@ -150,22 +130,6 @@ static func load_skill_tree() -> SkillTreeData:
 static func load_tree_layout_config() -> SkillTreeLayoutConfig:
 	var cfg := load(TREE_LAYOUT_CONFIG_PATH) as SkillTreeLayoutConfig
 	return cfg if cfg != null else SkillTreeLayoutConfig.new()
-
-
-static func load_all_classes() -> Array[CharacterClassData]:
-	var result: Array[CharacterClassData] = []
-	for path: String in CLASS_PATHS:
-		var cls := load(path) as CharacterClassData
-		if cls != null:
-			result.append(cls)
-	return result
-
-
-static func load_class_map() -> Dictionary:
-	var result: Dictionary = {}
-	for cls: CharacterClassData in load_all_classes():
-		result[cls.class_id] = cls
-	return result
 
 
 static func load_ranged_weapons() -> Array[RangedWeaponData]:
@@ -345,7 +309,7 @@ static func get_skin_tint(skin_id: StringName) -> Color:
 	for entry: Dictionary in SURVIVOR_SKINS:
 		if entry["id"] == skin_id:
 			return entry["tint"] as Color
-	return CLASS_TINTS.get(skin_id, DEFAULT_SURVIVOR_TINT) as Color
+	return DEFAULT_SURVIVOR_TINT
 
 
 static func pick_random_skin_id(exclude_id: StringName = &"") -> StringName:
@@ -356,10 +320,6 @@ static func pick_random_skin_id(exclude_id: StringName = &"") -> StringName:
 	if pool.is_empty():
 		return DEFAULT_SKIN_ID
 	return pool[randi() % pool.size()]
-
-
-static func get_class_tint(class_id: StringName) -> Color:
-	return get_skin_tint(class_id)
 
 
 static func format_blueprint_list(bp_ids: Array) -> String:

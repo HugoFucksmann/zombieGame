@@ -10,7 +10,6 @@ const BASE_GRID_ROWS: int = 4
 const MAX_GRID_ROWS: int = 13
 
 var char_id: StringName
-var class_data: CharacterClassData
 var templates: Dictionary = {} # item_id -> Resource
 var id_gen: IdGenerator
 
@@ -51,19 +50,17 @@ var active_ranged_slot: int:
 
 func _init(
 	p_char_id: StringName,
-	p_class_data: CharacterClassData = null,
 	p_templates: Dictionary = {},
 	p_id_gen: IdGenerator = null,
 	p_populate_starting_gear: bool = true,
 	p_starting_melee_override: StringName = &""
 ) -> void:
 	char_id = p_char_id
-	class_data = p_class_data
 	id_gen = p_id_gen if p_id_gen != null else IdGenerator.new()
 	templates = p_templates if not p_templates.is_empty() else GameDataCatalog.load_all_item_templates()
 	backpack = GridInventoryLogic.new(BASE_GRID_COLUMNS, BASE_GRID_ROWS, MAX_GRID_ROWS)
 	_armor = InventoryArmorLogic.new(backpack, templates, BASE_GRID_ROWS, MAX_GRID_ROWS)
-	_weapons = InventoryWeaponsLogic.new(class_data, templates, backpack, id_gen)
+	_weapons = InventoryWeaponsLogic.new(templates, backpack, id_gen)
 
 	if not p_populate_starting_gear:
 		_armor.refresh_backpack_rows()
@@ -261,16 +258,15 @@ func to_snapshot() -> Dictionary:
 
 
 func to_dict() -> Dictionary:
-	return InventorySerializationLogic.to_dict(char_id, class_data, backpack, _armor, _weapons)
+	return InventorySerializationLogic.to_dict(char_id, backpack, _armor, _weapons)
 
 
 static func from_dict(
 	data: Dictionary,
-	p_class_data: CharacterClassData,
 	p_templates: Dictionary = {},
 	p_id_gen: IdGenerator = null
 ) -> CharacterInventoryLogic:
 	var cid := StringName(str(data.get("char_id", "")))
-	var inv := CharacterInventoryLogic.new(cid, p_class_data, p_templates, p_id_gen, false)
+	var inv := CharacterInventoryLogic.new(cid, p_templates, p_id_gen, false)
 	InventorySerializationLogic.apply_from_dict(data, inv.backpack, inv.templates, inv._armor, inv._weapons)
 	return inv

@@ -16,6 +16,3 @@ Herramientas fuera del runtime del juego para la migración inicial y validació
 - `validate_skill_tree.py`: validador offline (no requiere Godot) que verifica las 14 secciones, simetría, conteos y paridad 1:1 contra `golden_skill_tree_snapshot.json`.
 - `validate_skill_tree.gd`: validador headless en Godot (`godot --headless --script res://tools/skill_tree/validate_skill_tree.gd`).
 
-## Nota conocida (legacy sin alterar)
-
-- El nodo `zone_dist_3` en `data/progression/sections/zone_distancia.tres` define `"pistol_damage_mult"` en `bonuses_per_rank` con `weapon_category = -1`, mientras que el sector Pistolero utiliza `weapon_category = 2` (`PISTOL`) con `"ranged_damage_mult"`. Se mantiene documentado sin modificar el balance.

@@ -22,7 +22,6 @@ var parent_weapon_inst: ItemInstanceLogic
 var char_id: StringName = &""
 var bound_inst: ItemInstanceLogic
 var templates: Dictionary = {}
-var class_data: CharacterClassData
 var is_active_weapon: bool = false
 
 var _hovering: bool = false
@@ -64,20 +63,18 @@ func bind_state(
 	p_char_id: StringName,
 	p_inst: ItemInstanceLogic,
 	p_templates: Dictionary,
-	p_class_data: CharacterClassData,
 	p_active: bool
 ) -> void:
 	char_id = p_char_id
 	bound_inst = p_inst
 	templates = p_templates
-	class_data = p_class_data
 	is_active_weapon = p_active
 	queue_redraw()
 
 
 func _get_tooltip(_at_position: Vector2) -> String:
 	if bound_inst != null:
-		var base_tip: String = InventoryItemVisuals.build_item_tooltip(bound_inst, templates, class_data)
+		var base_tip: String = InventoryItemVisuals.build_item_tooltip(bound_inst, templates)
 		return base_tip + "\n[Arrastrar o clic derecho para quitar]"
 	if slot_kind == &"melee_slot":
 		return "Melee · Solo armas cuerpo a cuerpo"

@@ -2,7 +2,7 @@ class_name SkillNodeData
 extends Resource
 
 ## Nodo del árbol compartido de habilidades (grafo radial tipo Path of Exile).
-## Soporta conexiones bidireccionales, nodos de inicio gratuitos por clase,
+## Soporta conexiones bidireccionales, nodos de inicio libres,
 ## bonos específicos por categoría de arma y estado pendiente configurable.
 
 enum NodeType {
@@ -43,9 +43,8 @@ enum ClusterTheme {
 @export var cluster_center: Vector2 = Vector2.ZERO
 @export var cluster_radius: float = 0.0
 
-@export_group("Inicio y Restricciones")
+@export_group("Origen y Arma")
 @export var is_starting_node: bool = false
-@export var starting_class_id: StringName = &""
 ## Categoría de arma a distancia (RangedWeaponData.WeaponCategory) o -1 si aplica a todas/general.
 @export var weapon_category: int = -1
 
@@ -56,9 +55,6 @@ enum ClusterTheme {
 
 @export_group("Bonos")
 ## Diccionario de bonos por rango, p. ej. {"ranged_damage_mult": 0.08, "max_hp_mult": 0.06}.
-## Nota conocida (legacy sin corregir): el nodo `zone_dist_3` usa `"pistol_damage_mult"` con
-## `weapon_category = -1`, mientras los nodos del sector Pistolero usan `weapon_category = PISTOL`
-## junto con `"ranged_damage_mult"`. Ambas rutas se mantienen equivalentes hasta normalización futura.
 @export var bonuses_per_rank: Dictionary = {}
 ## Planos de base o utilidades exclusivas desbloqueadas al activar el nodo.
 @export var unlocked_blueprints: Array[StringName] = []

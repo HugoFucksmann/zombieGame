@@ -24,7 +24,7 @@ SECTIONS_DIR = ROOT / "data" / "progression" / "sections"
 LAYOUT_PATH = ROOT / "data" / "progression" / "tree_layout_config.tres"
 SNAPSHOT_PATH = Path(__file__).resolve().parent / "golden_skill_tree_snapshot.json"
 
-# Definición de las 14 secciones (SectionKind: 0=CENTER_RING, 1=OUTER_RING, 2=CLASS_SECTOR, 3=UTILITY_ZONE)
+# Definición de las 14 secciones (SectionKind: 0=CENTER_RING, 1=OUTER_RING, 2=BRANCH_SECTOR, 3=UTILITY_ZONE)
 SECTION_SPECS = [
     {
         "file": "center_hex1.tres",
@@ -47,54 +47,54 @@ SECTION_SPECS = [
     {
         "file": "class_soldier.tres",
         "section_id": "class_soldier",
-        "section_title": "Sector Soldado",
+        "section_title": "Rama Rifles",
         "section_kind": 2,
-        "label_text": "SOLDADO (RIFLES)",
+        "label_text": "RIFLES",
         "label_pos": (0.0, -1755.0),
         "prefixes": ("start_soldier", "soldier_"),
     },
     {
         "file": "class_sniper.tres",
         "section_id": "class_sniper",
-        "section_title": "Sector Francotirador",
+        "section_title": "Rama Precisión",
         "section_kind": 2,
-        "label_text": "FRANCOTIRADOR",
+        "label_text": "PRECISIÓN",
         "label_pos": (1520.0, -878.0),
         "prefixes": ("start_sniper", "sniper_"),
     },
     {
         "file": "class_hunter.tres",
         "section_id": "class_hunter",
-        "section_title": "Sector Cazador",
+        "section_title": "Rama Arco y Caza",
         "section_kind": 2,
-        "label_text": "CAZADOR (ARCOS)",
+        "label_text": "ARCO Y CAZA",
         "label_pos": (1520.0, 878.0),
         "prefixes": ("start_hunter", "hunter_"),
     },
     {
         "file": "class_raider.tres",
         "section_id": "class_raider",
-        "section_title": "Sector Asaltante",
+        "section_title": "Rama Subfusiles",
         "section_kind": 2,
-        "label_text": "ASALTANTE (SUBFUSIL)",
+        "label_text": "SUBFUSILES",
         "label_pos": (0.0, 1758.0),
         "prefixes": ("start_raider", "raider_"),
     },
     {
         "file": "class_breacher.tres",
         "section_id": "class_breacher",
-        "section_title": "Sector Breacher",
+        "section_title": "Rama Escopetas",
         "section_kind": 2,
-        "label_text": "BREACHER (ESCOPETAS)",
+        "label_text": "ESCOPETAS",
         "label_pos": (-1520.0, 878.0),
         "prefixes": ("start_breacher", "breacher_"),
     },
     {
         "file": "class_gunslinger.tres",
         "section_id": "class_gunslinger",
-        "section_title": "Sector Pistolero",
+        "section_title": "Rama Pistolas",
         "section_kind": 2,
-        "label_text": "PISTOLERO",
+        "label_text": "PISTOLAS",
         "label_pos": (-1520.0, -878.0),
         "prefixes": ("start_gunslinger", "gunslinger_"),
     },
@@ -223,7 +223,7 @@ def parse_monolithic_tree(text: str) -> list[dict]:
             if key == "bonuses_per_rank":
                 node[key], i = parse_bonuses(body_lines, i)
                 continue
-            elif key in ("skill_id", "cluster_id", "starting_class_id"):
+            elif key in ("skill_id", "cluster_id"):
                 m = re.match(r'&"([^"]*)"', val)
                 node[key] = m.group(1) if m else ""
             elif key in ("display_name", "branch_name", "description", "pending_note"):

@@ -5,7 +5,6 @@ extends Node
 ## - Mantiene CharacterProgressionLogic por char_id.
 ## - Otorga XP únicamente al personaje controlado actualmente por el usuario.
 
-var catalog: ClassCatalog = ClassCatalog.new()
 var config: ProgressionConfigData
 var skill_tree: SkillTreeData
 var profiles: Dictionary = {} # char_id -> CharacterProgressionLogic
@@ -13,7 +12,6 @@ var active_char_id: StringName = &""
 
 
 func _ready() -> void:
-	catalog.load_defaults()
 	config = _get_config()
 	skill_tree = _get_skill_tree()
 	EventBus.character_switched.connect(_on_character_switched)
@@ -38,7 +36,7 @@ func _get_skill_tree() -> SkillTreeData:
 
 func register_character(char_id: StringName, skin_id: StringName = GameDataCatalog.DEFAULT_SKIN_ID, rolled_stats: Dictionary = {}) -> CharacterProgressionLogic:
 	var resolved_skin: StringName = skin_id if skin_id != &"" else GameDataCatalog.DEFAULT_SKIN_ID
-	var prog := CharacterProgressionLogic.new(char_id, null, rolled_stats, _get_config(), _get_skill_tree(), resolved_skin)
+	var prog := CharacterProgressionLogic.new(char_id, rolled_stats, _get_config(), _get_skill_tree(), resolved_skin)
 	if _equipment_cache.has(char_id):
 		prog.set_equipment_bonuses(_equipment_cache[char_id])
 	profiles[char_id] = prog
@@ -166,7 +164,7 @@ func import_state(data: Dictionary) -> void:
 		if str(p_dict.get("char_id", "")).is_empty():
 			p_dict = p_dict.duplicate()
 			p_dict["char_id"] = str(k)
-		var prog: CharacterProgressionLogic = CharacterProgressionLogic.from_dict(p_dict, null, _get_config(), _get_skill_tree())
+		var prog: CharacterProgressionLogic = CharacterProgressionLogic.from_dict(p_dict, _get_config(), _get_skill_tree())
 		if prog != null and prog.char_id != &"":
 			profiles[prog.char_id] = prog
 

@@ -41,13 +41,13 @@ static func load_texture(res_path: String) -> Texture2D:
 	return tex
 
 
-static func get_portrait_texture(class_id: StringName) -> Texture2D:
-	var cid: String = str(class_id).strip_edges().to_lower()
-	if cid.is_empty():
-		cid = "soldier"
-	var tex: Texture2D = load_texture("%s%s.png" % [DIR_PORTRAITS, cid])
+static func get_portrait_texture(skin_id: StringName) -> Texture2D:
+	var sid: String = str(skin_id).strip_edges().to_lower()
+	if sid.is_empty():
+		sid = "survivor_01"
+	var tex: Texture2D = load_texture("%s%s.png" % [DIR_PORTRAITS, sid])
 	if tex == null:
-		tex = load_texture("%ssoldier.png" % DIR_PORTRAITS)
+		tex = load_texture("%ssurvivor_01.png" % DIR_PORTRAITS)
 	return tex
 
 

@@ -14,7 +14,7 @@ static func resolve_icon_id(node: SkillNodeData) -> StringName:
 	if node.node_type == SkillNodeData.NodeType.CENTER:
 		return _resolve_bonus_icon(node, &"skill_star")
 	if node.node_type == SkillNodeData.NodeType.START:
-		return _resolve_weapon_cat_icon(node.starting_class_id, &"skill_star")
+		return _resolve_start_node_icon(node.skill_id, &"skill_star")
 
 	var bonuses: Dictionary = node.bonuses_per_rank
 	if bonuses.is_empty():
@@ -55,7 +55,7 @@ static func _resolve_bonus_icon(node: SkillNodeData, fallback: StringName) -> St
 		return &"skill_ammo"
 	if bonuses.has("recoil_reduction_mult") or bonuses.has("spread_reduction_mult"):
 		return &"skill_recoil"
-	if bonuses.has("ranged_damage_mult") or bonuses.has("pistol_damage_mult") or bonuses.has("low_mag_damage_mult") or bonuses.has("stationary_damage_mult") or bonuses.has("close_range_damage_mult") or bonuses.has("point_blank_damage_mult"):
+	if bonuses.has("ranged_damage_mult") or bonuses.has("low_mag_damage_mult") or bonuses.has("stationary_damage_mult") or bonuses.has("close_range_damage_mult") or bonuses.has("point_blank_damage_mult"):
 		if node.weapon_category >= 0:
 			return _weapon_category_enum_to_icon(node.weapon_category)
 		return &"skill_ranged"
@@ -106,19 +106,19 @@ static func _weapon_category_enum_to_icon(cat_int: int) -> StringName:
 	return &"skill_ranged"
 
 
-static func _resolve_weapon_cat_icon(class_id: StringName, fallback: StringName) -> StringName:
-	match class_id:
-		&"soldier":
+static func _resolve_start_node_icon(skill_id: StringName, fallback: StringName) -> StringName:
+	match skill_id:
+		&"start_soldier":
 			return &"skill_rifle"
-		&"sniper":
+		&"start_sniper":
 			return &"skill_sniper"
-		&"hunter":
+		&"start_hunter":
 			return &"skill_bow"
-		&"raider":
+		&"start_raider":
 			return &"skill_smg"
-		&"breacher":
+		&"start_breacher":
 			return &"skill_shotgun"
-		&"gunslinger":
+		&"start_gunslinger":
 			return &"skill_pistol"
 	return fallback
 

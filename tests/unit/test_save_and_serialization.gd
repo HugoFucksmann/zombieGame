@@ -76,7 +76,7 @@ func _test_character_inventory_json_roundtrip() -> void:
 	var templates: Dictionary = GameDataCatalog.load_all_item_templates()
 	var id_gen := IdGenerator.new()
 
-	var inv := CharacterInventoryLogic.new(&"char_000001", null, templates, id_gen)
+	var inv := CharacterInventoryLogic.new(&"char_000001", templates, id_gen)
 	inv.update_grid_capacity(1)
 	assert_eq(inv.add_item_to_backpack(&"eq_head_riot", 1), 1, "adds helmet")
 	var helmet := inv.backpack.find_first_instance_by_id(&"eq_head_riot")
@@ -89,7 +89,7 @@ func _test_character_inventory_json_roundtrip() -> void:
 	inv.sync_ammo(&"shotgun", 4, 16)
 
 	var raw_inv: Dictionary = _json_roundtrip(inv.to_dict())
-	var restored: CharacterInventoryLogic = CharacterInventoryLogic.from_dict(raw_inv, null, templates, id_gen)
+	var restored: CharacterInventoryLogic = CharacterInventoryLogic.from_dict(raw_inv, templates, id_gen)
 	assert_eq(restored.char_id, &"char_000001", "preserves char_id")
 	assert_eq(restored.active_ranged_slot, 1, "preserves active_ranged_slot")
 	assert_true(restored.secondary_weapon != null and restored.secondary_weapon.mag_ammo == 4, "preserves secondary shotgun mag ammo")
@@ -102,9 +102,9 @@ func _test_community_roster_json_roundtrip() -> void:
 	var roster := CommunityRosterLogic.new(&"comm_alpha")
 	var stats := StatUpgradeLogic.roll_all_stats()
 	var c0 := Color(0.24, 0.36, 0.52, 1.0)
-	roster.recruit_member(&"c1", "Rick", &"soldier", stats, c0)
-	roster.recruit_member(&"c2", "Elena", &"breacher", stats, Color.GREEN)
-	roster.recruit_member(&"c3", "Vera", &"sniper", stats, Color.PURPLE)
+	roster.recruit_member(&"c1", "Rick", &"survivor_01", stats, c0)
+	roster.recruit_member(&"c2", "Elena", &"survivor_02", stats, Color.GREEN)
+	roster.recruit_member(&"c3", "Vera", &"survivor_03", stats, Color.PURPLE)
 	roster.mark_vitals_initialized(&"c1")
 	roster.set_member_vitals(&"c1", 82.5, 125.0)
 	roster.toggle_companion(&"c2")
@@ -116,20 +116,19 @@ func _test_community_roster_json_roundtrip() -> void:
 	assert_eq(restored.active_char_id, &"c1", "preserves active_char_id")
 	assert_eq(restored.companion_ids.size(), 1, "preserves companion count")
 	assert_eq(restored.companion_ids[0], &"c2", "preserves companion id")
-	assert_eq(restored.members[&"c1"]["skin_id"], &"soldier", "preserves skin_id across JSON")
+	assert_eq(restored.members[&"c1"]["skin_id"], &"survivor_01", "preserves skin_id across JSON")
 	assert_true(restored.is_vitals_initialized(&"c1"), "preserves vitals_initialized flag")
 	assert_near(float(restored.members[&"c1"]["hp"]), 82.5, 0.01, "preserves member HP")
 	assert_near(float(restored.members[&"c1"]["max_hp"]), 125.0, 0.01, "preserves member max_hp")
 	assert_false(restored.is_alive(&"c3"), "preserves permadeath status")
 	assert_near((restored.members[&"c1"]["tint_color"] as Color).r, c0.r, 0.01, "preserves tint_color")
 
-	# Legacy save con class_id sin skin_id hace fallback limpio
-	var legacy_roster_raw: Dictionary = raw.duplicate(true)
-	var m_dict: Dictionary = legacy_roster_raw["members"] as Dictionary
+	# Si falta skin_id en un guardado, usa DEFAULT_SKIN_ID directamente
+	var no_skin_raw: Dictionary = raw.duplicate(true)
+	var m_dict: Dictionary = no_skin_raw["members"] as Dictionary
 	(m_dict["c1"] as Dictionary).erase("skin_id")
-	(m_dict["c1"] as Dictionary)["class_id"] = "raider"
-	var legacy_restored := CommunityRosterLogic.from_dict(legacy_roster_raw)
-	assert_eq(legacy_restored.members[&"c1"]["skin_id"], &"raider", "falls back to legacy class_id for skin_id")
+	var default_skin_restored := CommunityRosterLogic.from_dict(no_skin_raw)
+	assert_eq(default_skin_restored.members[&"c1"]["skin_id"], GameDataCatalog.DEFAULT_SKIN_ID, "defaults missing skin_id to DEFAULT_SKIN_ID")
 
 
 func _test_character_progression_json_roundtrip() -> void:
@@ -141,7 +140,7 @@ func _test_character_progression_json_roundtrip() -> void:
 		StatDefinitionData.STAT_CARRY_CAPACITY: 16,
 		StatDefinitionData.STAT_DODGE_COOLDOWN: 10,
 	}
-	var prog := CharacterProgressionLogic.new(&"c1", null, rolled, &"raider")
+	var prog := CharacterProgressionLogic.new(&"c1", rolled, null, null, &"survivor_04")
 	prog.add_xp(140)
 	assert_true(prog.invest_skill(&"start_breacher"), "opens start_breacher origin node")
 	assert_true(prog.invest_skill(&"breacher_l1"), "invests connected breacher_l1 skill")
@@ -153,9 +152,9 @@ func _test_character_progression_json_roundtrip() -> void:
 	(raw["skill_ranks"] as Dictionary)["nonexistent_skill"] = 3
 	(raw["skill_ranks"] as Dictionary)["start_soldier"] = 1
 
-	var restored := CharacterProgressionLogic.from_dict(raw, null)
+	var restored := CharacterProgressionLogic.from_dict(raw)
 	assert_eq(restored.char_id, &"c1", "preserves progression char_id")
-	assert_eq(restored.skin_id, &"raider", "preserves progression skin_id")
+	assert_eq(restored.skin_id, &"survivor_04", "preserves progression skin_id")
 	assert_eq(restored.level, prog.level, "preserves level")
 	assert_eq(restored.xp, prog.xp, "preserves remainder XP")
 	assert_eq(int(restored.skill_ranks.get(&"start_breacher", 0)), 1, "preserves chosen breacher starting node")
@@ -166,21 +165,20 @@ func _test_character_progression_json_roundtrip() -> void:
 	assert_eq(int(restored.rolled_base_stats.get(StatDefinitionData.STAT_CARRY_CAPACITY, 0)), 16, "preserves rolled base stat")
 
 	# Guardado de nivel 1 sin ningún nodo comprado no debe autoinyectar nodos START
-	var empty_prog := CharacterProgressionLogic.new(&"c_empty", null, rolled, &"hunter")
-	var empty_restored := CharacterProgressionLogic.from_dict(_json_roundtrip(empty_prog.to_dict()), null)
+	var empty_prog := CharacterProgressionLogic.new(&"c_empty", rolled, null, null, &"survivor_05")
+	var empty_restored := CharacterProgressionLogic.from_dict(_json_roundtrip(empty_prog.to_dict()))
 	assert_true(empty_restored.skill_ranks.is_empty(), "empty level-1 save stays with 0 owned skill nodes")
 	assert_eq(empty_restored.available_skill_points, 1, "empty level-1 save keeps 1 skill point")
 
-	# Legacy save sin skin_id usa class_id como respaldo cosmético
-	var legacy_prog := CharacterProgressionLogic.from_dict({
+	# Guardado sin skin_id usa DEFAULT_SKIN_ID directamente
+	var no_skin_prog := CharacterProgressionLogic.from_dict({
 		"char_id": "c_leg",
-		"class_id": "gunslinger",
 		"level": 1,
 		"available_skill_points": 1,
 		"available_stat_points": 2,
 		"skill_ranks": {},
-	}, null)
-	assert_eq(legacy_prog.skin_id, &"gunslinger", "falls back to legacy class_id for progression skin_id")
+	})
+	assert_eq(no_skin_prog.skin_id, GameDataCatalog.DEFAULT_SKIN_ID, "defaults missing progression skin_id to DEFAULT_SKIN_ID")
 
 
 func _test_zombie_record_and_sim_json_roundtrip() -> void:

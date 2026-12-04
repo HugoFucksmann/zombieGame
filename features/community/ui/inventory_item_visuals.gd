@@ -208,7 +208,7 @@ static func draw_item_graphic(canvas: Control, rect: Rect2, item_id: StringName,
 			canvas.draw_rect(Rect2(Vector2(bx, c.y - s * 0.58), Vector2(s * 0.28, s * 1.16)), accent, false, 1.4)
 
 
-static func build_item_tooltip(inst: ItemInstanceLogic, templates: Dictionary, _class_data: CharacterClassData = null) -> String:
+static func build_item_tooltip(inst: ItemInstanceLogic, templates: Dictionary) -> String:
 	if inst == null:
 		return ""
 	var tmpl: Resource = inst.get_template(templates)

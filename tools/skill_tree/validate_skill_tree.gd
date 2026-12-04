@@ -27,7 +27,7 @@ func _init() -> void:
 					errors.append_array(SkillTreeRingTemplate.validate_center_ring(sec))
 				SkillTreeSectionData.SectionKind.OUTER_RING:
 					errors.append_array(SkillTreeRingTemplate.validate_outer_ring(sec))
-				SkillTreeSectionData.SectionKind.CLASS_SECTOR:
+				SkillTreeSectionData.SectionKind.BRANCH_SECTOR:
 					errors.append_array(SkillTreeSectorTemplate.validate_section(sec))
 				SkillTreeSectionData.SectionKind.UTILITY_ZONE:
 					errors.append_array(SkillTreeZoneTemplate.validate_section(sec))

@@ -38,14 +38,13 @@ static func to_dict(prog: CharacterProgressionLogic) -> Dictionary:
 
 static func from_dict(
 	data: Dictionary,
-	p_class_data: CharacterClassData = null,
 	p_config: ProgressionConfigData = null,
 	p_skill_tree: SkillTreeData = null
 ) -> CharacterProgressionLogic:
 	var cfg: ProgressionConfigData = p_config if p_config != null else GameDataCatalog.load_progression_config()
 	var cid := StringName(str(data.get("char_id", "")))
-	var fallback_skin: String = String(p_class_data.class_id) if (p_class_data != null and p_class_data.class_id != &"") else String(GameDataCatalog.DEFAULT_SKIN_ID)
-	var skin_id := StringName(str(data.get("skin_id", data.get("class_id", fallback_skin))))
+	var raw_skin: String = str(data.get("skin_id", ""))
+	var skin_id := StringName(raw_skin) if not raw_skin.is_empty() else GameDataCatalog.DEFAULT_SKIN_ID
 	var rolled_in: Dictionary = {}
 	var raw_rolled: Variant = data.get("rolled_base_stats", {})
 	if raw_rolled is Dictionary:
@@ -54,7 +53,7 @@ static func from_dict(
 			if StatDefinitionData.is_rolled_stat(s_id):
 				rolled_in[s_id] = clampi(int((raw_rolled as Dictionary)[k]), cfg.stat_roll_min, cfg.stat_roll_max)
 
-	var prog := CharacterProgressionLogic.new(cid, p_class_data, rolled_in, cfg, p_skill_tree, skin_id)
+	var prog := CharacterProgressionLogic.new(cid, rolled_in, cfg, p_skill_tree, skin_id)
 	prog.level = clampi(int(data.get("level", 1)), 1, cfg.max_level)
 	prog.xp_to_next = maxi(1, int(data.get("xp_to_next", cfg.get_xp_for_level(prog.level))))
 	prog.xp = clampi(int(data.get("xp", 0)), 0, maxi(0, prog.xp_to_next - 1))

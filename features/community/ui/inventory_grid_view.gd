@@ -20,7 +20,6 @@ var cell_size: float = 48.0
 var grid_logic: GridInventoryLogic
 var templates: Dictionary = {}
 var char_id: StringName = &""
-var class_data: CharacterClassData
 var selected_instance_id: StringName = &""
 var locked_override: bool = false
 
@@ -45,7 +44,6 @@ func configure(
 	p_grid: GridInventoryLogic,
 	p_templates: Dictionary,
 	p_char_id: StringName,
-	p_class_data: CharacterClassData,
 	p_cell_size: float = 36.0,
 	p_locked_override: bool = false,
 	p_selected_id: StringName = &""
@@ -54,7 +52,6 @@ func configure(
 	grid_logic = p_grid
 	templates = p_templates
 	char_id = p_char_id
-	class_data = p_class_data
 	cell_size = p_cell_size
 	locked_override = p_locked_override
 	selected_instance_id = p_selected_id
@@ -85,7 +82,7 @@ func _get_tooltip(at_position: Vector2) -> String:
 	var inst: ItemInstanceLogic = grid_logic.get_item_at(cell)
 	if inst == null:
 		return ""
-	return InventoryItemVisuals.build_item_tooltip(inst, templates, class_data)
+	return InventoryItemVisuals.build_item_tooltip(inst, templates)
 
 
 func _gui_input(event: InputEvent) -> void:

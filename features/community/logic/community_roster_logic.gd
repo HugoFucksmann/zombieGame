@@ -208,7 +208,7 @@ func to_dict() -> Dictionary:
 		members_out[String(cid)] = {
 			"id": String(cid),
 			"name": str(rec.get("name", "")),
-			"skin_id": String(rec.get("skin_id", rec.get("class_id", String(GameDataCatalog.DEFAULT_SKIN_ID)))),
+			"skin_id": String(rec.get("skin_id", GameDataCatalog.DEFAULT_SKIN_ID)),
 			"rolled_stats": rolled_out,
 			"tint_color": [col.r, col.g, col.b, col.a],
 			"alive": bool(rec.get("alive", true)),
@@ -272,10 +272,11 @@ static func from_dict(data: Dictionary) -> CommunityRosterLogic:
 		var m_hp: float = maxf(1.0, float(m_raw.get("max_hp", 100.0)))
 		var alive: bool = bool(m_raw.get("alive", true))
 		var cur_hp: float = clampf(float(m_raw.get("hp", m_hp)), 0.0 if not alive else 1.0, m_hp)
+		var raw_skin := StringName(str(m_raw.get("skin_id", "")))
 		roster.members[m_id] = {
 			"id": m_id,
 			"name": str(m_raw.get("name", String(m_id))),
-			"skin_id": StringName(str(m_raw.get("skin_id", m_raw.get("class_id", String(GameDataCatalog.DEFAULT_SKIN_ID))))),
+			"skin_id": raw_skin if raw_skin != &"" else GameDataCatalog.DEFAULT_SKIN_ID,
 			"rolled_stats": rolled,
 			"tint_color": col,
 			"alive": alive,

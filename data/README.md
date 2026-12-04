@@ -6,7 +6,7 @@ Definiciones basadas en `Resource` personalizados (`.gd`) e instancias editables
 
 - `ranged_weapon_data.gd` (`RangedWeaponData`): 6 familias de armas a distancia, miras y perfil de cámara.
 - `melee_weapon_data.gd` (`MeleeWeaponData`): armas cuerpo a cuerpo y probabilidades de desmembrar, derribar o muerte instantánea.
-- `character_class_data.gd` (`CharacterClassData`), `skill_node_data.gd` (`SkillNodeData`), `skill_tree_section_data.gd` (`SkillTreeSectionData`), `skill_tree_layout_config.gd` (`SkillTreeLayoutConfig`) y `skill_tree_data.gd` (`SkillTreeData`): clases, nodos, secciones editables y árbol compartido de 174 nodos.
+- `skill_node_data.gd` (`SkillNodeData`), `skill_tree_section_data.gd` (`SkillTreeSectionData`), `skill_tree_layout_config.gd` (`SkillTreeLayoutConfig`) y `skill_tree_data.gd` (`SkillTreeData`): nodos, secciones editables y árbol compartido de 174 nodos.
 - `stat_definition_data.gd` (`StatDefinitionData`): los 7 atributos del personaje (6 base tirados con `4d6` descartando el menor + `damage_reduction` iniciando en `0%`, con `mobility` unificada).
 - `progression_config_data.gd` (`ProgressionConfigData`): fuente única de verdad para nivel máximo (`25`), puntos por nivel, curva de XP (`100 + 40 × (nivel − 1)`), recompensas por tipo de zombi, factores de tirada, clamps de combate/movilidad, topes de stats (`9` en carga, `10` en el resto) y filas base/máximas de mochila (`4..13`).
 - `equipment_data.gd` (`EquipmentData`): piezas de equipo por zona (`HEAD`, `BODY`, `FEET`), bonos de stats (`mobility_mult_bonus`, etc.) y filas extra de mochila.
@@ -19,9 +19,7 @@ Definiciones basadas en `Resource` personalizados (`.gd`) e instancias editables
 
 ## Instancias (`.tres`)
 
-- `progression/`: `progression_config.tres`, `tree_layout_config.tres`, `shared_skill_tree.tres` (ensambla 14 secciones) y `sections/*.tres` (fuente de verdad por sección: `center_hex1`, `outer_hex2`, 6 sectores de clase y 6 zonas de utilidad).
-  - *Nota conocida*: `zone_dist_3` en `sections/zone_distancia.tres` conserva `"pistol_damage_mult"` con `weapon_category = -1` (legacy equivalente a `weapon_category = PISTOL` + `"ranged_damage_mult"`).
-- `classes/`: **6 clases jugables** (`breacher`, `gunslinger`, `hunter`, `raider`, `sniper`, `soldier`).
+- `progression/`: `progression_config.tres`, `tree_layout_config.tres`, `shared_skill_tree.tres` (ensambla 14 secciones) y `sections/*.tres` (fuente de verdad por sección: `center_hex1`, `outer_hex2`, 6 ramas de especialización por arma y 6 zonas de utilidad).
 - `weapons/`: **6** armas a distancia y **5** armas melee.
 - `equipment/`: **12** piezas de armadura/ropa (3 por cada zona corporal).
 - `mods/`: **11** mods de arma.

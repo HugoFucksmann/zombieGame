@@ -24,7 +24,6 @@ var nodes: Array[SkillNodeData]:
 		_invalidate_index()
 
 var _node_by_id: Dictionary = {} # StringName -> SkillNodeData
-var _start_by_class: Dictionary = {} # StringName -> SkillNodeData
 var _neighbors_by_id: Dictionary = {} # StringName -> Array[StringName]
 var _cluster_summaries_cache: Array[Dictionary] = []
 var _index_dirty: bool = true
@@ -54,7 +53,6 @@ func _ensure_index() -> void:
 		return
 
 	_node_by_id.clear()
-	_start_by_class.clear()
 	_neighbors_by_id.clear()
 	_cluster_summaries_cache.clear()
 
@@ -71,9 +69,6 @@ func _ensure_index() -> void:
 				if nb != &"" and not nb_list.has(nb):
 					nb_list.append(nb)
 			_neighbors_by_id[node.skill_id] = nb_list
-
-		if node.is_starting_node and node.starting_class_id != &"":
-			_start_by_class[node.starting_class_id] = node
 
 		if node.cluster_id != &"":
 			if not by_cluster.has(node.cluster_id):
@@ -112,16 +107,6 @@ func _ensure_index() -> void:
 func find_node(skill_id: StringName) -> SkillNodeData:
 	_ensure_index()
 	return _node_by_id.get(skill_id, null) as SkillNodeData
-
-
-func get_starting_node(class_id: StringName) -> SkillNodeData:
-	_ensure_index()
-	return _start_by_class.get(class_id, null) as SkillNodeData
-
-
-func get_starting_node_id(class_id: StringName) -> StringName:
-	var n: SkillNodeData = get_starting_node(class_id)
-	return n.skill_id if n != null else &""
 
 
 func get_neighbors(skill_id: StringName) -> Array[StringName]:

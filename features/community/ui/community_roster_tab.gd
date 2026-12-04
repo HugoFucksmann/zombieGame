@@ -100,7 +100,8 @@ func refresh(
 
 	for cid: StringName in roster.get_alive_ids():
 		var rec: Dictionary = roster.members[cid]
-		var skin_id: StringName = StringName(rec.get("skin_id", rec.get("class_id", GameDataCatalog.DEFAULT_SKIN_ID)))
+		var raw_skin := StringName(str(rec.get("skin_id", "")))
+		var skin_id: StringName = raw_skin if raw_skin != &"" else GameDataCatalog.DEFAULT_SKIN_ID
 		var meta: Dictionary = char_meta.get(cid, {}) as Dictionary
 		var lvl: int = int(meta.get("level", 1))
 		var unspent_pts: int = int(meta.get("skill_points", 0)) + int(meta.get("stat_points", 0))

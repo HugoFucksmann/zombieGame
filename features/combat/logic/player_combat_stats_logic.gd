@@ -11,7 +11,6 @@ var melee_speed_mult: float = 1.0
 var melee_arc_mult: float = 1.0
 var melee_stamina_cost_mult: float = 1.0
 var ranged_damage_mult: float = 1.0
-var pistol_damage_mult: float = 1.0
 var ranged_category_damage_mult: Dictionary = {}
 var reload_speed_mult: float = 1.0
 var ranged_category_reload_mult: Dictionary = {}
@@ -35,7 +34,6 @@ func apply(stats: Dictionary) -> void:
 	melee_arc_mult = float(stats.get("melee_arc_mult", 1.0))
 	melee_stamina_cost_mult = float(stats.get("melee_stamina_cost_mult", 1.0))
 	ranged_damage_mult = float(stats.get("ranged_damage_mult", 1.0))
-	pistol_damage_mult = float(stats.get("pistol_damage_mult", 1.0))
 	var raw_cat_dmg: Variant = stats.get("ranged_category_damage_mult", {})
 	ranged_category_damage_mult = (raw_cat_dmg as Dictionary).duplicate() if raw_cat_dmg is Dictionary else {}
 	reload_speed_mult = float(stats.get("reload_speed_mult", 1.0))
@@ -56,8 +54,6 @@ func apply(stats: Dictionary) -> void:
 func get_ranged_damage_mult(category: int) -> float:
 	if ranged_category_damage_mult.has(category):
 		return float(ranged_category_damage_mult[category])
-	if category == int(RangedWeaponData.WeaponCategory.PISTOL):
-		return pistol_damage_mult
 	return ranged_damage_mult
 
 

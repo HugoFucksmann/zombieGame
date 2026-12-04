@@ -32,15 +32,6 @@ func _init(
 	_max_rows = p_max_rows
 
 
-func populate_starting_armor(class_data: CharacterClassData, id_gen: IdGenerator) -> void:
-	if class_data == null:
-		return
-	for eq_id: StringName in class_data.starting_equipment_ids:
-		var eq_data: EquipmentData = _templates.get(eq_id, null) as EquipmentData
-		if eq_data != null:
-			equipped_armor[int(eq_data.slot)] = ItemInstanceLogic.new(id_gen.next_id(&"eq"), eq_id, 1)
-
-
 func update_grid_capacity(p_carry_stat_rows_bonus: int) -> int:
 	carry_stat_rows_bonus = maxi(0, p_carry_stat_rows_bonus)
 	return refresh_backpack_rows()

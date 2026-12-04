@@ -95,7 +95,7 @@ func recruit_survivor(
 	if not roster.recruit_member(char_id, display_name, safe_skin, rolled_stats, tint_color):
 		return &""
 
-	var inv := CharacterInventoryLogic.new(char_id, null, _item_templates, id_gen, true, starting_melee_id)
+	var inv := CharacterInventoryLogic.new(char_id, _item_templates, id_gen, true, starting_melee_id)
 	inventories[char_id] = inv
 
 	var rec: Dictionary = roster.members.get(char_id, {})
@@ -476,7 +476,7 @@ func import_state(data: Dictionary) -> void:
 	_reset_runtime_state()
 
 	var loaded: Dictionary = CommunitySaveLogic.import_core_state(
-		data, id_gen, {}, _item_templates
+		data, id_gen, _item_templates
 	)
 	base_position = loaded["base_position"]
 	roster = loaded["roster"]
@@ -485,7 +485,8 @@ func import_state(data: Dictionary) -> void:
 
 	for cid: StringName in roster.get_alive_ids():
 		var rec: Dictionary = roster.members[cid]
-		var skin_id: StringName = StringName(str(rec.get("skin_id", rec.get("class_id", String(GameDataCatalog.DEFAULT_SKIN_ID)))))
+		var raw_skin := StringName(str(rec.get("skin_id", "")))
+		var skin_id: StringName = raw_skin if raw_skin != &"" else GameDataCatalog.DEFAULT_SKIN_ID
 		var inv: CharacterInventoryLogic = get_inventory(cid)
 		EventBus.character_recruited.emit(cid, roster.community_id, skin_id)
 		EventBus.character_vitals_updated.emit(cid, float(rec["hp"]), float(rec["max_hp"]))

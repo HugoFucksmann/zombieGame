@@ -9,19 +9,16 @@ var secondary_weapon: ItemInstanceLogic = null
 var melee_weapon: ItemInstanceLogic = null
 var active_ranged_slot: int = 0 # 0 = primaria, 1 = secundaria
 
-var _class_data: CharacterClassData
 var _templates: Dictionary
 var _backpack: GridInventoryLogic
 var _id_gen: IdGenerator
 
 
 func _init(
-	p_class_data: CharacterClassData,
 	p_templates: Dictionary,
 	p_backpack: GridInventoryLogic,
 	p_id_gen: IdGenerator
 ) -> void:
-	_class_data = p_class_data
 	_templates = p_templates
 	_backpack = p_backpack
 	_id_gen = p_id_gen

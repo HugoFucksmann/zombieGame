@@ -63,7 +63,6 @@ static func build_snapshot(
 
 static func to_dict(
 	char_id: StringName,
-	_class_data: CharacterClassData,
 	backpack: GridInventoryLogic,
 	armor: InventoryArmorLogic,
 	weapons: InventoryWeaponsLogic

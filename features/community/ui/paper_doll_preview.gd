@@ -211,11 +211,11 @@ func refresh(
 	for slot_key: int in _armor_slots.keys():
 		var card: EquipDropSlot = _armor_slots[slot_key] as EquipDropSlot
 		var eq_inst: ItemInstanceLogic = inv.equipped_armor.get(slot_key, null) as ItemInstanceLogic
-		card.bind_state(char_id, eq_inst, templates, inv.class_data, false)
+		card.bind_state(char_id, eq_inst, templates, false)
 
-	_primary_slot.bind_state(char_id, inv.primary_weapon, templates, inv.class_data, inv.active_ranged_slot == 0)
-	_secondary_slot.bind_state(char_id, inv.secondary_weapon, templates, inv.class_data, inv.active_ranged_slot == 1)
-	_melee_slot.bind_state(char_id, inv.melee_weapon, templates, inv.class_data, false)
+	_primary_slot.bind_state(char_id, inv.primary_weapon, templates, inv.active_ranged_slot == 0)
+	_secondary_slot.bind_state(char_id, inv.secondary_weapon, templates, inv.active_ranged_slot == 1)
+	_melee_slot.bind_state(char_id, inv.melee_weapon, templates, false)
 
 	for r_idx: int in [0, 1]:
 		var w_inst: ItemInstanceLogic = inv.get_ranged_slot(r_idx)
@@ -230,7 +230,7 @@ func refresh(
 			var m_inst: ItemInstanceLogic = w_inst.installed_mods.get(m_type, null) as ItemInstanceLogic if w_inst != null else null
 			sock.parent_weapon_inst = w_inst
 			sock.socket_supported = (wdata != null and wdata.supported_mod_slots.has(m_type))
-			sock.bind_state(char_id, m_inst, templates, inv.class_data, false)
+			sock.bind_state(char_id, m_inst, templates, false)
 
 	var dr_pct: int = int(roundf(float(stats.get("damage_reduction", inv.get_equipment_modifiers().get(&"damage_reduction_pct", 0.0))) * 100.0))
 	var stat_texts: Array[String] = [

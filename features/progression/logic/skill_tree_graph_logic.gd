@@ -17,13 +17,11 @@ enum StatusCode {
 }
 
 var skill_tree: SkillTreeData
-var class_data: CharacterClassData
 var skill_ranks: Dictionary = {} # skill_id -> int (irreversible)
 
 
-func _init(p_skill_tree: SkillTreeData, p_class_data: CharacterClassData = null) -> void:
+func _init(p_skill_tree: SkillTreeData) -> void:
 	skill_tree = p_skill_tree
-	class_data = p_class_data
 
 
 func get_all_nodes() -> Array[SkillNodeData]:

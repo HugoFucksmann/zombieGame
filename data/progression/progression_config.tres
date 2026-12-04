@@ -4,7 +4,6 @@
 
 [resource]
 script = ExtResource("1_cfg")
-default_class_id = &"soldier"
 max_level = 25
 skill_points_per_level = 1
 stat_points_per_level = 2

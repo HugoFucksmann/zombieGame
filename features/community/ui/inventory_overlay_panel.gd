@@ -347,7 +347,6 @@ func _apply_right_pane_mode() -> void:
 			_last_inv.backpack,
 			_last_inv.templates,
 			_active_char_id,
-			_last_inv.class_data,
 			bp_cell,
 			false,
 			_selected_item_id
@@ -429,7 +428,7 @@ func _refresh_quick_bar(inst: ItemInstanceLogic, src_kind: StringName = SRC_BACK
 	var tmpl: Resource = inst.get_template(_last_inv.templates)
 	_quick_item_label.text = GameDataCatalog.get_item_display_name(inst.item_id, _last_inv.templates).to_upper()
 	_quick_item_label.modulate = UiPalette.TEXT_TITLE
-	_quick_item_label.tooltip_text = InventoryItemVisuals.build_item_tooltip(inst, _last_inv.templates, _last_inv.class_data)
+	_quick_item_label.tooltip_text = InventoryItemVisuals.build_item_tooltip(inst, _last_inv.templates)
 
 	if src_kind == SRC_STASH and _last_in_base:
 		_add_quick_icon_btn(&"tab_inventory", "Mover a mochila", true, func() -> void:
@@ -530,7 +529,8 @@ func refresh(
 
 	var rec: Dictionary = roster.members.get(_active_char_id, {})
 	if not rec.is_empty():
-		var skin_id: StringName = StringName(rec.get("skin_id", rec.get("class_id", GameDataCatalog.DEFAULT_SKIN_ID)))
+		var raw_skin := StringName(str(rec.get("skin_id", "")))
+		var skin_id: StringName = raw_skin if raw_skin != &"" else GameDataCatalog.DEFAULT_SKIN_ID
 		if _portrait_ring != null:
 			_portrait_ring.set_portrait(DarkThemeFactory.get_portrait_texture(skin_id))
 		_active_name_label.text = str(rec.get("name", "SUPERVIVIENTE")).to_upper()
@@ -549,7 +549,7 @@ func refresh(
 		_grid_size_badge.text = "%d×%d" % [inv.backpack.columns, inv.backpack.unlocked_rows]
 
 	if base_stash != null:
-		_stash_grid_view.configure(SRC_STASH, base_stash.grid, inv.templates, _active_char_id, inv.class_data, 29.0, not in_base, _selected_item_id)
+		_stash_grid_view.configure(SRC_STASH, base_stash.grid, inv.templates, _active_char_id, 29.0, not in_base, _selected_item_id)
 
 	_apply_right_pane_mode()
 	_refresh_quick_bar_by_id(_selected_item_id, _selected_item_source)

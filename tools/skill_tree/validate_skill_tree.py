@@ -71,7 +71,7 @@ def parse_section_tres(sec_path: Path) -> tuple[dict, list[dict]]:
             if key == "bonuses_per_rank":
                 node[key], i = parse_bonuses(raw_lines, i)
                 continue
-            elif key in ("skill_id", "cluster_id", "starting_class_id"):
+            elif key in ("skill_id", "cluster_id"):
                 m = re.match(r'&"([^"]*)"', val)
                 node[key] = m.group(1) if m else ""
             elif key in ("display_name", "branch_name", "description", "pending_note"):
@@ -136,7 +136,7 @@ def validate_all() -> list[str]:
         errors.append(f"Falta {PROG_CFG_PATH}")
     else:
         cfg_txt = PROG_CFG_PATH.read_text(encoding="utf-8")
-        for req_key in ("mobility_per_roll_point", "dodge_per_roll_point", "min_spread_mult", "stat_roll_min", "default_class_id"):
+        for req_key in ("mobility_per_roll_point", "dodge_per_roll_point", "min_spread_mult", "stat_roll_min"):
             if req_key not in cfg_txt:
                 errors.append(f"Falta '{req_key}' en progression_config.tres")
 
@@ -213,7 +213,7 @@ def validate_all() -> list[str]:
                 "display_name", "branch_name", "description", "tier", "max_rank",
                 "node_type", "node_scope", "cluster_id", "cluster_theme",
                 "cluster_center", "cluster_radius", "graph_pos", "neighbor_ids",
-                "is_starting_node", "starting_class_id", "weapon_category",
+                "is_starting_node", "weapon_category",
                 "is_pending", "pending_blocks_purchase", "pending_note",
                 "bonuses_per_rank", "unlocked_blueprints",
             ]

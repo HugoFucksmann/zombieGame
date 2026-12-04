@@ -50,7 +50,6 @@ const INT_ADDITIVE_KEYS: Array[String] = [
 
 
 static func compute(
-	class_data: CharacterClassData,
 	config: ProgressionConfigData,
 	stat_logic: StatUpgradeLogic,
 	graph_logic: SkillTreeGraphLogic,
@@ -71,7 +70,6 @@ static func compute(
 		ranged_category_damage_mult[cat] = 1.0 + skill_ranged_mult + float(cat_ranged_dmg_bonus.get(cat, 0.0))
 		ranged_category_reload_mult[cat] = 1.0 + skill_reload_mult + float(cat_reload_bonus.get(cat, 0.0))
 
-	var pistol_cat: int = int(RangedWeaponData.WeaponCategory.PISTOL)
 	var eq_noise_bonus: float = float(equipment_bonuses.get(&"noise_mult_bonus", 0.0))
 
 	out["melee_stamina_cost_mult"] = clampf(
@@ -80,7 +78,6 @@ static func compute(
 		config.max_melee_stamina_cost_mult
 	)
 	out["ranged_damage_mult"] = 1.0 + skill_ranged_mult
-	out["pistol_damage_mult"] = float(ranged_category_damage_mult[pistol_cat])
 	out["ranged_category_damage_mult"] = ranged_category_damage_mult
 	out["reload_speed_mult"] = 1.0 + skill_reload_mult
 	out["ranged_category_reload_mult"] = ranged_category_reload_mult
@@ -105,10 +102,6 @@ static func compute(
 		out[k] = int(int_adds.get(k, 0))
 
 	out["unlocked_blueprints"] = acc["blueprints"]
-	out["preferred_weapon_id"] = GameDataCatalog.STARTER_RANGED_ID
-	out["allowed_primary_categories"] = [] as Array[int]
-	out["allowed_secondary_categories"] = [] as Array[int]
-	out["starting_melee_id"] = GameDataCatalog.STARTER_MELEE_ID
 
 	return out
 
@@ -142,7 +135,6 @@ static func _accumulate_skill_bonuses(graph_logic: SkillTreeGraphLogic) -> Dicti
 	var blueprints: Array[StringName] = []
 
 	if graph_logic != null:
-		var pistol_cat: int = int(RangedWeaponData.WeaponCategory.PISTOL)
 		for node: SkillNodeData in graph_logic.get_all_nodes():
 			if node == null:
 				continue
@@ -171,11 +163,6 @@ static func _accumulate_skill_bonuses(graph_logic: SkillTreeGraphLogic) -> Dicti
 			else:
 				skill_ranged_mult += float(b.get("ranged_damage_mult", 0.0)) * r_f
 				skill_reload_mult += float(b.get("reload_speed_mult", 0.0)) * r_f
-
-			# Nota: zone_dist_3 usa clave heredada "pistol_damage_mult" con weapon_category = -1.
-			var direct_pistol: float = float(b.get("pistol_damage_mult", 0.0)) * r_f
-			if direct_pistol != 0.0:
-				cat_ranged_dmg_bonus[pistol_cat] = float(cat_ranged_dmg_bonus.get(pistol_cat, 0.0)) + direct_pistol
 
 			for k: String in FLOAT_MULTIPLIER_KEYS:
 				if b.has(k):

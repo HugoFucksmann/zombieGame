@@ -1,7 +1,7 @@
 class_name SkillTreeSectorTemplate
 extends RefCounted
 
-## Plantilla estructural y de validación para un sector de clase (18 nodos):
+## Plantilla estructural y de validación para un sector de rama de arma (18 nodos):
 ## 1 inicio gratuito + 3 nodos rail izq + 3 nodos rail der + 1 unión Notable COMMON + 2 clusters (A y B) de 5 nodos.
 
 const EXPECTED_SECTION_NODES: int = 18
@@ -12,10 +12,10 @@ const EXPECTED_SPECIAL_COUNT: int = 10 # 2 clusters * 5 nodos
 static func validate_section(section: SkillTreeSectionData) -> Array[String]:
 	var errors: Array[String] = []
 	if section == null:
-		errors.append("Sección de clase nula.")
+		errors.append("Sección de rama nula.")
 		return errors
-	if section.section_kind != SkillTreeSectionData.SectionKind.CLASS_SECTOR:
-		errors.append("Sección '%s' debe ser CLASS_SECTOR." % String(section.section_id))
+	if section.section_kind != SkillTreeSectionData.SectionKind.BRANCH_SECTOR:
+		errors.append("Sección '%s' debe ser BRANCH_SECTOR." % String(section.section_id))
 	if section.nodes.size() != EXPECTED_SECTION_NODES:
 		errors.append("Sector '%s': se esperaban %d nodos, encontrados %d." % [
 			String(section.section_id), EXPECTED_SECTION_NODES, section.nodes.size()
