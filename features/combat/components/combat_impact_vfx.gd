@@ -15,7 +15,7 @@ var _gravity_scale: float = 1.0
 
 
 func _ready() -> void:
-	add_to_group(CombatVfxService.TRANSIENT_FX_GROUP)
+	add_to_group(EntityTags.GROUP_TRANSIENT_FX)
 
 
 static func spawn_muzzle_flash(parent: Node, origin: Vector3, direction: Vector3) -> void:

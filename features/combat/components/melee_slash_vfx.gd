@@ -9,7 +9,7 @@ var _max_life: float = 0.14
 
 
 func _ready() -> void:
-	add_to_group(CombatVfxService.TRANSIENT_FX_GROUP)
+	add_to_group(EntityTags.GROUP_TRANSIENT_FX)
 
 
 static func spawn(parent: Node, origin: Vector3, yaw: float, radius: float) -> void:

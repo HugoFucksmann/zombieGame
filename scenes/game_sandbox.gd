@@ -57,6 +57,10 @@ func _ready() -> void:
 	vfx_service.name = "CombatVfxService"
 	add_child(vfx_service)
 
+	var projectile_service := CombatProjectileService.new()
+	projectile_service.name = "CombatProjectileService"
+	add_child(projectile_service)
+
 	var loot_spawner := SupplyLootSpawner.new()
 	loot_spawner.name = "SupplyLootSpawner"
 	add_child(loot_spawner)

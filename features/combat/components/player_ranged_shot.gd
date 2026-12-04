@@ -32,7 +32,15 @@ static func fire(
 		var aim_target: Vector3 = _raycast_point(space_state, cam_origin, cam_end, body, 1 | 4 | 8)
 		var spawn_pos: Vector3 = muzzle_pos if (aim_target - muzzle_pos).dot(cam_dir) > 0.1 else chest_pos
 		var bolt_dir: Vector3 = (aim_target - spawn_pos).normalized()
-		CrossbowBoltProjectile.spawn(scene_root, spawn_pos, bolt_dir, shooter_id, shot_damage, max_range, [body.get_rid()])
+		EventBus.projectile_spawn_requested.emit(
+			shooter_id,
+			spawn_pos,
+			bolt_dir,
+			weapon.data.weapon_id,
+			shot_damage,
+			max_range,
+			[body.get_rid()]
+		)
 		return
 
 	CombatImpactVfx.spawn_muzzle_flash(scene_root, muzzle_pos, facing_forward)

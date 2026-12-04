@@ -172,7 +172,15 @@ func perform_shot(
 			rng.randf_range(-bolt_jit * 0.5, bolt_jit * 0.5),
 			rng.randf_range(-bolt_jit, bolt_jit)
 		)).normalized()
-		EventBus.shot_fired.emit(char_id, fire_origin, bolt_dir, ranged_data.weapon_id, eff_max_range, dmg)
+		EventBus.projectile_spawn_requested.emit(
+			char_id,
+			fire_origin,
+			bolt_dir,
+			ranged_data.weapon_id,
+			dmg,
+			eff_max_range,
+			[exclude_rid]
+		)
 		return true
 
 	var spread_jit: float = maxf(0.008, tan(deg_to_rad(eff_spread)) * 1.4)
@@ -315,7 +323,8 @@ func rebuild_weapon_meshes(
 	back_mount: Node3D,
 	muzzle_marker: Marker3D,
 	show_ranged: bool,
-	force_rebuild: bool = false
+	force_rebuild: bool = false,
+	skeletal: bool = false
 ) -> void:
 	var r_id: StringName = ranged_data.weapon_id if ranged_data != null else &""
 	var m_id: StringName = melee_data.weapon_id if melee_data != null else &"combat_knife"
@@ -329,7 +338,8 @@ func rebuild_weapon_meshes(
 			r_id,
 			m_id,
 			weapon_meshes,
-			active_mods
+			active_mods,
+			skeletal
 		)
 	sync_weapon_visibility(show_ranged)
 

@@ -36,20 +36,11 @@ var stealth_visibility_mult: float = 1.0
 var is_crouching: bool = false
 var _capsule_col: CollisionShape3D
 var _capsule_shape: CapsuleShape3D
-var _motion_driver: HumanoidMotionDriver = HumanoidMotionDriver.new()
-var _motion_state: Dictionary = {}
 var _show_ranged: bool = false
 var _aim_state_emitted: bool = false
 
-var _rig: Dictionary = {}
-var _skeletal: SkeletalCharacterRig
-var _skeletal_driver: SkeletalMotionDriver
-var _clip_driver: ClipMotionDriver
-var _hand_mount: Node3D
-var _back_mount: Node3D
+var _visual_rig: HumanoidActorVisual3D
 var _base_tint: Color = Color(0.3, 0.5, 0.4, 1.0)
-var _visual_root: Node3D
-var _muzzle_marker: Marker3D
 var _leader_node: Node3D
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -90,13 +81,10 @@ func _build_visuals() -> void:
 	_capsule_col.position = Vector3(0.0, 0.86, 0.0)
 	add_child(_capsule_col)
 
-	_visual_root = Node3D.new()
-	add_child(_visual_root)
-
-	_rig = HumanoidRigBuilder.build_survivor_rig(_visual_root, _base_tint)
-	_hand_mount = _rig["hand_mount"] as Node3D
-	_back_mount = _rig["back_mount"] as Node3D
-	_muzzle_marker = _rig["muzzle"] as Marker3D
+	_visual_rig = HumanoidActorVisual3D.new()
+	_visual_rig.name = "VisualRoot"
+	add_child(_visual_rig)
+	_visual_rig.configure_model("", _base_tint)
 
 
 func set_ai_config(cfg: CompanionAiConfigData) -> void:
@@ -159,10 +147,8 @@ func configure(
 	char_id = p_char_id
 	set_meta(EntityTags.META_ENTITY_ID, char_id)
 	_base_tint = tint
-	_try_upgrade_to_skeletal(slot_index)
-	if _skeletal == null:
-		HumanoidRigBuilder.set_rig_tint(_rig, tint)
-	_motion_driver.set_base_tint(tint)
+	var model_path: String = COMPANION_MODELS[posmod(slot_index, COMPANION_MODELS.size())]
+	_visual_rig.configure_model(model_path, tint)
 	formation_offset = Vector3(-2.1, 0.0, 2.2) if slot_index == 0 else Vector3(2.1, 0.0, 2.4)
 
 	max_hp = maxf(1.0, p_max_hp)
@@ -176,8 +162,15 @@ func configure(
 	max_hp = float(next_v["max_hp"])
 	_combat.ranged_data = ranged_data
 	_combat.melee_data = melee_data
-	var need_rebuild: bool = _combat.apply_loadout(loadout, _rig)
-	_combat.rebuild_weapon_meshes(_hand_mount, _back_mount, _muzzle_marker, _show_ranged, need_rebuild)
+	var need_rebuild: bool = _combat.apply_loadout(loadout, _visual_rig.get_rig_dict())
+	_combat.rebuild_weapon_meshes(
+		_visual_rig.get_hand_mount(),
+		_visual_rig.get_back_mount(),
+		_visual_rig.get_muzzle_marker(),
+		_show_ranged,
+		need_rebuild,
+		_visual_rig.is_skeletal()
+	)
 	if char_id != &"":
 		EventBus.companion_order_changed.emit(char_id, current_order)
 
@@ -282,20 +275,17 @@ func _physics_process(delta: float) -> void:
 			aim_forward_dir = look_to
 		if CompanionStateMachine.can_melee(ai_state):
 			if look_to.length_squared() > 0.001:
-				_visual_root.rotation.y = MathUtils.damp_angle(_visual_root.rotation.y, atan2(-look_to.x, -look_to.z), 14.0, delta)
+				_visual_rig.damp_yaw(atan2(-look_to.x, -look_to.z), 14.0, delta)
 			# El golpe necesita línea de visión: no se golpea a través de paredes
 			if threat_dist <= _combat.get_melee_range() + 0.35 and has_los:
 				_combat.perform_melee(char_id, global_position, _cached_threat, look_to, _rng)
 		elif CompanionStateMachine.can_shoot(ai_state):
 			if look_to.length_squared() > 0.001:
-				_visual_root.rotation.y = MathUtils.damp_angle(_visual_root.rotation.y, atan2(-look_to.x, -look_to.z), 14.0, delta)
+				_visual_rig.damp_yaw(atan2(-look_to.x, -look_to.z), 14.0, delta)
 			if _combat.mag_ammo > 0 and not _combat.is_reloading and not ff_blocked:
-				if _combat.perform_shot(char_id, global_position, _muzzle_marker.global_position, _cached_threat, space_state, get_rid(), _rng):
-					_motion_driver.trigger_shot_recoil(0.75)
-					if _skeletal_driver != null:
-						_skeletal_driver.trigger_shot_recoil(0.75)
-					if _clip_driver != null:
-						_clip_driver.trigger_shot_recoil(0.75)
+				var muzzle_pos: Vector3 = _visual_rig.get_muzzle_marker().global_position
+				if _combat.perform_shot(char_id, global_position, muzzle_pos, _cached_threat, space_state, get_rid(), _rng):
+					_visual_rig.trigger_shot_recoil(0.75)
 			elif _combat.mag_ammo <= 0 and not _combat.is_reloading and _combat.reserve_ammo > 0:
 				_combat.try_start_reload()
 	elif _combat.mag_ammo <= 0 and not _combat.is_reloading and _combat.reserve_ammo > 0 and CompanionStateMachine.can_move(ai_state):
@@ -334,7 +324,8 @@ func _physics_process(delta: float) -> void:
 		_steering.reset_navigation(global_position)
 		return
 
-	var probe_fwd: Vector3 = desired_dir if desired_dir.length_squared() > 0.01 else Vector3(-sin(_visual_root.rotation.y), 0.0, -cos(_visual_root.rotation.y))
+	var cur_yaw: float = _visual_rig.get_yaw()
+	var probe_fwd: Vector3 = desired_dir if desired_dir.length_squared() > 0.01 else Vector3(-sin(cur_yaw), 0.0, -cos(cur_yaw))
 	_last_env_sensor = CompanionObstacleSensor.probe_environment(space_state, global_position, probe_fwd, exclude_rids)
 	_steering.update_stuck_detector(global_position, desired_dir, CompanionStateMachine.can_move(ai_state), char_id, _ai_config, delta)
 
@@ -361,7 +352,7 @@ func _physics_process(delta: float) -> void:
 			float(_last_env_sensor["barrier_top_y"]),
 			_ai_config
 		)
-		_visual_root.rotation.y = vault_yaw
+		_visual_rig.set_yaw(vault_yaw)
 		return
 
 	var target_vel: Vector3 = steer_res["velocity"] as Vector3
@@ -371,7 +362,7 @@ func _physics_process(delta: float) -> void:
 
 	if not CompanionStateMachine.is_combat_state(ai_state) and target_vel.length_squared() > 0.04:
 		var move_yaw: float = atan2(-target_vel.x, -target_vel.z)
-		_visual_root.rotation.y = MathUtils.damp_angle(_visual_root.rotation.y, move_yaw, 10.0, delta)
+		_visual_rig.damp_yaw(move_yaw, 10.0, delta)
 
 	if _capsule_shape != null and _capsule_col != null:
 		var target_h: float = 1.18 if is_crouching else 1.72
@@ -385,8 +376,7 @@ func _physics_process(delta: float) -> void:
 	var is_sprinting_now: bool = plan_sprinting and flat_spd > 0.5 and not is_crouching
 	stealth_visibility_mult = 0.55 if is_crouching else (1.12 if is_sprinting_now else 1.0)
 	var flat_vel := Vector3(velocity.x, 0.0, velocity.z)
-	_step_motion(delta, flat_vel, CompanionStateMachine.can_shoot(ai_state), is_crouching, is_sprinting_now, _combat.is_reloading, swing_t)
-	var stepped_foot: bool = (_clip_driver.footstep_triggered if _clip_driver != null else (_skeletal_driver.footstep_triggered if _skeletal_driver != null else _motion_driver.footstep_triggered))
+	var stepped_foot: bool = _step_motion(delta, flat_vel, CompanionStateMachine.can_shoot(ai_state), is_crouching, is_sprinting_now, _combat.is_reloading, swing_t)
 	if stepped_foot and flat_spd > 0.9:
 		var foot_noise: float = 1.4 if is_crouching else (11.0 if is_sprinting_now else 4.2)
 		EventBus.noise_emitted.emit(global_position, foot_noise * maxf(0.05, _combat.noise_mult), char_id, &"footstep")
@@ -400,55 +390,28 @@ func _step_motion(
 	p_is_sprinting: bool,
 	p_is_reloading: bool,
 	melee_swing_t: float
-) -> void:
-	var local_vx: float = flat_vel.dot(_visual_root.global_basis.x) if _visual_root != null else 0.0
-	var local_vz: float = flat_vel.dot(_visual_root.global_basis.z) if _visual_root != null else 0.0
-	_motion_state["flat_speed"] = Vector2(flat_vel.x, flat_vel.z).length()
-	_motion_state["local_vel_x"] = local_vx
-	_motion_state["local_vel_z"] = local_vz
-	_motion_state["is_aiming"] = p_is_aiming
-	_motion_state["is_crouching"] = p_is_crouching
-	_motion_state["is_sprinting"] = p_is_sprinting
-	_motion_state["is_dodging"] = false
-	_motion_state["is_reloading"] = p_is_reloading
-	_motion_state["melee_swing_t"] = melee_swing_t
-	_motion_state["is_dead"] = is_dead
-	_motion_state["weapon_stance"] = _current_weapon_stance()
-	if _clip_driver != null:
-		_clip_driver.step(delta, _motion_state)
-		_skeletal.update_mounts()
-	elif _skeletal_driver != null:
-		_skeletal_driver.step(delta, _motion_state)
-		_skeletal.update_mounts()
-	else:
-		_motion_driver.step(_rig, delta, _motion_state)
-
-
-func _try_upgrade_to_skeletal(slot_index: int) -> void:
-	if _skeletal != null or _visual_root == null:
-		return
-	var model_path: String = COMPANION_MODELS[posmod(slot_index, COMPANION_MODELS.size())]
-	var prev_children: Array[Node] = _visual_root.get_children()
-	_skeletal = SkeletalCharacterRig.try_build(_visual_root, model_path)
-	if _skeletal == null:
-		return
-	for child: Node in prev_children:
-		child.queue_free()
-	_rig.clear()
-	_skeletal_driver = SkeletalMotionDriver.new(_skeletal.pose)
-	if PlayerVisualRig.USE_CLIPS:
-		_clip_driver = _skeletal.create_clip_driver(PlayerVisualRig.CLIP_LIBS)
-	_hand_mount = _skeletal.hand_mount
-	_back_mount = _skeletal.back_mount
-	_muzzle_marker = _skeletal.muzzle
+) -> bool:
+	return _visual_rig.step_motion(
+		delta,
+		flat_vel,
+		p_is_aiming,
+		p_is_crouching,
+		p_is_sprinting,
+		false,
+		p_is_reloading,
+		melee_swing_t,
+		_current_weapon_stance(),
+		is_dead
+	)
 
 
 func _current_weapon_stance() -> String:
-	if _show_ranged and _combat.ranged_data != null:
-		return "pistol" if _combat.ranged_data.weapon_id == &"pistol" else "rifle"
-	if _combat.melee_data != null:
-		return "melee"
-	return "unarmed"
+	var r_id: StringName = _combat.ranged_data.weapon_id if _combat.ranged_data != null else &""
+	return HumanoidActorVisual3D.resolve_weapon_stance(
+		_show_ranged and _combat.ranged_data != null,
+		r_id,
+		_combat.melee_data != null
+	)
 
 
 func _refresh_threat_target(space_state: PhysicsDirectSpaceState3D, exclude_rids: Array[RID], engage_range: float, delta: float) -> void:
@@ -486,11 +449,7 @@ func _on_damage_requested(target_id: StringName, amount: float, _source_id: Stri
 		return
 	var mitigated: float = amount * (1.0 - clampf(_combat.damage_reduction, 0.0, 0.70))
 	current_hp = maxf(0.0, current_hp - mitigated)
-	_motion_driver.trigger_stagger(1.0)
-	if _skeletal_driver != null:
-		_skeletal_driver.trigger_stagger(1.0)
-	if _clip_driver != null:
-		_clip_driver.trigger_stagger(1.0)
+	_visual_rig.trigger_stagger(1.0)
 	EventBus.character_vitals_updated.emit(char_id, current_hp, max_hp)
 	EventBus.hit_confirmed.emit(char_id, mitigated, current_hp <= 0.0, hit_pos)
 	if current_hp <= 0.0:
@@ -537,9 +496,16 @@ func _on_effective_stats_updated(p_char_id: StringName, stats: Dictionary) -> vo
 
 func _on_loadout_updated(p_char_id: StringName, loadout: Dictionary) -> void:
 	if p_char_id == char_id:
-		var need_rebuild: bool = _combat.apply_loadout(loadout, _rig)
+		var need_rebuild: bool = _combat.apply_loadout(loadout, _visual_rig.get_rig_dict())
 		if need_rebuild:
-			_combat.rebuild_weapon_meshes(_hand_mount, _back_mount, _muzzle_marker, _show_ranged, true)
+			_combat.rebuild_weapon_meshes(
+				_visual_rig.get_hand_mount(),
+				_visual_rig.get_back_mount(),
+				_visual_rig.get_muzzle_marker(),
+				_show_ranged,
+				true,
+				_visual_rig.is_skeletal()
+			)
 
 
 func _on_companion_order_requested(target_char_id: StringName, order_id: StringName, world_pos: Vector3) -> void:

@@ -337,7 +337,7 @@ func _handle_weapon_switch(frame: PlayerInputFrame) -> void:
 			EventBus.system_notification.emit("Sin arma a distancia equipada")
 	else:
 		if frame.weapon_slot_requested >= _arsenal.ranged_slots.size():
-			EventBus.system_notification.emit("Esta clase solo usa sus armas permitidas + pistola")
+			EventBus.system_notification.emit("No hay arma equipada en esa ranura")
 		var new_index: int = _arsenal.resolve_ranged_switch(frame.weapon_slot_requested, frame.weapon_cycle_delta)
 		if new_index != _arsenal.active_ranged_index:
 			var prev_w: RangedWeaponLogic = _active_weapon()
@@ -502,17 +502,9 @@ func _is_holding_ranged() -> bool:
 
 
 func _current_weapon_stance() -> String:
-	if _is_holding_ranged():
-		var w: RangedWeaponLogic = _active_weapon()
-		if w != null and w.data != null:
-			if w.data.weapon_id == &"pistol":
-				return "pistol"
-			if w.data.weapon_id == &"sniper":
-				return "sniper"
-		return "rifle"
-	if _active_melee() != null:
-		return "melee"
-	return "unarmed"
+	var w: RangedWeaponLogic = _active_weapon()
+	var r_id: StringName = w.data.weapon_id if (w != null and w.data != null) else &""
+	return HumanoidActorVisual3D.resolve_weapon_stance(_is_holding_ranged(), r_id, _active_melee() != null)
 
 
 func _sync_equipped_visuals() -> void:

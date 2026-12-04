@@ -3,8 +3,6 @@ extends Node
 
 ## Escucha eventos de combate para dibujar trazadores, fogonazos, tajos y estallidos de impacto/sangre.
 
-const TRANSIENT_FX_GROUP: StringName = &"combat_transient_fx"
-
 var active_player_id: StringName = &""
 var _last_muzzle_frame_by_shooter: Dictionary = {} # shooter_id -> int (physics frame)
 var _pending_mid_tracers: Dictionary = {} # shooter_id -> {"tracer": ShotTracer, "origin": Vector3, "frame": int}
@@ -28,7 +26,7 @@ func _on_world_state_reset() -> void:
 	_last_muzzle_frame_by_shooter.clear()
 	_pending_mid_tracers.clear()
 	if is_inside_tree():
-		for fx_node: Node in get_tree().get_nodes_in_group(TRANSIENT_FX_GROUP):
+		for fx_node: Node in get_tree().get_nodes_in_group(EntityTags.GROUP_TRANSIENT_FX):
 			if is_instance_valid(fx_node) and not fx_node.is_queued_for_deletion():
 				fx_node.set_process(false)
 				fx_node.set_physics_process(false)
@@ -71,25 +69,11 @@ func _spawn_companion_muzzle_once(scene_root: Node, shooter_id: StringName, orig
 	CombatImpactVfx.spawn_muzzle_flash(scene_root, origin, direction)
 
 
-func _find_shooter_exclude_rids(shooter_id: StringName) -> Array[RID]:
-	var rids: Array[RID] = []
-	for n: Node in get_tree().get_nodes_in_group(EntityTags.GROUP_COMPANION):
-		var co := n as CollisionObject3D
-		if co != null and co.has_meta(EntityTags.META_ENTITY_ID) and co.get_meta(EntityTags.META_ENTITY_ID) == shooter_id:
-			rids.append(co.get_rid())
-			break
-	return rids
-
-
-func _on_shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3, weapon_id: StringName, max_range: float, damage: float) -> void:
-	if shooter_id == active_player_id:
+func _on_shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3, weapon_id: StringName, max_range: float, _damage: float) -> void:
+	if shooter_id == active_player_id or weapon_id == &"crossbow":
 		return
 	var scene_root: Node = get_tree().current_scene
 	if scene_root == null:
-		return
-	if weapon_id == &"crossbow":
-		var excludes: Array[RID] = _find_shooter_exclude_rids(shooter_id)
-		CrossbowBoltProjectile.spawn(scene_root, origin, direction, shooter_id, damage, max_range, excludes)
 		return
 	var frame: int = Engine.get_physics_frames()
 	if _pending_mid_tracers.has(shooter_id):

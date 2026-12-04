@@ -42,7 +42,7 @@ static func spawn(
 
 
 func _ready() -> void:
-	add_to_group(CombatVfxService.TRANSIENT_FX_GROUP)
+	add_to_group(EntityTags.GROUP_TRANSIENT_FX)
 	EventBus.projectile_mid_hit.connect(_on_projectile_mid_hit)
 
 	var shaft := MeshInstance3D.new()

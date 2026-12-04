@@ -22,7 +22,7 @@ Zombis y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esce
 ## Archivos
 
 - `event_bus.gd` (Autoload `EventBus`): bus global de señales entre módulos.
-- `entity_tags.gd` (`EntityTags`): grupos de escena, metadatos (`entity_id`, `alerted`, `attacking`, `threat_id`, `obstacle_kind`), tipos en `entity_died` y órdenes de acompañantes.
+- `entity_tags.gd` (`EntityTags`): grupos de escena (`GROUP_TRANSIENT_FX`, obstáculos, actores), metadatos (`entity_id`, `alerted`, `attacking`, `threat_id`, `obstacle_kind`), tipos en `entity_died` y órdenes de acompañantes.
 - `id_generator.gd` (`IdGenerator`): generador de IDs únicos por prefijo con serialización para guardado.
 - `sim_lod.gd` (`SimLod`): clasificación de simulación en 3 niveles (`NEAR`, `MID`, `FAR`) con histéresis.
 - `player_input_frame.gd` (`PlayerInputFrame`): instantánea de entrada desacoplada de `Input` y serializable.
@@ -38,6 +38,7 @@ Zombis y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esce
 - `game_settings.gd` (`GameSettings`): persistencia (`user://settings.cfg`) y aplicación en runtime de ajustes de vídeo, audio, sensibilidad, inversión de eje Y, sacudida de cámara y atajos HUD.
 - `dark_theme_factory.gd` (`DarkThemeFactory`): tema visual nativo (`StyleBoxFlat` + fondos oscuros atmosféricos) y carga segura de retratos, íconos, miniaturas y texturas de entorno 3D.
 - `humanoid_rig_builder.gd` (`HumanoidRigBuilder`): constructor procedural compartido de supervivientes, armadura y armas 3D.
+- `humanoid_actor_visual_3d.gd` (`HumanoidActorVisual3D`): nodo visual compartido para jugador y acompañantes (`.glb` con `Skeleton3D` + clips Mixamo o fallback procedural, anclaje de armas y eventos de pisada).
 - `humanoid_motion_driver.gd` (`HumanoidMotionDriver`): animación procedural sobre rig de pivotes.
 - `skeleton_pose_driver.gd` (`SkeletonPoseDriver`): cálculo de poses procedurales sobre `Skeleton3D` humanoide.
 - `skeletal_motion_driver.gd` (`SkeletalMotionDriver`): controlador de movimiento y combate sobre `SkeletonPoseDriver`.

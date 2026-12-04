@@ -11,6 +11,7 @@ signal melee_outcome_triggered(target_id: StringName, dismembered: bool, knocked
 signal shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3, weapon_id: StringName, max_range: float, damage: float)
 signal shot_visual_requested(shooter_id: StringName, origin: Vector3, end_pos: Vector3, hit_any: bool, weapon_id: StringName, show_muzzle: bool)
 signal mid_shot_hit(shooter_id: StringName, hit_pos: Vector3)
+signal projectile_spawn_requested(shooter_id: StringName, origin: Vector3, direction: Vector3, weapon_id: StringName, damage: float, max_range: float, exclude_rids: Array[RID])
 signal projectile_segment_stepped(projectile_id: int, shooter_id: StringName, from_pos: Vector3, to_pos: Vector3, damage: float)
 signal projectile_mid_hit(projectile_id: int, hit_pos: Vector3)
 signal damage_requested(target_id: StringName, amount: float, source_id: StringName, hit_position: Vector3, is_melee: bool)

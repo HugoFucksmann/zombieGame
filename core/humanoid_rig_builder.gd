@@ -4,6 +4,11 @@ extends RefCounted
 ## Constructor procedural de personajes articulados (torso, extremidades, equipo por zona)
 ## y modelos 3D detallados para las 6 armas a distancia (con mods visuales) y 5 armas cuerpo a cuerpo.
 
+const ARMOR_SLOT_HEAD: int = 0
+const ARMOR_SLOT_BODY: int = 1
+const ARMOR_SLOT_LEGS: int = 2
+const ARMOR_SLOT_FEET: int = 3
+
 
 static func build_survivor_rig(parent_root: Node3D, tint_color: Color) -> Dictionary:
 	var shirt_mat := StandardMaterial3D.new()
@@ -138,10 +143,10 @@ static func apply_equipped_armor(rig: Dictionary, equipped_armor_ids: Dictionary
 		if m != null:
 			_clear_children(m)
 
-	var head_id: StringName = StringName(str(equipped_armor_ids.get(EquipmentData.EquipSlot.HEAD, equipped_armor_ids.get("0", &""))))
-	var body_id: StringName = StringName(str(equipped_armor_ids.get(EquipmentData.EquipSlot.BODY, equipped_armor_ids.get("1", &""))))
-	var legs_id: StringName = StringName(str(equipped_armor_ids.get(EquipmentData.EquipSlot.LEGS, equipped_armor_ids.get("2", &""))))
-	var feet_id: StringName = StringName(str(equipped_armor_ids.get(EquipmentData.EquipSlot.FEET, equipped_armor_ids.get("3", &""))))
+	var head_id: StringName = StringName(str(equipped_armor_ids.get(ARMOR_SLOT_HEAD, equipped_armor_ids.get("0", &""))))
+	var body_id: StringName = StringName(str(equipped_armor_ids.get(ARMOR_SLOT_BODY, equipped_armor_ids.get("1", &""))))
+	var legs_id: StringName = StringName(str(equipped_armor_ids.get(ARMOR_SLOT_LEGS, equipped_armor_ids.get("2", &""))))
+	var feet_id: StringName = StringName(str(equipped_armor_ids.get(ARMOR_SLOT_FEET, equipped_armor_ids.get("3", &""))))
 
 	# 1. Cabeza
 	if head_mount != null and head_id != &"":

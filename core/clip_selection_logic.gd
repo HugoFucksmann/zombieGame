@@ -2,7 +2,7 @@ class_name ClipSelectionLogic
 extends RefCounted
 
 ## Lógica pura (sin nodos) para elegir clips de locomoción del jugador. Convención de ejes: `vx` = velocidad local
-## hacia la derecha, `vz` = velocidad local hacia atrás (frente = -Z), igual que `PlayerVisualRig.step_motion`.
+## hacia la derecha, `vz` = velocidad local hacia atrás (frente = -Z), igual que `HumanoidActorVisual3D.step_motion`.
 
 const PACK := "pro_rifle"
 const WALK_MAX_SPEED := 4.0  # por encima (sin apuntar) se usa "run"
