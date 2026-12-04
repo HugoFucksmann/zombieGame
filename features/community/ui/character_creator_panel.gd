@@ -51,6 +51,20 @@ func _on_visibility_changed() -> void:
 		_refresh_skin_info()
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if _current_step == CreatorStep.STATS and event.is_action_pressed(InputActions.TOGGLE_MOUSE):
+		_set_step(CreatorStep.IDENTITY)
+		get_viewport().set_input_as_handled()
+		return
+	if _current_step == CreatorStep.IDENTITY and event is InputEventKey:
+		var key_ev := event as InputEventKey
+		if key_ev.pressed and not key_ev.echo and (key_ev.keycode == KEY_ENTER or key_ev.keycode == KEY_KP_ENTER):
+			_set_step(CreatorStep.STATS)
+			get_viewport().set_input_as_handled()
+
+
 func _build_ui() -> void:
 	theme = DarkThemeFactory.get_survival_theme()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -336,7 +350,7 @@ func _build_step_stats(parent: VBoxContainer) -> void:
 	cta_row.add_theme_constant_override("separation", 10)
 	_step_stats_box.add_child(cta_row)
 
-	var prev_step_btn := UiChrome.HorrorMenuButton.new("ATRÁS", &"action_back", false, "", 44.0)
+	var prev_step_btn := UiChrome.HorrorMenuButton.new("ATRÁS", &"action_back", false, "ESC", 44.0)
 	prev_step_btn.custom_minimum_size = Vector2(150.0, 44.0)
 	prev_step_btn.pressed.connect(func() -> void: _set_step(CreatorStep.IDENTITY))
 	cta_row.add_child(prev_step_btn)

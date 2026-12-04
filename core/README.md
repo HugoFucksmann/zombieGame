@@ -22,14 +22,14 @@ Zombis y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esce
 ## Archivos
 
 - `event_bus.gd` (Autoload `EventBus`): bus global de señales entre módulos.
-- `entity_tags.gd` (`EntityTags`): grupos de escena (`GROUP_TRANSIENT_FX`, obstáculos, actores), metadatos (`entity_id`, `alerted`, `attacking`, `threat_id`, `obstacle_kind`), tipos en `entity_died` y órdenes de acompañantes.
+- `entity_tags.gd` (`EntityTags`): grupos de escena (`GROUP_TRANSIENT_FX`, obstáculos, actores), metadatos (`entity_id`, `alerted`, `attacking`, `threat_id`, `obstacle_kind`), tipos en `entity_died`, órdenes de acompañantes y métricas compartidas de postura/sigilo/pasos.
 - `id_generator.gd` (`IdGenerator`): generador de IDs únicos por prefijo con serialización para guardado.
 - `sim_lod.gd` (`SimLod`): clasificación de simulación en 3 niveles (`NEAR`, `MID`, `FAR`) con histéresis.
 - `player_input_frame.gd` (`PlayerInputFrame`): instantánea de entrada desacoplada de `Input` y serializable.
 - `input_actions.gd` (`InputActions`): acciones de entrada (combate, inventario `[I]`, interacción `[E]`, mando `[C]`, pausa `[ESC]`), registro en `InputMap` y lectura a `PlayerInputFrame`.
 - `math_utils.gd` (`MathUtils`): suavizado independiente de FPS y utilidades vectoriales planas.
 - `steering_nav_utils.gd` (`SteeringNavUtils`): rodeo de muros, detección de atasco, separación y trayectorias de vuelco/zancada.
-- `obstacle_probe_utils.gd` (`ObstacleProbeUtils`): sondas físicas de cintura/pecho, obstáculos escalables y línea de visión (`LOS`).
+- `obstacle_probe_utils.gd` (`ObstacleProbeUtils`): sondas físicas calibradas (`DEFAULT_WAIST_Y = 0.30`), obstáculos escalables (`is_climbable_collider`), línea de visión (`has_line_of_sight`) y raycasts unificados (`cast_ray` / `cast_env_ray`).
 - `ui_palette.gd` (`UiPalette`): paleta centralizada oscura mate (carbón/obsidiana/acero), tokens ahumados horror y ranuras transparentes.
 - `ui_shaders.gd` (`UiShaders`): fábrica cacheada de shaders nativos 2D (`canvas_item`) para paneles ahumados, viñeta/niebla horror, viñeta reactiva de daño/baja vida y fondos vivos.
 - `ui_icons.gd` (`UiIcons`): librería nativa de íconos vectoriales SVG cacheados a `ImageTexture` con transparencia alpha y mapeo compartido de órdenes (`get_order_icon_id`).

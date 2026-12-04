@@ -196,7 +196,7 @@ func _physics_process(delta: float) -> void:
 		global_position = vault_step["position"] as Vector3
 		velocity = Vector3.ZERO
 		is_crouching = false
-		stealth_visibility_mult = 1.12
+		stealth_visibility_mult = EntityTags.STEALTH_VIS_ALERT
 		if bool(vault_step["finished"]):
 			collision_mask = 1 | 4
 			ai_state = CompanionStateMachine.AiState.HOLD_POSITION if current_order == EntityTags.ORDER_HOLD else CompanionStateMachine.AiState.FOLLOW
@@ -365,7 +365,7 @@ func _physics_process(delta: float) -> void:
 		_visual_rig.damp_yaw(move_yaw, 10.0, delta)
 
 	if _capsule_shape != null and _capsule_col != null:
-		var target_h: float = 1.18 if is_crouching else 1.72
+		var target_h: float = EntityTags.CAPSULE_CROUCH_HEIGHT if is_crouching else 1.72
 		_capsule_shape.height = MathUtils.damp_float(_capsule_shape.height, target_h, 12.0, delta)
 		_capsule_col.position.y = _capsule_shape.height * 0.5
 
@@ -374,11 +374,11 @@ func _physics_process(delta: float) -> void:
 
 	var flat_spd: float = Vector2(velocity.x, velocity.z).length()
 	var is_sprinting_now: bool = plan_sprinting and flat_spd > 0.5 and not is_crouching
-	stealth_visibility_mult = 0.55 if is_crouching else (1.12 if is_sprinting_now else 1.0)
+	stealth_visibility_mult = EntityTags.compute_stealth_visibility(is_crouching, is_sprinting_now, false)
 	var flat_vel := Vector3(velocity.x, 0.0, velocity.z)
 	var stepped_foot: bool = _step_motion(delta, flat_vel, CompanionStateMachine.can_shoot(ai_state), is_crouching, is_sprinting_now, _combat.is_reloading, swing_t)
 	if stepped_foot and flat_spd > 0.9:
-		var foot_noise: float = 1.4 if is_crouching else (11.0 if is_sprinting_now else 4.2)
+		var foot_noise: float = EntityTags.compute_footstep_noise_radius(is_crouching, is_sprinting_now)
 		EventBus.noise_emitted.emit(global_position, foot_noise * maxf(0.05, _combat.noise_mult), char_id, &"footstep")
 
 

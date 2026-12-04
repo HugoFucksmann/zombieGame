@@ -5,13 +5,13 @@ extends RefCounted
 ## Sin dependencias de nodos 3D ni escena.
 
 const STAND_CAPSULE_HEIGHT: float = 1.75
-const CROUCH_CAPSULE_HEIGHT: float = 1.18
+const CROUCH_CAPSULE_HEIGHT: float = EntityTags.CAPSULE_CROUCH_HEIGHT
 const SPRINT_NOISE_INTERVAL: float = 0.42
 const WALK_NOISE_INTERVAL: float = 0.58
 const CROUCH_NOISE_INTERVAL: float = 0.78
-const SPRINT_NOISE_RADIUS: float = 11.0
-const WALK_NOISE_RADIUS: float = 4.2
-const CROUCH_NOISE_RADIUS: float = 1.4
+const SPRINT_NOISE_RADIUS: float = EntityTags.FOOTSTEP_NOISE_SPRINT
+const WALK_NOISE_RADIUS: float = EntityTags.FOOTSTEP_NOISE_WALK
+const CROUCH_NOISE_RADIUS: float = EntityTags.FOOTSTEP_NOISE_CROUCH
 
 var sprint_noise_timer: float = 0.0
 var walk_noise_timer: float = 0.0
@@ -51,9 +51,7 @@ static func compute_target_velocity(
 
 
 static func compute_stealth_visibility(is_crouching: bool, is_sprinting: bool, flashlight_on: bool) -> float:
-	if is_crouching:
-		return 0.78 if flashlight_on else 0.55
-	return 1.12 if (is_sprinting or flashlight_on) else 1.0
+	return EntityTags.compute_stealth_visibility(is_crouching, is_sprinting, flashlight_on)
 
 
 static func compute_dodge_ready_ratio(dodge: DodgeLogic) -> float:

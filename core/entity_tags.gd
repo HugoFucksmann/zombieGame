@@ -52,6 +52,15 @@ const ORDER_HOLD: StringName = &"hold"
 const ORDER_STEALTH: StringName = &"stealth"
 const ORDER_CYCLE: Array[StringName] = [ORDER_FOLLOW, ORDER_HOLD, ORDER_STEALTH]
 
+# Métricas compartidas de sigilo, ruido de pasos y agachado (jugador y acompañantes)
+const CAPSULE_CROUCH_HEIGHT: float = 1.18
+const FOOTSTEP_NOISE_SPRINT: float = 11.0
+const FOOTSTEP_NOISE_WALK: float = 4.2
+const FOOTSTEP_NOISE_CROUCH: float = 1.4
+const STEALTH_VIS_CROUCH: float = 0.55
+const STEALTH_VIS_CROUCH_FLASHLIGHT: float = 0.78
+const STEALTH_VIS_ALERT: float = 1.12
+
 
 static func is_valid_companion_order(order_id: StringName) -> bool:
 	return order_id == ORDER_FOLLOW or order_id == ORDER_HOLD or order_id == ORDER_STEALTH
@@ -65,3 +74,15 @@ static func get_companion_order_label(order_id: StringName) -> String:
 			return "Sigilo"
 		_:
 			return "Seguir"
+
+
+static func compute_stealth_visibility(is_crouching: bool, is_sprinting: bool, flashlight_on: bool = false) -> float:
+	if is_crouching:
+		return STEALTH_VIS_CROUCH_FLASHLIGHT if flashlight_on else STEALTH_VIS_CROUCH
+	return STEALTH_VIS_ALERT if (is_sprinting or flashlight_on) else 1.0
+
+
+static func compute_footstep_noise_radius(is_crouching: bool, is_sprinting: bool) -> float:
+	if is_sprinting:
+		return FOOTSTEP_NOISE_SPRINT
+	return FOOTSTEP_NOISE_CROUCH if is_crouching else FOOTSTEP_NOISE_WALK
