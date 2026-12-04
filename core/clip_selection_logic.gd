@@ -33,11 +33,64 @@ static func gait_name(speed: float, crouching: bool, sprinting: bool, aiming: bo
 	return "walk" if (speed < WALK_MAX_SPEED or aiming) else "run"
 
 
-## Clip de pie/quieto.
-static func idle_clip(crouching: bool, aiming: bool) -> StringName:
+## Clip de pie/quieto según postura de arma ("rifle", "pistol", "melee", "unarmed").
+static func idle_clip(crouching: bool, aiming: bool, stance: String = "rifle") -> StringName:
 	if crouching:
+		if stance == "pistol":
+			return &"pistol/pistol_kneeling_idle"
 		return StringName("%s/idle_crouching_aiming" % PACK) if aiming else StringName("%s/idle_crouching" % PACK)
-	return StringName("%s/idle_aiming" % PACK) if aiming else StringName("%s/idle" % PACK)
+	match stance:
+		"pistol":
+			return &"pistol/pistol_idle"
+		"sniper":
+			return &"basic_shooter/rifle_aiming_idle" if aiming else StringName("%s/idle" % PACK)
+		"melee":
+			return &"loose/neutral_idle"
+		"unarmed":
+			return &"loose/idle"
+		_:
+			return StringName("%s/idle_aiming" % PACK) if aiming else StringName("%s/idle" % PACK)
+
+
+## Clip de locomoción según postura de arma y dirección; cae a `pro_rifle` si no hay equivalente.
+static func locomotion_clip(
+	speed: float,
+	vx: float,
+	vz: float,
+	crouching: bool,
+	sprinting: bool,
+	aiming: bool,
+	stance: String = "rifle"
+) -> StringName:
+	var dir: String = direction_suffix(vx, vz)
+	var gait: String = gait_name(speed, crouching, sprinting, aiming)
+	if not crouching and not sprinting:
+		if stance == "pistol":
+			var p_clip: StringName = _pistol_loco_clip(gait == "run", dir)
+			if p_clip != &"":
+				return p_clip
+		elif stance == "melee" or stance == "unarmed":
+			var m_clip: StringName = _unarmed_loco_clip(gait == "run", dir)
+			if m_clip != &"":
+				return m_clip
+	return StringName("%s/%s_%s" % [PACK, gait, dir])
+
+
+static func _pistol_loco_clip(is_run: bool, dir: String) -> StringName:
+	if dir == "left" or dir == "right":
+		return &"pistol/pistol_strafe_2" if is_run else &"pistol/pistol_strafe"
+	if dir.begins_with("backward"):
+		return &"pistol/pistol_run_backward" if is_run else &"pistol/pistol_walk_backward"
+	return &"pistol/pistol_run" if is_run else &"pistol/pistol_walk"
+
+
+static func _unarmed_loco_clip(is_run: bool, dir: String) -> StringName:
+	var prefix: String = "pro_longbow/standing_run_" if is_run else "pro_longbow/standing_walk_"
+	if dir.begins_with("backward"):
+		return StringName(prefix + "back")
+	if dir == "left" or dir == "right":
+		return StringName(prefix + dir)
+	return StringName(prefix + "forward")
 
 
 ## Clip de esquive según la dirección dominante del movimiento.

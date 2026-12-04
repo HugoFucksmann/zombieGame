@@ -32,7 +32,6 @@ var _eye_mat: StandardMaterial3D
 
 var _base_skin: Color = Color(0.5, 0.56, 0.44, 1.0)
 var _base_torso: Color = Color(0.32, 0.36, 0.42, 1.0)
-var _flash_timer: float = 0.0
 var _anim_phase: float = 0.0
 var _head_tilt: float = 0.0
 var _gravity_strength: float = 24.0
@@ -48,7 +47,6 @@ var _skel_models: Dictionary = {}  # model_path -> {"model": Node3D, "clips": Zo
 var _skel: Dictionary = {}
 var _skel_active: bool = false
 var _desync: float = 0.0
-var _flash_overlay: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -148,7 +146,6 @@ func activate(rec: ZombieRecord, arch: ZombieArchetypeData, variant: ZombieVaria
 	_locomotion_vel = Vector2.ZERO
 	_anim_phase = randf() * TAU
 	_head_tilt = randf_range(-0.22, 0.22)
-	_flash_timer = 0.0
 	_was_vaulting = (rec.ai_state == ZombieStateMachine.AiState.VAULTING)
 
 	_visual_pivot.position = Vector3.ZERO
@@ -170,7 +167,6 @@ func activate(rec: ZombieRecord, arch: ZombieArchetypeData, variant: ZombieVaria
 	_apply_appearance(arch, variant, rec.is_dismembered)
 	_applied_dismembered = rec.is_dismembered
 	_attach_skeletal(arch, variant)
-	_clear_hit_flash()
 
 
 ## Muestra el modelo esquelético de la variante (si existe) en lugar del cuerpo de cajas.
@@ -212,32 +208,11 @@ static func _collect_meshes(n: Node, out: Array[MeshInstance3D]) -> void:
 		_collect_meshes(c, out)
 
 
-func _set_skeletal_overlay(on: bool) -> void:
-	if _flash_overlay == null:
-		_flash_overlay = StandardMaterial3D.new()
-		_flash_overlay.albedo_color = Color(0.95, 0.15, 0.1, 0.22)
-		_flash_overlay.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_flash_overlay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	for mi: MeshInstance3D in _skel.get("meshes", []):
-		mi.material_overlay = _flash_overlay if on else null
-
-
 func _update_skeletal_pose(delta: float) -> void:
 	_visual_pivot.rotation.y = MathUtils.damp_angle(_visual_pivot.rotation.y, _current_record.yaw, 10.0, delta)
 	_visual_pivot.rotation.x = MathUtils.damp_float(_visual_pivot.rotation.x, 0.0, 12.0, delta)
 	_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, 0.0, 12.0, delta)
 	(_skel["clips"] as ZombieClipDriver).update(_current_record, Vector2(velocity.x, velocity.z).length(), _desync)
-
-
-func _clear_hit_flash() -> void:
-	_flash_timer = 0.0
-	if _skin_mat != null:
-		_skin_mat.albedo_color = _base_skin
-	if _torso_mat != null:
-		_torso_mat.albedo_color = _base_torso
-	for entry: Dictionary in _skel_models.values():
-		for mi: MeshInstance3D in entry.get("meshes", []):
-			mi.material_overlay = null
 
 
 func deactivate() -> void:
@@ -249,7 +224,6 @@ func deactivate() -> void:
 	_was_vaulting = false
 	_locomotion_vel = Vector2.ZERO
 	_applied_dismembered = false
-	_clear_hit_flash()
 	for entry: Dictionary in _skel_models.values():
 		(entry["clips"] as ZombieClipDriver).stop()
 	_skel = {}
@@ -372,14 +346,6 @@ func step_physics(delta: float) -> void:
 
 
 func _update_visual_pose(delta: float) -> void:
-	if _flash_timer > 0.0:
-		_flash_timer = maxf(0.0, _flash_timer - delta)
-		if _flash_timer <= 0.0:
-			_skin_mat.albedo_color = _base_skin
-			_torso_mat.albedo_color = _base_torso
-			if _skel_active:
-				_set_skeletal_overlay(false)
-
 	if _current_record.is_dismembered != _applied_dismembered:
 		_applied_dismembered = _current_record.is_dismembered
 		_update_dismember_pose(_applied_dismembered)
@@ -481,10 +447,5 @@ func _update_visual_pose(delta: float) -> void:
 
 
 func trigger_hit_flash() -> void:
-	_flash_timer = 0.14
-	if _skel_active:
-		_set_skeletal_overlay(true)
-	if _skin_mat != null:
-		_skin_mat.albedo_color = Color(0.95, 0.28, 0.22, 1.0)
-	if _torso_mat != null:
-		_torso_mat.albedo_color = Color(0.95, 0.28, 0.22, 1.0)
+	if _skel_active and _skel.has("clips"):
+		(_skel["clips"] as ZombieClipDriver).trigger_hit_reaction()

@@ -19,7 +19,7 @@ var _skeletal: SkeletalCharacterRig
 var _skeletal_driver: SkeletalMotionDriver
 ## Si hay librerías de clips (assets/animations/libs) se anima con clips Mixamo; si no, con el driver procedural.
 const USE_CLIPS: bool = true
-const CLIP_LIBS: Array[String] = ["pro_rifle", "pro_longbow", "basic_shooter", "pistol"]
+const CLIP_LIBS: Array[String] = ["pro_rifle", "pro_longbow", "basic_shooter", "pistol", "loose"]
 var _clip_driver: ClipMotionDriver
 var _motion_driver: HumanoidMotionDriver = HumanoidMotionDriver.new()
 var _motion_state: Dictionary = {}
@@ -37,11 +37,8 @@ func _ensure_built() -> void:
 	_skeletal = SkeletalCharacterRig.try_build(self, SKELETAL_MODEL_PATH)
 	if _skeletal != null:
 		_skeletal_driver = SkeletalMotionDriver.new(_skeletal.pose)
-		if USE_CLIPS and ResourceLoader.exists(ClipMotionDriver.LIB_DIR + CLIP_LIBS[0] + ".res"):
-			_clip_driver = ClipMotionDriver.new(_skeletal.model, CLIP_LIBS)
-			# En la pose de apuntado con rifle el arma debe quedar horizontal apuntando al frente (-Z), agarrada por la mano derecha.
-			_clip_driver.pose_reference(&"pro_rifle/idle_aiming")
-			_skeletal.calibrate_follower(_skeletal.hand_mount, Basis.IDENTITY, Vector3(0.0, 0.0, -0.05))
+		if USE_CLIPS:
+			_clip_driver = _skeletal.create_clip_driver(CLIP_LIBS)
 		_hand_mount = _skeletal.hand_mount
 		_back_mount = _skeletal.back_mount
 		_muzzle_marker = _skeletal.muzzle
@@ -152,7 +149,8 @@ func step_motion(
 	is_sprinting: bool,
 	is_dodging: bool,
 	is_reloading: bool,
-	melee_swing_t: float
+	melee_swing_t: float,
+	weapon_stance: String = "rifle"
 ) -> void:
 	_ensure_built()
 	var local_vx: float = flat_velocity.dot(global_basis.x)
@@ -166,6 +164,7 @@ func step_motion(
 	_motion_state["is_dodging"] = is_dodging
 	_motion_state["is_reloading"] = is_reloading
 	_motion_state["melee_swing_t"] = melee_swing_t
+	_motion_state["weapon_stance"] = weapon_stance
 	if _clip_driver != null:
 		_clip_driver.step(delta, _motion_state)
 		_skeletal.update_mounts()

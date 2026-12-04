@@ -156,7 +156,6 @@ static func _step_attack(
 			# El golpe solo daña si el objetivo REAL está al alcance (y sin pared de por medio):
 			# `target_pos` puede ser la última posición vista y no donde está ahora.
 			var live_pos: Variant = ZombiePerceptionLogic.live_target_pos_in_reach(rec, arch, targets, los_checker)
-			rec.ai_state = ZombieStateMachine.AiState.CHASE
 			if live_pos != null and rec.target_id != &"":
 				var dmg: float = arch.attack_damage * (0.65 if rec.is_dismembered else 1.0)
 				return {
@@ -166,7 +165,7 @@ static func _step_attack(
 					"damage": dmg,
 					"position": (live_pos as Vector3) + Vector3(0.0, 1.0, 0.0),
 				}
-	elif to_t.length() > arch.attack_range + 0.35:
+	elif rec.attack_cooldown_timer <= arch.attack_cooldown * 0.25 or to_t.length() > arch.attack_range + 0.35:
 		rec.ai_state = ZombieStateMachine.AiState.CHASE
 	return {}
 
@@ -189,7 +188,7 @@ static func _step_chase(
 		rec.desired_velocity = Vector3.ZERO
 		rec.ai_state = ZombieStateMachine.AiState.ATTACK
 		rec.attack_pending = true
-		rec.attack_windup_timer = 0.28
+		rec.attack_windup_timer = clampf(arch.attack_cooldown * 0.42, 0.48, 0.72)
 		rec.attack_cooldown_timer = arch.attack_cooldown
 		return {}
 

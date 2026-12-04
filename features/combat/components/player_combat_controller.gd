@@ -296,7 +296,8 @@ func _step_visual_rig(
 		can_sprint,
 		dodge.is_dodging(),
 		is_reloading_now,
-		swing_t
+		swing_t,
+		_current_weapon_stance()
 	)
 	_visual_rig.update_flashlight(
 		flashlight_on,
@@ -498,6 +499,20 @@ func _sync_melee_shape() -> void:
 func _is_holding_ranged() -> bool:
 	var w: RangedWeaponLogic = _active_weapon()
 	return w != null and (_is_aiming or w.is_reloading)
+
+
+func _current_weapon_stance() -> String:
+	if _is_holding_ranged():
+		var w: RangedWeaponLogic = _active_weapon()
+		if w != null and w.data != null:
+			if w.data.weapon_id == &"pistol":
+				return "pistol"
+			if w.data.weapon_id == &"sniper":
+				return "sniper"
+		return "rifle"
+	if _active_melee() != null:
+		return "melee"
+	return "unarmed"
 
 
 func _sync_equipped_visuals() -> void:

@@ -2,25 +2,36 @@ class_name ClipMotionDriver
 extends RefCounted
 
 ## Animación por clips (librerías Mixamo retargeteadas, ver `assets/animations/README.md`) sobre un modelo con
-## `Skeleton3D` humanoide. Misma API que `SkeletalMotionDriver` (step / recoil / stagger / footstep) para el jugador.
-## El AnimationPlayer se avanza a mano (`advance`) para poder actualizar los anclajes de armas en el mismo frame.
+## `Skeleton3D` humanoide. Usa un `AnimationTree` con mezcla de tren superior (`upper_blend`) para poder caminar/correr
+## mientras recarga o dispara, y conserva `player` para `pose_reference` y compatibilidad.
 
 const LIB_DIR := "res://assets/animations/libs/"
 const BLEND := 0.18
 const STEPS_PER_CYCLE := 2.0  # pasos por ciclo de locomoción
+const UPPER_BONES: Array[String] = [
+	"Spine", "Chest", "LeftShoulder", "LeftUpperArm", "LeftLowerArm", "LeftHand",
+	"Neck", "Head", "RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand",
+]
 
 var shot_recoil: float = 0.0
 var hurt_stagger: float = 0.0
 var footstep_triggered: bool = false
 
 var player: AnimationPlayer
+var tree: AnimationTree
+var _loco_a: AnimationNodeAnimation
+var _loco_b: AnimationNodeAnimation
+var _loco_slot: int = 0
+var _upper_anim: AnimationNodeAnimation
+var _upper_blend_val: float = 0.0
+
 var _current: StringName = &""
 var _once_until: float = 0.0
 var _clock: float = 0.0
 var _prev_cycle: float = 0.0
 var _melee_active: bool = false
 var _was_dodging: bool = false
-var _was_reloading: bool = false
+var _fire_pulse_until: float = 0.0
 
 
 ## `libs`: nombres de librería (archivos en LIB_DIR sin extensión). Cada una se registra con ese nombre, p. ej. `pro_rifle/idle`.
@@ -34,26 +45,87 @@ func _init(model: Node3D, libs: Array[String]) -> void:
 		var res := load(LIB_DIR + lib + ".res") as AnimationLibrary
 		if res != null:
 			player.add_animation_library(lib, res)
+	_build_tree(model)
+
+
+func _build_tree(model: Node3D) -> void:
+	var root := AnimationNodeBlendTree.new()
+
+	_loco_a = AnimationNodeAnimation.new()
+	_loco_b = AnimationNodeAnimation.new()
+	root.add_node(&"loco_a", _loco_a)
+	root.add_node(&"loco_b", _loco_b)
+
+	var xfade := AnimationNodeTransition.new()
+	xfade.xfade_time = BLEND
+	xfade.input_count = 2
+	root.add_node(&"loco_xfade", xfade)
+	root.connect_node(&"loco_xfade", 0, &"loco_a")
+	root.connect_node(&"loco_xfade", 1, &"loco_b")
+
+	var loco_spd := AnimationNodeTimeScale.new()
+	root.add_node(&"loco_speed", loco_spd)
+	root.connect_node(&"loco_speed", 0, &"loco_xfade")
+
+	_upper_anim = AnimationNodeAnimation.new()
+	_upper_anim.animation = &"basic_shooter/reloading" if player.has_animation(&"basic_shooter/reloading") else &""
+	root.add_node(&"upper_anim", _upper_anim)
+
+	var upper_spd := AnimationNodeTimeScale.new()
+	root.add_node(&"upper_speed", upper_spd)
+	root.connect_node(&"upper_speed", 0, &"upper_anim")
+
+	var upper_blend := AnimationNodeBlend2.new()
+	upper_blend.filter_enabled = true
+	for bone_name: String in UPPER_BONES:
+		upper_blend.set_filter_path(NodePath("%GeneralSkeleton:" + bone_name), true)
+	root.add_node(&"upper_blend", upper_blend)
+	root.connect_node(&"upper_blend", 0, &"loco_speed")
+	root.connect_node(&"upper_blend", 1, &"upper_speed")
+	root.connect_node(&"output", 0, &"upper_blend")
+
+	tree = AnimationTree.new()
+	tree.name = "ClipTree"
+	tree.tree_root = root
+	tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	model.add_child(tree)
+	tree.anim_player = tree.get_path_to(player)
+	tree.root_node = tree.get_path_to(model)
+	tree.set(&"parameters/loco_xfade/transition_request", "state_0")
+	tree.set(&"parameters/loco_speed/scale", 1.0)
+	tree.set(&"parameters/upper_speed/scale", 1.0)
+	tree.set(&"parameters/upper_blend/blend_amount", 0.0)
+	tree.active = true
 
 
 ## Deja el esqueleto en el primer frame de `clip` (pose de referencia para calibrar anclajes de armas).
 func pose_reference(clip: StringName) -> void:
 	if not player.has_animation(clip):
 		return
+	var was_active: bool = tree != null and tree.active
+	if tree != null:
+		tree.active = false
 	player.play(clip)
 	player.seek(0.0, true)
 	player.advance(0.0)
 	_current = &""
+	if tree != null:
+		_loco_a.animation = clip
+		_loco_b.animation = clip
+		tree.active = was_active
 
 
 func trigger_shot_recoil(strength: float = 1.0) -> void:
 	shot_recoil = clampf(shot_recoil + 0.35 * strength, 0.0, 1.0)
+	if strength >= 0.35:
+		_fire_pulse_until = _clock + 0.22
 
 
 func trigger_stagger(strength: float = 1.0) -> void:
 	hurt_stagger = clampf(maxf(hurt_stagger, 0.75 * strength), 0.0, 1.2)
 	if strength >= 0.5:
-		_play_once(&"pro_longbow/standing_react_small_from_front", 1.0)
+		var react_clip: StringName = &"basic_shooter/hit_reaction" if player.has_animation(&"basic_shooter/hit_reaction") else &"pro_longbow/standing_react_small_from_front"
+		_play_once(react_clip, 1.25)
 
 
 func step(delta: float, state: Dictionary) -> void:
@@ -73,35 +145,60 @@ func step(delta: float, state: Dictionary) -> void:
 	var dodging: bool = bool(state.get("is_dodging", false))
 	var reloading: bool = bool(state.get("is_reloading", false))
 	var melee_t: float = float(state.get("melee_swing_t", 0.0))
+	var stance: String = String(state.get("weapon_stance", "rifle"))
 
-	var clip: StringName = &""
-	var speed_scale: float = 1.0
+	if bool(state.get("is_dead", false)):
+		_upper_blend_val = 0.0
+		tree.set(&"parameters/upper_blend/blend_amount", 0.0)
+		_set_clip(&"pro_rifle/death_from_right", 1.8)
+		_advance(delta)
+		return
 
 	if dodging:
 		if not _was_dodging:
-			_play_once(ClipSelectionLogic.dodge_clip(vx, vz), 1.4)
+			var d_clip: StringName = ClipSelectionLogic.dodge_clip(vx, vz)
+			var d_spd: float = 4.2 if d_clip == &"pro_longbow/standing_dodge_backward" else 3.0
+			_play_once(d_clip, d_spd)
 	elif melee_t > 0.0:
 		if not _melee_active:
-			_play_once(&"pro_longbow/standing_melee_punch", 1.6)
+			var melee_clip: StringName = &"pro_longbow/standing_melee_kick" if sprinting else &"pro_longbow/standing_melee_punch"
+			var m_spd: float = 2.0 if sprinting else 1.85
+			_play_once(melee_clip, m_spd)
 		_melee_active = true
-	elif reloading:
-		if not _was_reloading:
-			_play_once(&"basic_shooter/reloading", 1.0)
 	if melee_t <= 0.0:
 		_melee_active = false
 	_was_dodging = dodging
-	_was_reloading = reloading
+
+	# Tren superior (recarga o disparo) superpuesto sobre locomoción de piernas
+	var want_upper: float = 0.0
+	if _clock >= _once_until:
+		if reloading and player.has_animation(&"basic_shooter/reloading"):
+			if _upper_anim.animation != &"basic_shooter/reloading":
+				_upper_anim.animation = &"basic_shooter/reloading"
+			tree.set(&"parameters/upper_speed/scale", 1.7)
+			want_upper = 1.0
+		elif _clock < _fire_pulse_until and stance != "melee" and stance != "unarmed" and player.has_animation(&"basic_shooter/firing_rifle"):
+			if _upper_anim.animation != &"basic_shooter/firing_rifle":
+				_upper_anim.animation = &"basic_shooter/firing_rifle"
+			tree.set(&"parameters/upper_speed/scale", 1.35)
+			want_upper = 1.0
+	_upper_blend_val = move_toward(_upper_blend_val, want_upper, 10.0 * delta)
+	tree.set(&"parameters/upper_blend/blend_amount", _upper_blend_val)
 
 	if _clock < _once_until:
 		_advance(delta)
 		return
 
+	var clip: StringName = &""
+	var speed_scale: float = 1.0
 	if speed < 0.25:
-		clip = ClipSelectionLogic.idle_clip(crouching, aiming)
-	else:
-		var gait: String = ClipSelectionLogic.gait_name(speed, crouching, sprinting, aiming)
-		clip = StringName("%s/%s_%s" % [ClipSelectionLogic.PACK, gait, ClipSelectionLogic.direction_suffix(vx, vz)])
+		clip = ClipSelectionLogic.idle_clip(crouching, aiming, stance)
 		if not player.has_animation(clip):
+			clip = ClipSelectionLogic.idle_clip(crouching, aiming, "rifle")
+	else:
+		clip = ClipSelectionLogic.locomotion_clip(speed, vx, vz, crouching, sprinting, aiming, stance)
+		if not player.has_animation(clip):
+			var gait: String = ClipSelectionLogic.gait_name(speed, crouching, sprinting, aiming)
 			clip = StringName("%s/%s_forward" % [ClipSelectionLogic.PACK, gait])
 		var travel: float = 0.0
 		if player.has_animation(clip):
@@ -111,8 +208,9 @@ func step(delta: float, state: Dictionary) -> void:
 
 	_set_clip(clip, speed_scale)
 	_advance(delta)
-	if speed >= 0.9 and _current != &"":
-		var cyc: float = player.current_animation_position / maxf(player.current_animation_length, 0.01)
+	if speed >= 0.9 and _current != &"" and player.has_animation(_current):
+		var anim_len: float = maxf(player.get_animation(_current).length, 0.01)
+		var cyc: float = fposmod(_clock * speed_scale / anim_len, 1.0)
 		var half: float = fposmod(cyc * STEPS_PER_CYCLE, 1.0)
 		if half < _prev_cycle:
 			footstep_triggered = true
@@ -120,33 +218,27 @@ func step(delta: float, state: Dictionary) -> void:
 
 
 func _advance(delta: float) -> void:
-	player.advance(delta)
+	if tree != null:
+		tree.advance(delta)
 
 
 func _set_clip(clip: StringName, speed_scale: float) -> void:
 	if clip == &"" or not player.has_animation(clip):
 		return
-	if clip != _current or not player.is_playing():
-		var keep_pos: float = 0.0
-		var both_locomotion: bool = _is_locomotion(_current) and _is_locomotion(clip)
-		if both_locomotion and player.has_animation(_current) and player.current_animation_length > 0.0:
-			keep_pos = player.current_animation_position / player.current_animation_length  # mantiene la fase del paso
-		player.play(clip, BLEND)
-		if keep_pos > 0.0:
-			player.seek(keep_pos * player.get_animation(clip).length, false)
+	if clip != _current:
+		_loco_slot = 1 - _loco_slot
+		if _loco_slot == 0:
+			_loco_a.animation = clip
+			tree.set(&"parameters/loco_xfade/transition_request", "state_0")
+		else:
+			_loco_b.animation = clip
+			tree.set(&"parameters/loco_xfade/transition_request", "state_1")
 		_current = clip
-	player.speed_scale = speed_scale
+	tree.set(&"parameters/loco_speed/scale", speed_scale)
 
 
 func _play_once(clip: StringName, speed: float) -> void:
 	if not player.has_animation(clip):
 		return
-	player.play(clip, 0.1, speed)
-	_current = clip
-	_once_until = _clock + player.get_animation(clip).length / maxf(speed, 0.1) - 0.05
-
-
-## Clips de marcha/carrera (comparten fase de paso al cambiar de dirección o de ritmo).
-static func _is_locomotion(clip: StringName) -> bool:
-	var s: String = String(clip)
-	return s.contains("/walk_") or s.contains("/run_") or s.contains("/sprint_")
+	_set_clip(clip, speed)
+	_once_until = _clock + player.get_animation(clip).length / maxf(speed, 0.1) - 0.04

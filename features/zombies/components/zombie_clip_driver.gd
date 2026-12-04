@@ -4,7 +4,7 @@ extends RefCounted
 ## Selecciona y mezcla clips Mixamo (librerías `scary_zombie`, `creature`, `loose`) según el estado de IA de un zombi.
 ## Presentación pura: lee un `ZombieRecord`, no modifica la simulación.
 
-const LIBS: Array[String] = ["scary_zombie", "creature", "loose"]
+const LIBS: Array[String] = ["scary_zombie", "creature", "loose", "pro_rifle"]
 const BLEND := 0.2
 
 const COMMON := {
@@ -14,7 +14,7 @@ const COMMON := {
 	"attack": &"scary_zombie/zombie_attack",
 	"press": &"scary_zombie/zombie_scream",
 	"crawl": &"scary_zombie/zombie_crawl",
-	"down": &"scary_zombie/zombie_dying",
+	"down": &"pro_rifle/death_from_right",
 	"death": &"scary_zombie/zombie_death",
 	"getup": &"loose/push_up_to_idle",
 	"tumble": &"loose/zombie_reaction_hit",
@@ -26,18 +26,20 @@ const TANK := {
 	"attack": &"creature/mutant_punch",
 	"press": &"creature/mutant_roaring",
 	"crawl": &"scary_zombie/zombie_crawl",
-	"down": &"creature/mutant_dying",
+	"down": &"pro_rifle/death_from_right",
 	"death": &"creature/mutant_dying",
 	"getup": &"loose/push_up_to_idle",
 	"tumble": &"loose/zombie_reaction_hit",
 }
 ## Clips que deben repetirse aunque su nombre no lo indique.
 const FORCE_LOOP: Array[StringName] = [&"scary_zombie/zombie_attack", &"creature/mutant_punch", &"scary_zombie/zombie_scream", &"creature/mutant_roaring", &"loose/zombie_reaction_hit"]
-const FORCE_ONCE: Array[StringName] = [&"loose/push_up_to_idle", &"scary_zombie/zombie_dying", &"creature/mutant_dying", &"scary_zombie/zombie_death"]
+const FORCE_ONCE: Array[StringName] = [&"loose/push_up_to_idle", &"pro_rifle/death_from_right", &"scary_zombie/zombie_dying", &"creature/mutant_dying", &"scary_zombie/zombie_death"]
 
 var player: AnimationPlayer
 var _set: Dictionary = COMMON
 var _current: StringName = &""
+var _oneshot_scale: float = 1.0
+var _hit_react_until: int = 0
 
 
 func _init(model: Node3D, is_tank: bool) -> void:
@@ -61,6 +63,7 @@ func _init(model: Node3D, is_tank: bool) -> void:
 ## Fuerza la próxima llamada a `update` a reiniciar el clip (al reutilizar el nodo para otro zombi).
 func reset() -> void:
 	_current = &""
+	_hit_react_until = 0
 
 
 ## Detiene la reproducción activa y limpia el clip actual al liberar el nodo al pool.
@@ -68,10 +71,34 @@ func stop() -> void:
 	if player != null:
 		player.stop()
 	_current = &""
+	_hit_react_until = 0
+
+
+func trigger_hit_reaction() -> void:
+	if player == null or not player.has_animation(&"loose/zombie_reaction_hit"):
+		return
+	var cur_key_blocked: bool = (
+		_current == _set["down"]
+		or _current == _set["death"]
+		or _current == _set["getup"]
+		or _current == _set["crawl"]
+	)
+	if cur_key_blocked:
+		return
+	_hit_react_until = Time.get_ticks_msec() + 260
+	player.play(&"loose/zombie_reaction_hit", 0.05)
+	player.seek(0.15, true)
+	player.speed_scale = 2.5
+	_current = &"loose/zombie_reaction_hit"
 
 
 func update(rec: ZombieRecord, speed: float, desync: float) -> void:
 	var key: String = ZombieClipLogic.clip_key(rec, speed)
+	if Time.get_ticks_msec() < _hit_react_until and key != "down" and key != "death" and key != "getup" and key != "crawl":
+		return
+	if key == "death" and _current == _set["down"]:
+		# Si ya cayó al suelo (knockdown), no volver a levantarlo para reproducir death
+		return
 	var clip: StringName = _set[key]
 	if not player.has_animation(clip):
 		return
@@ -83,8 +110,32 @@ func update(rec: ZombieRecord, speed: float, desync: float) -> void:
 	elif key == "crawl":
 		scale = 1.0 if speed > 0.05 else 0.0
 	if clip != _current:
-		player.play(clip, BLEND)
+		var blend: float = 0.08 if (key == "down" or key == "death" or key == "tumble") else (0.25 if key == "getup" else BLEND)
+		player.play(clip, blend)
 		if key == "idle" or key == "walk" or key == "run" or key == "crawl":
 			player.seek(desync * player.get_animation(clip).length, false)
+		elif key == "down":
+			# Salta los 0.80s de pie iniciales de death_from_right para caer directo al suelo sin salto ni rebote
+			player.seek(0.80, true)
+			_oneshot_scale = 1.0
+		elif key == "death":
+			var skip_d: float = 1.40 if clip == &"creature/mutant_dying" else 0.35
+			player.seek(skip_d, true)
+			_oneshot_scale = 1.0
+		elif key == "getup":
+			var clip_len: float = player.get_animation(clip).length
+			_oneshot_scale = clampf(clip_len / maxf(rec.state_timer, 0.35), 1.2, 3.5)
+		else:
+			_oneshot_scale = 1.0
 		_current = clip
+	if key == "down":
+		scale = 3.2
+	elif key == "death":
+		scale = 2.1
+	elif key == "attack":
+		scale = 1.65 if clip == &"scary_zombie/zombie_attack" else 1.0
+	elif key == "tumble":
+		scale = 1.25
+	elif key == "getup":
+		scale = _oneshot_scale
 	player.speed_scale = scale

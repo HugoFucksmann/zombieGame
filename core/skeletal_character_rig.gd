@@ -75,6 +75,16 @@ func calibrate_follower(node: Node3D, desired: Basis, offset: Vector3) -> void:
 			return
 
 
+## Crea el driver de clips Mixamo si existen las librerías y calibra el anclaje de mano en pose de apuntado.
+func create_clip_driver(libs: Array[String]) -> ClipMotionDriver:
+	if libs.is_empty() or not ResourceLoader.exists(ClipMotionDriver.LIB_DIR + libs[0] + ".res"):
+		return null
+	var driver := ClipMotionDriver.new(model, libs)
+	driver.pose_reference(&"pro_rifle/idle_aiming")
+	calibrate_follower(hand_mount, Basis.IDENTITY, Vector3(0.0, 0.0, -0.05))
+	return driver
+
+
 func _add_follower(parent: Node3D, bone_name: StringName, desired_rest: Basis, rest_offset: Vector3) -> Node3D:
 	var idx: int = skeleton.find_bone(String(bone_name))
 	var node := Node3D.new()
