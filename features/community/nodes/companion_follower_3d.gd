@@ -475,16 +475,11 @@ func _set_aiming_emitted(active: bool) -> void:
 	EventBus.aim_state_changed.emit(char_id, active, w_id, ret)
 
 
-func _on_character_healed(target_id: StringName, heal_amount: float, aura_radius: float) -> void:
-	if is_dead:
+func _on_character_healed(target_id: StringName, heal_amount: float) -> void:
+	if is_dead or target_id != char_id:
 		return
-	var should_heal: bool = (target_id == char_id)
-	if not should_heal and aura_radius > 0.0 and _leader_node != null:
-		if global_position.distance_to(_leader_node.global_position) <= aura_radius:
-			should_heal = true
-	if should_heal:
-		current_hp = minf(max_hp, current_hp + heal_amount)
-		EventBus.character_vitals_updated.emit(char_id, current_hp, max_hp)
+	current_hp = minf(max_hp, current_hp + heal_amount)
+	EventBus.character_vitals_updated.emit(char_id, current_hp, max_hp)
 
 
 func _on_effective_stats_updated(p_char_id: StringName, stats: Dictionary) -> void:

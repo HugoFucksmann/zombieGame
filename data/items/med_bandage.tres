@@ -10,4 +10,3 @@ description = "Detiene sangrados leves y recupera algo de salud (ocupa 2x1)."
 grid_size = Vector2i(2, 1)
 max_stack = 4
 heal_amount = 20.0
-supports_medic_aura = false

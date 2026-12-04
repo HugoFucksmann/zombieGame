@@ -272,8 +272,6 @@ static func build_item_tooltip(inst: ItemInstanceLogic, templates: Dictionary) -
 	elif tmpl is MedicineData:
 		var med := tmpl as MedicineData
 		lines.append("Medicina (%d/%d) · Cura %.0f HP" % [inst.stack_count, med.max_stack, med.heal_amount])
-		if med.supports_medic_aura:
-			lines.append("Soporta aura médica grupal")
 		lines.append("Doble clic o clic derecho para usar")
 	elif tmpl is AmmoTypeData:
 		var am := tmpl as AmmoTypeData

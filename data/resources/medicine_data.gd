@@ -10,4 +10,3 @@ extends Resource
 @export var grid_size: Vector2i = Vector2i(2, 1)
 @export var max_stack: int = 3
 @export var heal_amount: float = 20.0
-@export var supports_medic_aura: bool = false

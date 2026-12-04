@@ -294,10 +294,7 @@ func detach_weapon_mod(char_id: StringName, slot_idx: int, mod_slot_type: int, p
 func use_medicine_item(char_id: StringName, med_instance_id: StringName) -> bool:
 	var inv: CharacterInventoryLogic = get_inventory(char_id)
 	var rec: Dictionary = roster.members.get(char_id, {})
-	var stats: Dictionary = _stats_cache.get(char_id, {})
-	var check: Dictionary = CommunitySupplyLogic.can_use_medicine_item(
-		inv, rec, stats, char_id == roster.active_char_id, med_instance_id
-	)
+	var check: Dictionary = CommunitySupplyLogic.can_use_medicine_item(inv, rec, med_instance_id)
 	if not bool(check["ok"]):
 		var notify_msg: String = str(check["notify"])
 		if notify_msg != "":
@@ -307,17 +304,14 @@ func use_medicine_item(char_id: StringName, med_instance_id: StringName) -> bool
 	var med: MedicineData = inv.consume_medicine_instance(med_instance_id)
 	if med == null:
 		return false
-	_apply_medicine(char_id, inv, med, float(check["aura_radius"]))
+	_apply_medicine(char_id, inv, med)
 	return true
 
 
-func _apply_medicine(char_id: StringName, inv: CharacterInventoryLogic, med: MedicineData, aura_radius: float) -> void:
+func _apply_medicine(char_id: StringName, inv: CharacterInventoryLogic, med: MedicineData) -> void:
 	var stats: Dictionary = _stats_cache.get(char_id, {})
-	var effect: Dictionary = CommunitySupplyLogic.compute_medicine_effect(
-		med, stats, char_id == roster.active_char_id, aura_radius
-	)
+	var effect: Dictionary = CommunitySupplyLogic.compute_medicine_effect(med, stats)
 	var final_heal: float = float(effect["heal"])
-	var final_aura: float = float(effect["aura_radius"])
 	var rec: Dictionary = roster.members.get(char_id, {})
 	EventBus.character_loadout_updated.emit(char_id, CommunitySupplyLogic.build_loadout_snapshot(inv, rec))
 	if roster.is_in_base(char_id):
@@ -325,7 +319,7 @@ func _apply_medicine(char_id: StringName, inv: CharacterInventoryLogic, med: Med
 		rec = roster.members.get(char_id, {})
 		if not rec.is_empty():
 			EventBus.character_vitals_updated.emit(char_id, float(rec["hp"]), float(rec["max_hp"]))
-	EventBus.character_healed.emit(char_id, final_heal, final_aura)
+	EventBus.character_healed.emit(char_id, final_heal)
 	EventBus.system_notification.emit(str(effect["message"]))
 	roster_changed.emit()
 
@@ -419,7 +413,7 @@ func _on_character_weapons_sync(char_id: StringName, ranged_id: StringName, mele
 		roster_changed.emit()
 
 
-func _on_medkit_use_requested(char_id: StringName, aura_radius: float) -> void:
+func _on_medkit_use_requested(char_id: StringName) -> void:
 	var inv: CharacterInventoryLogic = get_inventory(char_id)
 	if inv == null:
 		return
@@ -427,7 +421,7 @@ func _on_medkit_use_requested(char_id: StringName, aura_radius: float) -> void:
 	if med == null:
 		EventBus.system_notification.emit("Sin medicinas en la mochila de este personaje")
 		return
-	_apply_medicine(char_id, inv, med, aura_radius)
+	_apply_medicine(char_id, inv, med)
 
 
 func _on_loot_pickup_requested(pickup_id: StringName, char_id: StringName, pickup_type: StringName, amount: int) -> void:

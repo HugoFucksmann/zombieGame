@@ -26,7 +26,6 @@ const FLOAT_ADDITIVE_KEYS: Array[String] = [
 	"knockdown_bonus",
 	"instant_kill_bonus",
 	"base_heal_power",
-	"field_medic_aura_radius",
 	"interruption_resistance",
 	"post_reload_damage_mult",
 	"not_sprinting_dr_pct",

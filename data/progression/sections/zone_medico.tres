@@ -190,9 +190,9 @@ unlocked_blueprints = Array[StringName]([])
 [sub_resource type="Resource" id="Skill_8"]
 script = ExtResource("2_node")
 skill_id = &"zone_med_ka"
-display_name = "Aura Médica"
+display_name = "Medicina Intensiva"
 branch_name = "Médico"
-description = "Los botiquines irradian curación a aliados cercanos en un radio de 4.5 m (provisorio)."
+description = "+25% eficacia de curación y +15 de curación base (provisorio)."
 tier = 5
 max_rank = 1
 node_type = 2
@@ -209,8 +209,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"field_medic_aura_radius": 4.5,
-"healing_efficiency_mult": 0.1
+"base_heal_power": 15.0,
+"healing_efficiency_mult": 0.25
 }
 unlocked_blueprints = Array[StringName]([])
 

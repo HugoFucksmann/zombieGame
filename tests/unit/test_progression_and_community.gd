@@ -173,7 +173,7 @@ func _test_catalog_skins_equipment_mods_medicines_ammo() -> void:
 	assert_eq(bandage.grid_size, Vector2i(2, 1), "bandage occupies 2x1")
 	assert_eq(painkiller.grid_size, Vector2i(1, 2), "painkiller occupies 1x2")
 	assert_eq(medkit.grid_size, Vector2i(2, 2), "medkit occupies 2x2")
-	assert_true(medkit.supports_medic_aura and not bandage.supports_medic_aura, "only medkit supports medic aura")
+	assert_near(medkit.heal_amount, 85.0, 0.01, "medkit heals 85 HP")
 
 	for am: AmmoTypeData in GameDataCatalog.load_ammo_types():
 		assert_eq(am.grid_size, Vector2i(1, 1), "ammo %s occupies 1x1" % String(am.item_id))
@@ -367,7 +367,7 @@ func _test_medicines_ammo_reload_and_base_stash() -> void:
 	assert_true(used_pk != null and used_pk.item_id == &"med_painkiller", "consumes preferred painkiller")
 	assert_near(used_pk.heal_amount, 40.0, 0.01, "painkiller heals 40")
 	var used_mk: MedicineData = inv.consume_medicine(&"med_medkit")
-	assert_true(used_mk != null and used_mk.supports_medic_aura, "medkit heals 85 and supports medic aura")
+	assert_true(used_mk != null and is_equal_approx(used_mk.heal_amount, 85.0), "medkit consumes and heals 85")
 
 	# Baúl compartido preserva mods instalados y munición en cargador
 	var id_gen := IdGenerator.new()
@@ -617,31 +617,34 @@ func _test_community_supply_and_save_logic() -> void:
 	var snap: Dictionary = CommunitySupplyLogic.build_loadout_snapshot(inv0, roster.members[c0])
 	assert_eq(snap.get("tint_color"), Color.CYAN, "loadout snapshot injects member tint_color")
 
-	# 2) Validación y cálculo de medicina: bloquea con vida llena sin aura, permite con aura en activo
+	# 2) Validación y cálculo de medicina: bloquea con vida llena y escala con base_heal_power y healing_efficiency_mult
 	assert_eq(inv0.add_item_to_backpack(&"med_medkit", 1), 1, "adds medkit")
 	var band_inst: ItemInstanceLogic = inv0.backpack.find_first_instance_by_id(&"med_bandage")
 	var mk_inst: ItemInstanceLogic = inv0.backpack.find_first_instance_by_id(&"med_medkit")
 
 	var chk_full: Dictionary = CommunitySupplyLogic.can_use_medicine_item(
-		inv0, roster.members[c0], {"field_medic_aura_radius": 6.0}, true, band_inst.instance_id
+		inv0, roster.members[c0], band_inst.instance_id
 	)
-	assert_false(bool(chk_full["ok"]), "blocks bandage at full HP even with medic aura")
+	assert_false(bool(chk_full["ok"]), "blocks bandage at full HP")
 
-	var chk_aura: Dictionary = CommunitySupplyLogic.can_use_medicine_item(
-		inv0, roster.members[c0], {"field_medic_aura_radius": 6.0}, true, mk_inst.instance_id
+	var chk_mk_full: Dictionary = CommunitySupplyLogic.can_use_medicine_item(
+		inv0, roster.members[c0], mk_inst.instance_id
 	)
-	assert_true(bool(chk_aura["ok"]), "allows medkit at full HP when active member has medic aura")
+	assert_false(bool(chk_mk_full["ok"]), "blocks medkit at full HP without aura")
+
+	roster.set_member_vitals(c0, 40.0, 100.0)
+	var chk_injured: Dictionary = CommunitySupplyLogic.can_use_medicine_item(
+		inv0, roster.members[c0], mk_inst.instance_id
+	)
+	assert_true(bool(chk_injured["ok"]), "allows medkit when member is injured")
 
 	var med_eff: Dictionary = CommunitySupplyLogic.compute_medicine_effect(
 		templates[&"med_medkit"] as MedicineData,
-		{"healing_efficiency_mult": 1.25},
-		false,
-		6.0
+		{"base_heal_power": 15.0, "healing_efficiency_mult": 1.25}
 	)
-	assert_near(float(med_eff["heal"]), 85.0 * 1.25, 0.01, "scales medicine heal by healing_efficiency_mult")
-	assert_near(float(med_eff["aura_radius"]), 0.0, 0.001, "disables medic aura for non-active member")
+	assert_near(float(med_eff["heal"]), (85.0 + 15.0) * 1.25, 0.01, "scales medicine heal by base_heal_power and healing_efficiency_mult")
 
-	# 3) Resolución de botín (medicina y munición con multiplicador)
+	# 3) Resolución de botín (medicina y munición con multiplicador y remanente parcial)
 	var ammo_before: int = inv0.get_reserve(&"pistol")
 	var loot_ammo: Dictionary = CommunitySupplyLogic.resolve_loot_pickup(
 		inv0, &"ammo", 10, templates, {"extra_ammo_mult": 1.5}
@@ -649,6 +652,21 @@ func _test_community_supply_and_save_logic() -> void:
 	assert_eq(int(loot_ammo["added"]), 15, "loot ammo respects extra_ammo_mult")
 	assert_eq(int(loot_ammo["remaining"]), 0, "consumes full ammo pickup when space available")
 	assert_eq(inv0.get_reserve(&"pistol"), ammo_before + 15, "adds looted ammo to inventory")
+
+	var tight_inv := CharacterInventoryLogic.new(&"c_tight", templates, id_gen, false)
+	tight_inv.equip_ranged(&"pistol")
+	# Llenamos toda la grilla salvo 1 celda ocupada parcialmente por 35/50 balas (solo caben 15 más)
+	for r: int in tight_inv.backpack.unlocked_rows:
+		for c: int in GridInventoryLogic.GRID_COLS:
+			if r == 0 and c == 0:
+				continue
+			tight_inv.backpack.add_item(ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"ammo_pistol", 50), templates)
+	tight_inv.backpack.add_item(ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"ammo_pistol", 35), templates)
+	var partial_ammo: Dictionary = CommunitySupplyLogic.resolve_loot_pickup(
+		tight_inv, &"ammo", 20, templates, {"extra_ammo_mult": 1.5}
+	)
+	assert_eq(int(partial_ammo["added"]), 15, "adds only remaining capacity in tight grid")
+	assert_eq(int(partial_ammo["remaining"]), 10, "computes proportional remaining base ammo when partially collected")
 
 	# 4) Sincronización de armas y stats efectivos (inicializa vitales y expande filas)
 	assert_eq(inv0.add_item_to_backpack(&"machete", 1), 1, "adds machete for weapon sync")
@@ -829,7 +847,7 @@ func _test_progression_and_community_edge_cases() -> void:
 		assert_true(bool(st_blk["pending_blocked"]) and not bool(st_blk["can_buy"]), "%s visible but blocked as chain end" % String(blk_sid))
 		assert_false(sol_prog.invest_skill(blk_sid), "refuses investing blocked keystone %s" % String(blk_sid))
 
-	# Médico desde puerta Hunter -> hilera derecha -> hex2_2 -> zone_med_1..2 -> cluster Médico (vía lateral pendiente a3) -> Aura Médica
+	# Médico desde puerta Hunter -> hilera derecha -> hex2_2 -> zone_med_1..2 -> cluster Médico (vía lateral pendiente a3) -> Medicina Intensiva
 	var med_prog := CharacterProgressionLogic.new(&"c_med_tree")
 	for _lv: int in 12:
 		med_prog.add_xp(5000)
@@ -841,7 +859,7 @@ func _test_progression_and_community_edge_cases() -> void:
 	assert_true(med_prog.invest_skill(&"zone_med_a1"), "enters Medic cluster")
 	var st_med_a3: Dictionary = med_prog.get_skill_status(&"zone_med_a3")
 	assert_true(bool(st_med_a3["pending_warn"]) and bool(st_med_a3["can_buy"]), "zone_med_a3 purchasable with warning")
-	assert_true(med_prog.invest_skill(&"zone_med_a3") and med_prog.invest_skill(&"zone_med_an") and med_prog.invest_skill(&"zone_med_ka"), "reaches Medic Aura keystone through lateral cluster ring")
+	assert_true(med_prog.invest_skill(&"zone_med_a3") and med_prog.invest_skill(&"zone_med_an") and med_prog.invest_skill(&"zone_med_ka"), "reaches Intensive Medicine keystone through lateral cluster ring")
 
 	# 1b) ProgressionService: XP solo por zombie_common (30) y zombie_tank (130)
 	var prog_svc := ProgressionService.new()

@@ -209,10 +209,10 @@ func _try_use_medkit(entity_id: StringName) -> void:
 		EventBus.system_notification.emit("Sin medicinas en la mochila de este personaje")
 		return
 	var needs_heal: bool = _health_component.logic.current_hp < _health_component.logic.max_hp
-	if not needs_heal and _mods.field_medic_aura_radius <= 0.0:
+	if not needs_heal:
 		EventBus.system_notification.emit("Salud ya al máximo")
 		return
-	EventBus.medkit_use_requested.emit(entity_id, _mods.field_medic_aura_radius)
+	EventBus.medkit_use_requested.emit(entity_id)
 
 
 func _notify_no_ammo() -> void:

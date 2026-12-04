@@ -15,41 +15,34 @@ static func build_loadout_snapshot(inv: CharacterInventoryLogic, member_rec: Dic
 static func can_use_medicine_item(
 	inv: CharacterInventoryLogic,
 	member_rec: Dictionary,
-	stats: Dictionary,
-	is_active: bool,
 	med_instance_id: StringName
 ) -> Dictionary:
 	if inv == null or member_rec.is_empty() or not bool(member_rec.get("alive", false)):
-		return {"ok": false, "notify": "", "med_preview": null, "aura_radius": 0.0}
+		return {"ok": false, "notify": "", "med_preview": null}
 	var med_inst: ItemInstanceLogic = inv.backpack.items.get(med_instance_id, null) as ItemInstanceLogic
 	if med_inst == null:
-		return {"ok": false, "notify": "", "med_preview": null, "aura_radius": 0.0}
+		return {"ok": false, "notify": "", "med_preview": null}
 	var med_preview: MedicineData = med_inst.get_template(inv.templates) as MedicineData
 	if med_preview == null:
-		return {"ok": false, "notify": "", "med_preview": null, "aura_radius": 0.0}
+		return {"ok": false, "notify": "", "med_preview": null}
 
 	var cur_hp: float = float(member_rec.get("hp", 100.0))
 	var max_hp: float = float(member_rec.get("max_hp", 100.0))
-	var aura_radius: float = float(stats.get("field_medic_aura_radius", 0.0))
-	var can_aura_heal: bool = med_preview.supports_medic_aura and aura_radius > 0.0 and is_active
-	if cur_hp >= max_hp - 0.05 and not can_aura_heal:
-		return {"ok": false, "notify": "Salud ya al máximo", "med_preview": med_preview, "aura_radius": aura_radius}
+	if cur_hp >= max_hp - 0.05:
+		return {"ok": false, "notify": "Salud ya al máximo", "med_preview": med_preview}
 
-	return {"ok": true, "notify": "", "med_preview": med_preview, "aura_radius": aura_radius}
+	return {"ok": true, "notify": "", "med_preview": med_preview}
 
 
 static func compute_medicine_effect(
 	med: MedicineData,
-	stats: Dictionary,
-	is_active: bool,
-	aura_radius: float
+	stats: Dictionary
 ) -> Dictionary:
+	var base_power: float = float(stats.get("base_heal_power", 0.0))
 	var heal_eff: float = float(stats.get("healing_efficiency_mult", 1.0))
-	var final_heal: float = med.heal_amount * heal_eff
-	var final_aura: float = aura_radius if (med.supports_medic_aura and is_active) else 0.0
+	var final_heal: float = (med.heal_amount + base_power) * heal_eff
 	return {
 		"heal": final_heal,
-		"aura_radius": final_aura,
 		"message": "%s usado (+%.0f HP)" % [med.display_name, final_heal],
 	}
 
@@ -86,7 +79,13 @@ static func resolve_loot_pickup(
 			message = "Sin arma a distancia equipada para guardar munición"
 		else:
 			added = inv.add_ammo(w_id, final_amt)
-			remaining = maxi(0, amount - added)
+			if added >= final_amt:
+				remaining = 0
+			elif added <= 0:
+				remaining = amount
+			else:
+				var unadded_ratio: float = float(final_amt - added) / float(final_amt)
+				remaining = clampi(int(roundf(float(amount) * unadded_ratio)), 1, amount)
 			if added > 0:
 				message = "+%d Munición (%s)" % [added, GameDataCatalog.get_weapon_display_name(w_id)]
 			else:

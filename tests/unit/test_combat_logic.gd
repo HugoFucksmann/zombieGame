@@ -496,6 +496,13 @@ func _test_combat_submodules_edge_cases() -> void:
 	rs.loadout_cache[&"c_1"] = {"equipped_ranged_id": &"pistol"}
 	rs.record_vitals_if_inactive(&"c_1", &"c_1", 25.0)
 	assert_false(rs.char_vitals.has(&"c_1"), "record_vitals_if_inactive ignores active entity_id")
+	rs.record_vitals_for_load_or_inactive(&"c_1", &"c_1", 44.0)
+	assert_near(float((rs.char_vitals[&"c_1"] as Dictionary)["hp"]), 44.0, 0.01, "record_vitals_for_load_or_inactive caches HP before active char initialization")
+	rs.active_initialized_char_id = &"c_1"
+	rs.record_vitals_for_load_or_inactive(&"c_1", &"c_1", 12.0)
+	assert_near(float((rs.char_vitals[&"c_1"] as Dictionary)["hp"]), 44.0, 0.01, "record_vitals_for_load_or_inactive ignores live active emissions after initialization")
+	rs.active_initialized_char_id = &""
+	rs.char_vitals.erase(&"c_1")
 	rs.record_vitals_if_inactive(&"c_1", &"c_2", 62.0)
 	assert_near(float((rs.char_vitals[&"c_2"] as Dictionary)["hp"]), 62.0, 0.01, "records inactive member HP")
 

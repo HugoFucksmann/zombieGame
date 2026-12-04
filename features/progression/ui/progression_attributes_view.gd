@@ -178,9 +178,9 @@ func _refresh_role_summary(prog: CharacterProgressionLogic, eff: Dictionary) -> 
 		],
 		"• Maestrías activas: %s" % masteries_line,
 		"• Críticos Melee: +%d%% Desm · +%d%% Derribo · +%d%% Instakill" % [dism_pct, kd_pct, ik_pct],
-		"• Curación: x%.2f (Aura: %.1fm)   |   Stamina/baja: +%.0f · Perforar: +%d" % [
+		"• Curación: x%.2f (+%.0f base)   |   Stamina/baja: +%.0f · Perforar: +%d" % [
 			float(eff.get("healing_efficiency_mult", 1.0)),
-			float(eff.get("field_medic_aura_radius", 0.0)),
+			float(eff.get("base_heal_power", 0.0)),
 			float(eff.get("stamina_on_own_kill", 0.0)),
 			int(eff.get("ranged_pierce_count", 0)),
 		],

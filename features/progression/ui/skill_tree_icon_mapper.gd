@@ -29,7 +29,7 @@ static func _resolve_keystone_icon(node: SkillNodeData) -> StringName:
 		return &"skill_pierce"
 	if bonuses.has("instant_kill_chance_bonus") or bonuses.has("melee_dismember_bonus"):
 		return &"skill_execute"
-	if bonuses.has("field_medic_aura_radius"):
+	if bonuses.has("healing_efficiency_mult") or bonuses.has("base_heal_power"):
 		return &"skill_heal"
 	if bonuses.has("not_sprinting_dr_pct") or bonuses.has("sprint_dodge_dr_pct"):
 		return &"skill_armor"
@@ -65,7 +65,7 @@ static func _resolve_bonus_icon(node: SkillNodeData, fallback: StringName) -> St
 	if bonuses.has("melee_damage_mult") or bonuses.has("melee_speed_mult") or bonuses.has("melee_arc_mult") or bonuses.has("melee_knockdown_bonus"):
 		return &"skill_melee"
 
-	if bonuses.has("healing_efficiency_mult") or bonuses.has("heal_speed_mult") or bonuses.has("base_heal_power") or bonuses.has("field_medic_aura_radius"):
+	if bonuses.has("healing_efficiency_mult") or bonuses.has("heal_speed_mult") or bonuses.has("base_heal_power"):
 		return &"skill_heal"
 	if bonuses.has("damage_reduction_pct") or bonuses.has("melee_incoming_dr_pct") or bonuses.has("not_sprinting_dr_pct") or bonuses.has("sprint_dodge_dr_pct") or bonuses.has("interruption_resistance"):
 		return &"skill_armor"

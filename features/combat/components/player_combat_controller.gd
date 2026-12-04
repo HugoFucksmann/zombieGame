@@ -249,10 +249,10 @@ func _on_health_changed(current_hp: float, p_max_hp: float) -> void:
 
 
 func _on_character_vitals_updated(char_id: StringName, current_hp: float, _max_hp: float) -> void:
-	_roster_state.record_vitals_if_inactive(entity_id, char_id, current_hp)
+	_roster_state.record_vitals_for_load_or_inactive(entity_id, char_id, current_hp)
 
 
-func _on_character_healed(target_id: StringName, heal_amount: float, _aura_radius: float) -> void:
+func _on_character_healed(target_id: StringName, heal_amount: float) -> void:
 	if target_id == entity_id and not health_component.logic.is_dead:
 		health_component.logic.heal(heal_amount)
 

@@ -33,6 +33,14 @@ func record_vitals_if_inactive(active_entity_id: StringName, char_id: StringName
 	char_vitals[char_id] = entry
 
 
+func record_vitals_for_load_or_inactive(active_entity_id: StringName, char_id: StringName, current_hp: float) -> void:
+	if char_id == active_entity_id and active_initialized_char_id == active_entity_id:
+		return
+	var entry: Dictionary = char_vitals.get(char_id, {})
+	entry["hp"] = current_hp
+	char_vitals[char_id] = entry
+
+
 func save_before_switch(previous_active_id: StringName, health: HealthLogic, stamina: StaminaLogic) -> void:
 	if previous_active_id != &"" and health != null and not health.is_dead:
 		char_vitals[previous_active_id] = {

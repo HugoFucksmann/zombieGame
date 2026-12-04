@@ -82,7 +82,7 @@ func tick_timers(char_id: StringName, delta: float) -> float:
 func try_auto_medkit(char_id: StringName, current_hp: float, max_hp: float, config: CompanionAiConfigData) -> void:
 	if current_hp < max_hp * config.auto_medkit_hp_ratio and medkits > 0 and medkit_cooldown <= 0.0:
 		medkit_cooldown = config.auto_medkit_cooldown
-		EventBus.medkit_use_requested.emit(char_id, 0.0)
+		EventBus.medkit_use_requested.emit(char_id)
 
 
 func try_start_reload() -> bool:

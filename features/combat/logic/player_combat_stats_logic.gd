@@ -23,7 +23,6 @@ var noise_mult: float = 1.0
 var dismember_bonus: float = 0.0
 var knockdown_bonus: float = 0.0
 var instant_kill_bonus: float = 0.0
-var field_medic_aura_radius: float = 0.0
 
 
 func apply(stats: Dictionary) -> void:
@@ -48,7 +47,6 @@ func apply(stats: Dictionary) -> void:
 	dismember_bonus = float(stats.get("dismember_bonus", 0.0))
 	knockdown_bonus = float(stats.get("knockdown_bonus", 0.0))
 	instant_kill_bonus = float(stats.get("instant_kill_bonus", 0.0))
-	field_medic_aura_radius = float(stats.get("field_medic_aura_radius", 0.0))
 
 
 func get_ranged_damage_mult(category: int) -> float:
