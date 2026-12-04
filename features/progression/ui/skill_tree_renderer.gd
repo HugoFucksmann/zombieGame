@@ -52,13 +52,10 @@ static func _draw_backdrop_and_guides(
 
 	var cfg: SkillTreeLayoutConfig = cache.layout_config
 	var origin: Vector2 = camera.world_to_screen(Vector2.ZERO, vp_size)
-	var ring_radii: Array[float] = cfg.ring_radii if cfg != null else ([150.0, 810.0, 1230.0, 1670.0] as Array[float])
-	var hex_radii: Array[float] = cfg.hex_ring_radii if cfg != null else ([150.0, 810.0] as Array[float])
+	var ring_radii: Array[float] = cfg.ring_radii if cfg != null else ([175.0, 490.0, 800.0, 1125.0, 1340.0, 1620.0] as Array[float])
+	var hex_radii: Array[float] = cfg.hex_ring_radii if cfg != null else ([175.0, 800.0, 1340.0] as Array[float])
 
-	# Aro sutil intermedio extra para reforzar la estética orbital 360°
-	var guide_rings: Array[float] = ring_radii.duplicate()
-	guide_rings.append(475.0)
-	for r_world: float in guide_rings:
+	for r_world: float in ring_radii:
 		var r_px: float = r_world * camera.zoom
 		var is_hex_r: bool = false
 		for hr: float in hex_radii:
@@ -181,6 +178,13 @@ static func _draw_connections(
 				var a2: float = a1 + wrapf((p_b - c_px).angle() - a1, -PI, PI)
 				canvas.draw_arc(c_px, r_px, a1, a2, 18, SkillTreePalette.EDGE_SHADOW_COLOR, line_w + 2.4, true)
 				canvas.draw_arc(c_px, r_px, a1, a2, 18, line_col, line_w, true)
+			elif bool(edge.get("same_concentric_ring", false)):
+				var origin_px: Vector2 = camera.world_to_screen(Vector2.ZERO, vp_size)
+				var r_ring_px: float = float(edge["concentric_radius"]) * zoom
+				var a1: float = (p_a - origin_px).angle()
+				var a2: float = a1 + wrapf((p_b - origin_px).angle() - a1, -PI, PI)
+				canvas.draw_arc(origin_px, r_ring_px, a1, a2, 24, SkillTreePalette.EDGE_SHADOW_COLOR, line_w + 2.4, true)
+				canvas.draw_arc(origin_px, r_ring_px, a1, a2, 24, line_col, line_w, true)
 			else:
 				canvas.draw_line(p_a, p_b, SkillTreePalette.EDGE_SHADOW_COLOR, line_w + 2.4, true)
 				canvas.draw_line(p_a, p_b, line_col, line_w, true)

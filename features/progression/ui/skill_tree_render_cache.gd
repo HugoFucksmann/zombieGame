@@ -120,6 +120,16 @@ func sync_topology(tree: SkillTreeData) -> void:
 				and node_a.node_type != SkillNodeData.NodeType.KEYSTONE
 				and node_b.node_type != SkillNodeData.NodeType.KEYSTONE
 			)
+			var r_a: float = node_a.graph_pos.length()
+			var r_b: float = node_b.graph_pos.length()
+			var ang_diff: float = absf(wrapf(node_a.graph_pos.angle() - node_b.graph_pos.angle(), -PI, PI))
+			var same_concentric_ring: bool = (
+				not same_cluster_ring
+				and r_a > 100.0
+				and absf(r_a - r_b) <= 3.0
+				and ang_diff > 0.05
+				and ang_diff <= deg_to_rad(72.0)
+			)
 			var is_common_travel: bool = (
 				node_a.node_scope == SkillNodeData.NodeScope.COMMON
 				and node_b.node_scope == SkillNodeData.NodeScope.COMMON
@@ -133,6 +143,8 @@ func sync_topology(tree: SkillTreeData) -> void:
 				"id_a": id_a,
 				"id_b": id_b,
 				"same_cluster_ring": same_cluster_ring,
+				"same_concentric_ring": same_concentric_ring,
+				"concentric_radius": (r_a + r_b) * 0.5,
 				"is_common_travel": is_common_travel,
 				"touches_keystone": touches_keystone,
 				"cluster_center": node_a.cluster_center,
