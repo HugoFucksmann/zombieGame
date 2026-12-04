@@ -98,50 +98,14 @@ func compute_effective_ranged_stats(templates: Dictionary, is_stationary: bool =
 	if wdata == null:
 		return {}
 
-	var dmg_mult: float = 1.0
-	var rof_mult: float = 1.0
-	var spread_mult: float = 1.0
-	var recoil_mult: float = 1.0
-	var noise_mult: float = 1.0
-	var mag_bonus: int = 0
-	var reload_time_mult: float = 1.0
-	var range_bonus: float = 0.0
-	var fov_delta: float = 0.0
-	var enables_flashlight: bool = false
-
+	var mods: Array[WeaponModData] = []
 	for mod_inst: ItemInstanceLogic in installed_mods.values():
 		if mod_inst == null:
 			continue
 		var m: WeaponModData = mod_inst.get_template(templates) as WeaponModData
-		if m == null:
-			continue
-		dmg_mult += m.damage_mult_bonus
-		rof_mult += m.fire_rate_mult_bonus
-		spread_mult += m.spread_mult_bonus
-		recoil_mult += m.recoil_mult_bonus
-		noise_mult += m.noise_mult_bonus
-		mag_bonus += m.magazine_size_bonus
-		reload_time_mult += m.reload_time_mult_bonus
-		range_bonus += m.max_range_bonus
-		fov_delta += m.aim_fov_delta
-		if m.enables_flashlight:
-			enables_flashlight = true
-		if is_stationary:
-			spread_mult += m.stationary_spread_mult_bonus
-			recoil_mult += m.stationary_recoil_mult_bonus
-
-	return {
-		"damage": maxf(1.0, wdata.damage * maxf(0.25, dmg_mult)),
-		"fire_rate": maxf(0.2, wdata.fire_rate * maxf(0.3, rof_mult)),
-		"spread_deg": maxf(0.03, wdata.spread_deg * maxf(0.15, spread_mult)),
-		"recoil_kick": maxf(0.05, wdata.recoil_kick * maxf(0.15, recoil_mult)),
-		"noise_radius": maxf(2.0, wdata.noise_radius * maxf(0.2, noise_mult)),
-		"magazine_size": maxi(1, wdata.magazine_size + mag_bonus),
-		"reload_time": maxf(0.2, wdata.reload_time * maxf(0.35, reload_time_mult)),
-		"max_range": maxf(10.0, wdata.max_range + range_bonus),
-		"aim_fov": clampf(wdata.aim_fov + fov_delta, 16.0, 70.0),
-		"enables_flashlight": enables_flashlight,
-	}
+		if m != null:
+			mods.append(m)
+	return wdata.compute_effective_stats(mods, is_stationary)
 
 
 func to_dict() -> Dictionary:

@@ -131,16 +131,9 @@ func resolve_ranged_switch(requested_slot: int, cycle_delta: int) -> int:
 func apply_loadout(loadout: Dictionary, char_id: StringName) -> Dictionary:
 	## Aplica el snapshot del inventario. Devuelve {"armor_changed": bool, "refresh_weapons": bool}.
 	var allowed: Array = loadout.get("ranged_slot_weapon_ids", [])
-	var slot_indices_raw: Array = loadout.get("ranged_slot_indices", [])
-	var slot_indices: Array[int] = []
-	if slot_indices_raw.size() == allowed.size() and not allowed.is_empty():
-		for v: Variant in slot_indices_raw:
-			slot_indices.append(int(v))
-	else:
-		for i: int in allowed.size():
-			slot_indices.append(i)
+	var slot_indices: Array[int] = LoadoutSnapshotUtils.extract_ranged_slot_indices(loadout, allowed.size())
 
-	var owned_melee_ids: Array[StringName] = _resolve_owned_melee_ids(loadout)
+	var owned_melee_ids: Array[StringName] = LoadoutSnapshotUtils.resolve_owned_melee_ids(loadout)
 	var slot_eff_stats: Array = loadout.get("slot_effective_stats", [])
 	var new_mods_by_slot: Dictionary = loadout.get("equipped_mod_ids_by_slot", {})
 	var new_armor_ids: Dictionary = loadout.get("equipped_armor_ids", {})
@@ -151,12 +144,8 @@ func apply_loadout(loadout: Dictionary, char_id: StringName) -> Dictionary:
 
 	var is_incremental: bool = (_loadout_char_id == char_id) and _matches_current_slots(allowed, slot_indices)
 
-	reserve_ammo.clear()
-	var res_dict: Dictionary = loadout.get("reserve_ammo", {})
-	for k: Variant in res_dict.keys():
-		reserve_ammo[StringName(str(k))] = int(res_dict[k])
-
-	medkits = int(loadout.get("total_medicines", loadout.get("medkits", medkits)))
+	reserve_ammo = LoadoutSnapshotUtils.resolve_reserve_map(loadout)
+	medkits = LoadoutSnapshotUtils.resolve_total_medicines(loadout, medkits)
 
 	if is_incremental:
 		for i: int in mini(ranged_slots.size(), slot_eff_stats.size()):
@@ -180,13 +169,7 @@ func apply_loadout(loadout: Dictionary, char_id: StringName) -> Dictionary:
 		ranged_slots.clear()
 		_slot_inventory_indices.clear()
 	else:
-		_rebuild_slots(
-			allowed,
-			slot_indices,
-			slot_eff_stats,
-			loadout.get("mag_ammo", {}) as Dictionary,
-			loadout.get("slot_mag_ammo", []) as Array
-		)
+		_rebuild_slots(allowed, slot_indices, slot_eff_stats, loadout)
 	if not owned_melee_ids.is_empty():
 		_rebuild_melee_slots(owned_melee_ids)
 
@@ -194,22 +177,6 @@ func apply_loadout(loadout: Dictionary, char_id: StringName) -> Dictionary:
 	active_melee_index = 0
 	_select_from_loadout(loadout)
 	return {"armor_changed": armor_changed, "refresh_weapons": true}
-
-
-func _resolve_owned_melee_ids(loadout: Dictionary) -> Array[StringName]:
-	var result: Array[StringName] = []
-	if loadout.has("melee_slot_weapon_ids"):
-		var raw: Variant = loadout["melee_slot_weapon_ids"]
-		if raw is Array:
-			for v: Variant in raw as Array:
-				var wid := StringName(str(v))
-				if wid != &"" and not result.has(wid):
-					result.append(wid)
-	elif loadout.has("equipped_melee_id"):
-		var eq_id := StringName(str(loadout["equipped_melee_id"]))
-		if eq_id != &"":
-			result.append(eq_id)
-	return result
 
 
 func _rebuild_melee_slots(owned_ids: Array[StringName]) -> void:
@@ -233,7 +200,7 @@ func _matches_current_melee_slots(owned_ids: Array[StringName]) -> bool:
 	return true
 
 
-func _rebuild_slots(allowed: Array, slot_indices: Array[int], slot_eff_stats: Array, mags: Dictionary, slot_mags: Array) -> void:
+func _rebuild_slots(allowed: Array, slot_indices: Array[int], slot_eff_stats: Array, loadout: Dictionary) -> void:
 	ranged_slots.clear()
 	_slot_inventory_indices.clear()
 	for i: int in allowed.size():
@@ -244,10 +211,9 @@ func _rebuild_slots(allowed: Array, slot_indices: Array[int], slot_eff_stats: Ar
 		var wl := RangedWeaponLogic.new(wdata)
 		if i < slot_eff_stats.size() and slot_eff_stats[i] is Dictionary:
 			wl.apply_mod_stats(slot_eff_stats[i] as Dictionary)
-		if i < slot_mags.size():
-			wl.current_ammo = clampi(int(slot_mags[i]), 0, wl.effective_magazine_size)
-		elif mags.has(wid):
-			wl.current_ammo = clampi(int(mags[wid]), 0, wl.effective_magazine_size)
+		var loaded_mag: int = LoadoutSnapshotUtils.resolve_slot_mag_ammo(loadout, i, wid, -1)
+		if loaded_mag >= 0:
+			wl.current_ammo = clampi(loaded_mag, 0, wl.effective_magazine_size)
 		ranged_slots.append(wl)
 		_slot_inventory_indices.append(slot_indices[i] if i < slot_indices.size() else i)
 	if ranged_slots.is_empty():

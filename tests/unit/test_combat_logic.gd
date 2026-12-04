@@ -19,6 +19,7 @@ func run() -> void:
 	_test_player_hud_emitter_throttling()
 	_test_player_locomotion_roster_state_and_save()
 	_test_combat_submodules_edge_cases()
+	_test_shared_core_weapon_and_loadout_utils()
 
 
 func _test_health_and_stamina() -> void:
@@ -579,4 +580,44 @@ func _test_combat_submodules_edge_cases() -> void:
 	arsenal.active_ranged_index = 1
 	assert_eq(arsenal.resolve_ranged_switch(-1, 1), 0, "cycle_delta +1 wraps from last slot to 0")
 
+
+func _test_shared_core_weapon_and_loadout_utils() -> void:
+	# 1) RangedWeaponData.compute_effective_stats coincide con los mods aplicados
+	var pistol: RangedWeaponData = GameDataCatalog.load_ranged_weapon_map().get(&"pistol", null) as RangedWeaponData
+	var mod_ext: WeaponModData = GameDataCatalog.load_weapon_mod_map().get(&"mod_mag_extended", null) as WeaponModData
+	assert_true(pistol != null and mod_ext != null, "pistol and extended mag mod load from catalog")
+	if pistol != null and mod_ext != null:
+		var eff: Dictionary = pistol.compute_effective_stats([mod_ext], false)
+		assert_eq(int(eff["magazine_size"]), pistol.magazine_size + mod_ext.magazine_size_bonus, "RangedWeaponData applies magazine mod bonus")
+
+	# 2) CombatStatsSnapshot y CombatBallisticsUtils
+	var snap := CombatStatsSnapshot.new()
+	snap.apply({"ranged_damage_mult": 1.25, "ranged_category_damage_mult": {2: 1.4}, "noise_mult": 0.01})
+	assert_near(snap.get_ranged_damage_mult(2), 1.4, 0.001, "category damage mult overrides generic ranged mult")
+	assert_near(snap.get_ranged_damage_mult(4), 1.25, 0.001, "falls back to generic ranged damage mult")
+	assert_near(snap.get_effective_noise_mult(), 0.05, 0.001, "clamps minimum noise mult cleanly")
+
+	var hp_adj: Dictionary = CombatStatsSnapshot.apply_max_hp_delta(130.0, 70.0, 100.0)
+	assert_near(float(hp_adj["current_hp"]), 100.0, 0.01, "max_hp increase adds delta to current_hp")
+	assert_near(float(hp_adj["max_hp"]), 130.0, 0.01, "updates max_hp cleanly")
+
+	var flat_dir: Vector3 = CombatBallisticsUtils.compute_gravity_compensated_direction(Vector3.ZERO, Vector3(0.0, 0.0, -68.0))
+	assert_true(flat_dir.y > 0.02 and flat_dir.z < -0.9, "crossbow compensation aims slightly upward over long distance")
+
+	# 3) LoadoutSnapshotUtils
+	var sample_loadout: Dictionary = {
+		"ranged_slot_weapon_ids": [&"pistol", &"shotgun"],
+		"ranged_slot_indices": [0, 1],
+		"active_ranged_slot": 1,
+		"equipped_mod_ids_by_slot": {0: {}, 1: {1: &"mod_choke"}},
+		"slot_mag_ammo": [10, 4],
+		"slot_effective_stats": [{}, {"damage": 95.0}],
+		"reserve_ammo": {&"shotgun": 18},
+		"total_medicines": 4,
+	}
+	var sel: Dictionary = LoadoutSnapshotUtils.resolve_active_ranged_selection(sample_loadout, &"shotgun")
+	assert_eq(int(sel["list_idx"]), 1, "resolves active shotgun slot index")
+	assert_eq((sel["mods"] as Dictionary).get(1, &""), &"mod_choke", "resolves mods for active slot")
+	assert_eq(LoadoutSnapshotUtils.resolve_slot_mag_ammo(sample_loadout, int(sel["list_idx"]), &"shotgun", 0), 4, "resolves slot mag ammo")
+	assert_eq(LoadoutSnapshotUtils.resolve_total_medicines(sample_loadout, 0), 4, "resolves total medicines")
 

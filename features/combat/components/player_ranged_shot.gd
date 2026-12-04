@@ -1,9 +1,8 @@
 class_name PlayerRangedShot
 extends RefCounted
 
-## Resolución de un disparo a distancia del jugador: hitscan por pellet (con tracer y ruido de impacto)
-## o proyectil físico para ballesta. Sin estado propio; el retroceso, el ruido del disparo y la
-## sincronización de munición los gestiona el controlador.
+## Resolución de un disparo a distancia del jugador: hitscan compartido vía `CombatBallisticsUtils`
+## (con tracer y detección de zombis MID) o proyectil físico para ballesta.
 
 
 static func fire(
@@ -23,13 +22,14 @@ static func fire(
 	var dmg_mult: float = stats.get_ranged_damage_mult(int(weapon.data.category))
 	var shot_damage: float = weapon.effective_damage * dmg_mult
 	var max_range: float = weapon.effective_max_range
+	var exclude_rids: Array[RID] = [body.get_rid()]
 
 	if weapon.data.category == RangedWeaponData.WeaponCategory.BOW_CROSSBOW:
 		var cam_ray: Dictionary = camera_rig.get_aim_ray(spread_rad, chest_pos)
 		var cam_origin: Vector3 = cam_ray["origin"]
 		var cam_dir: Vector3 = cam_ray["direction"]
 		var cam_end: Vector3 = cam_origin + cam_dir * max_range
-		var aim_target: Vector3 = _raycast_point(space_state, cam_origin, cam_end, body, 1 | 4 | 8)
+		var aim_target: Vector3 = _raycast_point(space_state, cam_origin, cam_end, exclude_rids)
 		var spawn_pos: Vector3 = muzzle_pos if (aim_target - muzzle_pos).dot(cam_dir) > 0.1 else chest_pos
 		var bolt_dir: Vector3 = (aim_target - spawn_pos).normalized()
 		EventBus.projectile_spawn_requested.emit(
@@ -39,7 +39,7 @@ static func fire(
 			weapon.data.weapon_id,
 			shot_damage,
 			max_range,
-			[body.get_rid()]
+			exclude_rids
 		)
 		return
 
@@ -50,38 +50,36 @@ static func fire(
 		var cam_origin: Vector3 = ray_info["origin"]
 		var cam_dir: Vector3 = ray_info["direction"]
 		var cam_end: Vector3 = cam_origin + cam_dir * max_range
-		var aim_target: Vector3 = _raycast_point(space_state, cam_origin, cam_end, body, 1 | 4 | 8)
+		var aim_target: Vector3 = _raycast_point(space_state, cam_origin, cam_end, exclude_rids)
 
 		var fire_origin: Vector3 = muzzle_pos if (aim_target - muzzle_pos).dot(cam_dir) > 0.1 else chest_pos
 		var fire_dir: Vector3 = (aim_target - fire_origin).normalized()
-		var fire_end: Vector3 = fire_origin + fire_dir * max_range
-
-		var hit: Dictionary = ObstacleProbeUtils.cast_ray(space_state, fire_origin, fire_end, [body.get_rid()], 1 | 4 | 8)
-
-		var impact_pos: Vector3 = fire_end
-		var hit_any: bool = false
-		var hit_entity: bool = false
-		var effective_mid_range: float = max_range
-		if not hit.is_empty():
-			impact_pos = hit["position"]
-			hit_any = true
-			effective_mid_range = fire_origin.distance_to(impact_pos)
-			var collider: Object = hit["collider"]
-			if collider != null and collider.has_meta(EntityTags.META_ENTITY_ID):
-				hit_entity = true
-				var target_id: StringName = collider.get_meta(EntityTags.META_ENTITY_ID)
-				EventBus.damage_requested.emit(target_id, shot_damage, shooter_id, impact_pos, false)
-
-		var tracer: ShotTracer = ShotTracer.spawn(scene_root, muzzle_pos, impact_pos, hit_any)
-		if not hit_entity:
-			var mid_cb := func(hit_shooter_id: StringName, mid_pos: Vector3) -> void:
-				if hit_shooter_id == shooter_id and tracer != null and is_instance_valid(tracer):
-					tracer.update_beam(muzzle_pos, mid_pos, true)
-			EventBus.mid_shot_hit.connect(mid_cb)
-			EventBus.shot_fired.emit(shooter_id, fire_origin, fire_dir, weapon.data.weapon_id, effective_mid_range, shot_damage)
-			EventBus.mid_shot_hit.disconnect(mid_cb)
+		var ray_res: Dictionary = CombatBallisticsUtils.resolve_hitscan_ray(
+			space_state,
+			fire_origin,
+			fire_dir,
+			max_range,
+			exclude_rids,
+			shooter_id,
+			weapon.data.weapon_id,
+			shot_damage,
+			true
+		)
+		ShotTracer.spawn(
+			scene_root,
+			muzzle_pos,
+			ray_res["impact_pos"] as Vector3,
+			bool(ray_res["hit_any"])
+		)
 
 
-static func _raycast_point(space_state: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, body: CharacterBody3D, mask: int) -> Vector3:
-	var hit: Dictionary = ObstacleProbeUtils.cast_ray(space_state, from, to, [body.get_rid()], mask)
+static func _raycast_point(
+	space_state: PhysicsDirectSpaceState3D,
+	from: Vector3,
+	to: Vector3,
+	exclude_rids: Array[RID]
+) -> Vector3:
+	var hit: Dictionary = ObstacleProbeUtils.cast_ray(
+		space_state, from, to, exclude_rids, CombatBallisticsUtils.HITSCAN_COLLISION_MASK
+	)
 	return hit["position"] if not hit.is_empty() else to

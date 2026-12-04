@@ -5,15 +5,15 @@ extends Node3D
 
 var shooter_id: StringName = &""
 var damage: float = 78.0
-var speed: float = 68.0
-var gravity: float = 3.4
+var speed: float = CombatBallisticsUtils.CROSSBOW_BOLT_SPEED
+var gravity: float = CombatBallisticsUtils.CROSSBOW_BOLT_GRAVITY
 var max_range: float = 90.0
 var exclude_rids: Array[RID] = []
 
 var _velocity: Vector3 = Vector3.ZERO
 var _traveled: float = 0.0
 var _stuck: bool = false
-var _life_timer: float = 1.6
+var _life_timer: float = CombatBallisticsUtils.CROSSBOW_BOLT_MAX_LIFE
 var _mid_hit_received: bool = false
 var _mid_hit_pos: Vector3 = Vector3.ZERO
 
@@ -85,7 +85,9 @@ func _physics_process(delta: float) -> void:
 	var next_pos: Vector3 = prev_pos + step_vec
 
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var hit: Dictionary = ObstacleProbeUtils.cast_ray(space_state, prev_pos, next_pos, exclude_rids, 1 | 4 | 8)
+	var hit: Dictionary = ObstacleProbeUtils.cast_ray(
+		space_state, prev_pos, next_pos, exclude_rids, CombatBallisticsUtils.HITSCAN_COLLISION_MASK
+	)
 
 	var hit_any: bool = not hit.is_empty()
 	var hit_entity: bool = false
@@ -110,7 +112,7 @@ func _physics_process(delta: float) -> void:
 	if hit_any:
 		global_position = seg_end
 		_stuck = true
-		_life_timer = 0.75
+		_life_timer = CombatBallisticsUtils.CROSSBOW_BOLT_STICK_LIFE
 		if hit_entity:
 			var collider_ent: Object = hit["collider"]
 			var target_id: StringName = collider_ent.get_meta(EntityTags.META_ENTITY_ID)

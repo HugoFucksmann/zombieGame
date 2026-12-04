@@ -327,3 +327,20 @@ func _test_stealth_order_and_companion_stat_parity() -> void:
 	assert_true(exec.ranged_data == null, "companion executor clears ranged_data when unarmed")
 	assert_eq(exec.mag_ammo, 0, "companion executor zeroes mag_ammo when unarmed")
 	assert_eq(exec.reserve_ammo, 0, "companion executor zeroes reserve_ammo when unarmed")
+
+	# 5) CompanionCombatExecutor recarga compartida vía RangedWeaponRuntime y melee compartido vía MeleeCombatUtils
+	exec.apply_loadout({
+		"equipped_ranged_id": &"pistol",
+		"equipped_melee_id": &"combat_knife",
+		"ranged_slot_weapon_ids": [&"pistol"],
+		"ranged_slot_indices": [0],
+		"slot_mag_ammo": [0],
+		"slot_effective_stats": [{"magazine_size": 16, "reload_time": 0.4}],
+		"reserve_ammo": {&"pistol": 6},
+	}, {})
+	assert_true(exec.try_start_reload(), "companion starts reload via shared RangedWeaponRuntime when empty with reserve")
+	exec.tick_timers(&"comp_reload", 0.5)
+	assert_false(exec.is_reloading, "companion finishes reload after timer expires")
+	assert_eq(exec.mag_ammo, 6, "companion loads exact available reserve rounds")
+	assert_eq(exec.reserve_ammo, 0, "companion deducts reloaded ammo from reserve")
+

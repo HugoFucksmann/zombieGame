@@ -45,3 +45,8 @@ Zombis y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esce
 - `skeletal_character_rig.gd` (`SkeletalCharacterRig`): cargador de modelos `.glb` con `Skeleton3D` y puntos de anclaje (`hand_mount`, `back_mount`, `flashlight_mount`, `muzzle`).
 - `clip_selection_logic.gd` (`ClipSelectionLogic`): mapeo puro de velocidad, postura y dirección a nombres de clips de animación Mixamo.
 - `clip_motion_driver.gd` (`ClipMotionDriver`): reproducción manual de clips Mixamo sobre `Skeleton3D` (locomoción, recarga, melee, esquive y eventos de pisada).
+- `combat_stats_snapshot.gd` (`CombatStatsSnapshot`): parser unificado de `character_effective_stats_updated`, multiplicadores por categoría y delta de vida máxima.
+- `combat_ballistics_utils.gd` (`CombatBallisticsUtils`): resolución compartida de raycasts hitscan (con puente a `shot_fired`/`mid_shot_hit`), dispersión y constantes/compensación de proyectiles.
+- `ranged_weapon_runtime.gd` (`RangedWeaponRuntime`): estado puro de cargador, cadencia, recarga con reserva y stats efectivos de arma a distancia (sin depender de `data/`).
+- `melee_combat_utils.gd` (`MeleeCombatUtils`): funciones puras de arco, costo de stamina, enfriamiento y tiradas especiales cuerpo a cuerpo.
+- `loadout_snapshot_utils.gd` (`LoadoutSnapshotUtils`): interpretación unificada del diccionario `character_loadout_updated` (ranuras, mods, cargador, reserva y medicinas).

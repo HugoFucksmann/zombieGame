@@ -60,3 +60,64 @@ static func get_category_label(cat: WeaponCategory) -> String:
 @export var aim_distance: float = 2.05
 @export var aim_lateral_offset: float = 0.85
 @export var aim_height_offset: float = 1.55
+
+
+func to_runtime_base_stats() -> Dictionary:
+	return {
+		"damage": damage,
+		"fire_rate": fire_rate,
+		"spread_deg": spread_deg,
+		"recoil_kick": recoil_kick,
+		"noise_radius": noise_radius,
+		"magazine_size": magazine_size,
+		"reload_time": reload_time,
+		"max_range": max_range,
+		"aim_fov": aim_fov,
+		"is_automatic": is_automatic,
+		"is_silent": is_silent,
+	}
+
+
+func compute_effective_stats(mods: Array, is_stationary: bool = false) -> Dictionary:
+	var dmg_mult: float = 1.0
+	var rof_mult: float = 1.0
+	var spread_mult: float = 1.0
+	var recoil_mult: float = 1.0
+	var noise_mult: float = 1.0
+	var mag_bonus: int = 0
+	var reload_time_mult: float = 1.0
+	var range_bonus: float = 0.0
+	var fov_delta: float = 0.0
+	var enables_flashlight: bool = false
+
+	for mod_entry: Variant in mods:
+		var m: WeaponModData = mod_entry as WeaponModData
+		if m == null:
+			continue
+		dmg_mult += m.damage_mult_bonus
+		rof_mult += m.fire_rate_mult_bonus
+		spread_mult += m.spread_mult_bonus
+		recoil_mult += m.recoil_mult_bonus
+		noise_mult += m.noise_mult_bonus
+		mag_bonus += m.magazine_size_bonus
+		reload_time_mult += m.reload_time_mult_bonus
+		range_bonus += m.max_range_bonus
+		fov_delta += m.aim_fov_delta
+		if m.enables_flashlight:
+			enables_flashlight = true
+		if is_stationary:
+			spread_mult += m.stationary_spread_mult_bonus
+			recoil_mult += m.stationary_recoil_mult_bonus
+
+	return {
+		"damage": maxf(1.0, damage * maxf(0.25, dmg_mult)),
+		"fire_rate": maxf(0.2, fire_rate * maxf(0.3, rof_mult)),
+		"spread_deg": maxf(0.03, spread_deg * maxf(0.15, spread_mult)),
+		"recoil_kick": maxf(0.05, recoil_kick * maxf(0.15, recoil_mult)),
+		"noise_radius": maxf(2.0, noise_radius * maxf(0.2, noise_mult)),
+		"magazine_size": maxi(1, magazine_size + mag_bonus),
+		"reload_time": maxf(0.2, reload_time * maxf(0.35, reload_time_mult)),
+		"max_range": maxf(10.0, max_range + range_bonus),
+		"aim_fov": clampf(aim_fov + fov_delta, 16.0, 70.0),
+		"enables_flashlight": enables_flashlight,
+	}
