@@ -2,14 +2,14 @@ class_name SkillTreeCamera
 extends RefCounted
 
 ## Cámara 2D del lienzo del árbol de habilidades:
-## Gestiona zoom centrado en el cursor, paneo por arrastre, encuadre completo y foco inicial.
+## Gestiona zoom centrado en el cursor, paneo por arrastre, doble clic, encuadre completo y foco inicial.
 
-const ZOOM_MIN: float = 0.13
+const ZOOM_MIN: float = 0.14
 const ZOOM_MAX: float = 1.85
 const ZOOM_STEP: float = 1.18
 const DRAG_THRESHOLD: float = 5.0
 
-var zoom: float = 0.30
+var zoom: float = 0.32
 var pan_offset: Vector2 = Vector2.ZERO
 
 var is_panning_drag: bool = false
@@ -39,7 +39,7 @@ func zoom_at(cursor_screen: Vector2, viewport_size: Vector2, factor: float) -> b
 
 func fit_tree(nodes: Array[SkillNodeData], viewport_size: Vector2) -> void:
 	if nodes.is_empty():
-		zoom = 0.52
+		zoom = 0.30
 		pan_offset = Vector2.ZERO
 		return
 
@@ -54,12 +54,12 @@ func fit_tree(nodes: Array[SkillNodeData], viewport_size: Vector2) -> void:
 		max_p.y = maxf(max_p.y, node.graph_pos.y)
 
 	var world_span := Vector2(maxf(200.0, max_p.x - min_p.x), maxf(200.0, max_p.y - min_p.y))
-	var view_w: float = maxf(320.0, viewport_size.x) - 110.0
-	var view_h: float = maxf(260.0, viewport_size.y) - 100.0
+	var view_w: float = maxf(320.0, viewport_size.x) - 180.0
+	var view_h: float = maxf(260.0, viewport_size.y) - 165.0
 	var fit_z: float = minf(view_w / world_span.x, view_h / world_span.y)
 	zoom = clampf(fit_z, ZOOM_MIN, 1.0)
 	var world_center: Vector2 = (min_p + max_p) * 0.5
-	pan_offset = -world_center * zoom
+	pan_offset = -world_center * zoom + Vector2(20.0, -14.0)
 
 
 func center_on_start(
@@ -71,10 +71,10 @@ func center_on_start(
 	if start_node == null:
 		fit_tree(nodes, viewport_size)
 		return
-	var height_ref: float = layout_cfg.start_focus_height_ref if layout_cfg != null else 1480.0
-	var world_scale: float = layout_cfg.start_focus_world_scale if layout_cfg != null else 0.72
+	var height_ref: float = layout_cfg.start_focus_height_ref if layout_cfg != null else 1640.0
+	var world_scale: float = layout_cfg.start_focus_world_scale if layout_cfg != null else 0.64
 	var view_h: float = maxf(260.0, viewport_size.y)
-	zoom = clampf(view_h / maxf(1.0, height_ref), 0.24, 0.68)
+	zoom = clampf(view_h / maxf(1.0, height_ref), 0.28, 0.72)
 	var focus_world: Vector2 = start_node.graph_pos * world_scale
 	pan_offset = -focus_world * zoom
 
@@ -90,6 +90,7 @@ func handle_mouse_button(mb: InputEventMouseButton, viewport_size: Vector2) -> D
 		"accepted": false,
 		"view_changed": false,
 		"clicked": false,
+		"double_clicked": false,
 		"update_hover": false,
 		"cursor": -1,
 		"pos": mb.position,
@@ -114,6 +115,13 @@ func handle_mouse_button(mb: InputEventMouseButton, viewport_size: Vector2) -> D
 
 	if mb.button_index == MOUSE_BUTTON_LEFT:
 		if mb.pressed:
+			if mb.double_click:
+				_left_pressed = false
+				_left_dragged = false
+				result["double_clicked"] = true
+				result["clicked"] = true
+				result["accepted"] = true
+				return result
 			_left_pressed = true
 			_left_dragged = false
 			_left_press_pos = mb.position

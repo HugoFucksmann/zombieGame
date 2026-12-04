@@ -42,6 +42,7 @@ var _char_meta: Dictionary = {}
 var _diorama: CampfireDiorama3D
 var _smoky_overlay: ColorRect
 var _rail_panel: UiChrome.IconRailPanel
+var _stage_margin: MarginContainer
 var _roster_tab: CommunityRosterTab
 var _progression_tab: VBoxContainer
 var _progression_slot: VBoxContainer
@@ -113,21 +114,21 @@ func _build_ui() -> void:
 	main_h.add_child(_rail_panel)
 
 	# Escenario de contenido
-	var stage_margin := MarginContainer.new()
-	stage_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stage_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stage_margin.add_theme_constant_override("margin_left", 22)
-	stage_margin.add_theme_constant_override("margin_top", 18)
-	stage_margin.add_theme_constant_override("margin_right", 24)
-	stage_margin.add_theme_constant_override("margin_bottom", 18)
-	stage_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	main_h.add_child(stage_margin)
+	_stage_margin = MarginContainer.new()
+	_stage_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_stage_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_stage_margin.add_theme_constant_override("margin_left", 22)
+	_stage_margin.add_theme_constant_override("margin_top", 18)
+	_stage_margin.add_theme_constant_override("margin_right", 24)
+	_stage_margin.add_theme_constant_override("margin_bottom", 18)
+	_stage_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	main_h.add_child(_stage_margin)
 
 	var tab_stage := Control.new()
 	tab_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tab_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tab_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage_margin.add_child(tab_stage)
+	_stage_margin.add_child(tab_stage)
 
 	# Roster compacto en la mitad izquierda para dejar libre el diorama 3D a la derecha
 	_roster_tab = CommunityRosterTab.new()
@@ -245,6 +246,21 @@ func _select_tab(tab_idx: int) -> void:
 	if _rail_panel != null:
 		_rail_panel.set_active_index(_active_tab)
 
+	var is_skills: bool = (_active_tab == TabIndex.SKILLS)
+	if _stage_margin != null:
+		var pad_x: int = 0 if is_skills else 22
+		var pad_r: int = 0 if is_skills else 24
+		var pad_y: int = 0 if is_skills else 18
+		_stage_margin.add_theme_constant_override("margin_left", pad_x)
+		_stage_margin.add_theme_constant_override("margin_top", pad_y)
+		_stage_margin.add_theme_constant_override("margin_right", pad_r)
+		_stage_margin.add_theme_constant_override("margin_bottom", pad_y)
+	if _progression_tab != null:
+		_progression_tab.anchor_left = 0.0
+		_progression_tab.anchor_top = 0.0 if is_skills else 0.08
+		_progression_tab.anchor_right = 1.0 if is_skills else 0.98
+		_progression_tab.anchor_bottom = 1.0
+
 	if _smoky_overlay != null:
 		var mat := _smoky_overlay.material as ShaderMaterial
 		if _active_tab == TabIndex.COMMUNITY:
@@ -253,6 +269,12 @@ func _select_tab(tab_idx: int) -> void:
 				mat.set_shader_parameter("base_color", Color(0.032, 0.044, 0.056, 0.92))
 				mat.set_shader_parameter("fade_start", 0.56)
 				mat.set_shader_parameter("fade_end", 0.98)
+		elif is_skills:
+			_smoky_overlay.anchor_right = 1.0
+			if mat != null:
+				mat.set_shader_parameter("base_color", Color(0.030, 0.038, 0.050, 0.96))
+				mat.set_shader_parameter("fade_start", 1.08)
+				mat.set_shader_parameter("fade_end", 1.28)
 		else:
 			_smoky_overlay.anchor_right = 1.0
 			if mat != null:

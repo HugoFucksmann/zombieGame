@@ -1,75 +1,127 @@
 class_name SkillNodeInspector
 extends PanelContainer
 
-## Inspector inferior del nodo seleccionado en el árbol de habilidades.
-## Muestra categoría, tema del cluster, bonos/planos, estado y botón de compra permanente.
+## Inspector editorial flotante del nodo seleccionado (esquina superior izquierda):
+## Muestra título en mayúsculas, coste/estado, rama/arma, descripción limpia y acción de compra.
 
 signal invest_requested(skill_id: StringName)
 
-var _node_detail_label: Label
+var _title_label: Label
+var _cost_label: Label
+var _branch_label: Label
+var _desc_label: Label
 var _invest_skill_btn: Button
+var _hint_label: Label
 var _selected_skill_id: StringName = &""
 
 
 func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_PASS
 	_build_ui()
 
 
 func _build_ui() -> void:
-	add_theme_stylebox_override("panel", DarkThemeFactory.make_dark_glass_style(0.68, UiPalette.BORDER_SUB, 12))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.055, 0.068, 0.090, 0.56)
+	sb.set_border_width_all(0)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 14.0
+	sb.content_margin_top = 12.0
+	sb.content_margin_right = 14.0
+	sb.content_margin_bottom = 12.0
+	add_theme_stylebox_override("panel", sb)
+	custom_minimum_size = Vector2(336.0, 0.0)
 
-	var detail_row := HBoxContainer.new()
-	detail_row.add_theme_constant_override("separation", 14)
-	add_child(detail_row)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(col)
 
-	_node_detail_label = Label.new()
-	_node_detail_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_node_detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_node_detail_label.custom_minimum_size = Vector2(0, 56)
-	_node_detail_label.add_theme_font_size_override("font_size", 12)
-	detail_row.add_child(_node_detail_label)
+	_title_label = Label.new()
+	_title_label.text = "SELECCIONA UN NODO"
+	_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_title_label.add_theme_font_size_override("font_size", 20)
+	_title_label.modulate = SkillTreePalette.INSPECTOR_TITLE_COLOR
+	DarkThemeFactory.apply_text_outline(_title_label, 2)
+	col.add_child(_title_label)
+
+	var meta_row := HBoxContainer.new()
+	meta_row.add_theme_constant_override("separation", 12)
+	meta_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(meta_row)
+
+	_cost_label = Label.new()
+	_cost_label.text = "—"
+	_cost_label.add_theme_font_size_override("font_size", 11)
+	_cost_label.modulate = SkillTreePalette.INSPECTOR_COST_LOCKED
+	DarkThemeFactory.apply_text_outline(_cost_label, 1)
+	meta_row.add_child(_cost_label)
+
+	_branch_label = Label.new()
+	_branch_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_branch_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_branch_label.text = ""
+	_branch_label.add_theme_font_size_override("font_size", 11)
+	_branch_label.modulate = SkillTreePalette.INSPECTOR_META_MUTED
+	DarkThemeFactory.apply_text_outline(_branch_label, 1)
+	meta_row.add_child(_branch_label)
+
+	var rule := ColorRect.new()
+	rule.color = Color(0.65, 0.70, 0.78, 0.20)
+	rule.custom_minimum_size = Vector2(0.0, 1.0)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(rule)
+
+	_desc_label = Label.new()
+	_desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_desc_label.custom_minimum_size = Vector2(308.0, 36.0)
+	_desc_label.add_theme_font_size_override("font_size", 12)
+	_desc_label.modulate = SkillTreePalette.INSPECTOR_DESC_COLOR
+	DarkThemeFactory.apply_text_outline(_desc_label, 1)
+	col.add_child(_desc_label)
+
+	var action_row := HBoxContainer.new()
+	action_row.add_theme_constant_override("separation", 10)
+	action_row.mouse_filter = Control.MOUSE_FILTER_PASS
+	col.add_child(action_row)
 
 	_invest_skill_btn = Button.new()
-	_invest_skill_btn.text = "Invertir (+1 fijo)"
-	_invest_skill_btn.custom_minimum_size = Vector2(162, 46)
+	_invest_skill_btn.text = "Adquirir"
+	_invest_skill_btn.custom_minimum_size = Vector2(142.0, 30.0)
+	_invest_skill_btn.focus_mode = Control.FOCUS_NONE
 	DarkThemeFactory.style_tactical_button(_invest_skill_btn, true)
 	_invest_skill_btn.pressed.connect(func() -> void:
 		if _selected_skill_id != &"":
 			invest_requested.emit(_selected_skill_id)
 	)
-	detail_row.add_child(_invest_skill_btn)
+	action_row.add_child(_invest_skill_btn)
 
-	add_child(UiChrome.CornerReticleFrame.new(8.0, UiPalette.BRACKET_ACCENT))
+	_hint_label = Label.new()
+	_hint_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_hint_label.add_theme_font_size_override("font_size", 10)
+	_hint_label.modulate = SkillTreePalette.INSPECTOR_META_MUTED
+	_hint_label.text = "Doble clic en nodo"
+	action_row.add_child(_hint_label)
 
 
 func refresh(prog: CharacterProgressionLogic, skill_id: StringName) -> void:
 	_selected_skill_id = skill_id
-	if prog == null or _node_detail_label == null or _invest_skill_btn == null:
+	if prog == null or _title_label == null:
 		return
 
 	var node: SkillNodeData = prog.find_skill_node(skill_id)
 	if node == null:
-		_node_detail_label.text = "—"
-		_node_detail_label.modulate = SkillTreePalette.INSPECTOR_COLOR_EMPTY
-		_invest_skill_btn.text = "Comprar"
-		_invest_skill_btn.disabled = true
+		_title_label.text = "ÁRBOL DE HABILIDADES"
+		_cost_label.text = "EXPLORA LOS NODOS"
+		_cost_label.modulate = SkillTreePalette.INSPECTOR_COST_LOCKED
+		_branch_label.text = ""
+		_desc_label.text = "Selecciona un nodo del árbol para inspeccionar su mejora."
+		_invest_skill_btn.visible = false
+		_hint_label.visible = false
 		return
 
 	var st: Dictionary = prog.get_skill_status(node.skill_id)
 	var rank: int = int(prog.skill_ranks.get(node.skill_id, 0))
-	var t_name: String = _get_node_type_label(node.node_type)
-
-	var scope_txt: String = "ESPECIAL" if node.node_scope == SkillNodeData.NodeScope.SPECIAL else "COMÚN"
-	if node.cluster_theme != SkillNodeData.ClusterTheme.NONE:
-		scope_txt += " (%s)" % SkillTreePalette.get_cluster_theme_label(node.cluster_theme)
-	var cat_txt: String = " · %s" % scope_txt
-	if node.weapon_category >= 0:
-		cat_txt += " · Solo %s" % RangedWeaponData.get_category_label(node.weapon_category as RangedWeaponData.WeaponCategory)
-
-	var bp_txt: String = ""
-	if not node.unlocked_blueprints.is_empty():
-		bp_txt = " | Planos: %s" % GameDataCatalog.format_blueprint_list(node.unlocked_blueprints)
-
 	var is_owned: bool = bool(st.get("owned", false))
 	var is_own_start: bool = bool(st.get("is_own_start", false))
 	var is_other_start: bool = bool(st.get("is_other_start", false))
@@ -78,60 +130,56 @@ func refresh(prog: CharacterProgressionLogic, skill_id: StringName) -> void:
 	var can_buy: bool = bool(st.get("can_buy", false))
 	var reason: String = str(st.get("reason", ""))
 
-	var state_badge: String = "BLOQUEADO"
+	_title_label.text = node.display_name.to_upper()
+
+	var type_tag: String = _get_node_type_label(node.node_type)
+	var branch_parts: Array[String] = [node.branch_name]
+	if type_tag != "Normal":
+		branch_parts.append(type_tag)
+	if node.weapon_category >= 0:
+		branch_parts.append(RangedWeaponData.get_category_label(node.weapon_category as RangedWeaponData.WeaponCategory))
+	_branch_label.text = " · ".join(branch_parts)
+
 	if is_own_start:
-		state_badge = "INICIO DE TU CLASE"
+		_cost_label.text = "ORIGEN DE CLASE"
+		_cost_label.modulate = SkillTreePalette.INSPECTOR_COST_OWNED
 	elif is_other_start:
-		state_badge = "INICIO DE OTRA CLASE"
+		_cost_label.text = "OTRA CLASE"
+		_cost_label.modulate = SkillTreePalette.INSPECTOR_COST_LOCKED
 	elif is_owned:
-		state_badge = "ADQUIRIDO"
+		_cost_label.text = "ADQUIRIDO (%d/%d)" % [rank, node.max_rank]
+		_cost_label.modulate = SkillTreePalette.INSPECTOR_COST_OWNED
 	elif pending_blocked:
-		state_badge = "PENDIENTE (NO COMPRABLE)"
+		_cost_label.text = "PENDIENTE"
+		_cost_label.modulate = SkillTreePalette.INSPECTOR_COST_BLOCKED
 	elif can_buy and pending_warn:
-		state_badge = "COMPRABLE CON AVISO"
+		_cost_label.text = "1 PUNTO · CON AVISO"
+		_cost_label.modulate = SkillTreePalette.INSPECTOR_COST_WARN
 	elif can_buy:
-		state_badge = "DISPONIBLE (1 pt)"
-
-	var extra_line: String = ""
-	if not reason.is_empty() and not is_owned:
-		extra_line = "\n[%s] %s" % [state_badge, reason]
+		_cost_label.text = "1 PUNTO DE HABILIDAD"
+		_cost_label.modulate = SkillTreePalette.INSPECTOR_COST_BUYABLE
 	else:
-		extra_line = "\n[%s]" % state_badge
+		_cost_label.text = "BLOQUEADO"
+		_cost_label.modulate = SkillTreePalette.INSPECTOR_COST_LOCKED
 
-	_node_detail_label.text = "[%s · %s%s] %s (%d/%d)%s — %s%s" % [
-		node.branch_name,
-		t_name,
-		cat_txt,
-		node.display_name,
-		rank,
-		node.max_rank,
-		bp_txt,
-		node.description,
-		extra_line,
-	]
+	var desc_lines: Array[String] = [node.description]
+	if not node.unlocked_blueprints.is_empty():
+		desc_lines.append("Planos: %s" % GameDataCatalog.format_blueprint_list(node.unlocked_blueprints))
+	if not is_owned and not reason.is_empty():
+		desc_lines.append(reason)
+	_desc_label.text = "\n".join(desc_lines)
 
-	if pending_blocked:
-		_node_detail_label.modulate = SkillTreePalette.INSPECTOR_COLOR_BLOCKED
-	elif pending_warn and not is_owned:
-		_node_detail_label.modulate = SkillTreePalette.INSPECTOR_COLOR_WARN
-	elif is_owned:
-		_node_detail_label.modulate = SkillTreePalette.INSPECTOR_COLOR_OWNED
-	else:
-		_node_detail_label.modulate = SkillTreePalette.INSPECTOR_COLOR_DEFAULT
-
-	if is_own_start:
-		_invest_skill_btn.text = "INICIO CLASE"
-	elif is_other_start:
-		_invest_skill_btn.text = "OTRA CLASE"
-	elif is_owned:
-		_invest_skill_btn.text = "ADQUIRIDO"
+	_invest_skill_btn.visible = not is_owned and not is_own_start and not is_other_start
+	if can_buy and pending_warn:
+		_invest_skill_btn.text = "Adquirir (aviso)"
+	elif can_buy:
+		_invest_skill_btn.text = "Adquirir (1 pt)"
 	elif pending_blocked:
-		_invest_skill_btn.text = "PENDIENTE"
-	elif can_buy and pending_warn:
-		_invest_skill_btn.text = "Comprar (c/aviso)"
+		_invest_skill_btn.text = "Pendiente"
 	else:
-		_invest_skill_btn.text = "Comprar (1 pt)"
+		_invest_skill_btn.text = "Bloqueado"
 	_invest_skill_btn.disabled = not can_buy
+	_hint_label.visible = can_buy
 
 
 static func _get_node_type_label(node_type: SkillNodeData.NodeType) -> String:
@@ -139,5 +187,5 @@ static func _get_node_type_label(node_type: SkillNodeData.NodeType) -> String:
 		SkillNodeData.NodeType.NOTABLE: return "Notable"
 		SkillNodeData.NodeType.KEYSTONE: return "Keystone"
 		SkillNodeData.NodeType.START: return "Inicio"
-		SkillNodeData.NodeType.CENTER: return "Centro"
+		SkillNodeData.NodeType.CENTER: return "Núcleo"
 	return "Normal"

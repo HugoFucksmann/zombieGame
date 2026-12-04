@@ -70,6 +70,33 @@ const ICON_PATHS: Dictionary = {
 	&"zone_wild": '<polygon points="12 3 21 19 3 19"/><line x1="12" y1="9" x2="12" y2="14"/><circle cx="12" cy="16.8" r="0.8"/>',
 	&"action_heal": '<rect x="3.5" y="5.5" width="17" height="14" rx="2"/><path d="M9 5.5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1.5"/><line x1="12" y1="9.5" x2="12" y2="15.5"/><line x1="9" y1="12.5" x2="15" y2="12.5"/>',
 	&"action_equip": '<polyline points="12 3 12 15"/><polyline points="7 10 12 15 17 10"/><path d="M5 19h14"/>',
+
+	# Íconos de nodos del árbol de habilidades (medallones vectoriales)
+	&"skill_ranged": '<circle cx="12" cy="12" r="7"/><line x1="12" y1="2.5" x2="12" y2="7"/><line x1="12" y1="17" x2="12" y2="21.5"/><line x1="2.5" y1="12" x2="7" y2="12"/><line x1="17" y1="12" x2="21.5" y2="12"/><circle cx="12" cy="12" r="1.5"/>',
+	&"skill_headshot": '<circle cx="12" cy="10.5" r="5.5"/><path d="M8.5 15.5v3.5h7v-3.5"/><line x1="12" y1="2" x2="12" y2="6.5"/><line x1="6" y1="10.5" x2="9.5" y2="10.5"/><line x1="14.5" y1="10.5" x2="18" y2="10.5"/>',
+	&"skill_ammo": '<rect x="6" y="7" width="3" height="13" rx="1"/><path d="M6 7l1.5-3 1.5 3"/><rect x="11" y="7" width="3" height="13" rx="1"/><path d="M11 7l1.5-3 1.5 3"/><rect x="16" y="9" width="2.5" height="11" rx="0.8"/><path d="M16 9l1.25-2.5L18.5 9"/>',
+	&"skill_reload": '<path d="M21 12a9 9 0 0 0-15.5-6.3L3 8"/><polyline points="3 3 3 8 8 8"/><path d="M3 12a9 9 0 0 0 15.5 6.3L21 16"/><polyline points="21 21 21 16 16 16"/>',
+	&"skill_recoil": '<line x1="4" y1="18" x2="19" y2="18"/><path d="M7 14l4-8 3 4 5-6"/><polyline points="15 4 19 4 19 8"/>',
+	&"skill_pierce": '<line x1="3" y1="12" x2="21" y2="12"/><polyline points="16 7 21 12 16 17"/><line x1="10" y1="5" x2="10" y2="19"/><line x1="15" y1="6" x2="15" y2="18"/>',
+	&"skill_rifle": '<path d="M2 11h14l2 1.5-1.5 2H11l-2 4H6l1-4H2z"/><line x1="16" y1="11" x2="22" y2="11"/><line x1="10" y1="8.5" x2="14" y2="8.5"/>',
+	&"skill_sniper": '<path d="M2 12h15l2 1.5-1.5 2H11l-1.5 3.5H7L8.2 15.5H2z"/><line x1="17" y1="12" x2="23" y2="12"/><rect x="7.5" y="7.5" width="7" height="2.2" rx="0.8"/>',
+	&"skill_shotgun": '<path d="M2 11.5h15l1.5 2-1.5 1.5H9.5l-2 4H5l1.5-4H2z"/><line x1="17" y1="12.5" x2="22" y2="12.5"/><line x1="11" y1="15" x2="15.5" y2="15"/>',
+	&"skill_pistol": '<path d="M4 9h14v4h-8l-2 6H5l1.5-6H4z"/><line x1="18" y1="10" x2="21" y2="10"/>',
+	&"skill_smg": '<path d="M3 10h13l2 2-1.5 2H10.5l-1 5H7l1-5H3z"/><line x1="11.5" y1="14" x2="12.5" y2="19"/>',
+	&"skill_bow": '<path d="M7 4c6 2 9 5.5 9 8s-3 6-9 8"/><line x1="7" y1="4" x2="7" y2="20"/><line x1="5" y1="12" x2="20" y2="12"/><polyline points="16.5 9 20 12 16.5 15"/>',
+	&"skill_melee": '<path d="M18.5 3.5 20.5 5.5 9.5 16.5 7.5 14.5z"/><path d="M7.5 14.5 4.5 17.5 6.5 19.5 9.5 16.5"/><line x1="5" y1="5" x2="19" y2="19"/>',
+	&"skill_execute": '<circle cx="12" cy="9.5" r="5.5"/><path d="M9 14.5v4.5h6v-4.5"/><circle cx="10" cy="9.5" r="1"/><circle cx="14" cy="9.5" r="1"/>',
+	&"skill_hp": '<path d="M12 20.5s-7.5-4.8-7.5-10A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 3.3c0 5.2-7.5 10-7.5 10z"/>',
+	&"skill_armor": '<path d="M12 3l7.5 3.2v5.3c0 5-3.2 8.4-7.5 10.2-4.3-1.8-7.5-5.2-7.5-10.2V6.2z"/><line x1="12" y1="7" x2="12" y2="17"/>',
+	&"skill_heal": '<circle cx="12" cy="12" r="8.5"/><line x1="12" y1="7.5" x2="12" y2="16.5"/><line x1="7.5" y1="12" x2="16.5" y2="12"/>',
+	&"skill_carry": '<rect x="4.5" y="7.5" width="15" height="12.5" rx="2"/><path d="M8.5 7.5V5.5a3.5 3.5 0 0 1 7 0v2"/><line x1="8.5" y1="13" x2="15.5" y2="13"/>',
+	&"skill_stamina": '<polygon points="13.5 2.5 5.5 13.5 11.5 13.5 10.5 21.5 18.5 10.5 12.5 10.5"/>',
+	&"skill_speed": '<path d="M4 16h9l4-4"/><polyline points="13 12 17 12 17 16"/><line x1="3" y1="9" x2="11" y2="9"/><line x1="5" y1="19" x2="14" y2="19"/>',
+	&"skill_dodge": '<path d="M4 15.5c2.5-4.5 5.5-6.5 9.5-6.5h6"/><polyline points="15.5 5 19.5 9 15.5 13"/><circle cx="7" cy="17.5" r="2"/>',
+	&"skill_stealth": '<path d="M2.5 12s3.5-5.8 9.5-5.8S21.5 12 21.5 12s-3.5 5.8-9.5 5.8S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.4"/>',
+	&"skill_craft": '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3-3a5 5 0 0 1-6.5 6.5l-6.6 6.6a1.5 1.5 0 0 1-2.1-2.1l6.6-6.6a5 5 0 0 1 6.5-6.5z"/>',
+	&"skill_star": '<polygon points="12 3 14.8 8.8 21 9.7 16.5 14 17.6 20.2 12 17.2 6.4 20.2 7.5 14 3 9.7 9.2 8.8"/>',
+	&"skill_hub": '<circle cx="12" cy="12" r="7.5"/><polygon points="12 7 16 12 12 17 8 12"/>',
 }
 
 

@@ -1,10 +1,14 @@
 class_name SkillTreeCanvas
 extends Control
 
-## Lienzo interactivo con pan/zoom del árbol radial compartido (174 nodos estilo PoE por clusters):
-## Orquesta `SkillTreeCamera`, `SkillTreeRenderCache` y `SkillTreeRenderer` con controles nativos.
+## Lienzo interactivo 360° estilo astrolabio táctico:
+## Orquesta `SkillTreeCamera`, `SkillTreeRenderCache` y `SkillTreeRenderer`,
+## junto con el inspector flotante superior izquierdo, contador + barra XP inferior central
+## y controles discretos abajo a la derecha.
 
 signal node_selected(skill_id: StringName)
+signal node_activate_requested(skill_id: StringName)
+signal test_xp_requested()
 
 const ZOOM_MIN: float = SkillTreeCamera.ZOOM_MIN
 const ZOOM_MAX: float = SkillTreeCamera.ZOOM_MAX
@@ -19,7 +23,14 @@ var _camera := SkillTreeCamera.new()
 var _cache := SkillTreeRenderCache.new()
 var _last_char_id: StringName = &""
 var _needs_initial_fit: bool = true
+
+var _inspector: SkillNodeInspector
+var _points_num_label: Label
+var _points_sub_label: Label
+var _xp_bar: UiChrome.SegmentedStatBar
+var _xp_caption_label: Label
 var _controls_bar: HBoxContainer
+var _hints_label: Label
 
 var zoom: float:
 	get: return _camera.zoom
@@ -38,21 +49,94 @@ func _init() -> void:
 	custom_minimum_size = Vector2(420, 320)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
-	_build_overlay_controls()
-	add_child(UiChrome.CornerReticleFrame.new(12.0, UiPalette.BRACKET_ACCENT))
+	_build_floating_inspector()
+	_build_bottom_points_hud()
+	_build_bottom_right_controls()
 
 
-func _build_overlay_controls() -> void:
+func get_inspector() -> SkillNodeInspector:
+	return _inspector
+
+
+func _build_floating_inspector() -> void:
+	_inspector = SkillNodeInspector.new()
+	_inspector.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_inspector.offset_left = 26.0
+	_inspector.offset_top = 22.0
+	_inspector.offset_right = 376.0
+	_inspector.offset_bottom = 22.0
+	_inspector.grow_vertical = Control.GROW_DIRECTION_END
+	add_child(_inspector)
+
+
+func _build_bottom_points_hud() -> void:
+	var center_wrap := VBoxContainer.new()
+	center_wrap.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	center_wrap.offset_left = -180.0
+	center_wrap.offset_top = -84.0
+	center_wrap.offset_right = 180.0
+	center_wrap.offset_bottom = -18.0
+	center_wrap.alignment = BoxContainer.ALIGNMENT_END
+	center_wrap.add_theme_constant_override("separation", 3)
+	center_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center_wrap)
+
+	_points_num_label = Label.new()
+	_points_num_label.text = "0"
+	_points_num_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_points_num_label.add_theme_font_size_override("font_size", 26)
+	_points_num_label.modulate = SkillTreePalette.POINTS_ACCENT_COPPER
+	DarkThemeFactory.apply_text_outline(_points_num_label, 2)
+	center_wrap.add_child(_points_num_label)
+
+	_points_sub_label = Label.new()
+	_points_sub_label.text = "PUNTOS DE HABILIDAD DISPONIBLES"
+	_points_sub_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_points_sub_label.add_theme_font_size_override("font_size", 11)
+	_points_sub_label.modulate = SkillTreePalette.POINTS_SUB_LABEL
+	DarkThemeFactory.apply_text_outline(_points_sub_label, 1)
+	center_wrap.add_child(_points_sub_label)
+
+	var bar_center := CenterContainer.new()
+	bar_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center_wrap.add_child(bar_center)
+
+	_xp_bar = UiChrome.SegmentedStatBar.new(0.0, 100.0, 0.0, SkillTreePalette.POINTS_ACCENT_COPPER, 1)
+	_xp_bar.bg_color = Color(0.08, 0.095, 0.125, 0.85)
+	_xp_bar.custom_minimum_size = Vector2(256.0, 5.0)
+	bar_center.add_child(_xp_bar)
+
+	_xp_caption_label = Label.new()
+	_xp_caption_label.text = "NV. 1 · XP 0 / 100"
+	_xp_caption_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_xp_caption_label.add_theme_font_size_override("font_size", 10)
+	_xp_caption_label.modulate = Color(0.56, 0.60, 0.68, 0.85)
+	center_wrap.add_child(_xp_caption_label)
+
+
+func _build_bottom_right_controls() -> void:
+	var br_col := VBoxContainer.new()
+	br_col.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	br_col.offset_left = -330.0
+	br_col.offset_top = -66.0
+	br_col.offset_right = -20.0
+	br_col.offset_bottom = -16.0
+	br_col.alignment = BoxContainer.ALIGNMENT_END
+	br_col.add_theme_constant_override("separation", 5)
+	br_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(br_col)
+
 	_controls_bar = HBoxContainer.new()
 	_controls_bar.add_theme_constant_override("separation", 5)
-	_controls_bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_controls_bar.offset_left = -244.0
-	_controls_bar.offset_top = 10.0
-	_controls_bar.offset_right = -10.0
-	_controls_bar.offset_bottom = 38.0
 	_controls_bar.alignment = BoxContainer.ALIGNMENT_END
 	_controls_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_controls_bar)
+	br_col.add_child(_controls_bar)
+
+	if OS.is_debug_build():
+		var xp_btn := _make_overlay_btn("+50 XP", "Otorgar 50 XP de prueba al personaje activo")
+		xp_btn.custom_minimum_size = Vector2(62.0, 24.0)
+		xp_btn.pressed.connect(func() -> void: test_xp_requested.emit())
+		_controls_bar.add_child(xp_btn)
 
 	var btn_zoom_out := _make_overlay_btn("-", "Alejar árbol")
 	btn_zoom_out.pressed.connect(func() -> void: _zoom_at(size * 0.5, 1.0 / ZOOM_STEP))
@@ -62,22 +146,30 @@ func _build_overlay_controls() -> void:
 	btn_zoom_in.pressed.connect(func() -> void: _zoom_at(size * 0.5, ZOOM_STEP))
 	_controls_bar.add_child(btn_zoom_in)
 
-	var btn_fit := _make_overlay_btn("Todo", "Ver el árbol completo")
-	btn_fit.custom_minimum_size = Vector2(56, 26)
+	var btn_fit := _make_overlay_btn("Todo", "Ver el círculo 360° completo")
+	btn_fit.custom_minimum_size = Vector2(52.0, 24.0)
 	btn_fit.pressed.connect(fit_tree)
 	_controls_bar.add_child(btn_fit)
 
-	var btn_start := _make_overlay_btn("Inicio", "Centrar en el inicio de tu clase")
-	btn_start.custom_minimum_size = Vector2(62, 26)
+	var btn_start := _make_overlay_btn("Inicio", "Centrar en el origen de tu clase")
+	btn_start.custom_minimum_size = Vector2(58.0, 24.0)
 	btn_start.pressed.connect(center_on_start)
 	_controls_bar.add_child(btn_start)
+
+	_hints_label = Label.new()
+	_hints_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_hints_label.add_theme_font_size_override("font_size", 10)
+	_hints_label.modulate = Color(0.58, 0.62, 0.69, 0.85)
+	_hints_label.text = "Rueda: Zoom · Arrastrar: Mover · Doble clic: Adquirir"
+	br_col.add_child(_hints_label)
 
 
 func _make_overlay_btn(text_val: String, tip: String) -> Button:
 	var btn := Button.new()
 	btn.text = text_val
 	btn.tooltip_text = tip
-	btn.custom_minimum_size = Vector2(30, 26)
+	btn.custom_minimum_size = Vector2(26.0, 24.0)
+	btn.focus_mode = Control.FOCUS_NONE
 	btn.add_theme_font_size_override("font_size", 11)
 	DarkThemeFactory.style_tactical_button(btn, false)
 	return btn
@@ -96,6 +188,30 @@ func set_data(p_prog: CharacterProgressionLogic, p_selected: StringName) -> void
 	else:
 		_cache.sync(prog, _camera, size)
 		queue_redraw()
+	_sync_hud_overlays()
+
+
+func _sync_hud_overlays() -> void:
+	if _inspector != null:
+		_inspector.refresh(prog, selected_skill_id)
+	if prog == null:
+		return
+	var pts: int = prog.available_skill_points
+	if _points_num_label != null:
+		_points_num_label.text = str(pts)
+		_points_num_label.modulate = SkillTreePalette.POINTS_ACCENT_COPPER if pts > 0 else Color(0.52, 0.56, 0.64, 0.90)
+	if _points_sub_label != null:
+		if pts == 1:
+			_points_sub_label.text = "PUNTO DE HABILIDAD DISPONIBLE"
+		elif pts > 1:
+			_points_sub_label.text = "PUNTOS DE HABILIDAD DISPONIBLES"
+		else:
+			_points_sub_label.text = "SIN PUNTOS DE HABILIDAD"
+	if _xp_bar != null:
+		_xp_bar.set_values(0.0, float(maxi(1, prog.xp_to_next)), float(prog.xp), SkillTreePalette.POINTS_ACCENT_COPPER, 1)
+	if _xp_caption_label != null:
+		var cap_tag: String = " · MÁX" if prog.level >= prog.get_max_level() else ""
+		_xp_caption_label.text = "NV. %d%s  ·  XP %d / %d" % [prog.level, cap_tag, prog.xp, prog.xp_to_next]
 
 
 func fit_tree() -> void:
@@ -157,6 +273,9 @@ func _gui_input(event: InputEvent) -> void:
 			if hit != &"":
 				selected_skill_id = hit
 				node_selected.emit(hit)
+				_sync_hud_overlays()
+				if bool(res["double_clicked"]):
+					node_activate_requested.emit(hit)
 				queue_redraw()
 		if bool(res["update_hover"]):
 			_cache.sync_screen_positions(_camera, size)

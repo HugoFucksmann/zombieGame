@@ -2,14 +2,15 @@ class_name SkillTreeRenderCache
 extends RefCounted
 
 ## Caché multinivel para el renderizado del árbol compartido (174 nodos):
-## 1) Topología estática: aristas deduplicadas, clusters, etiquetas de sección y radios.
-## 2) Estado de progresión: `get_skill_status()` y tintes calculados 1 sola vez por cambio real
+## 1) Topología estática: aristas deduplicadas, clusters, etiquetas de sección, radios e íconos.
+## 2) Estado de progresión: `get_skill_status()` y paleta calculados 1 sola vez por cambio real
 ##    de ranks/puntos/personaje (cero búsquedas repetidas durante pan, zoom o hover).
 ## 3) Proyección a pantalla: recalculada solo cuando cambian cámara, viewport o topología.
 
 var layout_config: SkillTreeLayoutConfig
 var nodes: Array[SkillNodeData] = []
 var node_radii: Dictionary = {} # StringName -> float
+var node_icons: Dictionary = {} # StringName -> StringName
 var section_labels: Array[Dictionary] = []
 var clusters: Array[Dictionary] = []
 var edges: Array[Dictionary] = []
@@ -68,6 +69,7 @@ func sync_topology(tree: SkillTreeData) -> void:
 
 	nodes = all_nodes
 	node_radii.clear()
+	node_icons.clear()
 	clusters.clear()
 	edges.clear()
 	section_labels.clear()
@@ -85,18 +87,15 @@ func sync_topology(tree: SkillTreeData) -> void:
 	for node: SkillNodeData in nodes:
 		if node != null and node.skill_id != &"":
 			node_radii[node.skill_id] = SkillTreePalette.get_node_world_radius(node)
+			node_icons[node.skill_id] = SkillTreeIconMapper.resolve_icon_id(node)
 
 	for summary: Dictionary in tree.get_cluster_summaries():
 		var radius_world: float = float(summary.get("radius", 0.0))
 		if radius_world <= 1.0:
 			continue
-		var theme: SkillNodeData.ClusterTheme = int(summary.get("theme", 0)) as SkillNodeData.ClusterTheme
 		clusters.append({
 			"center": summary["center"] as Vector2,
 			"radius": radius_world,
-			"theme": theme,
-			"theme_color": SkillTreePalette.get_cluster_theme_color(theme),
-			"theme_tag": SkillTreePalette.get_cluster_theme_label(theme).to_upper(),
 			"nodes": summary["nodes"] as Array[SkillNodeData],
 		})
 
@@ -129,11 +128,6 @@ func sync_topology(tree: SkillTreeData) -> void:
 				node_a.node_type == SkillNodeData.NodeType.KEYSTONE
 				or node_b.node_type == SkillNodeData.NodeType.KEYSTONE
 			)
-			var ring_col: Color = SkillTreePalette.EDGE_DEFAULT_COLOR
-			if same_cluster_ring:
-				var theme_col: Color = SkillTreePalette.get_cluster_theme_color(node_a.cluster_theme)
-				ring_col = theme_col.lerp(SkillTreePalette.EDGE_CLUSTER_LERP_COLOR, 0.35)
-				ring_col.a = 0.80
 
 			edges.append({
 				"id_a": id_a,
@@ -143,7 +137,6 @@ func sync_topology(tree: SkillTreeData) -> void:
 				"touches_keystone": touches_keystone,
 				"cluster_center": node_a.cluster_center,
 				"cluster_radius": node_a.cluster_radius,
-				"ring_base_col": ring_col,
 			})
 
 
@@ -180,7 +173,8 @@ func sync_progression(prog: CharacterProgressionLogic) -> void:
 		var sid: StringName = node.skill_id
 		var st: Dictionary = prog.get_skill_status(sid)
 		status_by_id[sid] = st
-		node_draw_states[sid] = _build_node_draw_state(node, st)
+		var icon_id: StringName = node_icons.get(sid, &"skill_star") as StringName
+		node_draw_states[sid] = _build_node_draw_state(node, st, icon_id)
 
 	for cl: Dictionary in clusters:
 		var owned_cnt: int = 0
@@ -192,12 +186,15 @@ func sync_progression(prog: CharacterProgressionLogic) -> void:
 				owned_cnt += 1
 			elif bool((status_by_id.get(cn.skill_id, {}) as Dictionary).get("can_buy", false)):
 				has_buyable = true
+		var arc_col: Color = SkillTreePalette.CLUSTER_ARC_IDLE_COLOR
+		if owned_cnt > 0:
+			arc_col = SkillTreePalette.CLUSTER_ARC_OWNED_COLOR
+		elif has_buyable:
+			arc_col = SkillTreePalette.CLUSTER_ARC_BUYABLE_COLOR
 		cluster_draw_states.append({
 			"owned_cnt": owned_cnt,
 			"has_buyable": has_buyable,
-			"fill_a": 0.14 if owned_cnt > 0 else (0.10 if has_buyable else 0.065),
-			"ring_a": 0.74 if owned_cnt > 0 else (0.56 if has_buyable else 0.36),
-			"tag_a": 0.88 if owned_cnt > 0 else 0.62,
+			"arc_col": arc_col,
 		})
 
 	for edge: Dictionary in edges:
@@ -211,7 +208,7 @@ func sync_progression(prog: CharacterProgressionLogic) -> void:
 		var touches_keystone: bool = bool(edge["touches_keystone"])
 		var touches_blocked: bool = bool(st_a.get("pending_blocked", false)) or bool(st_b.get("pending_blocked", false))
 
-		var col: Color = (edge["ring_base_col"] as Color) if bool(edge["same_cluster_ring"]) else SkillTreePalette.EDGE_DEFAULT_COLOR
+		var col: Color = SkillTreePalette.EDGE_DEFAULT_COLOR
 		var tier: int = 0 # 0=default, 1=blocked, 2=keystone, 3=buyable, 4=owned
 		if own_a and own_b:
 			col = SkillTreePalette.EDGE_OWNED_COLOR
@@ -264,8 +261,8 @@ func find_node_at(screen_pos: Vector2, zoom: float) -> StringName:
 		if node == null or not screen_centers.has(node.skill_id):
 			continue
 		var c: Vector2 = screen_centers[node.skill_id] as Vector2
-		var world_r: float = float(node_radii.get(node.skill_id, 12.5))
-		var hit_r: float = maxf(12.0, world_r * zoom + 5.0)
+		var world_r: float = float(node_radii.get(node.skill_id, 15.0))
+		var hit_r: float = maxf(13.0, world_r * zoom + 5.0)
 		var d: float = c.distance_to(screen_pos)
 		if d <= hit_r and d < best_dist:
 			best_dist = d
@@ -273,7 +270,7 @@ func find_node_at(screen_pos: Vector2, zoom: float) -> StringName:
 	return best_id
 
 
-static func _build_node_draw_state(node: SkillNodeData, st: Dictionary) -> Dictionary:
+static func _build_node_draw_state(node: SkillNodeData, st: Dictionary, icon_id: StringName) -> Dictionary:
 	var owned: bool = bool(st.get("owned", false))
 	var is_own_start: bool = bool(st.get("is_own_start", false))
 	var is_other_start: bool = bool(st.get("is_other_start", false))
@@ -282,35 +279,40 @@ static func _build_node_draw_state(node: SkillNodeData, st: Dictionary) -> Dicti
 	var pending_blocked: bool = bool(st.get("pending_blocked", false))
 	var is_keystone: bool = (node.node_type == SkillNodeData.NodeType.KEYSTONE)
 
-	var tex_tint: Color = SkillTreePalette.NODE_DEFAULT_TINT
+	var fill_col: Color = SkillTreePalette.NODE_LOCKED_FILL
+	var rim_col: Color = SkillTreePalette.NODE_LOCKED_RIM
+	var icon_col: Color = SkillTreePalette.NODE_LOCKED_ICON
 	var halo_col := Color(0, 0, 0, 0)
+
 	if is_own_start or owned:
-		tex_tint = SkillTreePalette.NODE_OWNED_TINT
+		fill_col = SkillTreePalette.NODE_OWNED_FILL
+		rim_col = SkillTreePalette.NODE_OWNED_RIM
+		icon_col = SkillTreePalette.NODE_OWNED_ICON
 		halo_col = SkillTreePalette.NODE_OWNED_HALO
 	elif pending_blocked:
-		tex_tint = SkillTreePalette.NODE_BLOCKED_TINT
-		halo_col = SkillTreePalette.NODE_BLOCKED_HALO
+		fill_col = SkillTreePalette.NODE_BLOCKED_FILL
+		rim_col = SkillTreePalette.NODE_BLOCKED_RIM
+		icon_col = SkillTreePalette.NODE_BLOCKED_ICON
 	elif can_buy and pending_warn:
-		tex_tint = SkillTreePalette.NODE_WARN_TINT
+		fill_col = SkillTreePalette.NODE_WARN_FILL
+		rim_col = SkillTreePalette.NODE_WARN_RIM
+		icon_col = SkillTreePalette.NODE_WARN_ICON
 		halo_col = SkillTreePalette.NODE_WARN_HALO
 	elif can_buy:
-		tex_tint = SkillTreePalette.NODE_BUYABLE_TINT
+		fill_col = SkillTreePalette.NODE_BUYABLE_FILL
+		rim_col = SkillTreePalette.NODE_BUYABLE_RIM
+		icon_col = SkillTreePalette.NODE_BUYABLE_ICON
 		halo_col = SkillTreePalette.NODE_BUYABLE_HALO
 	elif is_other_start:
-		tex_tint = SkillTreePalette.NODE_OTHER_START_TINT
-	elif is_keystone:
-		tex_tint = SkillTreePalette.NODE_KEYSTONE_TINT
+		fill_col = SkillTreePalette.NODE_OTHER_START_FILL
+		rim_col = SkillTreePalette.NODE_OTHER_START_RIM
+		icon_col = SkillTreePalette.NODE_OTHER_START_ICON
 
-	var cap_col := Color(0.90, 0.90, 0.86, 0.96)
-	if is_keystone:
-		cap_col = Color(1.0, 0.72, 0.34, 0.98) if not pending_blocked else Color(0.94, 0.56, 0.48, 0.98)
-	elif node.node_type == SkillNodeData.NodeType.CENTER:
-		cap_col = Color(0.98, 0.86, 0.46, 0.98)
+	var cap_col := Color(0.92, 0.93, 0.96, 0.96)
+	if can_buy:
+		cap_col = SkillTreePalette.NODE_BUYABLE_RIM
 	elif pending_blocked:
-		cap_col = Color(0.92, 0.54, 0.52, 0.98)
-
-	var has_cluster_theme: bool = (node.cluster_id != &"" and node.cluster_theme != SkillNodeData.ClusterTheme.NONE)
-	var cluster_theme_col: Color = SkillTreePalette.get_cluster_theme_color(node.cluster_theme) if has_cluster_theme else Color.WHITE
+		cap_col = Color(0.86, 0.50, 0.50, 0.96)
 
 	return {
 		"owned": owned,
@@ -320,9 +322,10 @@ static func _build_node_draw_state(node: SkillNodeData, st: Dictionary) -> Dicti
 		"pending_warn": pending_warn,
 		"pending_blocked": pending_blocked,
 		"is_keystone": is_keystone,
-		"tex_tint": tex_tint,
+		"icon_id": icon_id,
+		"fill_col": fill_col,
+		"rim_col": rim_col,
+		"icon_col": icon_col,
 		"halo_col": halo_col,
 		"cap_col": cap_col,
-		"has_cluster_theme": has_cluster_theme,
-		"cluster_theme_col": cluster_theme_col,
 	}

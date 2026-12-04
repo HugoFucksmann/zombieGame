@@ -1,10 +1,9 @@
 class_name ProgressionPanel
 extends VBoxContainer
 
-## Panel de progresión estilo Path of Exile / Diablo 2:
-## - Cabecera limpia de XP/nivel + puntos disponibles.
-## - Modo Habilidades: SkillTreeCanvas interactivo + inspector inferior.
-## - Modo Atributos: ProgressionAttributesView con barras graduadas y resumen efectivo.
+## Panel de progresión:
+## - Modo Habilidades: lienzo 360° a pantalla completa con inspector flotante y HUD inferior integrado.
+## - Modo Atributos: cabecera de XP/puntos + ProgressionAttributesView con barras graduadas y resumen efectivo.
 
 signal skill_invest_requested(char_id: StringName, skill_id: StringName)
 signal stat_invest_requested(char_id: StringName, stat_id: StringName)
@@ -16,13 +15,13 @@ enum ViewMode {
 	ATTRIBUTES = 2,
 }
 
+var _top_bar_panel: PanelContainer
 var _header_label: Label
 var _xp_bar: UiChrome.SegmentedStatBar
 var _points_label: Label
 var _left_box: VBoxContainer
 var _attributes_view: ProgressionAttributesView
 var _tree_canvas: SkillTreeCanvas
-var _node_inspector: SkillNodeInspector
 
 var _current_char_id: StringName = &""
 var _selected_skill_id: StringName = &""
@@ -36,8 +35,9 @@ func _ready() -> void:
 
 
 func _build_layout() -> void:
-	add_theme_constant_override("separation", 10)
-	add_child(_build_top_bar())
+	add_theme_constant_override("separation", 0)
+	_top_bar_panel = _build_top_bar()
+	add_child(_top_bar_panel)
 
 	var columns := HBoxContainer.new()
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -100,19 +100,17 @@ func _build_skill_tree_box() -> VBoxContainer:
 	var left_vbox := VBoxContainer.new()
 	left_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_vbox.add_theme_constant_override("separation", 10)
+	left_vbox.add_theme_constant_override("separation", 0)
 
 	_tree_canvas = SkillTreeCanvas.new()
 	_tree_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_tree_canvas.node_selected.connect(_on_node_selected)
+	_tree_canvas.node_activate_requested.connect(_on_skill_invest_from_ui)
+	_tree_canvas.test_xp_requested.connect(func() -> void: test_xp_requested.emit())
+	var inspector: SkillNodeInspector = _tree_canvas.get_inspector()
+	if inspector != null:
+		inspector.invest_requested.connect(_on_skill_invest_from_ui)
 	left_vbox.add_child(_tree_canvas)
-
-	_node_inspector = SkillNodeInspector.new()
-	_node_inspector.invest_requested.connect(func(skill_id: StringName) -> void:
-		if _current_char_id != &"" and skill_id != &"":
-			skill_invest_requested.emit(_current_char_id, skill_id)
-	)
-	left_vbox.add_child(_node_inspector)
 
 	return left_vbox
 
@@ -123,12 +121,21 @@ func set_view_mode(mode: int) -> void:
 		return
 	match _view_mode:
 		ViewMode.SKILL_TREE:
+			if _top_bar_panel != null:
+				_top_bar_panel.visible = false
+			add_theme_constant_override("separation", 0)
 			_left_box.visible = true
 			_attributes_view.visible = false
 		ViewMode.ATTRIBUTES:
+			if _top_bar_panel != null:
+				_top_bar_panel.visible = true
+			add_theme_constant_override("separation", 10)
 			_left_box.visible = false
 			_attributes_view.visible = true
 		_:
+			if _top_bar_panel != null:
+				_top_bar_panel.visible = true
+			add_theme_constant_override("separation", 10)
 			_left_box.visible = true
 			_attributes_view.visible = true
 
@@ -164,10 +171,13 @@ func refresh(prog: CharacterProgressionLogic, char_name: String, _is_active: boo
 				_selected_skill_id = all_nodes[0].skill_id
 
 	_tree_canvas.set_data(prog, _selected_skill_id)
-	_node_inspector.refresh(prog, _selected_skill_id)
 	_attributes_view.refresh(prog)
 
 
 func _on_node_selected(skill_id: StringName) -> void:
 	_selected_skill_id = skill_id
-	_node_inspector.refresh(_last_prog, _selected_skill_id)
+
+
+func _on_skill_invest_from_ui(skill_id: StringName) -> void:
+	if _current_char_id != &"" and skill_id != &"":
+		skill_invest_requested.emit(_current_char_id, skill_id)
