@@ -4,22 +4,24 @@ extends SceneTree
 ##   godot --headless --script res://tests/run_tests.gd
 
 
-func _init() -> void:
-	var suites: Array[TestCaseBase] = [
-		TestCore.new(),
-		TestCombatLogic.new(),
-		TestProgressionAndCommunity.new(),
-		TestCompanionAi.new(),
-		TestZombies.new(),
-		TestAnimationClips.new(),
-		TestSaveAndSerialization.new(),
-		TestWorldCycle.new(),
+func _initialize() -> void:
+	var suite_paths: Array[String] = [
+		"res://tests/unit/test_core.gd",
+		"res://tests/unit/test_combat_logic.gd",
+		"res://tests/unit/test_progression_and_community.gd",
+		"res://tests/unit/test_companion_ai.gd",
+		"res://tests/unit/test_zombies.gd",
+		"res://tests/unit/test_animation_clips.gd",
+		"res://tests/unit/test_save_and_serialization.gd",
+		"res://tests/unit/test_world_cycle.gd",
 	]
 
 	var total_passed: int = 0
 	var all_failures: Array[String] = []
 
-	for suite: TestCaseBase in suites:
+	for path: String in suite_paths:
+		var script_res: GDScript = load(path)
+		var suite: TestCaseBase = script_res.new()
 		suite.run()
 		total_passed += suite.passed
 		all_failures.append_array(suite.failures)
