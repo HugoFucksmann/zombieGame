@@ -21,6 +21,9 @@ func run() -> void:
 	_test_combat_submodules_edge_cases()
 	_test_shared_core_weapon_and_loadout_utils()
 	_test_projectile_flag_and_entity_actor_contract()
+	_test_hud_feedback_logic()
+	_test_hud_radial_menu_logic()
+	_test_combat_event_binder()
 
 
 func _test_health_and_stamina() -> void:
@@ -708,4 +711,107 @@ func _test_projectile_flag_and_entity_actor_contract() -> void:
 	assert_true(EntityTags.get_actor_aim_forward(player_stub).is_equal_approx(Vector3.RIGHT), "reads aim_forward_dir via EntityTags contract")
 	bare_node.free()
 	player_stub.free()
+
+
+func _test_hud_feedback_logic() -> void:
+	var fb := HudFeedbackLogic.new()
+
+	# Cambio de personaje inicializa la referencia sin disparar falsa viñeta de daño
+	fb.record_vitals(&"p1", 100.0, 100.0)
+	assert_near(fb.hit_vignette_alpha, 0.0, 0.001, "initial vitals do not spike hit vignette")
+	fb.record_vitals(&"p2", 40.0, 100.0)
+	assert_near(fb.hit_vignette_alpha, 0.0, 0.001, "switching character resets baseline without damage vignette")
+
+	# Caída de vida en el mismo personaje activa viñeta y rampa de baja salud (<35%)
+	fb.record_vitals(&"p2", 17.5, 100.0)
+	assert_near(fb.hit_vignette_alpha, 1.0, 0.001, "HP drop on active character triggers full damage vignette")
+	assert_near(fb.low_hp_intensity, 0.5, 0.01, "low_hp_intensity scales linearly below 35% HP")
+
+	# Daño propio o de compañero no genera hitmarker; impacto y baja dentro de ventana sí
+	assert_false(fb.record_damage(&"p2", 15.0, &"p2", 1000), "ignores self-damage for hitmarker")
+	assert_false(fb.record_damage(&"z1", 20.0, &"companion_1", 1000), "ignores non-active shooter damage")
+	assert_true(fb.record_damage(&"z1", 25.0, &"p2", 1000), "records active player hit")
+	assert_true(fb.record_kill_confirmed(&"z1", 25.0, true, 1050), "confirms kill within target window")
+	assert_true(fb.hit_killed, "marks hit_killed on confirmed kill")
+	assert_false(fb.record_kill_confirmed(&"z_other", 25.0, true, 1500), "rejects expired kill outside windows")
+
+	# El paso por frame decae flash/bloom, limpia hit_killed al apagarse y gira recarga solo al recargar
+	assert_true(fb.step(0.5, true), "step reports reticle dirty while feedback or reload active")
+	assert_false(fb.hit_killed, "clears hit_killed once hit_flash decays to 0")
+	assert_true(fb.reload_spin > 0.0, "advances reload_spin while reloading")
+	assert_true(fb.hit_vignette_alpha < 1.0, "decays hit_vignette_alpha over time")
+
+
+func _test_hud_radial_menu_logic() -> void:
+	assert_eq(HudRadialMenuLogic.map_player_command(&"reload"), &"reload", "routes player combat command")
+	assert_eq(HudRadialMenuLogic.map_player_command(&"open_inventory"), &"", "leaves system command for UI router")
+
+	var empty_cats: Array[Dictionary] = HudRadialMenuLogic.build_categories(
+		{"ranged": [], "melee_count": 1},
+		[],
+		EntityTags.ORDER_FOLLOW,
+		false,
+		0,
+		false,
+		false
+	)
+	assert_eq(empty_cats.size(), 4, "builds all 4 radial categories")
+	var empty_weapons: Array = empty_cats[0]["items"] as Array
+	assert_eq(empty_weapons.size(), 1, "hides melee_cycle when melee_count <= 1")
+	assert_false(bool((empty_weapons[0] as Dictionary)["enabled"]), "disables reload when no ranged weapon equipped")
+	var empty_tactical: Array = empty_cats[1]["items"] as Array
+	assert_false(bool((empty_tactical[0] as Dictionary)["enabled"]), "disables medkit item when count is 0")
+	var empty_system: Array = empty_cats[3]["items"] as Array
+	assert_false(bool((empty_system[2] as Dictionary)["enabled"]), "disables stash item when out of range")
+
+	var full_cats: Array[Dictionary] = HudRadialMenuLogic.build_categories(
+		{
+			"ranged": [{"slot_idx": 0, "weapon_id": &"pistol", "name": "Pistola", "ammo": 9, "reserve": 18, "active": true}],
+			"melee_count": 2,
+			"melee_id": &"machete",
+			"melee_name": "Machete",
+			"medkits": 2,
+			"flashlight_on": true,
+			"is_crouching": true,
+		},
+		[{"id": &"comp_2", "name": "Elena"}],
+		EntityTags.ORDER_STEALTH,
+		true,
+		0,
+		false,
+		false
+	)
+	var full_weapons: Array = full_cats[0]["items"] as Array
+	assert_eq(full_weapons.size(), 3, "includes ranged slot, reload, and melee_cycle when melee_count > 1")
+	var full_squad: Array = full_cats[2]["items"] as Array
+	assert_eq(StringName((full_squad[3] as Dictionary)["payload"]), &"comp_2", "adds switch_companion target from companions list")
+	var full_system: Array = full_cats[3]["items"] as Array
+	assert_true(bool((full_system[2] as Dictionary)["enabled"]), "enables stash item when in range")
+
+
+func _test_combat_event_binder() -> void:
+	var emitter := Object.new()
+	emitter.add_user_signal(&"ping")
+	var sig := Signal(emitter, &"ping")
+	var state := {"hits": 0}
+	var cb := func() -> void:
+		state["hits"] = int(state["hits"]) + 1
+
+	# Enlazado idempotente (ignora pares inválidos y no duplica conexiones)
+	var bound: Array[Array] = CombatEventBinder.bind([
+		[],
+		[sig, cb],
+		[sig, cb],
+	])
+	emitter.emit_signal(&"ping")
+	assert_eq(int(state["hits"]), 1, "CombatEventBinder connects signal once without duplicating callback")
+
+	CombatEventBinder.unbind(bound)
+	emitter.emit_signal(&"ping")
+	assert_eq(int(state["hits"]), 1, "CombatEventBinder unbinds signal cleanly")
+
+	# Tolera objetos ya liberados al desconectar
+	emitter.free()
+	CombatEventBinder.unbind(bound)
+	assert_true(true, "CombatEventBinder.unbind safely ignores freed emitter")
 

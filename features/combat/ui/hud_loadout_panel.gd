@@ -20,8 +20,6 @@ var _dodge_bar: ProgressBar
 var _radial_hint_chip: HBoxContainer
 
 var _show_hints: bool = true
-var _has_multiple_melee: bool = false
-var _last_slot_count: int = 1
 
 
 func _init() -> void:
@@ -41,15 +39,10 @@ func _build_ui() -> void:
 	ranged_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(ranged_row)
 
-	_reload_icon = TextureRect.new()
-	_reload_icon.texture = UiIcons.get_icon(&"action_reset", 28)
-	_reload_icon.custom_minimum_size = Vector2(14.0, 14.0)
-	_reload_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_reload_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_reload_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_reload_icon.modulate = UiPalette.ACCENT_CRIMSON
+	_reload_icon = CombatHudFactory.make_icon_rect(
+		Vector2(14.0, 14.0), UiIcons.get_icon(&"action_reset", 28), UiPalette.ACCENT_CRIMSON
+	)
 	_reload_icon.visible = false
-	_reload_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ranged_row.add_child(_reload_icon)
 
 	var ammo_stack := HBoxContainer.new()
@@ -58,24 +51,21 @@ func _build_ui() -> void:
 	ammo_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ranged_row.add_child(ammo_stack)
 
-	_ammo_main_label = _make_outlined_label("30", 28, UiPalette.TEXT_TITLE, 4)
+	_ammo_main_label = CombatHudFactory.make_outlined_label("30", 28, UiPalette.TEXT_TITLE, 4)
 	ammo_stack.add_child(_ammo_main_label)
 
-	_ammo_sub_label = _make_outlined_label("/ 90", 13, Color(0.74, 0.78, 0.84, 0.88), 3)
+	_ammo_sub_label = CombatHudFactory.make_outlined_label("/ 90", 13, Color(0.74, 0.78, 0.84, 0.88), 3)
 	_ammo_sub_label.size_flags_vertical = Control.SIZE_SHRINK_END
 	ammo_stack.add_child(_ammo_sub_label)
 
-	_slot_index_label = _make_outlined_label("", 10, UiPalette.TEXT_SECONDARY, 2)
+	_slot_index_label = CombatHudFactory.make_outlined_label("", 10, UiPalette.TEXT_SECONDARY, 2)
 	_slot_index_label.size_flags_vertical = Control.SIZE_SHRINK_END
 	_slot_index_label.visible = false
 	ranged_row.add_child(_slot_index_label)
 
-	_ranged_icon = TextureRect.new()
-	_ranged_icon.custom_minimum_size = Vector2(64.0, 32.0)
-	_ranged_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_ranged_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_ranged_icon.texture = DarkThemeFactory.get_weapon_icon(&"assault_rifle")
-	_ranged_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ranged_icon = CombatHudFactory.make_icon_rect(
+		Vector2(64.0, 32.0), DarkThemeFactory.get_weapon_icon(&"assault_rifle"), Color.WHITE, false
+	)
 	ranged_row.add_child(_ranged_icon)
 
 	# 2. Micro-barra de recarga (solo visible durante recarga)
@@ -103,13 +93,9 @@ func _build_ui() -> void:
 	sub_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(sub_row)
 
-	_melee_icon = TextureRect.new()
-	_melee_icon.custom_minimum_size = Vector2(18.0, 18.0)
-	_melee_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_melee_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_melee_icon.texture = DarkThemeFactory.get_weapon_icon(&"crowbar")
-	_melee_icon.modulate = Color(0.88, 0.90, 0.94, 0.86)
-	_melee_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_melee_icon = CombatHudFactory.make_icon_rect(
+		Vector2(18.0, 18.0), DarkThemeFactory.get_weapon_icon(&"crowbar"), Color(0.88, 0.90, 0.94, 0.86), false
+	)
 	sub_row.add_child(_melee_icon)
 
 	var med_chip := HBoxContainer.new()
@@ -117,33 +103,21 @@ func _build_ui() -> void:
 	med_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sub_row.add_child(med_chip)
 
-	var med_icon := TextureRect.new()
-	med_icon.custom_minimum_size = Vector2(15.0, 15.0)
-	med_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	med_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	med_icon.texture = DarkThemeFactory.get_item_icon(&"medkit")
-	med_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	med_chip.add_child(med_icon)
+	med_chip.add_child(CombatHudFactory.make_icon_rect(
+		Vector2(15.0, 15.0), DarkThemeFactory.get_item_icon(&"medkit"), Color.WHITE, false
+	))
 
-	_medkit_label = _make_outlined_label("0", 12, Color(0.64, 0.90, 0.68, 0.96), 3)
+	_medkit_label = CombatHudFactory.make_outlined_label("0", 12, Color(0.64, 0.90, 0.68, 0.96), 3)
 	med_chip.add_child(_medkit_label)
 
-	_stance_icon = TextureRect.new()
-	_stance_icon.texture = UiIcons.get_icon(&"stance_stand", 28)
-	_stance_icon.custom_minimum_size = Vector2(14.0, 14.0)
-	_stance_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_stance_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_stance_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_stance_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stance_icon = CombatHudFactory.make_icon_rect(
+		Vector2(14.0, 14.0), UiIcons.get_icon(&"stance_stand", 28)
+	)
 	sub_row.add_child(_stance_icon)
 
-	_light_icon = TextureRect.new()
-	_light_icon.texture = UiIcons.get_icon(&"stance_flashlight", 28)
-	_light_icon.custom_minimum_size = Vector2(14.0, 14.0)
-	_light_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_light_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_light_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_light_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_light_icon = CombatHudFactory.make_icon_rect(
+		Vector2(14.0, 14.0), UiIcons.get_icon(&"stance_flashlight", 28)
+	)
 	sub_row.add_child(_light_icon)
 
 	var dodge_chip := HBoxContainer.new()
@@ -151,13 +125,9 @@ func _build_ui() -> void:
 	dodge_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sub_row.add_child(dodge_chip)
 
-	_dodge_icon = TextureRect.new()
-	_dodge_icon.texture = UiIcons.get_icon(&"stat_dodge", 24)
-	_dodge_icon.custom_minimum_size = Vector2(14.0, 14.0)
-	_dodge_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_dodge_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_dodge_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_dodge_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dodge_icon = CombatHudFactory.make_icon_rect(
+		Vector2(14.0, 14.0), UiIcons.get_icon(&"stat_dodge", 24)
+	)
 	dodge_chip.add_child(_dodge_icon)
 
 	_dodge_bar = ProgressBar.new()
@@ -177,15 +147,6 @@ func _build_ui() -> void:
 	_apply_hint_visibility()
 
 
-func _make_outlined_label(text_val: String, font_sz: int, col: Color, outline_sz: int) -> Label:
-	var lbl := Label.new()
-	lbl.text = text_val
-	lbl.add_theme_font_size_override("font_size", font_sz)
-	lbl.add_theme_color_override("font_color", col)
-	DarkThemeFactory.apply_text_outline(lbl, outline_sz)
-	return lbl
-
-
 func set_hints_visible(show_hints: bool) -> void:
 	_show_hints = show_hints
 	_apply_hint_visibility()
@@ -194,10 +155,6 @@ func set_hints_visible(show_hints: bool) -> void:
 func _apply_hint_visibility() -> void:
 	if _radial_hint_chip != null:
 		_radial_hint_chip.visible = _show_hints
-
-
-func set_melee_hint_visible(visible_hint: bool) -> void:
-	_has_multiple_melee = visible_hint
 
 
 func update_weapon_icons(ranged_id: StringName, melee_id: StringName, allow_clear_ranged: bool = false) -> void:
@@ -219,8 +176,6 @@ func update_weapon_icons(ranged_id: StringName, melee_id: StringName, allow_clea
 
 
 func update_combat_readout(
-	_stamina: float,
-	_max_stamina: float,
 	ammo: int,
 	reserve_ammo: int,
 	medkits: int,
@@ -232,7 +187,6 @@ func update_combat_readout(
 	reload_progress: float = 0.0,
 	active_ranged_slot: int = 0
 ) -> void:
-	_last_slot_count = ranged_slot_count
 
 	var show_reload: bool = reloading and ranged_slot_count > 0
 	if _reload_icon != null:
@@ -272,7 +226,6 @@ func update_combat_readout(
 				else:
 					_slot_index_label.visible = false
 
-	_apply_hint_visibility()
 	if _medkit_label != null:
 		_medkit_label.text = "×%d" % medkits
 		_medkit_label.add_theme_color_override(

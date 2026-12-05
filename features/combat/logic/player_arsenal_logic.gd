@@ -116,14 +116,18 @@ func apply_combat_stats(stats: CombatStatsSnapshot) -> void:
 	if stats == null:
 		return
 	for wl: RangedWeaponLogic in ranged_slots:
-		if wl == null or wl.data == null:
-			continue
-		var cat: int = int(wl.data.category)
-		wl.apply_character_multipliers(
-			stats.get_fire_rate_mult(cat),
-			stats.get_magazine_size_mult(cat),
-			stats.get_max_range_mult(cat)
-		)
+		_apply_stats_to_weapon(wl, stats)
+
+
+func _apply_stats_to_weapon(wl: RangedWeaponLogic, stats: CombatStatsSnapshot) -> void:
+	if stats == null or wl == null or wl.data == null:
+		return
+	var cat: int = int(wl.data.category)
+	wl.apply_character_multipliers(
+		stats.get_fire_rate_mult(cat),
+		stats.get_magazine_size_mult(cat),
+		stats.get_max_range_mult(cat)
+	)
 
 
 func cycle_melee() -> bool:
@@ -229,13 +233,7 @@ func _rebuild_slots(allowed: Array, slot_indices: Array[int], slot_eff_stats: Ar
 		var wl := RangedWeaponLogic.new(wdata)
 		if i < slot_eff_stats.size() and slot_eff_stats[i] is Dictionary:
 			wl.apply_mod_stats(slot_eff_stats[i] as Dictionary)
-		if _last_stats != null:
-			var cat: int = int(wdata.category)
-			wl.apply_character_multipliers(
-				_last_stats.get_fire_rate_mult(cat),
-				_last_stats.get_magazine_size_mult(cat),
-				_last_stats.get_max_range_mult(cat)
-			)
+		_apply_stats_to_weapon(wl, _last_stats)
 		var loaded_mag: int = LoadoutSnapshotUtils.resolve_slot_mag_ammo(loadout, i, wid, -1)
 		if loaded_mag >= 0:
 			wl.current_ammo = clampi(loaded_mag, 0, wl.effective_magazine_size)

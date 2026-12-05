@@ -155,24 +155,21 @@ func apply_loadout(loadout: Dictionary, entity_id: StringName) -> void:
 
 
 func on_character_switched() -> void:
-	var cur_w: RangedWeaponLogic = active_ranged()
-	if cur_w != null:
-		cur_w.cancel_reload()
-	_arsenal.invalidate_loadout()
-	is_aiming = false
-	if _camera_rig != null:
-		_camera_rig.set_aiming(false)
-	sync_equipped_visuals()
+	_clear_active_combat_state()
 
 
 func reset() -> void:
+	_melee_anim_timer = 0.0
+	_no_ammo_hint_cooldown = 0.0
+	_clear_active_combat_state()
+
+
+func _clear_active_combat_state() -> void:
 	var cur_w: RangedWeaponLogic = active_ranged()
 	if cur_w != null:
 		cur_w.cancel_reload()
 	_arsenal.invalidate_loadout()
 	is_aiming = false
-	_melee_anim_timer = 0.0
-	_no_ammo_hint_cooldown = 0.0
 	if _camera_rig != null:
 		_camera_rig.set_aiming(false)
 	sync_equipped_visuals()

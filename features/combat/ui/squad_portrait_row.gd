@@ -88,7 +88,7 @@ func clear_all() -> void:
 
 
 func update_from_hud(entity_id: StringName, hp: float, max_hp: float) -> void:
-	## Respaldo: si el HUD se usa en una escena aislada sin CommunityService, adopta al emisor como activo.
+	## Respaldo: si el HUD se usa en una escena aislada sin gestor de comunidad, adopta al emisor como activo.
 	if _active_char_id == &"":
 		_active_char_id = entity_id
 		if not _char_skins.has(entity_id):
@@ -125,17 +125,12 @@ func _add_portrait_badge(char_id: StringName, is_active: bool) -> void:
 	var hp_lbl: Label = null
 	var order_icon: TextureRect = null
 	if is_active:
-		hp_lbl = Label.new()
+		hp_lbl = CombatHudFactory.make_outlined_label("", 11, UiPalette.TEXT_TITLE, 3, HORIZONTAL_ALIGNMENT_CENTER)
 		hp_lbl.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 		hp_lbl.offset_left = -24
 		hp_lbl.offset_top = -17
 		hp_lbl.offset_right = 24
 		hp_lbl.offset_bottom = 1
-		hp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		hp_lbl.add_theme_font_size_override("font_size", 11)
-		hp_lbl.add_theme_color_override("font_color", UiPalette.TEXT_TITLE)
-		DarkThemeFactory.apply_text_outline(hp_lbl, 3)
-		hp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		root.add_child(hp_lbl)
 	else:
 		var order_badge := PanelContainer.new()
@@ -157,11 +152,7 @@ func _add_portrait_badge(char_id: StringName, is_active: bool) -> void:
 		order_badge.add_theme_stylebox_override("panel", ob_sb)
 		root.add_child(order_badge)
 
-		order_icon = TextureRect.new()
-		order_icon.custom_minimum_size = Vector2(13.0, 13.0)
-		order_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		order_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		order_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		order_icon = CombatHudFactory.make_icon_rect(Vector2(13.0, 13.0), null, Color.WHITE, false)
 		order_badge.add_child(order_icon)
 
 	_badges[char_id] = {

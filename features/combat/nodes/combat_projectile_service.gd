@@ -6,24 +6,21 @@ extends Node
 
 var _shooter_stats: Dictionary = {} # char_id -> CombatStatsSnapshot
 var _ranged_catalog: Dictionary = {} # weapon_id -> RangedWeaponData
+var _bound_events: Array[Array] = []
 
 
 func _ready() -> void:
 	_ranged_catalog = GameDataCatalog.load_ranged_weapon_map()
-	EventBus.projectile_spawn_requested.connect(_on_projectile_spawn_requested)
-	EventBus.character_effective_stats_updated.connect(_on_character_effective_stats_updated)
-	EventBus.world_state_reset.connect(_on_world_state_reset)
+	_bound_events = CombatEventBinder.bind([
+		[EventBus.projectile_spawn_requested, _on_projectile_spawn_requested],
+		[EventBus.character_effective_stats_updated, _on_character_effective_stats_updated],
+		[EventBus.world_state_reset, _on_world_state_reset],
+	])
 
 
 func _exit_tree() -> void:
-	if EventBus == null:
-		return
-	if EventBus.projectile_spawn_requested.is_connected(_on_projectile_spawn_requested):
-		EventBus.projectile_spawn_requested.disconnect(_on_projectile_spawn_requested)
-	if EventBus.character_effective_stats_updated.is_connected(_on_character_effective_stats_updated):
-		EventBus.character_effective_stats_updated.disconnect(_on_character_effective_stats_updated)
-	if EventBus.world_state_reset.is_connected(_on_world_state_reset):
-		EventBus.world_state_reset.disconnect(_on_world_state_reset)
+	CombatEventBinder.unbind(_bound_events)
+	_bound_events.clear()
 
 
 func _on_character_effective_stats_updated(char_id: StringName, stats_snapshot: Dictionary) -> void:
@@ -75,10 +72,9 @@ func _on_projectile_spawn_requested(
 
 func _find_shooter_exclude_rids(shooter_id: StringName) -> Array[RID]:
 	var rids: Array[RID] = []
-	for grp: StringName in [EntityTags.GROUP_PLAYER, EntityTags.GROUP_COMPANION]:
-		for n: Node in get_tree().get_nodes_in_group(grp):
-			var co := n as CollisionObject3D
-			if co != null and co.has_meta(EntityTags.META_ENTITY_ID) and co.get_meta(EntityTags.META_ENTITY_ID) == shooter_id:
-				rids.append(co.get_rid())
-				return rids
+	var co := CombatSceneUtils.find_actor_by_id(
+		get_tree(), shooter_id, [EntityTags.GROUP_PLAYER, EntityTags.GROUP_COMPANION]
+	) as CollisionObject3D
+	if co != null:
+		rids.append(co.get_rid())
 	return rids

@@ -19,6 +19,7 @@ var _hits_remaining: int = 1
 var _life_timer: float = CombatBallisticsUtils.CROSSBOW_BOLT_MAX_LIFE
 var _mid_hit_received: bool = false
 var _mid_hit_pos: Vector3 = Vector3.ZERO
+var _bound_events: Array[Array] = []
 
 
 static func spawn(
@@ -51,7 +52,9 @@ static func spawn(
 
 func _ready() -> void:
 	add_to_group(EntityTags.GROUP_TRANSIENT_FX)
-	EventBus.projectile_mid_hit.connect(_on_projectile_mid_hit)
+	_bound_events = CombatEventBinder.bind([
+		[EventBus.projectile_mid_hit, _on_projectile_mid_hit],
+	])
 
 	var shaft := MeshInstance3D.new()
 	var box := BoxMesh.new()
@@ -66,8 +69,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if EventBus.projectile_mid_hit.is_connected(_on_projectile_mid_hit):
-		EventBus.projectile_mid_hit.disconnect(_on_projectile_mid_hit)
+	CombatEventBinder.unbind(_bound_events)
+	_bound_events.clear()
 
 
 func _on_projectile_mid_hit(projectile_id: int, hit_pos: Vector3) -> void:
