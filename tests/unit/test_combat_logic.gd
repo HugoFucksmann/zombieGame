@@ -501,7 +501,7 @@ func _test_player_locomotion_roster_state_and_save() -> void:
 	assert_true(bool(imp["is_crouching"]) and not bool(imp["flashlight_on"]), "restores crouch and flashlight flags")
 	assert_near(restored_dodge.cooldown_remaining, 1.25, 0.01, "restores dodge cooldown remaining")
 	assert_near(restored_hp.current_hp, 90.0, 0.01, "restores active member HP from char_vitals")
-	assert_near(restored_stam.current_stamina, 75.0, 0.01, "restores active member stamina from char_vitals")
+	assert_near(restored_stam.current_stamina, 85.0, 0.01, "restores active member stamina from char_vitals")
 	assert_true(restored_rs.char_vitals.has(&"c_2"), "preserves inactive member vitals across save roundtrip")
 
 

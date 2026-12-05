@@ -677,15 +677,17 @@ func _test_community_supply_and_save_logic() -> void:
 	assert_eq(int(loot_ammo["remaining"]), 0, "consumes full ammo pickup when space available")
 	assert_eq(inv0.get_reserve(&"pistol"), ammo_before + 15, "adds looted ammo to inventory")
 
-	var tight_inv := CharacterInventoryLogic.new(&"c_tight", templates, id_gen, false)
-	tight_inv.equip_ranged(&"pistol")
+	var tight_inv := CharacterInventoryLogic.new(&"c_tight", templates, id_gen, true)
+	for existing_id: StringName in tight_inv.backpack.items.keys():
+		tight_inv.backpack.remove_item(existing_id)
 	# Llenamos toda la grilla salvo 1 celda ocupada parcialmente por 35/50 balas (solo caben 15 más)
+	var ammo_max: int = int(templates[&"ammo_pistol"].max_stack)
 	for r: int in tight_inv.backpack.unlocked_rows:
 		for c: int in GridInventoryLogic.DEFAULT_COLUMNS:
 			if r == 0 and c == 0:
 				continue
-			tight_inv.backpack.add_item(ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"ammo_pistol", 50), templates)
-	tight_inv.backpack.add_item(ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"ammo_pistol", 35), templates)
+			tight_inv.backpack.add_item(ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"ammo_pistol", ammo_max), templates)
+	tight_inv.backpack.add_item(ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"ammo_pistol", ammo_max - 15), templates)
 	var partial_ammo: Dictionary = CommunitySupplyLogic.resolve_loot_pickup(
 		tight_inv, &"ammo", 20, templates, {"extra_ammo_mult": 1.5}
 	)
@@ -996,6 +998,7 @@ func _test_progression_and_community_edge_cases() -> void:
 	assert_true(test_inv.backpack.items.has(extra_mod.instance_id), "re-inserts item back in backpack on deposit rollback")
 	assert_eq(extra_mod.grid_pos, Vector2i(2, 1), "restores original backpack grid_pos on deposit rollback")
 
+	test_inv.backpack.remove_item(extra_mod.instance_id)
 	for ry: int in [0, 2]:
 		for rx: int in [0, 4]:
 			var filler := ItemInstanceLogic.new(id_gen.next_id(&"wpn"), &"assault_rifle", 1, 30)
@@ -1026,6 +1029,7 @@ func _test_progression_and_community_edge_cases() -> void:
 	var mod_bp := GridInventoryLogic.new(8, 4, 8)
 	var wpn_logic := InventoryWeaponsLogic.new(templates, mod_bp, id_gen)
 	wpn_logic.populate_starting_weapons()
+	wpn_logic.primary_weapon = ItemInstanceLogic.new(id_gen.next_id(&"wpn"), &"assault_rifle", 1, 30)
 	var rdot := ItemInstanceLogic.new(id_gen.next_id(&"mod"), &"mod_red_dot", 1)
 	var acog := ItemInstanceLogic.new(id_gen.next_id(&"mod"), &"mod_scope_4x", 1)
 	assert_true(mod_bp.add_item(rdot, templates) and mod_bp.add_item(acog, templates), "adds two optics to backpack")

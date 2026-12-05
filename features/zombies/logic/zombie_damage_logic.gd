@@ -197,6 +197,8 @@ static func find_mid_ray_hit(
 		if not excluded_zombie_ids.is_empty() and excluded_zombie_ids.has(rec.zombie_id):
 			continue
 		var arch: ZombieArchetypeData = (archetypes[rec.archetype_id] as ZombieArchetypeData) if archetypes.has(rec.archetype_id) else fallback_arch
+		var min_y: float = rec.position.y + arch.body_height * 0.18
+		var max_y: float = rec.position.y + arch.body_height * (0.50 if rec.is_dismembered else 0.95)
 		var center_y: float = arch.body_height * (0.28 if rec.is_dismembered else 0.52)
 		var center: Vector3 = rec.position + Vector3(0.0, center_y, 0.0)
 		var to_center: Vector3 = center - ray_origin
@@ -204,8 +206,9 @@ static func find_mid_ray_hit(
 		if proj < 0.0 or proj > best_dist:
 			continue
 		var closest_pt: Vector3 = ray_origin + dir_n * proj
+		var clamped_center := Vector3(rec.position.x, clampf(closest_pt.y, min_y, max_y), rec.position.z)
 		var hit_radius: float = arch.body_radius * 1.45
-		if closest_pt.distance_squared_to(center) <= hit_radius * hit_radius:
+		if closest_pt.distance_squared_to(clamped_center) <= hit_radius * hit_radius:
 			best_dist = proj
 			best_id = rec.zombie_id
 			best_pos = closest_pt

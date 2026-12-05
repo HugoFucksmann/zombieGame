@@ -67,9 +67,9 @@ func _test_base_stash_dimensions_and_roundtrip() -> void:
 
 	var restored := BaseStashLogic.new()
 	restored.from_dict(raw_stash, templates)
-	assert_eq(restored.columns, BaseStashLogic.STASH_COLUMNS, "defaults missing columns to STASH_COLUMNS (10)")
-	assert_eq(restored.unlocked_rows, BaseStashLogic.STASH_ROWS, "defaults missing rows to STASH_ROWS (8)")
-	assert_eq(restored.get_total_count(&"med_medkit"), 1, "preserves medkit placed in cols 8..9 rows 6..7")
+	assert_eq(restored.grid.columns, BaseStashLogic.STASH_COLUMNS, "defaults missing columns to STASH_COLUMNS (10)")
+	assert_eq(restored.grid.unlocked_rows, BaseStashLogic.STASH_ROWS, "defaults missing rows to STASH_ROWS (8)")
+	assert_eq(restored.grid.get_total_count(&"med_medkit"), 1, "preserves medkit placed in cols 8..9 rows 6..7")
 
 
 func _test_character_inventory_json_roundtrip() -> void:
