@@ -206,6 +206,10 @@ static func get_survival_theme() -> Theme:
 		return _cached_theme
 
 	var t := Theme.new()
+	var body_font: Font = UiFonts.get_body_font()
+	var header_font: Font = UiFonts.get_header_font()
+	t.default_font = body_font
+	t.default_font_size = 13
 
 	t.set_stylebox("panel", "PanelContainer", make_sub_panel_style(10))
 
@@ -214,6 +218,11 @@ static func get_survival_theme() -> Theme:
 	t.set_stylebox("pressed", "Button", make_button_style(false, "pressed"))
 	t.set_stylebox("disabled", "Button", make_button_style(false, "disabled"))
 	t.set_stylebox("focus", "Button", make_button_style(false, "hover"))
+
+	t.set_font("font", "Button", header_font)
+	t.set_font("font", "Label", body_font)
+	t.set_font("font", "LineEdit", body_font)
+	t.set_font("font", "ItemList", body_font)
 
 	t.set_color("font_color", "Button", UiPalette.TEXT_PRIMARY)
 	t.set_color("font_hover_color", "Button", UiPalette.TEXT_TITLE)

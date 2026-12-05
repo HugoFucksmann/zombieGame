@@ -232,10 +232,10 @@ void fragment() {
 
 static func make_menu_fog_material(
 	fog_intensity: float = 0.85,
-	fog_tint: Color = Color(0.28, 0.33, 0.38, 1.0),
+	fog_tint: Color = Color(0.24, 0.27, 0.31, 1.0),
 	vignette_strength: float = 0.68,
 	crimson_tint: float = 0.0,
-	base_veil_alpha: float = 0.42
+	base_veil_alpha: float = 0.18
 ) -> ShaderMaterial:
 	if _menu_fog_shader == null:
 		_menu_fog_shader = Shader.new()
@@ -243,10 +243,10 @@ static func make_menu_fog_material(
 shader_type canvas_item;
 
 uniform float fog_intensity = 0.85;
-uniform vec4 fog_tint : source_color = vec4(0.28, 0.33, 0.38, 1.0);
+uniform vec4 fog_tint : source_color = vec4(0.24, 0.27, 0.31, 1.0);
 uniform float vignette_strength = 0.68;
 uniform float crimson_tint = 0.0;
-uniform float base_veil_alpha = 0.42;
+uniform float base_veil_alpha = 0.18;
 
 float hash21(vec2 p) {
 	p = fract(p * vec2(127.1, 311.7));
@@ -265,39 +265,47 @@ float noise2(vec2 p) {
 	);
 }
 
-float fbm3(vec2 p) {
+float fbm4(vec2 p) {
 	float v = 0.0;
-	float amp = 0.52;
-	for (int i = 0; i < 3; i++) {
+	float amp = 0.50;
+	for (int i = 0; i < 4; i++) {
 		v += amp * noise2(p);
-		p = p * 2.07 + vec2(19.3, 37.1);
-		amp *= 0.48;
+		p = p * 2.04 + vec2(19.3, 37.1);
+		amp *= 0.50;
 	}
 	return v;
 }
 
 void fragment() {
-	vec2 centered = (UV - vec2(0.5, 0.46)) * vec2(1.18, 1.05);
+	vec2 centered = (UV - vec2(0.5, 0.44)) * vec2(1.16, 1.04);
 	float dist = length(centered);
-	float vig = smoothstep(0.28, 0.92, dist) * vignette_strength;
+	float vig = smoothstep(0.32, 0.94, dist) * vignette_strength;
 
-	// Dos capas de niebla baja densa en movimiento contrario (en la mitad inferior)
-	float layer_a = fbm3(vec2(UV.x * 2.6 - TIME * 0.024, UV.y * 2.2 - TIME * 0.008));
-	float layer_b = fbm3(vec2(UV.x * 4.4 + TIME * 0.017, UV.y * 3.1 - TIME * 0.012));
-	float wisps = smoothstep(0.28, 0.86, mix(layer_a, layer_b, 0.46));
+	// Warping orgánico de dos capas de humo concentrado en el tercio inferior
+	vec2 warp = vec2(
+		fbm4(vec2(UV.x * 2.2 - TIME * 0.015, UV.y * 1.8 + TIME * 0.008)),
+		fbm4(vec2(UV.x * 2.5 + TIME * 0.012, UV.y * 2.1 - TIME * 0.009))
+	) - vec2(0.5);
 
-	float bottom_rise = smoothstep(0.26, 0.98, UV.y);
-	float mid_drift = smoothstep(0.08, 0.72, UV.y) * 0.35;
-	float fog_mask = clamp((bottom_rise * 0.92 + mid_drift) * wisps * fog_intensity, 0.0, 0.90);
+	float layer_a = fbm4(vec2(UV.x * 2.4 - TIME * 0.022, UV.y * 2.0 - TIME * 0.006) + warp * 0.55);
+	float layer_b = fbm4(vec2(UV.x * 4.8 + TIME * 0.016, UV.y * 3.4 - TIME * 0.010) - warp * 0.35);
+	float wisps = smoothstep(0.30, 0.88, mix(layer_a, layer_b, 0.44));
 
-	float grain = (hash21(UV * 640.0 + fract(TIME * 7.0)) - 0.5) * 0.018;
+	// Zona superior limpia en negro profundo; niebla densa subiendo desde abajo
+	float bottom_rise = smoothstep(0.46, 0.98, UV.y);
+	float right_plume = smoothstep(0.12, 0.88, UV.x) * 0.28 + 0.72;
+	float fog_mask = clamp(bottom_rise * right_plume * wisps * fog_intensity, 0.0, 0.88);
 
-	vec3 dark_col = vec3(0.016, 0.019, 0.024);
-	vec3 mist_col = mix(fog_tint.rgb, vec3(0.26, 0.04, 0.04), clamp(crimson_tint, 0.0, 0.85));
-	vec3 out_rgb = mix(dark_col, mist_col, clamp(fog_mask * 0.65, 0.0, 0.82));
+	float grain = (hash21(UV * 720.0 + fract(TIME * 7.0)) - 0.5) * 0.013;
+
+	vec3 obsidian = vec3(0.010, 0.012, 0.016);
+	vec3 mist_col = mix(fog_tint.rgb, vec3(0.24, 0.035, 0.035), clamp(crimson_tint, 0.0, 0.85));
+	vec3 out_rgb = mix(obsidian, mist_col, clamp(fog_mask * 0.72, 0.0, 0.85));
 	out_rgb += vec3(grain);
 
-	float out_alpha = clamp(base_veil_alpha + vig * 0.46 + fog_mask * 0.36, 0.0, 0.96);
+	// Mantener transparencia nítida arriba-centro para no lavar el contraste con gris
+	float center_dark = clamp(base_veil_alpha * (0.28 + 0.72 * vig), 0.0, 0.75);
+	float out_alpha = clamp(center_dark + vig * 0.42 + fog_mask * 0.42, 0.0, 0.94);
 	COLOR = vec4(out_rgb, out_alpha);
 }
 """
@@ -309,4 +317,5 @@ void fragment() {
 	mat.set_shader_parameter("crimson_tint", crimson_tint)
 	mat.set_shader_parameter("base_veil_alpha", base_veil_alpha)
 	return mat
+
 

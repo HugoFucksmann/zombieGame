@@ -11,8 +11,8 @@ static func make_section_header(title_text: String, right_text: String = "", fon
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var lbl := Label.new()
-	lbl.text = title_text
-	lbl.add_theme_font_size_override("font_size", font_size)
+	lbl.text = title_text.to_upper()
+	UiFonts.apply_header(lbl, font_size)
 	lbl.modulate = UiPalette.TEXT_SECTION
 	row.add_child(lbl)
 
@@ -27,7 +27,7 @@ static func make_section_header(title_text: String, right_text: String = "", fon
 	if not right_text.is_empty():
 		var r_lbl := Label.new()
 		r_lbl.text = right_text
-		r_lbl.add_theme_font_size_override("font_size", maxi(10, font_size - 1))
+		UiFonts.apply_numeric(r_lbl, maxi(10, font_size - 1))
 		r_lbl.modulate = UiPalette.TEXT_MUTED
 		row.add_child(r_lbl)
 
@@ -57,7 +57,7 @@ static func make_keycap_badge(key_text: String, font_size: int = 10) -> PanelCon
 	lbl.text = key_text
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", font_size)
+	UiFonts.apply_numeric(lbl, font_size)
 	lbl.modulate = UiPalette.TEXT_TITLE
 	pc.add_child(lbl)
 	return pc
@@ -70,8 +70,8 @@ static func make_keycap_hint(key_text: String, action_text: String) -> HBoxConta
 	row.add_child(make_keycap_badge(key_text, 10))
 
 	var lbl := Label.new()
-	lbl.text = action_text
-	lbl.add_theme_font_size_override("font_size", 11)
+	lbl.text = action_text.to_upper()
+	UiFonts.apply_header(lbl, 11)
 	lbl.modulate = UiPalette.TEXT_SECONDARY
 	row.add_child(lbl)
 	return row
@@ -109,7 +109,7 @@ static func make_menu_header(
 
 	var bar := ColorRect.new()
 	bar.color = accent_col
-	bar.custom_minimum_size = Vector2(3.0, float(title_size + (14 if not subtitle_text.is_empty() else 6)))
+	bar.custom_minimum_size = Vector2(3.0, float(title_size + (14 if not subtitle_text.is_empty() else 4)))
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(bar)
@@ -121,7 +121,7 @@ static func make_menu_header(
 
 	var title := Label.new()
 	title.text = title_text.to_upper()
-	title.add_theme_font_size_override("font_size", title_size)
+	UiFonts.apply_display(title, title_size)
 	title.modulate = UiPalette.TEXT_TITLE
 	DarkThemeFactory.apply_text_outline(title, 2)
 	col.add_child(title)
@@ -129,7 +129,7 @@ static func make_menu_header(
 	if not subtitle_text.is_empty():
 		var sub := Label.new()
 		sub.text = subtitle_text.to_upper()
-		sub.add_theme_font_size_override("font_size", 11)
+		UiFonts.apply_header(sub, 11)
 		sub.modulate = UiPalette.TEXT_SECONDARY
 		col.add_child(sub)
 
@@ -141,7 +141,7 @@ static func make_menu_fog_layer(
 	fog_tint: Color = UiPalette.FOG_MIST_TINT,
 	vignette_strength: float = 0.68,
 	crimson_tint: float = 0.0,
-	base_veil_alpha: float = 0.42
+	base_veil_alpha: float = 0.18
 ) -> ColorRect:
 	var rect := ColorRect.new()
 	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -260,7 +260,7 @@ static func draw_tactical_slot(
 		canvas.draw_rect(krect, Color(0.055, 0.062, 0.072, 0.94), true)
 		canvas.draw_rect(krect, Color(0.54, 0.58, 0.65, 0.85), false, 1.0)
 		canvas.draw_string(
-			ThemeDB.fallback_font,
+			UiFonts.get_numeric_font(),
 			krect.position + Vector2(1.0, kh - 3.5),
 			key_badge,
 			HORIZONTAL_ALIGNMENT_CENTER,

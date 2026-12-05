@@ -31,6 +31,7 @@ Zombis y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esce
 - `steering_nav_utils.gd` (`SteeringNavUtils`): rodeo de muros, detección de atasco, separación y trayectorias de vuelco/zancada.
 - `obstacle_probe_utils.gd` (`ObstacleProbeUtils`): sondas físicas calibradas (`DEFAULT_WAIST_Y = 0.30`), obstáculos escalables (`is_climbable_collider`), línea de visión (`has_line_of_sight`) y raycasts unificados (`cast_ray` / `cast_env_ray`).
 - `ui_palette.gd` (`UiPalette`): paleta centralizada oscura mate (carbón/obsidiana/acero), tokens ahumados horror y ranuras transparentes.
+- `ui_fonts.gd` (`UiFonts`): jerarquía tipográfica PC (`Display`, `Header`, `Body`, `Numeric`) con `SystemFont` condensado y `FontVariation`.
 - `ui_shaders.gd` (`UiShaders`): fábrica cacheada de shaders nativos 2D (`canvas_item`) para paneles ahumados, viñeta/niebla horror, viñeta reactiva de daño/baja vida y fondos vivos.
 - `ui_icons.gd` (`UiIcons`): librería nativa de íconos vectoriales SVG cacheados a `ImageTexture` con transparencia alpha y mapeo compartido de órdenes (`get_order_icon_id`).
 - `ui_chrome.gd` (`UiChrome`): cabeceras editoriales con línea, divisores horizontales (`make_divider_rule`), badges keycap y chips ícono+tecla (`make_icon_key_chip`), botones de cierre/ícono, capas ahumadas/atmosféricas y ranuras tácticas (`draw_tactical_slot`).
