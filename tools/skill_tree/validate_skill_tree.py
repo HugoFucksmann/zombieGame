@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
-"""Validador offline del árbol compartido modularizado en secciones `.tres`.
+"""Validador offline del árbol compartido modularizado (Centro -> Afuera, 366 nodos).
 
 Comprueba:
 1. Carga del árbol raíz `data/progression/shared_skill_tree.tres` y sus 14 secciones `.tres` (fuente de verdad).
 2. Conteos exactos, IDs únicos, simetría bidireccional de aristas y estructura de los 18 clusters.
-3. Equivalencia 1:1 campo por campo contra `tools/skill_tree/golden_skill_tree_snapshot.json`.
-4. Presencia de parámetros en `data/progression/progression_config.tres` y `data/progression/tree_layout_config.tres`.
+3. Topología Centro -> Afuera: 6 START centrales desconectados entre sí, cero nodos pendientes/bloqueados,
+   claves de bono implementadas, separación mínima >= 72 px y presupuesto máximo (1 final = 20 pts, 2 finales >= 36 > 35).
+4. Equivalencia 1:1 campo por campo contra `tools/skill_tree/golden_skill_tree_snapshot.json`.
+5. Parámetros de `data/progression/progression_config.tres` (incluido max_level = 35) y `data/progression/tree_layout_config.tres`.
 """
 
 from __future__ import annotations
 
 import json
+import math
 import re
 import sys
+from collections import deque
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -20,6 +24,52 @@ TREE_PATH = ROOT / "data" / "progression" / "shared_skill_tree.tres"
 SNAPSHOT_PATH = Path(__file__).resolve().parent / "golden_skill_tree_snapshot.json"
 PROG_CFG_PATH = ROOT / "data" / "progression" / "progression_config.tres"
 LAYOUT_CFG_PATH = ROOT / "data" / "progression" / "tree_layout_config.tres"
+
+EXPECTED_SECTION_COUNT = 14
+EXPECTED_NODE_COUNT = 366
+EXPECTED_CLUSTER_COUNT = 18
+EXPECTED_MAX_LEVEL = 35
+MIN_NODE_DISTANCE_PX = 72.0
+
+IMPLEMENTED_BONUS_KEYS = {
+    "stat_pts_max_hp",
+    "stat_pts_max_stamina",
+    "stat_pts_stamina_regen",
+    "stat_pts_mobility",
+    "stat_pts_dodge_cooldown",
+    "stat_pts_carry_capacity",
+    "max_hp_mult",
+    "max_stamina_mult",
+    "stamina_regen_mult",
+    "mobility_mult",
+    "dodge_cooldown_reduction",
+    "damage_reduction_pct",
+    "carry_grid_rows",
+    "melee_stamina_cost_mult",
+    "spread_reduction_mult",
+    "recoil_reduction_mult",
+    "noise_reduction_mult",
+    "ranged_damage_mult",
+    "reload_speed_mult",
+    "fire_rate_mult",
+    "magazine_size_mult",
+    "max_range_mult",
+    "pellets_bonus",
+    "headshot_damage_mult",
+    "ranged_pierce_count",
+    "melee_damage_mult",
+    "melee_speed_mult",
+    "melee_arc_mult",
+    "extra_ammo_mult",
+    "healing_efficiency_mult",
+    "heal_speed_mult",
+    "stamina_on_own_kill",
+    "dismember_bonus",
+    "knockdown_bonus",
+    "instant_kill_bonus",
+    "base_heal_power",
+    "interruption_resistance",
+}
 
 
 def parse_vec2(raw: str) -> list[float]:
@@ -127,11 +177,30 @@ def load_tree_from_sections() -> tuple[list[dict], list[dict]]:
     return sections_meta, all_nodes
 
 
+def _bfs_path(by_id: dict[str, dict], src: str, dst: str) -> list[str]:
+    q: deque[list[str]] = deque([[src]])
+    seen = {src}
+    while q:
+        path = q.popleft()
+        if path[-1] == dst:
+            return path
+        for nb in by_id[path[-1]]["neighbor_ids"]:
+            if nb not in seen:
+                seen.add(nb)
+                q.append(path + [nb])
+    return []
+
+
 def validate_all() -> list[str]:
     errors: list[str] = []
 
     if not LAYOUT_CFG_PATH.exists():
         errors.append(f"Falta {LAYOUT_CFG_PATH}")
+    else:
+        l_txt = LAYOUT_CFG_PATH.read_text(encoding="utf-8")
+        if "arm_radius = 1900.0" not in l_txt:
+            errors.append("tree_layout_config.tres: se esperaba arm_radius = 1900.0")
+
     if not PROG_CFG_PATH.exists():
         errors.append(f"Falta {PROG_CFG_PATH}")
     else:
@@ -139,21 +208,24 @@ def validate_all() -> list[str]:
         for req_key in ("mobility_per_roll_point", "dodge_per_roll_point", "min_spread_mult", "stat_roll_min"):
             if req_key not in cfg_txt:
                 errors.append(f"Falta '{req_key}' en progression_config.tres")
+        ml_m = re.search(r"max_level\s*=\s*(\d+)", cfg_txt)
+        if not ml_m or int(ml_m.group(1)) != EXPECTED_MAX_LEVEL:
+            errors.append(f"progression_config.tres: max_level esperado {EXPECTED_MAX_LEVEL}, encontrado {ml_m.group(1) if ml_m else 'N/A'}")
 
     sections_meta, nodes = load_tree_from_sections()
-    if len(sections_meta) != 14:
-        errors.append(f"Se esperaban 14 secciones, encontradas {len(sections_meta)}")
+    if len(sections_meta) != EXPECTED_SECTION_COUNT:
+        errors.append(f"Se esperaban {EXPECTED_SECTION_COUNT} secciones, encontradas {len(sections_meta)}")
 
-    # Validar conteos por section_kind
+    # Validar conteos por section_kind (Centro -> Afuera: 6, 12, 51, 7)
     for sm in sections_meta:
         k = sm["section_kind"]
         c = sm["node_count"]
-        expected = {0: 6, 1: 12, 2: 18, 3: 8}.get(k, -1)
+        expected = {0: 6, 1: 12, 2: 51, 3: 7}.get(k, -1)
         if c != expected:
             errors.append(f"Sección {sm['section_id']} (kind={k}): se esperaban {expected} nodos, hay {c}")
 
-    if len(nodes) != 174:
-        errors.append(f"Total de nodos esperado 174, encontrado {len(nodes)}")
+    if len(nodes) != EXPECTED_NODE_COUNT:
+        errors.append(f"Total de nodos esperado {EXPECTED_NODE_COUNT}, encontrado {len(nodes)}")
 
     by_id: dict[str, dict] = {}
     for n in nodes:
@@ -165,15 +237,23 @@ def validate_all() -> list[str]:
             errors.append(f"skill_id duplicado: {sid}")
         by_id[sid] = n
 
-    # Simetría de aristas y conteos de tipos/scopes/clusters
+    # Simetría de aristas, conteos, claves de bono y cero pendientes
     type_counts: dict[int, int] = {}
     scope_counts: dict[int, int] = {}
     clusters: dict[str, list[dict]] = {}
+    start_ids: set[str] = set()
     for sid, n in by_id.items():
         nt = n["node_type"]
         ns = n["node_scope"]
         type_counts[nt] = type_counts.get(nt, 0) + 1
         scope_counts[ns] = scope_counts.get(ns, 0) + 1
+        if n.get("is_starting_node"):
+            start_ids.add(sid)
+        if n.get("is_pending") or n.get("pending_blocks_purchase"):
+            errors.append(f"Nodo marcado pendiente/bloqueado inesperadamente: {sid}")
+        for bkey in n.get("bonuses_per_rank", {}).keys():
+            if bkey not in IMPLEMENTED_BONUS_KEYS:
+                errors.append(f"Clave de bono no implementada en {sid}: {bkey}")
         if n["cluster_id"]:
             clusters.setdefault(n["cluster_id"], []).append(n)
         for nb_id in n["neighbor_ids"]:
@@ -183,20 +263,51 @@ def validate_all() -> list[str]:
             elif sid not in nb["neighbor_ids"]:
                 errors.append(f"Arista asimétrica: {sid} -> {nb_id}")
 
-    expected_types = {0: 105, 1: 39, 2: 18, 3: 6, 4: 6}
+    # Los 6 START centrales deben estar desconectados entre sí
+    for sid in sorted(start_ids):
+        for nb_id in by_id[sid]["neighbor_ids"]:
+            if nb_id in start_ids:
+                errors.append(f"Los nodos START centrales deben estar desconectados entre sí: {sid} -> {nb_id}")
+
+    expected_types = {0: 270, 1: 72, 2: 18, 3: 6}
     if type_counts != expected_types:
         errors.append(f"Conteo por node_type distinto: actual={type_counts}, esperado={expected_types}")
-    expected_scopes = {0: 84, 1: 90}
+    expected_scopes = {0: 276, 1: 90}
     if scope_counts != expected_scopes:
         errors.append(f"Conteo por node_scope distinto: actual={scope_counts}, esperado={expected_scopes}")
-    if len(clusters) != 18:
-        errors.append(f"Clusters esperados 18, encontrados {len(clusters)}")
+    if len(clusters) != EXPECTED_CLUSTER_COUNT:
+        errors.append(f"Clusters esperados {EXPECTED_CLUSTER_COUNT}, encontrados {len(clusters)}")
     for cid, cnodes in clusters.items():
         if len(cnodes) != 5:
             errors.append(f"Cluster {cid} tiene {len(cnodes)} nodos (esperado 5)")
         lats = [cn for cn in cnodes if cn["skill_id"].endswith("2") or cn["skill_id"].endswith("3")]
         if len(lats) != 2 or set(lats[0]["bonuses_per_rank"].keys()) == set(lats[1]["bonuses_per_rank"].keys()):
             errors.append(f"Cluster {cid} no tiene 2 laterales con bonos distintos")
+
+    # Distancia mínima entre cualquier par de nodos
+    node_list = list(by_id.values())
+    for i in range(len(node_list)):
+        px, py = node_list[i]["graph_pos"]
+        for j in range(i + 1, len(node_list)):
+            qx, qy = node_list[j]["graph_pos"]
+            dist = math.hypot(px - qx, py - qy)
+            if dist < MIN_NODE_DISTANCE_PX:
+                errors.append(
+                    f"Nodos demasiado cercanos ({dist:.1f} px < {MIN_NODE_DISTANCE_PX:.0f} px): "
+                    f"{node_list[i]['skill_id']} y {node_list[j]['skill_id']}"
+                )
+
+    # Presupuesto: 1 final por 20 pts, 2 finales del mismo arma >= 36 > 35 max pts
+    for cls_key in ("soldier", "raider", "breacher", "gunslinger", "hunter", "sniper"):
+        s_id = f"start_{cls_key}"
+        ka_id = f"{cls_key}_ka"
+        kb_id = f"{cls_key}_kb"
+        pa = _bfs_path(by_id, s_id, ka_id)
+        pb = _bfs_path(by_id, s_id, kb_id)
+        if len(pa) != 20 or len(pb) != 20:
+            errors.append(f"Sector {cls_key}: distancia BFS a finales esperada (20, 20), actual ({len(pa)}, {len(pb)})")
+        elif len(set(pa) | set(pb)) <= EXPECTED_MAX_LEVEL:
+            errors.append(f"Sector {cls_key}: ambos finales caben en {EXPECTED_MAX_LEVEL} pts ({len(set(pa) | set(pb))})")
 
     # Comparación 1:1 contra golden_skill_tree_snapshot.json
     if not SNAPSHOT_PATH.exists():
@@ -233,7 +344,11 @@ def main() -> int:
         for e in errors:
             print(f"  - {e}", file=sys.stderr)
         return 1
-    print("[OK] Árbol modularizado validado: 14 secciones, 174 nodos, 18 clusters, simetría 100% y paridad exacta contra golden_skill_tree_snapshot.json.")
+    print(
+        f"[OK] Árbol modularizado validado: {EXPECTED_SECTION_COUNT} secciones, {EXPECTED_NODE_COUNT} nodos, "
+        f"{EXPECTED_CLUSTER_COUNT} clusters, simetría 100%, presupuesto (20 pts / >{EXPECTED_MAX_LEVEL} doble final) "
+        f"y paridad exacta contra golden_skill_tree_snapshot.json."
+    )
     return 0
 
 

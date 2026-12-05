@@ -1,11 +1,11 @@
-[gd_resource type="Resource" script_class="SkillTreeSectionData" load_steps=11 format=3]
+[gd_resource type="Resource" script_class="SkillTreeSectionData" load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://data/resources/skill_tree_section_data.gd" id="1_sec"]
 [ext_resource type="Script" path="res://data/resources/skill_node_data.gd" id="2_node"]
 
 [sub_resource type="Resource" id="Skill_1"]
 script = ExtResource("2_node")
-skill_id = &"zone_dist_1"
+skill_id = &"zone_dist_l"
 display_name = "Estabilización Base"
 branch_name = "Distancia"
 description = "-8% retroceso en todas las armas a distancia."
@@ -17,8 +17,8 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(198.3, -592.7)
-neighbor_ids = Array[StringName]([&"hex2_0", &"zone_dist_2"])
+graph_pos = Vector2(-496.5, -696.1)
+neighbor_ids = Array[StringName]([&"hex2_5", &"zone_dist_a1"])
 is_starting_node = false
 weapon_category = -1
 is_pending = false
@@ -31,20 +31,46 @@ unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_2"]
 script = ExtResource("2_node")
-skill_id = &"zone_dist_2"
-display_name = "Recarga Mecánica"
+skill_id = &"zone_dist_r"
+display_name = "Ojo Calibrado"
 branch_name = "Distancia"
-description = "+8% velocidad de recarga y -8% dispersión global."
-tier = 4
+description = "-8% dispersión en todas las armas a distancia."
+tier = 3
 max_rank = 1
-node_type = 1
+node_type = 0
 node_scope = 0
 cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(140.3, -459.0)
-neighbor_ids = Array[StringName]([&"zone_dist_1", &"zone_dist_3", &"zone_dist_a1"])
+graph_pos = Vector2(-354.6, -778.0)
+neighbor_ids = Array[StringName]([&"hex2_5", &"zone_dist_a1"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"spread_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_3"]
+script = ExtResource("2_node")
+skill_id = &"zone_dist_a1"
+display_name = "Recarga Mecánica"
+branch_name = "Distancia"
+description = "+8% velocidad de recarga global y -6% retroceso."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_zone_dist"
+cluster_theme = 1
+cluster_center = Vector2(-527.5, -913.7)
+cluster_radius = 74.0
+graph_pos = Vector2(-490.5, -849.6)
+neighbor_ids = Array[StringName]([&"zone_dist_l", &"zone_dist_r", &"zone_dist_a2", &"zone_dist_a3"])
 is_starting_node = false
 weapon_category = -1
 is_pending = false
@@ -52,79 +78,52 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "reload_speed_mult": 0.08,
-"spread_reduction_mult": 0.08
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_3"]
-script = ExtResource("2_node")
-skill_id = &"zone_dist_3"
-display_name = "Munición Seleccionada"
-branch_name = "Distancia"
-description = "+12% munición encontrada y -8% dispersión global."
-tier = 4
-max_rank = 1
-node_type = 0
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(120.1, -312.7)
-neighbor_ids = Array[StringName]([&"zone_dist_2", &"hex1_0"])
-is_starting_node = false
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"extra_ammo_mult": 0.12,
-"spread_reduction_mult": 0.08
+"recoil_reduction_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_4"]
 script = ExtResource("2_node")
-skill_id = &"zone_dist_a1"
-display_name = "Ojo Calibrado"
+skill_id = &"zone_dist_a2"
+display_name = "Reserva de Cartuchos"
 branch_name = "Distancia"
-description = "-8% retroceso y -8% dispersión en todas las armas a distancia."
+description = "+15% munición encontrada y +8% velocidad de recarga global."
 tier = 3
 max_rank = 1
 node_type = 0
 node_scope = 1
 cluster_id = &"cluster_zone_dist"
 cluster_theme = 1
-cluster_center = Vector2(321.5, -376.4)
-cluster_radius = 70.0
-graph_pos = Vector2(257.8, -405.4)
-neighbor_ids = Array[StringName]([&"zone_dist_2", &"zone_dist_a2", &"zone_dist_a3"])
+cluster_center = Vector2(-527.5, -913.7)
+cluster_radius = 74.0
+graph_pos = Vector2(-591.6, -876.7)
+neighbor_ids = Array[StringName]([&"zone_dist_a1", &"zone_dist_an"])
 is_starting_node = false
 weapon_category = -1
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"recoil_reduction_mult": 0.08,
-"spread_reduction_mult": 0.08
+"extra_ammo_mult": 0.15,
+"reload_speed_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_5"]
 script = ExtResource("2_node")
-skill_id = &"zone_dist_a2"
-display_name = "Reserva de Cartuchos"
+skill_id = &"zone_dist_a3"
+display_name = "Freno de Boca"
 branch_name = "Distancia"
-description = "+15% munición encontrada en el mundo."
+description = "-10% retroceso y -8% dispersión en todas las armas."
 tier = 3
 max_rank = 1
 node_type = 0
 node_scope = 1
 cluster_id = &"cluster_zone_dist"
 cluster_theme = 1
-cluster_center = Vector2(321.5, -376.4)
-cluster_radius = 70.0
-graph_pos = Vector2(292.5, -312.7)
+cluster_center = Vector2(-527.5, -913.7)
+cluster_radius = 74.0
+graph_pos = Vector2(-463.4, -950.7)
 neighbor_ids = Array[StringName]([&"zone_dist_a1", &"zone_dist_an"])
 is_starting_node = false
 weapon_category = -1
@@ -132,52 +131,26 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"extra_ammo_mult": 0.15
+"recoil_reduction_mult": 0.1,
+"spread_reduction_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_6"]
 script = ExtResource("2_node")
-skill_id = &"zone_dist_a3"
-display_name = "Freno de Boca"
-branch_name = "Distancia"
-description = "+12% velocidad de recarga y -8% retroceso en todas las armas."
-tier = 3
-max_rank = 1
-node_type = 0
-node_scope = 1
-cluster_id = &"cluster_zone_dist"
-cluster_theme = 1
-cluster_center = Vector2(321.5, -376.4)
-cluster_radius = 70.0
-graph_pos = Vector2(350.5, -440.1)
-neighbor_ids = Array[StringName]([&"zone_dist_a1", &"zone_dist_an"])
-is_starting_node = false
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"reload_speed_mult": 0.12,
-"recoil_reduction_mult": 0.08
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_7"]
-script = ExtResource("2_node")
 skill_id = &"zone_dist_an"
 display_name = "Mira Letal"
 branch_name = "Distancia"
-description = "+10% daño a la cabeza y -10% dispersión en todas las armas."
+description = "+12% daño a la cabeza y -10% dispersión en todas las armas."
 tier = 4
 max_rank = 1
 node_type = 1
 node_scope = 1
 cluster_id = &"cluster_zone_dist"
 cluster_theme = 1
-cluster_center = Vector2(321.5, -376.4)
-cluster_radius = 70.0
-graph_pos = Vector2(385.2, -347.4)
+cluster_center = Vector2(-527.5, -913.7)
+cluster_radius = 74.0
+graph_pos = Vector2(-564.5, -977.7)
 neighbor_ids = Array[StringName]([&"zone_dist_a2", &"zone_dist_a3", &"zone_dist_ka"])
 is_starting_node = false
 weapon_category = -1
@@ -185,26 +158,26 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"headshot_damage_mult": 0.1,
+"headshot_damage_mult": 0.12,
 "spread_reduction_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_8"]
+[sub_resource type="Resource" id="Skill_7"]
 script = ExtResource("2_node")
 skill_id = &"zone_dist_ka"
 display_name = "Precisión Magistral"
 branch_name = "Distancia"
-description = "+15% daño en disparos a la cabeza y +8% daño a distancia global."
+description = "+15% daño a la cabeza y +10% daño a distancia global."
 tier = 5
 max_rank = 1
 node_type = 2
 node_scope = 1
 cluster_id = &"cluster_zone_dist"
 cluster_theme = 1
-cluster_center = Vector2(321.5, -376.4)
-cluster_radius = 70.0
-graph_pos = Vector2(468.9, -309.2)
+cluster_center = Vector2(-527.5, -913.7)
+cluster_radius = 74.0
+graph_pos = Vector2(-617.5, -1069.5)
 neighbor_ids = Array[StringName]([&"zone_dist_an"])
 is_starting_node = false
 weapon_category = -1
@@ -213,7 +186,7 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "headshot_damage_mult": 0.15,
-"ranged_damage_mult": 0.08
+"ranged_damage_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -223,7 +196,7 @@ section_id = &"zone_distancia"
 section_title = "Zona Distancia"
 section_kind = 3
 label_text = "DISTANCIA"
-label_pos = Vector2(451.7, -501.6)
+label_pos = Vector2(-667.5, -1156.1)
 nodes = Array[ExtResource("2_node")]([
 SubResource("Skill_1"),
 SubResource("Skill_2"),
@@ -231,6 +204,5 @@ SubResource("Skill_3"),
 SubResource("Skill_4"),
 SubResource("Skill_5"),
 SubResource("Skill_6"),
-SubResource("Skill_7"),
-SubResource("Skill_8")
+SubResource("Skill_7")
 ])

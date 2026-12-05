@@ -5,7 +5,7 @@ extends RefCounted
 ## Compone módulos especializados manteniendo la API pública intacta:
 ## - `XpLevelLogic`: nivel, XP y puntos disponibles.
 ## - `StatUpgradeLogic`: tirada 3d6 con overdrive (3..20) y mejora de los 7 atributos comunes.
-## - `SkillTreeGraphLogic`: grafo compartido de 174 nodos, adyacencia y nodos pendientes.
+## - `SkillTreeGraphLogic`: grafo compartido de 366 nodos y adyacencia sin clases.
 ## - `EffectiveStatsCalculator`: cálculo combinado de stats efectivos.
 ## - `ProgressionSerializer`: serialización y saneado (`to_dict`/`from_dict`).
 

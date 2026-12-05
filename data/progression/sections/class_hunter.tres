@@ -1,33 +1,9 @@
-[gd_resource type="Resource" script_class="SkillTreeSectionData" load_steps=21 format=3]
+[gd_resource type="Resource" script_class="SkillTreeSectionData" load_steps=54 format=3]
 
 [ext_resource type="Script" path="res://data/resources/skill_tree_section_data.gd" id="1_sec"]
 [ext_resource type="Script" path="res://data/resources/skill_node_data.gd" id="2_node"]
 
 [sub_resource type="Resource" id="Skill_1"]
-script = ExtResource("2_node")
-skill_id = &"start_hunter"
-display_name = "Origen: Arco y Caza"
-branch_name = "Arco y Caza"
-description = "Puerta de origen de la rama de Arco y Caza. Coste: 1 punto de habilidad."
-tier = 0
-max_rank = 1
-node_type = 3
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(1403.0, 810.0)
-neighbor_ids = Array[StringName]([&"hunter_l1", &"hunter_r1"])
-is_starting_node = true
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_2"]
 script = ExtResource("2_node")
 skill_id = &"hunter_l1"
 display_name = "Resistencia de Campo"
@@ -41,7 +17,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(1421.0, 448.1)
+graph_pos = Vector2(-224.7, 198.8)
 neighbor_ids = Array[StringName]([&"start_hunter", &"hunter_l2"])
 is_starting_node = false
 weapon_category = -1
@@ -53,22 +29,22 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_3"]
+[sub_resource type="Resource" id="Skill_2"]
 script = ExtResource("2_node")
 skill_id = &"hunter_l2"
 display_name = "Paso de Bosque"
 branch_name = "Arco y Caza · Común"
 description = "+1 pt efectivo de Movilidad y +1 pt efectivo de Vida."
-tier = 2
+tier = 1
 max_rank = 1
-node_type = 1
+node_type = 0
 node_scope = 0
 cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(1327.0, 186.5)
-neighbor_ids = Array[StringName]([&"hunter_l1", &"hunter_l3", &"hunter_hub"])
+graph_pos = Vector2(-285.7, 301.0)
+neighbor_ids = Array[StringName]([&"hunter_l1", &"hunter_hub", &"hunter_l3"])
 is_starting_node = false
 weapon_category = -1
 is_pending = false
@@ -80,22 +56,22 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_4"]
+[sub_resource type="Resource" id="Skill_3"]
 script = ExtResource("2_node")
 skill_id = &"hunter_l3"
 display_name = "Primeros Auxilios"
 branch_name = "Arco y Caza · Común"
 description = "+8% potencia curativa y +1 pt efectivo de Stamina Máxima."
-tier = 3
+tier = 2
 max_rank = 1
-node_type = 0
+node_type = 1
 node_scope = 0
 cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(1068.0, 65.3)
-neighbor_ids = Array[StringName]([&"hunter_l2", &"hex2_1"])
+graph_pos = Vector2(-350.9, 474.3)
+neighbor_ids = Array[StringName]([&"hunter_l2", &"hex2_3"])
 is_starting_node = false
 weapon_category = -1
 is_pending = false
@@ -107,7 +83,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_5"]
+[sub_resource type="Resource" id="Skill_4"]
 script = ExtResource("2_node")
 skill_id = &"hunter_r1"
 display_name = "Senda Silenciosa"
@@ -121,7 +97,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(1098.5, 1006.6)
+graph_pos = Vector2(-284.5, 95.2)
 neighbor_ids = Array[StringName]([&"start_hunter", &"hunter_r2"])
 is_starting_node = false
 weapon_category = -1
@@ -134,13 +110,13 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_6"]
+[sub_resource type="Resource" id="Skill_5"]
 script = ExtResource("2_node")
 skill_id = &"hunter_r2"
 display_name = "Recarga Furtiva"
 branch_name = "Arco y Caza · Común"
-description = "+8% velocidad de recarga y -6% retroceso."
-tier = 2
+description = "+8% velocidad de recarga global y -6% retroceso."
+tier = 1
 max_rank = 1
 node_type = 0
 node_scope = 0
@@ -148,8 +124,8 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(825.0, 1055.9)
-neighbor_ids = Array[StringName]([&"hunter_r1", &"hunter_r3", &"hunter_hub"])
+graph_pos = Vector2(-403.5, 96.9)
+neighbor_ids = Array[StringName]([&"hunter_r1", &"hunter_hub", &"hunter_r3"])
 is_starting_node = false
 weapon_category = -1
 is_pending = false
@@ -161,13 +137,13 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_7"]
+[sub_resource type="Resource" id="Skill_6"]
 script = ExtResource("2_node")
 skill_id = &"hunter_r3"
 display_name = "Recolección Experta"
 branch_name = "Arco y Caza · Común"
 description = "+12% munición encontrada y +1 pt efectivo de Esquive."
-tier = 3
+tier = 2
 max_rank = 1
 node_type = 0
 node_scope = 0
@@ -175,8 +151,8 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(590.6, 892.3)
-neighbor_ids = Array[StringName]([&"hunter_r2", &"hex2_2"])
+graph_pos = Vector2(-586.2, 66.8)
+neighbor_ids = Array[StringName]([&"hunter_r2", &"hex2_4"])
 is_starting_node = false
 weapon_category = -1
 is_pending = false
@@ -188,12 +164,12 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_8"]
+[sub_resource type="Resource" id="Skill_7"]
 script = ExtResource("2_node")
 skill_id = &"hunter_hub"
 display_name = "Instinto de Acecho"
 branch_name = "Arco y Caza · Unión"
-description = "+1 pt efectivo de Movilidad, -8% ruido y +6% velocidad de recarga."
+description = "+1 pt efectivo de Movilidad, -8% ruido y +6% recarga global."
 tier = 2
 max_rank = 1
 node_type = 1
@@ -202,8 +178,8 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(1160.5, 670.0)
-neighbor_ids = Array[StringName]([&"hunter_l2", &"hunter_r2", &"hunter_a1", &"hunter_b1"])
+graph_pos = Vector2(-411.4, 237.5)
+neighbor_ids = Array[StringName]([&"hunter_l2", &"hunter_r2", &"hunter_ap1", &"hunter_bp1"])
 is_starting_node = false
 weapon_category = -1
 is_pending = false
@@ -216,102 +192,100 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_9"]
+[sub_resource type="Resource" id="Skill_8"]
 script = ExtResource("2_node")
-skill_id = &"hunter_a1"
-display_name = "Punta Dentada"
+skill_id = &"hunter_ap1"
+display_name = "Munición de Arco y Caza"
 branch_name = "Arco y Caza · Cazador Furtivo"
-description = "+9% daño con Arcos y Ballestas."
-tier = 3
+description = "+6% daño con Arcos y Ballestas."
+tier = 2
 max_rank = 1
 node_type = 0
-node_scope = 1
-cluster_id = &"cluster_hunter_a"
-cluster_theme = 1
-cluster_center = Vector2(1071.1, 343.9)
-cluster_radius = 86.0
-graph_pos = Vector2(1153.0, 370.2)
-neighbor_ids = Array[StringName]([&"hunter_hub", &"hunter_a2", &"hunter_a3"])
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-435.2, 352.4)
+neighbor_ids = Array[StringName]([&"hunter_hub", &"hunter_ad1a", &"hunter_ad1b"])
 is_starting_node = false
 weapon_category = 3
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.09
+"ranged_damage_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_9"]
+script = ExtResource("2_node")
+skill_id = &"hunter_ad1a"
+display_name = "Puntería Fina"
+branch_name = "Arco y Caza · Cazador Furtivo"
+description = "+8% daño a la cabeza con Arcos y Ballestas."
+tier = 2
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-515.5, 392.7)
+neighbor_ids = Array[StringName]([&"hunter_ap1", &"hunter_am1"])
+is_starting_node = false
+weapon_category = 3
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"headshot_damage_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_10"]
 script = ExtResource("2_node")
-skill_id = &"hunter_a2"
-display_name = "Punta Letal"
+skill_id = &"hunter_ad1b"
+display_name = "Carga Rápida"
 branch_name = "Arco y Caza · Cazador Furtivo"
-description = "+15% daño a la cabeza y +6% daño con Arcos y Ballestas."
-tier = 3
+description = "+8% velocidad de recarga con Arcos y Ballestas."
+tier = 2
 max_rank = 1
 node_type = 0
-node_scope = 1
-cluster_id = &"cluster_hunter_a"
-cluster_theme = 1
-cluster_center = Vector2(1071.1, 343.9)
-cluster_radius = 86.0
-graph_pos = Vector2(1097.4, 262.0)
-neighbor_ids = Array[StringName]([&"hunter_a1", &"hunter_an"])
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-452.6, 463.8)
+neighbor_ids = Array[StringName]([&"hunter_ap1", &"hunter_am1"])
 is_starting_node = false
 weapon_category = 3
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"headshot_damage_mult": 0.15,
-"ranged_damage_mult": 0.06
+"reload_speed_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_11"]
 script = ExtResource("2_node")
-skill_id = &"hunter_a3"
-display_name = "Tiro Tenso"
+skill_id = &"hunter_am1"
+display_name = "Punta Dentada"
 branch_name = "Arco y Caza · Cazador Furtivo"
-description = "+20% alcance efectivo y +12% velocidad de recarga con Arcos y Ballestas."
+description = "+10% daño y +12% daño a la cabeza con Arcos y Ballestas."
 tier = 3
 max_rank = 1
-node_type = 0
-node_scope = 1
-cluster_id = &"cluster_hunter_a"
-cluster_theme = 1
-cluster_center = Vector2(1071.1, 343.9)
-cluster_radius = 86.0
-graph_pos = Vector2(1044.8, 425.8)
-neighbor_ids = Array[StringName]([&"hunter_a1", &"hunter_an"])
-is_starting_node = false
-weapon_category = 3
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"max_range_mult": 0.2,
-"reload_speed_mult": 0.12
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_12"]
-script = ExtResource("2_node")
-skill_id = &"hunter_an"
-display_name = "Virote Perforante"
-branch_name = "Arco y Caza · Cazador Furtivo"
-description = "+10% daño, +10% recarga y los virotes atraviesan +1 enemigo adicional."
-tier = 4
-max_rank = 1
 node_type = 1
-node_scope = 1
-cluster_id = &"cluster_hunter_a"
-cluster_theme = 1
-cluster_center = Vector2(1071.1, 343.9)
-cluster_radius = 86.0
-graph_pos = Vector2(989.2, 317.6)
-neighbor_ids = Array[StringName]([&"hunter_a2", &"hunter_a3", &"hunter_ka"])
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-551.2, 487.7)
+neighbor_ids = Array[StringName]([&"hunter_ad1a", &"hunter_ad1b", &"hunter_ap2"])
 is_starting_node = false
 weapon_category = 3
 is_pending = false
@@ -319,26 +293,472 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "ranged_damage_mult": 0.1,
-"ranged_pierce_count": 1,
-"reload_speed_mult": 0.1
+"headshot_damage_mult": 0.12
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_12"]
+script = ExtResource("2_node")
+skill_id = &"hunter_ap2"
+display_name = "Control de Tiro"
+branch_name = "Arco y Caza · Cazador Furtivo"
+description = "-8% retroceso en armas a distancia."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-633.1, 527.5)
+neighbor_ids = Array[StringName]([&"hunter_am1", &"hunter_ad2a", &"hunter_ad2b"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"recoil_reduction_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_13"]
 script = ExtResource("2_node")
-skill_id = &"hunter_ka"
-display_name = "Emboscada Silenciosa"
+skill_id = &"hunter_ad2a"
+display_name = "Calibre Reforzado"
 branch_name = "Arco y Caza · Cazador Furtivo"
-description = "+35% daño contra enemigos no alertas y +25% probabilidad de muerte instantánea."
+description = "+6% daño con Arcos y Ballestas."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-716.7, 564.0)
+neighbor_ids = Array[StringName]([&"hunter_ap2", &"hunter_ad3a"])
+is_starting_node = false
+weapon_category = 3
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_14"]
+script = ExtResource("2_node")
+skill_id = &"hunter_ad2b"
+display_name = "Muelle Ligero"
+branch_name = "Arco y Caza · Cazador Furtivo"
+description = "+10% velocidad de recarga con Arcos y Ballestas."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-635.8, 653.8)
+neighbor_ids = Array[StringName]([&"hunter_ap2", &"hunter_ad3b"])
+is_starting_node = false
+weapon_category = 3
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"reload_speed_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_15"]
+script = ExtResource("2_node")
+skill_id = &"hunter_ad3a"
+display_name = "Ojo Letal"
+branch_name = "Arco y Caza · Cazador Furtivo"
+description = "+10% daño a la cabeza con Arcos y Ballestas."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-787.4, 619.6)
+neighbor_ids = Array[StringName]([&"hunter_ad2a", &"hunter_am2"])
+is_starting_node = false
+weapon_category = 3
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"headshot_damage_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_16"]
+script = ExtResource("2_node")
+skill_id = &"hunter_ad3b"
+display_name = "Cañón Estabilizado"
+branch_name = "Arco y Caza · Cazador Furtivo"
+description = "-8% dispersión en armas a distancia."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-698.6, 718.3)
+neighbor_ids = Array[StringName]([&"hunter_ad2b", &"hunter_am2"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"spread_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_17"]
+script = ExtResource("2_node")
+skill_id = &"hunter_am2"
+display_name = "Tiro Tenso"
+branch_name = "Arco y Caza · Cazador Furtivo"
+description = "+18% alcance máximo y -8% dispersión con Arcos y Ballestas."
+tier = 4
+max_rank = 1
+node_type = 1
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-807.5, 732.2)
+neighbor_ids = Array[StringName]([&"hunter_ad3a", &"hunter_ad3b", &"hunter_ap3"])
+is_starting_node = false
+weapon_category = 3
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"max_range_mult": 0.18,
+"spread_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_18"]
+script = ExtResource("2_node")
+skill_id = &"hunter_ap3"
+display_name = "Reserva Balística"
+branch_name = "Arco y Caza · Cazador Furtivo"
+description = "+12% munición encontrada al explorar."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-894.4, 766.6)
+neighbor_ids = Array[StringName]([&"hunter_am2", &"hunter_ad4a", &"hunter_ad4b"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"extra_ammo_mult": 0.12
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_19"]
+script = ExtResource("2_node")
+skill_id = &"hunter_ad4a"
+display_name = "Impacto Directo"
+branch_name = "Arco y Caza · Cazador Furtivo"
+description = "+7% daño con Arcos y Ballestas."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-976.9, 805.3)
+neighbor_ids = Array[StringName]([&"hunter_ap3", &"hunter_ad5a"])
+is_starting_node = false
+weapon_category = 3
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.07
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_20"]
+script = ExtResource("2_node")
+skill_id = &"hunter_ad4b"
+display_name = "Tambor Ampliado"
+branch_name = "Arco y Caza · Cazador Furtivo"
+description = "+15% capacidad de cargador con Arcos y Ballestas."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-855.3, 933.4)
+neighbor_ids = Array[StringName]([&"hunter_ap3", &"hunter_ad5b"])
+is_starting_node = false
+weapon_category = 3
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"magazine_size_mult": 0.15
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_21"]
+script = ExtResource("2_node")
+skill_id = &"hunter_ad5a"
+display_name = "Mira de Combate"
+branch_name = "Arco y Caza · Cazador Furtivo"
+description = "+12% alcance máximo con Arcos y Ballestas."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-1044.8, 861.2)
+neighbor_ids = Array[StringName]([&"hunter_ad4a", &"hunter_am3"])
+is_starting_node = false
+weapon_category = 3
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"max_range_mult": 0.12
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_22"]
+script = ExtResource("2_node")
+skill_id = &"hunter_ad5b"
+display_name = "Gatillo Suave"
+branch_name = "Arco y Caza · Cazador Furtivo"
+description = "+8% cadencia de disparo con Arcos y Ballestas."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-914.7, 998.3)
+neighbor_ids = Array[StringName]([&"hunter_ad4b", &"hunter_am3"])
+is_starting_node = false
+weapon_category = 3
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"fire_rate_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_23"]
+script = ExtResource("2_node")
+skill_id = &"hunter_am3"
+display_name = "Cuerda Reforzada"
+branch_name = "Arco y Caza · Cazador Furtivo"
+description = "+10% daño y +12% recarga con Arcos y Ballestas."
+tier = 4
+max_rank = 1
+node_type = 1
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-1046.0, 992.6)
+neighbor_ids = Array[StringName]([&"hunter_ad5a", &"hunter_ad5b", &"hunter_ap4"])
+is_starting_node = false
+weapon_category = 3
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.1,
+"reload_speed_mult": 0.12
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_24"]
+script = ExtResource("2_node")
+skill_id = &"hunter_ap4"
+display_name = "Preparación Letal"
+branch_name = "Arco y Caza · Cazador Furtivo"
+description = "+6% daño y +6% recarga con Arcos y Ballestas."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-1130.5, 1025.0)
+neighbor_ids = Array[StringName]([&"hunter_am3", &"hunter_a1"])
+is_starting_node = false
+weapon_category = 3
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.06,
+"reload_speed_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_25"]
+script = ExtResource("2_node")
+skill_id = &"hunter_a1"
+display_name = "Foco Ofensivo"
+branch_name = "Arco y Caza · Cazador Furtivo"
+description = "+8% daño con Arcos y Ballestas."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_hunter_a"
+cluster_theme = 1
+cluster_center = Vector2(-1227.3, 1164.7)
+cluster_radius = 84.0
+graph_pos = Vector2(-1166.4, 1106.9)
+neighbor_ids = Array[StringName]([&"hunter_ap4", &"hunter_a2", &"hunter_a3"])
+is_starting_node = false
+weapon_category = 3
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_26"]
+script = ExtResource("2_node")
+skill_id = &"hunter_a2"
+display_name = "Precisión Crítica"
+branch_name = "Arco y Caza · Cazador Furtivo"
+description = "+12% daño a la cabeza con Arcos y Ballestas."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_hunter_a"
+cluster_theme = 1
+cluster_center = Vector2(-1227.3, 1164.7)
+cluster_radius = 84.0
+graph_pos = Vector2(-1285.1, 1103.8)
+neighbor_ids = Array[StringName]([&"hunter_a1", &"hunter_an"])
+is_starting_node = false
+weapon_category = 3
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"headshot_damage_mult": 0.12
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_27"]
+script = ExtResource("2_node")
+skill_id = &"hunter_a3"
+display_name = "Cargador de Asalto"
+branch_name = "Arco y Caza · Cazador Furtivo"
+description = "+18% cargador y +10% recarga con Arcos y Ballestas."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_hunter_a"
+cluster_theme = 1
+cluster_center = Vector2(-1227.3, 1164.7)
+cluster_radius = 84.0
+graph_pos = Vector2(-1169.5, 1225.6)
+neighbor_ids = Array[StringName]([&"hunter_a1", &"hunter_an"])
+is_starting_node = false
+weapon_category = 3
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"magazine_size_mult": 0.18,
+"reload_speed_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_28"]
+script = ExtResource("2_node")
+skill_id = &"hunter_an"
+display_name = "Virote Perforante"
+branch_name = "Arco y Caza · Cazador Furtivo"
+description = "+1 perforación y +10% daño con Arcos y Ballestas."
+tier = 5
+max_rank = 1
+node_type = 1
+node_scope = 1
+cluster_id = &"cluster_hunter_a"
+cluster_theme = 1
+cluster_center = Vector2(-1227.3, 1164.7)
+cluster_radius = 84.0
+graph_pos = Vector2(-1288.3, 1222.5)
+neighbor_ids = Array[StringName]([&"hunter_a2", &"hunter_a3", &"hunter_ka"])
+is_starting_node = false
+weapon_category = 3
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_pierce_count": 1,
+"ranged_damage_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_29"]
+script = ExtResource("2_node")
+skill_id = &"hunter_ka"
+display_name = "Virote Letal"
+branch_name = "Arco y Caza · Cazador Furtivo"
+description = "Arcos y Ballestas atraviesan +2 enemigos en fila y ganan +20% daño a la cabeza y +12% daño base."
 tier = 5
 max_rank = 1
 node_type = 2
 node_scope = 1
 cluster_id = &"cluster_hunter_a"
 cluster_theme = 1
-cluster_center = Vector2(1071.1, 343.9)
-cluster_radius = 86.0
-graph_pos = Vector2(888.3, 285.2)
+cluster_center = Vector2(-1227.3, 1164.7)
+cluster_radius = 84.0
+graph_pos = Vector2(-1359.4, 1290.0)
 neighbor_ids = Array[StringName]([&"hunter_an"])
 is_starting_node = false
 weapon_category = 3
@@ -346,134 +766,580 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"unalerted_damage_mult": 0.35,
-"instant_kill_bonus": 0.25
+"ranged_pierce_count": 2,
+"headshot_damage_mult": 0.2,
+"ranged_damage_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_14"]
+[sub_resource type="Resource" id="Skill_30"]
 script = ExtResource("2_node")
-skill_id = &"hunter_b1"
-display_name = "Cuerda Ligera"
+skill_id = &"hunter_bp1"
+display_name = "Desenfundo Ágil"
 branch_name = "Arco y Caza · Rastreador Veloz"
-description = "+8% daño y +8% velocidad de recarga con Arcos y Ballestas."
-tier = 3
+description = "+6% daño con Arcos y Ballestas."
+tier = 2
 max_rank = 1
 node_type = 0
-node_scope = 1
-cluster_id = &"cluster_hunter_b"
-cluster_theme = 3
-cluster_center = Vector2(833.4, 755.7)
-cluster_radius = 86.0
-graph_pos = Vector2(897.1, 813.5)
-neighbor_ids = Array[StringName]([&"hunter_hub", &"hunter_b2", &"hunter_b3"])
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-522.8, 200.7)
+neighbor_ids = Array[StringName]([&"hunter_hub", &"hunter_bd1a", &"hunter_bd1b"])
 is_starting_node = false
 weapon_category = 3
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.08,
-"reload_speed_mult": 0.08
+"ranged_damage_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_15"]
+[sub_resource type="Resource" id="Skill_31"]
 script = ExtResource("2_node")
-skill_id = &"hunter_b2"
-display_name = "Paso de Monte"
+skill_id = &"hunter_bd1a"
+display_name = "Zancada Ligera"
 branch_name = "Arco y Caza · Rastreador Veloz"
-description = "+2 pts efectivos de Movilidad."
-tier = 3
+description = "+1 pt efectivo de Movilidad."
+tier = 2
 max_rank = 1
 node_type = 0
-node_scope = 1
-cluster_id = &"cluster_hunter_b"
-cluster_theme = 3
-cluster_center = Vector2(833.4, 755.7)
-cluster_radius = 86.0
-graph_pos = Vector2(891.2, 692.0)
-neighbor_ids = Array[StringName]([&"hunter_b1", &"hunter_bn"])
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-597.8, 250.1)
+neighbor_ids = Array[StringName]([&"hunter_bp1", &"hunter_bm1"])
 is_starting_node = false
 weapon_category = -1
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"stat_pts_mobility": 2
+"stat_pts_mobility": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_16"]
+[sub_resource type="Resource" id="Skill_32"]
 script = ExtResource("2_node")
-skill_id = &"hunter_b3"
-display_name = "Pulmón de Hierro"
+skill_id = &"hunter_bd1b"
+display_name = "Esquive Corto"
 branch_name = "Arco y Caza · Rastreador Veloz"
-description = "+2 pts efectivos de Recuperación y +1 pt efectivo de Esquive."
-tier = 3
+description = "+1 pt efectivo de Esquive."
+tier = 2
 max_rank = 1
 node_type = 0
-node_scope = 1
-cluster_id = &"cluster_hunter_b"
-cluster_theme = 3
-cluster_center = Vector2(833.4, 755.7)
-cluster_radius = 86.0
-graph_pos = Vector2(775.6, 819.4)
-neighbor_ids = Array[StringName]([&"hunter_b1", &"hunter_bn"])
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-627.9, 160.1)
+neighbor_ids = Array[StringName]([&"hunter_bp1", &"hunter_bm1"])
 is_starting_node = false
 weapon_category = -1
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"stat_pts_stamina_regen": 2,
 "stat_pts_dodge_cooldown": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_17"]
+[sub_resource type="Resource" id="Skill_33"]
+script = ExtResource("2_node")
+skill_id = &"hunter_bm1"
+display_name = "Paso de Monte"
+branch_name = "Arco y Caza · Rastreador Veloz"
+description = "+2 pts efectivos de Movilidad y +1 pt efectivo de Recuperación."
+tier = 3
+max_rank = 1
+node_type = 1
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-698.0, 233.5)
+neighbor_ids = Array[StringName]([&"hunter_bd1a", &"hunter_bd1b", &"hunter_bp2"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"stat_pts_mobility": 2,
+"stat_pts_stamina_regen": 1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_34"]
+script = ExtResource("2_node")
+skill_id = &"hunter_bp2"
+display_name = "Manejo Dinámico"
+branch_name = "Arco y Caza · Rastreador Veloz"
+description = "+8% velocidad de recarga con Arcos y Ballestas."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-773.3, 284.5)
+neighbor_ids = Array[StringName]([&"hunter_bm1", &"hunter_bd2a", &"hunter_bd2b"])
+is_starting_node = false
+weapon_category = 3
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"reload_speed_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_35"]
+script = ExtResource("2_node")
+skill_id = &"hunter_bd2a"
+display_name = "Carrera Fluida"
+branch_name = "Arco y Caza · Rastreador Veloz"
+description = "+6% velocidad de movimiento."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-846.8, 338.7)
+neighbor_ids = Array[StringName]([&"hunter_bp2", &"hunter_bd3a"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"mobility_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_36"]
+script = ExtResource("2_node")
+skill_id = &"hunter_bd2b"
+display_name = "Tiro en Movimiento"
+branch_name = "Arco y Caza · Rastreador Veloz"
+description = "-8% dispersión en armas a distancia."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-884.1, 223.7)
+neighbor_ids = Array[StringName]([&"hunter_bp2", &"hunter_bd3b"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"spread_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_37"]
+script = ExtResource("2_node")
+skill_id = &"hunter_bd3a"
+display_name = "Finta Rápida"
+branch_name = "Arco y Caza · Rastreador Veloz"
+description = "-8% cooldown de esquive."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-930.3, 372.1)
+neighbor_ids = Array[StringName]([&"hunter_bd2a", &"hunter_bm2"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"dodge_cooldown_reduction": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_38"]
+script = ExtResource("2_node")
+skill_id = &"hunter_bd3b"
+display_name = "Disparo Veloz"
+branch_name = "Arco y Caza · Rastreador Veloz"
+description = "+8% cadencia con Arcos y Ballestas."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-971.4, 245.8)
+neighbor_ids = Array[StringName]([&"hunter_bd2b", &"hunter_bm2"])
+is_starting_node = false
+weapon_category = 3
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"fire_rate_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_39"]
+script = ExtResource("2_node")
+skill_id = &"hunter_bm2"
+display_name = "Cuerda Silenciosa"
+branch_name = "Arco y Caza · Rastreador Veloz"
+description = "-12% ruido al disparar y +12% velocidad de recarga."
+tier = 4
+max_rank = 1
+node_type = 1
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-1037.8, 333.2)
+neighbor_ids = Array[StringName]([&"hunter_bd3a", &"hunter_bd3b", &"hunter_bp3"])
+is_starting_node = false
+weapon_category = 3
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"noise_reduction_mult": 0.12,
+"reload_speed_mult": 0.12
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_40"]
+script = ExtResource("2_node")
+skill_id = &"hunter_bp3"
+display_name = "Aliento Continuo"
+branch_name = "Arco y Caza · Rastreador Veloz"
+description = "+8% recuperación de stamina."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-1111.1, 391.3)
+neighbor_ids = Array[StringName]([&"hunter_bm2", &"hunter_bd4a", &"hunter_bd4b"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"stamina_regen_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_41"]
+script = ExtResource("2_node")
+skill_id = &"hunter_bd4a"
+display_name = "Velocidad Táctica"
+branch_name = "Arco y Caza · Rastreador Veloz"
+description = "+7% velocidad de movimiento."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-1185.8, 443.4)
+neighbor_ids = Array[StringName]([&"hunter_bp3", &"hunter_bd5a"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"mobility_mult": 0.07
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_42"]
+script = ExtResource("2_node")
+skill_id = &"hunter_bd4b"
+display_name = "Cargador Ágil"
+branch_name = "Arco y Caza · Rastreador Veloz"
+description = "+10% velocidad de recarga con Arcos y Ballestas."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-1236.0, 274.0)
+neighbor_ids = Array[StringName]([&"hunter_bp3", &"hunter_bd5b"])
+is_starting_node = false
+weapon_category = 3
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"reload_speed_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_43"]
+script = ExtResource("2_node")
+skill_id = &"hunter_bd5a"
+display_name = "Giro Instantáneo"
+branch_name = "Arco y Caza · Rastreador Veloz"
+description = "-9% cooldown de esquive."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-1268.3, 474.2)
+neighbor_ids = Array[StringName]([&"hunter_bd4a", &"hunter_bm3"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"dodge_cooldown_reduction": 0.09
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_44"]
+script = ExtResource("2_node")
+skill_id = &"hunter_bd5b"
+display_name = "Calibre Ligero"
+branch_name = "Arco y Caza · Rastreador Veloz"
+description = "+7% daño con Arcos y Ballestas."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-1321.9, 293.1)
+neighbor_ids = Array[StringName]([&"hunter_bd4b", &"hunter_bm3"])
+is_starting_node = false
+weapon_category = 3
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.07
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_45"]
+script = ExtResource("2_node")
+skill_id = &"hunter_bm3"
+display_name = "Pulmón de Cazador"
+branch_name = "Arco y Caza · Rastreador Veloz"
+description = "+12% stamina máxima y +12% recuperación de stamina."
+tier = 4
+max_rank = 1
+node_type = 1
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-1382.6, 409.6)
+neighbor_ids = Array[StringName]([&"hunter_bd5a", &"hunter_bd5b", &"hunter_bp4"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"max_stamina_mult": 0.12,
+"stamina_regen_mult": 0.12
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_46"]
+script = ExtResource("2_node")
+skill_id = &"hunter_bp4"
+display_name = "Ritmo Imparable"
+branch_name = "Arco y Caza · Rastreador Veloz"
+description = "+6% movilidad y +6% recarga con Arcos y Ballestas."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-1452.9, 466.5)
+neighbor_ids = Array[StringName]([&"hunter_bm3", &"hunter_b1"])
+is_starting_node = false
+weapon_category = 3
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"mobility_mult": 0.06,
+"reload_speed_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_47"]
+script = ExtResource("2_node")
+skill_id = &"hunter_b1"
+display_name = "Asalto Ligero"
+branch_name = "Arco y Caza · Rastreador Veloz"
+description = "+8% daño con Arcos y Ballestas."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_hunter_b"
+cluster_theme = 3
+cluster_center = Vector2(-1622.3, 480.6)
+cluster_radius = 84.0
+graph_pos = Vector2(-1541.8, 456.7)
+neighbor_ids = Array[StringName]([&"hunter_bp4", &"hunter_b2", &"hunter_b3"])
+is_starting_node = false
+weapon_category = 3
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_48"]
+script = ExtResource("2_node")
+skill_id = &"hunter_b2"
+display_name = "Paso Evasivo"
+branch_name = "Arco y Caza · Rastreador Veloz"
+description = "+8% velocidad de movimiento y -8% cooldown de esquive."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_hunter_b"
+cluster_theme = 3
+cluster_center = Vector2(-1622.3, 480.6)
+cluster_radius = 84.0
+graph_pos = Vector2(-1598.4, 561.1)
+neighbor_ids = Array[StringName]([&"hunter_b1", &"hunter_bn"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"mobility_mult": 0.08,
+"dodge_cooldown_reduction": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_49"]
+script = ExtResource("2_node")
+skill_id = &"hunter_b3"
+display_name = "Recarga en Marcha"
+branch_name = "Arco y Caza · Rastreador Veloz"
+description = "+15% cargador y +10% recarga con Arcos y Ballestas."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_hunter_b"
+cluster_theme = 3
+cluster_center = Vector2(-1622.3, 480.6)
+cluster_radius = 84.0
+graph_pos = Vector2(-1646.2, 400.1)
+neighbor_ids = Array[StringName]([&"hunter_b1", &"hunter_bn"])
+is_starting_node = false
+weapon_category = 3
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"magazine_size_mult": 0.15,
+"reload_speed_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_50"]
 script = ExtResource("2_node")
 skill_id = &"hunter_bn"
-display_name = "Zancada de Caza"
+display_name = "Acecho Ligero"
 branch_name = "Arco y Caza · Rastreador Veloz"
-description = "+1 pt efectivo de Movilidad, +1 pt efectivo de Recuperación y +1 pt efectivo de Stamina."
-tier = 4
+description = "+12% recarga con Arcos/Ballestas y +8% movilidad."
+tier = 5
 max_rank = 1
 node_type = 1
 node_scope = 1
 cluster_id = &"cluster_hunter_b"
 cluster_theme = 3
-cluster_center = Vector2(833.4, 755.7)
-cluster_radius = 86.0
-graph_pos = Vector2(769.7, 697.9)
+cluster_center = Vector2(-1622.3, 480.6)
+cluster_radius = 84.0
+graph_pos = Vector2(-1702.9, 504.4)
 neighbor_ids = Array[StringName]([&"hunter_b2", &"hunter_b3", &"hunter_kb"])
 is_starting_node = false
-weapon_category = -1
+weapon_category = 3
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"stat_pts_mobility": 1,
-"stat_pts_stamina_regen": 1,
-"stat_pts_max_stamina": 1
+"reload_speed_mult": 0.12,
+"mobility_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_18"]
+[sub_resource type="Resource" id="Skill_51"]
 script = ExtResource("2_node")
 skill_id = &"hunter_kb"
-display_name = "Paso Ligero"
+display_name = "Zancada Silenciosa"
 branch_name = "Arco y Caza · Rastreador Veloz"
-description = "+15% velocidad al matar y +8 stamina por baja propia con Arcos/Ballestas."
+description = "+20% velocidad de recarga con Arcos y Ballestas, -15% ruido al disparar y +12% movilidad."
 tier = 5
 max_rank = 1
 node_type = 2
 node_scope = 1
 cluster_id = &"cluster_hunter_b"
 cluster_theme = 3
-cluster_center = Vector2(833.4, 755.7)
-cluster_radius = 86.0
-graph_pos = Vector2(691.2, 626.7)
+cluster_center = Vector2(-1622.3, 480.6)
+cluster_radius = 84.0
+graph_pos = Vector2(-1796.8, 532.2)
 neighbor_ids = Array[StringName]([&"hunter_bn"])
 is_starting_node = false
 weapon_category = 3
@@ -481,8 +1347,9 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"on_kill_mobility_boost": 0.15,
-"stamina_on_own_kill": 8.0
+"reload_speed_mult": 0.2,
+"noise_reduction_mult": 0.15,
+"mobility_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -492,7 +1359,7 @@ section_id = &"class_hunter"
 section_title = "Rama Arco y Caza"
 section_kind = 2
 label_text = "ARCO Y CAZA"
-label_pos = Vector2(1502.6, 867.5)
+label_pos = Vector2(-1710.4, 987.5)
 nodes = Array[ExtResource("2_node")]([
 SubResource("Skill_1"),
 SubResource("Skill_2"),
@@ -511,5 +1378,38 @@ SubResource("Skill_14"),
 SubResource("Skill_15"),
 SubResource("Skill_16"),
 SubResource("Skill_17"),
-SubResource("Skill_18")
+SubResource("Skill_18"),
+SubResource("Skill_19"),
+SubResource("Skill_20"),
+SubResource("Skill_21"),
+SubResource("Skill_22"),
+SubResource("Skill_23"),
+SubResource("Skill_24"),
+SubResource("Skill_25"),
+SubResource("Skill_26"),
+SubResource("Skill_27"),
+SubResource("Skill_28"),
+SubResource("Skill_29"),
+SubResource("Skill_30"),
+SubResource("Skill_31"),
+SubResource("Skill_32"),
+SubResource("Skill_33"),
+SubResource("Skill_34"),
+SubResource("Skill_35"),
+SubResource("Skill_36"),
+SubResource("Skill_37"),
+SubResource("Skill_38"),
+SubResource("Skill_39"),
+SubResource("Skill_40"),
+SubResource("Skill_41"),
+SubResource("Skill_42"),
+SubResource("Skill_43"),
+SubResource("Skill_44"),
+SubResource("Skill_45"),
+SubResource("Skill_46"),
+SubResource("Skill_47"),
+SubResource("Skill_48"),
+SubResource("Skill_49"),
+SubResource("Skill_50"),
+SubResource("Skill_51")
 ])

@@ -5,170 +5,170 @@
 
 [sub_resource type="Resource" id="Skill_1"]
 script = ExtResource("2_node")
-skill_id = &"hex1_0"
-display_name = "Núcleo Balístico"
-branch_name = "Centro"
-description = "+6% velocidad de recarga y -6% retroceso para todas las armas."
-tier = 5
+skill_id = &"start_soldier"
+display_name = "Origen: Rifles"
+branch_name = "Rifles"
+description = "Puerta de Rifles de Asalto: +6% daño con Rifles de Asalto y +1 pt efectivo de Vida Máxima. Coste: 1 punto."
+tier = 0
 max_rank = 1
-node_type = 4
+node_type = 3
 node_scope = 0
 cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(87.5, -151.6)
-neighbor_ids = Array[StringName]([&"hex1_1", &"hex1_5", &"zone_dist_3"])
-is_starting_node = false
-weapon_category = -1
+graph_pos = Vector2(0.0, -185.0)
+neighbor_ids = Array[StringName]([&"soldier_l1", &"soldier_r1"])
+is_starting_node = true
+weapon_category = 4
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"reload_speed_mult": 0.06,
-"recoil_reduction_mult": 0.06
+"ranged_damage_mult": 0.06,
+"stat_pts_max_hp": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_2"]
 script = ExtResource("2_node")
-skill_id = &"hex1_1"
-display_name = "Núcleo Cinético"
-branch_name = "Centro"
-description = "+1 pt efectivo de Stamina y +1 pt efectivo de Movilidad."
-tier = 5
+skill_id = &"start_raider"
+display_name = "Origen: Subfusiles"
+branch_name = "Subfusiles"
+description = "Puerta de Subfusiles: +8% cadencia de disparo con Subfusiles y +1 pt efectivo de Movilidad. Coste: 1 punto."
+tier = 0
 max_rank = 1
-node_type = 4
+node_type = 3
 node_scope = 0
 cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(175.0, 0.0)
-neighbor_ids = Array[StringName]([&"hex1_0", &"hex1_2", &"zone_mob_3"])
-is_starting_node = false
-weapon_category = -1
+graph_pos = Vector2(160.2, -92.5)
+neighbor_ids = Array[StringName]([&"raider_l1", &"raider_r1"])
+is_starting_node = true
+weapon_category = 5
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"stat_pts_max_stamina": 1,
+"fire_rate_mult": 0.08,
 "stat_pts_mobility": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_3"]
 script = ExtResource("2_node")
-skill_id = &"hex1_2"
-display_name = "Núcleo Sanitario"
-branch_name = "Centro"
-description = "+8% potencia de curación y +1 pt efectivo de Vida."
-tier = 5
+skill_id = &"start_breacher"
+display_name = "Origen: Escopetas"
+branch_name = "Escopetas"
+description = "Puerta de Escopetas: +1 perdigón por disparo con Escopetas y +1 pt efectivo de Vida Máxima. Coste: 1 punto."
+tier = 0
 max_rank = 1
-node_type = 4
+node_type = 3
 node_scope = 0
 cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(87.5, 151.6)
-neighbor_ids = Array[StringName]([&"hex1_1", &"hex1_3", &"zone_med_3"])
-is_starting_node = false
-weapon_category = -1
+graph_pos = Vector2(160.2, 92.5)
+neighbor_ids = Array[StringName]([&"breacher_l1", &"breacher_r1"])
+is_starting_node = true
+weapon_category = 0
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"healing_efficiency_mult": 0.08,
+"pellets_bonus": 1,
 "stat_pts_max_hp": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_4"]
 script = ExtResource("2_node")
-skill_id = &"hex1_3"
-display_name = "Núcleo Marcial"
-branch_name = "Centro"
-description = "+6% daño cuerpo a cuerpo y +1 pt efectivo de Recuperación."
-tier = 5
+skill_id = &"start_gunslinger"
+display_name = "Origen: Pistolas"
+branch_name = "Pistolas"
+description = "Puerta de Pistolas: +10% daño a la cabeza con Pistolas y +1 pt efectivo de Esquive. Coste: 1 punto."
+tier = 0
 max_rank = 1
-node_type = 4
+node_type = 3
 node_scope = 0
 cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(-87.5, 151.6)
-neighbor_ids = Array[StringName]([&"hex1_2", &"hex1_4", &"zone_mel_3"])
-is_starting_node = false
-weapon_category = -1
+graph_pos = Vector2(0.0, 185.0)
+neighbor_ids = Array[StringName]([&"gunslinger_l1", &"gunslinger_r1"])
+is_starting_node = true
+weapon_category = 2
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"melee_damage_mult": 0.06,
-"stat_pts_stamina_regen": 1
+"headshot_damage_mult": 0.1,
+"stat_pts_dodge_cooldown": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_5"]
 script = ExtResource("2_node")
-skill_id = &"hex1_4"
-display_name = "Núcleo Blindado"
-branch_name = "Centro"
-description = "+1 pt efectivo de Vida y +3% mitigación de daño."
-tier = 5
+skill_id = &"start_hunter"
+display_name = "Origen: Arco y Caza"
+branch_name = "Arco y Caza"
+description = "Puerta de Arco y Caza: +8% daño con Arcos y Ballestas y -8% ruido al disparar. Coste: 1 punto."
+tier = 0
 max_rank = 1
-node_type = 4
+node_type = 3
 node_scope = 0
 cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(-175.0, 0.0)
-neighbor_ids = Array[StringName]([&"hex1_3", &"hex1_5", &"zone_res_3"])
-is_starting_node = false
-weapon_category = -1
+graph_pos = Vector2(-160.2, 92.5)
+neighbor_ids = Array[StringName]([&"hunter_l1", &"hunter_r1"])
+is_starting_node = true
+weapon_category = 3
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"stat_pts_max_hp": 1,
-"damage_reduction_pct": 0.03
+"ranged_damage_mult": 0.08,
+"noise_reduction_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_6"]
 script = ExtResource("2_node")
-skill_id = &"hex1_5"
-display_name = "Núcleo Logístico"
-branch_name = "Centro"
-description = "+1 pt efectivo de Capacidad de Carga y +8% munición encontrada."
-tier = 5
+skill_id = &"start_sniper"
+display_name = "Origen: Precisión"
+branch_name = "Precisión"
+description = "Puerta de Precisión: los Francotiradores atraviesan +1 enemigo en fila y ganan +8% daño a la cabeza. Coste: 1 punto."
+tier = 0
 max_rank = 1
-node_type = 4
+node_type = 3
 node_scope = 0
 cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(-87.5, -151.6)
-neighbor_ids = Array[StringName]([&"hex1_4", &"hex1_0", &"zone_mec_3"])
-is_starting_node = false
-weapon_category = -1
+graph_pos = Vector2(-160.2, -92.5)
+neighbor_ids = Array[StringName]([&"sniper_l1", &"sniper_r1"])
+is_starting_node = true
+weapon_category = 1
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"stat_pts_carry_capacity": 1,
-"extra_ammo_mult": 0.08
+"ranged_pierce_count": 1,
+"headshot_damage_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
 [resource]
 script = ExtResource("1_sec")
 section_id = &"center_hex1"
-section_title = "Hexágono Central"
+section_title = "Orígenes Centrales"
 section_kind = 0
 label_text = ""
 label_pos = Vector2(0.0, 0.0)

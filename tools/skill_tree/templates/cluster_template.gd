@@ -52,6 +52,8 @@ static func validate_cluster(cluster_summary: Dictionary) -> Array[String]:
 	for n: SkillNodeData in cnodes:
 		if n.node_scope != SkillNodeData.NodeScope.SPECIAL:
 			errors.append("Cluster '%s': el nodo '%s' debe tener node_scope SPECIAL." % [cid, String(n.skill_id)])
+		if n.is_pending or n.pending_blocks_purchase:
+			errors.append("Cluster '%s': '%s' no debe estar pendiente ni bloqueado." % [cid, String(n.skill_id)])
 		if n.node_type == SkillNodeData.NodeType.NOTABLE:
 			notables += 1
 		elif n.node_type == SkillNodeData.NodeType.KEYSTONE:

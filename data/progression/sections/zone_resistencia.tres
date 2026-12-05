@@ -1,11 +1,11 @@
-[gd_resource type="Resource" script_class="SkillTreeSectionData" load_steps=11 format=3]
+[gd_resource type="Resource" script_class="SkillTreeSectionData" load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://data/resources/skill_tree_section_data.gd" id="1_sec"]
 [ext_resource type="Script" path="res://data/resources/skill_node_data.gd" id="2_node"]
 
 [sub_resource type="Resource" id="Skill_1"]
 script = ExtResource("2_node")
-skill_id = &"zone_res_1"
+skill_id = &"zone_res_l"
 display_name = "Vitalidad Pura"
 branch_name = "Resistencia"
 description = "+2 pts efectivos de Vida Máxima."
@@ -17,8 +17,8 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(-612.5, 124.6)
-neighbor_ids = Array[StringName]([&"hex2_4", &"zone_res_2"])
+graph_pos = Vector2(496.5, 696.1)
+neighbor_ids = Array[StringName]([&"hex2_2", &"zone_res_a1"])
 is_starting_node = false
 weapon_category = -1
 is_pending = false
@@ -31,38 +31,11 @@ unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_2"]
 script = ExtResource("2_node")
-skill_id = &"zone_res_2"
+skill_id = &"zone_res_r"
 display_name = "Piel Curtida"
 branch_name = "Resistencia"
-description = "+4% mitigación de daño y +1 pt efectivo de Vida."
-tier = 4
-max_rank = 1
-node_type = 1
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(-467.7, 108.0)
-neighbor_ids = Array[StringName]([&"zone_res_1", &"zone_res_3", &"zone_res_a1"])
-is_starting_node = false
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"damage_reduction_pct": 0.04,
-"stat_pts_max_hp": 1
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_3"]
-script = ExtResource("2_node")
-skill_id = &"zone_res_3"
-display_name = "Arnés Reforzado"
-branch_name = "Resistencia"
-description = "+1 fila extra de mochila."
-tier = 4
+description = "+4% mitigación de daño recibida."
+tier = 3
 max_rank = 1
 node_type = 0
 node_scope = 0
@@ -70,60 +43,8 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(-330.9, 52.4)
-neighbor_ids = Array[StringName]([&"zone_res_2", &"hex1_4"])
-is_starting_node = false
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"carry_grid_rows": 1
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_4"]
-script = ExtResource("2_node")
-skill_id = &"zone_res_a1"
-display_name = "Coraza Interna"
-branch_name = "Resistencia"
-description = "+2 pts efectivos de Vida Máxima."
-tier = 3
-max_rank = 1
-node_type = 0
-node_scope = 1
-cluster_id = &"cluster_zone_res"
-cluster_theme = 2
-cluster_center = Vector2(-486.7, -90.2)
-cluster_radius = 70.0
-graph_pos = Vector2(-480.0, -20.5)
-neighbor_ids = Array[StringName]([&"zone_res_2", &"zone_res_a2", &"zone_res_a3"])
-is_starting_node = false
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"stat_pts_max_hp": 2
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_5"]
-script = ExtResource("2_node")
-skill_id = &"zone_res_a2"
-display_name = "Chaleco Interior"
-branch_name = "Resistencia"
-description = "+4% mitigación de daño."
-tier = 3
-max_rank = 1
-node_type = 0
-node_scope = 1
-cluster_id = &"cluster_zone_res"
-cluster_theme = 2
-cluster_center = Vector2(-486.7, -90.2)
-cluster_radius = 70.0
-graph_pos = Vector2(-417.0, -96.9)
-neighbor_ids = Array[StringName]([&"zone_res_a1", &"zone_res_an"])
+graph_pos = Vector2(354.6, 778.0)
+neighbor_ids = Array[StringName]([&"hex2_2", &"zone_res_a1"])
 is_starting_node = false
 weapon_category = -1
 is_pending = false
@@ -134,21 +55,74 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_6"]
+[sub_resource type="Resource" id="Skill_3"]
 script = ExtResource("2_node")
-skill_id = &"zone_res_a3"
-display_name = "Aliento Firme"
+skill_id = &"zone_res_a1"
+display_name = "Coraza Interna"
 branch_name = "Resistencia"
-description = "+2 pts efectivos de Stamina Máxima y +1 pt efectivo de Recuperación."
+description = "+8% Vida Máxima y +1 pt efectivo de Vida Máxima."
 tier = 3
 max_rank = 1
 node_type = 0
 node_scope = 1
 cluster_id = &"cluster_zone_res"
 cluster_theme = 2
-cluster_center = Vector2(-486.7, -90.2)
-cluster_radius = 70.0
-graph_pos = Vector2(-556.4, -83.5)
+cluster_center = Vector2(527.5, 913.7)
+cluster_radius = 74.0
+graph_pos = Vector2(490.5, 849.6)
+neighbor_ids = Array[StringName]([&"zone_res_l", &"zone_res_r", &"zone_res_a2", &"zone_res_a3"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"max_hp_mult": 0.08,
+"stat_pts_max_hp": 1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_4"]
+script = ExtResource("2_node")
+skill_id = &"zone_res_a2"
+display_name = "Chaleco Interior"
+branch_name = "Resistencia"
+description = "+5% mitigación de daño recibida."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_zone_res"
+cluster_theme = 2
+cluster_center = Vector2(527.5, 913.7)
+cluster_radius = 74.0
+graph_pos = Vector2(591.6, 876.7)
+neighbor_ids = Array[StringName]([&"zone_res_a1", &"zone_res_an"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"damage_reduction_pct": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_5"]
+script = ExtResource("2_node")
+skill_id = &"zone_res_a3"
+display_name = "Aliento Firme"
+branch_name = "Resistencia"
+description = "+2 pts efectivos de Stamina Máxima y +2 pts efectivos de Recuperación."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_zone_res"
+cluster_theme = 2
+cluster_center = Vector2(527.5, 913.7)
+cluster_radius = 74.0
+graph_pos = Vector2(463.4, 950.7)
 neighbor_ids = Array[StringName]([&"zone_res_a1", &"zone_res_an"])
 is_starting_node = false
 weapon_category = -1
@@ -157,25 +131,25 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "stat_pts_max_stamina": 2,
-"stat_pts_stamina_regen": 1
+"stat_pts_stamina_regen": 2
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_7"]
+[sub_resource type="Resource" id="Skill_6"]
 script = ExtResource("2_node")
 skill_id = &"zone_res_an"
 display_name = "Bastión Personal"
 branch_name = "Resistencia"
-description = "+4% mitigación de daño y +2 pts efectivos de Vida Máxima."
+description = "+5% mitigación de daño y +8% Vida Máxima."
 tier = 4
 max_rank = 1
 node_type = 1
 node_scope = 1
 cluster_id = &"cluster_zone_res"
 cluster_theme = 2
-cluster_center = Vector2(-486.7, -90.2)
-cluster_radius = 70.0
-graph_pos = Vector2(-493.4, -159.9)
+cluster_center = Vector2(527.5, 913.7)
+cluster_radius = 74.0
+graph_pos = Vector2(564.5, 977.7)
 neighbor_ids = Array[StringName]([&"zone_res_a2", &"zone_res_a3", &"zone_res_ka"])
 is_starting_node = false
 weapon_category = -1
@@ -183,34 +157,35 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"damage_reduction_pct": 0.04,
-"stat_pts_max_hp": 2
+"damage_reduction_pct": 0.05,
+"max_hp_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_8"]
+[sub_resource type="Resource" id="Skill_7"]
 script = ExtResource("2_node")
 skill_id = &"zone_res_ka"
-display_name = "Menos Interrupción"
+display_name = "Bastión Inquebrantable"
 branch_name = "Resistencia"
-description = "Reduce interrupciones por golpe recibido (pendiente, final de cadena)."
+description = "+12% Vida Máxima y +6% mitigación de daño recibida."
 tier = 5
 max_rank = 1
 node_type = 2
 node_scope = 1
 cluster_id = &"cluster_zone_res"
 cluster_theme = 2
-cluster_center = Vector2(-486.7, -90.2)
-cluster_radius = 70.0
-graph_pos = Vector2(-502.2, -251.5)
+cluster_center = Vector2(527.5, 913.7)
+cluster_radius = 74.0
+graph_pos = Vector2(617.5, 1069.5)
 neighbor_ids = Array[StringName]([&"zone_res_an"])
 is_starting_node = false
 weapon_category = -1
-is_pending = true
-pending_blocks_purchase = true
-pending_note = "Pendiente de implementación: final de cadena no comprable aún."
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
 bonuses_per_rank = {
-"interruption_resistance": 0.35
+"max_hp_mult": 0.12,
+"damage_reduction_pct": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -220,7 +195,7 @@ section_id = &"zone_resistencia"
 section_title = "Zona Resistencia"
 section_kind = 3
 label_text = "RESISTENCIA"
-label_pos = Vector2(-660.2, -140.3)
+label_pos = Vector2(667.5, 1156.1)
 nodes = Array[ExtResource("2_node")]([
 SubResource("Skill_1"),
 SubResource("Skill_2"),
@@ -228,6 +203,5 @@ SubResource("Skill_3"),
 SubResource("Skill_4"),
 SubResource("Skill_5"),
 SubResource("Skill_6"),
-SubResource("Skill_7"),
-SubResource("Skill_8")
+SubResource("Skill_7")
 ])

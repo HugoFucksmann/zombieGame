@@ -1,130 +1,24 @@
-[gd_resource type="Resource" script_class="SkillTreeSectionData" load_steps=11 format=3]
+[gd_resource type="Resource" script_class="SkillTreeSectionData" load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://data/resources/skill_tree_section_data.gd" id="1_sec"]
 [ext_resource type="Script" path="res://data/resources/skill_node_data.gd" id="2_node"]
 
 [sub_resource type="Resource" id="Skill_1"]
 script = ExtResource("2_node")
-skill_id = &"zone_mob_1"
+skill_id = &"zone_mob_l"
 display_name = "Zancada Ágil"
-branch_name = "Movilidad"
-description = "+1 pt efectivo de Movilidad."
-tier = 3
-max_rank = 1
-node_type = 0
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(612.5, -124.6)
-neighbor_ids = Array[StringName]([&"hex2_1", &"zone_mob_2"])
-is_starting_node = false
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"stat_pts_mobility": 1
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_2"]
-script = ExtResource("2_node")
-skill_id = &"zone_mob_2"
-display_name = "Pulmón de Acero"
-branch_name = "Movilidad"
-description = "+2 pts efectivos de Recuperación y +1 pt efectivo de Stamina Máxima."
-tier = 4
-max_rank = 1
-node_type = 1
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(467.7, -108.0)
-neighbor_ids = Array[StringName]([&"zone_mob_1", &"zone_mob_3", &"zone_mob_a1"])
-is_starting_node = false
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"stat_pts_stamina_regen": 2,
-"stat_pts_max_stamina": 1
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_3"]
-script = ExtResource("2_node")
-skill_id = &"zone_mob_3"
-display_name = "Esquive Instintivo"
-branch_name = "Movilidad"
-description = "+1 pt efectivo de Esquive."
-tier = 4
-max_rank = 1
-node_type = 0
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(330.9, -52.4)
-neighbor_ids = Array[StringName]([&"zone_mob_2", &"hex1_1"])
-is_starting_node = false
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"stat_pts_dodge_cooldown": 1
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_4"]
-script = ExtResource("2_node")
-skill_id = &"zone_mob_a1"
-display_name = "Resistencia Aeróbica"
-branch_name = "Movilidad"
-description = "+1 pt efectivo de Stamina Máxima y +1 pt efectivo de Movilidad."
-tier = 3
-max_rank = 1
-node_type = 0
-node_scope = 1
-cluster_id = &"cluster_zone_mob"
-cluster_theme = 3
-cluster_center = Vector2(486.7, 90.2)
-cluster_radius = 70.0
-graph_pos = Vector2(480.0, 20.5)
-neighbor_ids = Array[StringName]([&"zone_mob_2", &"zone_mob_a2", &"zone_mob_a3"])
-is_starting_node = false
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"stat_pts_max_stamina": 1,
-"stat_pts_mobility": 1
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_5"]
-script = ExtResource("2_node")
-skill_id = &"zone_mob_a2"
-display_name = "Paso Veloz"
 branch_name = "Movilidad"
 description = "+2 pts efectivos de Movilidad."
 tier = 3
 max_rank = 1
 node_type = 0
-node_scope = 1
-cluster_id = &"cluster_zone_mob"
-cluster_theme = 3
-cluster_center = Vector2(486.7, 90.2)
-cluster_radius = 70.0
-graph_pos = Vector2(417.0, 96.9)
-neighbor_ids = Array[StringName]([&"zone_mob_a1", &"zone_mob_an"])
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-354.6, 778.0)
+neighbor_ids = Array[StringName]([&"hex2_3", &"zone_mob_a1"])
 is_starting_node = false
 weapon_category = -1
 is_pending = false
@@ -135,21 +29,74 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_6"]
+[sub_resource type="Resource" id="Skill_2"]
 script = ExtResource("2_node")
-skill_id = &"zone_mob_a3"
-display_name = "Evasión Ágil"
+skill_id = &"zone_mob_r"
+display_name = "Esquive Instintivo"
 branch_name = "Movilidad"
-description = "+2 pts efectivos de Esquive y +1 pt efectivo de Recuperación."
+description = "+2 pts efectivos de Esquive."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-496.5, 696.1)
+neighbor_ids = Array[StringName]([&"hex2_3", &"zone_mob_a1"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"stat_pts_dodge_cooldown": 2
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_3"]
+script = ExtResource("2_node")
+skill_id = &"zone_mob_a1"
+display_name = "Resistencia Aeróbica"
+branch_name = "Movilidad"
+description = "+8% Stamina Máxima y +1 pt efectivo de Recuperación."
 tier = 3
 max_rank = 1
 node_type = 0
 node_scope = 1
 cluster_id = &"cluster_zone_mob"
 cluster_theme = 3
-cluster_center = Vector2(486.7, 90.2)
-cluster_radius = 70.0
-graph_pos = Vector2(556.4, 83.5)
+cluster_center = Vector2(-527.5, 913.7)
+cluster_radius = 74.0
+graph_pos = Vector2(-490.5, 849.6)
+neighbor_ids = Array[StringName]([&"zone_mob_l", &"zone_mob_r", &"zone_mob_a2", &"zone_mob_a3"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"max_stamina_mult": 0.08,
+"stat_pts_stamina_regen": 1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_4"]
+script = ExtResource("2_node")
+skill_id = &"zone_mob_a2"
+display_name = "Paso Veloz"
+branch_name = "Movilidad"
+description = "+8% velocidad de movimiento."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_zone_mob"
+cluster_theme = 3
+cluster_center = Vector2(-527.5, 913.7)
+cluster_radius = 74.0
+graph_pos = Vector2(-463.4, 950.7)
 neighbor_ids = Array[StringName]([&"zone_mob_a1", &"zone_mob_an"])
 is_starting_node = false
 weapon_category = -1
@@ -157,26 +104,52 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"stat_pts_dodge_cooldown": 2,
-"stat_pts_stamina_regen": 1
+"mobility_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_7"]
+[sub_resource type="Resource" id="Skill_5"]
+script = ExtResource("2_node")
+skill_id = &"zone_mob_a3"
+display_name = "Evasión Ágil"
+branch_name = "Movilidad"
+description = "-10% cooldown de esquive y +10% recuperación de stamina."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_zone_mob"
+cluster_theme = 3
+cluster_center = Vector2(-527.5, 913.7)
+cluster_radius = 74.0
+graph_pos = Vector2(-591.6, 876.7)
+neighbor_ids = Array[StringName]([&"zone_mob_a1", &"zone_mob_an"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"dodge_cooldown_reduction": 0.1,
+"stamina_regen_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_6"]
 script = ExtResource("2_node")
 skill_id = &"zone_mob_an"
 display_name = "Paso Fantasma"
 branch_name = "Movilidad"
-description = "+2 pts efectivos de Movilidad y +1 pt efectivo de Esquive."
+description = "+10% movilidad y -12% cooldown de esquive."
 tier = 4
 max_rank = 1
 node_type = 1
 node_scope = 1
 cluster_id = &"cluster_zone_mob"
 cluster_theme = 3
-cluster_center = Vector2(486.7, 90.2)
-cluster_radius = 70.0
-graph_pos = Vector2(493.4, 159.9)
+cluster_center = Vector2(-527.5, 913.7)
+cluster_radius = 74.0
+graph_pos = Vector2(-564.5, 977.7)
 neighbor_ids = Array[StringName]([&"zone_mob_a2", &"zone_mob_a3", &"zone_mob_ka"])
 is_starting_node = false
 weapon_category = -1
@@ -184,26 +157,26 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"stat_pts_mobility": 2,
-"stat_pts_dodge_cooldown": 1
+"mobility_mult": 0.1,
+"dodge_cooldown_reduction": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_8"]
+[sub_resource type="Resource" id="Skill_7"]
 script = ExtResource("2_node")
 skill_id = &"zone_mob_ka"
-display_name = "Adrenalina Letal"
+display_name = "Agilidad Táctica"
 branch_name = "Movilidad"
-description = "+10 stamina por baja propia y +1 pt efectivo de Movilidad."
+description = "+12% movilidad, -15% cooldown de esquive y +15% recuperación de stamina."
 tier = 5
 max_rank = 1
 node_type = 2
 node_scope = 1
 cluster_id = &"cluster_zone_mob"
 cluster_theme = 3
-cluster_center = Vector2(486.7, 90.2)
-cluster_radius = 70.0
-graph_pos = Vector2(502.2, 251.5)
+cluster_center = Vector2(-527.5, 913.7)
+cluster_radius = 74.0
+graph_pos = Vector2(-617.5, 1069.5)
 neighbor_ids = Array[StringName]([&"zone_mob_an"])
 is_starting_node = false
 weapon_category = -1
@@ -211,8 +184,9 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"stamina_on_own_kill": 10.0,
-"stat_pts_mobility": 1
+"mobility_mult": 0.12,
+"dodge_cooldown_reduction": 0.15,
+"stamina_regen_mult": 0.15
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -222,7 +196,7 @@ section_id = &"zone_movilidad"
 section_title = "Zona Movilidad"
 section_kind = 3
 label_text = "MOVILIDAD"
-label_pos = Vector2(660.2, 140.3)
+label_pos = Vector2(-667.5, 1156.1)
 nodes = Array[ExtResource("2_node")]([
 SubResource("Skill_1"),
 SubResource("Skill_2"),
@@ -230,6 +204,5 @@ SubResource("Skill_3"),
 SubResource("Skill_4"),
 SubResource("Skill_5"),
 SubResource("Skill_6"),
-SubResource("Skill_7"),
-SubResource("Skill_8")
+SubResource("Skill_7")
 ])

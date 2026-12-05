@@ -52,8 +52,8 @@ static func _draw_backdrop_and_guides(
 
 	var cfg: SkillTreeLayoutConfig = cache.layout_config
 	var origin: Vector2 = camera.world_to_screen(Vector2.ZERO, vp_size)
-	var ring_radii: Array[float] = cfg.ring_radii if cfg != null else ([175.0, 490.0, 800.0, 1125.0, 1340.0, 1620.0] as Array[float])
-	var hex_radii: Array[float] = cfg.hex_ring_radii if cfg != null else ([175.0, 800.0, 1340.0] as Array[float])
+	var ring_radii: Array[float] = cfg.ring_radii if cfg != null else ([185.0, 475.0, 760.0, 1060.0, 1235.0, 1442.0, 1692.0, 1875.0] as Array[float])
+	var hex_radii: Array[float] = cfg.hex_ring_radii if cfg != null else ([185.0, 760.0, 1692.0] as Array[float])
 
 	for r_world: float in ring_radii:
 		var r_px: float = r_world * camera.zoom
@@ -67,7 +67,7 @@ static func _draw_backdrop_and_guides(
 
 	var arm_count: int = cfg.arm_count if cfg != null else 6
 	var arm_start_deg: float = cfg.arm_start_deg if cfg != null else -90.0
-	var arm_radius: float = cfg.arm_radius if cfg != null else 1690.0
+	var arm_radius: float = cfg.arm_radius if cfg != null else 1900.0
 	var total_spokes: int = maxi(1, arm_count) * 2
 	var spoke_step_deg: float = 360.0 / float(total_spokes)
 	for spoke_idx: int in total_spokes:
@@ -272,7 +272,7 @@ static func _draw_nodes(
 			var badge_c: Vector2 = c + Vector2(radius * 0.72, -radius * 0.72)
 			canvas.draw_circle(badge_c, clampf(radius * 0.28, 3.2, 5.5), SkillTreePalette.BADGE_WARN_BG)
 
-		if is_start_node and (owned or can_buy) and zoom >= 0.22 and font != null:
+		if is_start_node and (owned or can_buy) and zoom >= 0.30 and font != null:
 			var tag: String = "INICIO" if owned else "ORIGEN"
 			var tag_col: Color = Color(0.92, 0.94, 0.98, 0.92) if owned else SkillTreePalette.NODE_BUYABLE_RIM
 			canvas.draw_string(font, Vector2(c.x - 42.0, c.y - radius - 8.0), tag, HORIZONTAL_ALIGNMENT_CENTER, 84.0, 9, tag_col)

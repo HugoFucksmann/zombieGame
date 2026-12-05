@@ -117,7 +117,7 @@ func refresh(prog: CharacterProgressionLogic, skill_id: StringName) -> void:
 		_cost_label.modulate = SkillTreePalette.INSPECTOR_COST_BUYABLE if is_empty_tree else SkillTreePalette.INSPECTOR_COST_LOCKED
 		_branch_label.text = "6 puertas abiertas" if is_empty_tree else ""
 		_desc_label.text = (
-			"Selecciona cualquiera de los 6 nodos de origen iluminados en el anillo exterior para iniciar tu especialización."
+			"Selecciona cualquiera de los 6 nodos de origen iluminados en el centro para iniciar tu especialización."
 			if is_empty_tree
 			else "Selecciona un nodo del árbol para inspeccionar su mejora."
 		)

@@ -1,9 +1,9 @@
 class_name SkillTreeRingTemplate
 extends RefCounted
 
-## Plantilla estructural y de validación para los anillos hexagonales:
-## - Hexágono central (`CENTER_RING`): 6 nodos CENTER en ciclo cerrado.
-## - Segundo hexágono (`OUTER_RING`): 12 nodos COMMON en ciclo cerrado (6 vértices + 6 puntos medios).
+## Plantilla estructural y de validación para los anillos del árbol (Centro → Afuera):
+## - Núcleo central (`CENTER_RING`): 6 nodos START desconectados entre sí (`start_*`).
+## - Anillo medio hexagonal (`OUTER_RING`): 12 nodos COMMON en ciclo cerrado (6 vértices + 6 puntos medios).
 
 const EXPECTED_CENTER_NODES: int = 6
 const EXPECTED_OUTER_NODES: int = 12
@@ -13,15 +13,33 @@ static func validate_center_ring(section: SkillTreeSectionData) -> Array[String]
 	var errors: Array[String] = []
 	if section == null:
 		return ["Sección central nula."]
+	if section.section_kind != SkillTreeSectionData.SectionKind.CENTER_RING:
+		errors.append("Sección central '%s' debe ser CENTER_RING." % String(section.section_id))
 	if section.nodes.size() != EXPECTED_CENTER_NODES:
-		errors.append("Anillo central '%s': se esperaban %d nodos, encontrados %d." % [
+		errors.append("Núcleo central '%s': se esperaban %d nodos, encontrados %d." % [
 			String(section.section_id), EXPECTED_CENTER_NODES, section.nodes.size()
 		])
+
+	var start_ids: Array[StringName] = []
+	for n: SkillNodeData in section.nodes:
+		if n != null and n.skill_id != &"":
+			start_ids.append(n.skill_id)
+
 	for n: SkillNodeData in section.nodes:
 		if n == null:
+			errors.append("Núcleo central '%s': nodo nulo." % String(section.section_id))
 			continue
-		if n.node_type != SkillNodeData.NodeType.CENTER or n.node_scope != SkillNodeData.NodeScope.COMMON:
-			errors.append("Anillo central: '%s' debe ser CENTER y COMMON." % String(n.skill_id))
+		if n.node_type != SkillNodeData.NodeType.START or not n.is_starting_node:
+			errors.append("Núcleo central: '%s' debe ser START con is_starting_node=true." % String(n.skill_id))
+		if n.node_scope != SkillNodeData.NodeScope.COMMON:
+			errors.append("Núcleo central: '%s' debe ser COMMON." % String(n.skill_id))
+		if n.is_pending or n.pending_blocks_purchase:
+			errors.append("Núcleo central: '%s' no debe estar marcado pendiente/bloqueado." % String(n.skill_id))
+		for nb_id: StringName in n.neighbor_ids:
+			if start_ids.has(nb_id):
+				errors.append("Núcleo central: '%s' no debe conectarse directamente con otro START (%s)." % [
+					String(n.skill_id), String(nb_id)
+				])
 	return errors
 
 
@@ -29,13 +47,20 @@ static func validate_outer_ring(section: SkillTreeSectionData) -> Array[String]:
 	var errors: Array[String] = []
 	if section == null:
 		return ["Sección exterior nula."]
+	if section.section_kind != SkillTreeSectionData.SectionKind.OUTER_RING:
+		errors.append("Sección '%s' debe ser OUTER_RING." % String(section.section_id))
 	if section.nodes.size() != EXPECTED_OUTER_NODES:
-		errors.append("2.º hexágono '%s': se esperaban %d nodos, encontrados %d." % [
+		errors.append("Anillo medio '%s': se esperaban %d nodos, encontrados %d." % [
 			String(section.section_id), EXPECTED_OUTER_NODES, section.nodes.size()
 		])
 	for n: SkillNodeData in section.nodes:
 		if n == null:
+			errors.append("Anillo medio '%s': nodo nulo." % String(section.section_id))
 			continue
 		if n.node_scope != SkillNodeData.NodeScope.COMMON:
-			errors.append("2.º hexágono: '%s' debe ser COMMON." % String(n.skill_id))
+			errors.append("Anillo medio: '%s' debe ser COMMON." % String(n.skill_id))
+		if n.node_type == SkillNodeData.NodeType.START or n.node_type == SkillNodeData.NodeType.KEYSTONE:
+			errors.append("Anillo medio: '%s' no puede ser START ni KEYSTONE." % String(n.skill_id))
+		if n.is_pending or n.pending_blocks_purchase:
+			errors.append("Anillo medio: '%s' no debe estar marcado pendiente/bloqueado." % String(n.skill_id))
 	return errors

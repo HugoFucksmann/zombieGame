@@ -1,7 +1,7 @@
 class_name SkillTreeRenderCache
 extends RefCounted
 
-## Caché multinivel para el renderizado del árbol compartido (174 nodos):
+## Caché multinivel para el renderizado del árbol compartido:
 ## 1) Topología estática: aristas deduplicadas, clusters, etiquetas de sección, radios e íconos.
 ## 2) Estado de progresión: `get_skill_status()` y paleta calculados 1 sola vez por cambio real
 ##    de ranks/puntos/personaje (cero búsquedas repetidas durante pan, zoom o hover).

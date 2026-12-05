@@ -1,22 +1,38 @@
 extends SceneTree
 
-## Validador headless en Godot del árbol compartido modularizado.
+## Validador headless en Godot del árbol compartido modularizado (Centro → Afuera, 366 nodos).
 ## Ejecutar con:
 ##   godot --headless --script res://tools/skill_tree/validate_skill_tree.gd
+
+const EXPECTED_SECTION_COUNT: int = 14
+const EXPECTED_NODE_COUNT: int = 366
+const EXPECTED_CLUSTER_COUNT: int = 18
+const EXPECTED_MAX_LEVEL: int = 35
+const MIN_NODE_DISTANCE_PX: float = 72.0
 
 
 func _init() -> void:
 	var errors: Array[String] = []
+	var cfg: ProgressionConfigData = GameDataCatalog.load_progression_config()
+	if cfg == null:
+		errors.append("No se pudo cargar res://data/progression/progression_config.tres")
+	elif cfg.max_level != EXPECTED_MAX_LEVEL:
+		errors.append("ProgressionConfigData.max_level esperado %d, encontrado %d." % [EXPECTED_MAX_LEVEL, cfg.max_level])
+
 	var tree: SkillTreeData = GameDataCatalog.load_skill_tree()
 	if tree == null:
 		errors.append("No se pudo cargar res://data/progression/shared_skill_tree.tres")
 	else:
-		if tree.sections.size() != 14:
-			errors.append("Se esperaban 14 secciones en SkillTreeData.sections, encontradas %d." % tree.sections.size())
+		if tree.sections.size() != EXPECTED_SECTION_COUNT:
+			errors.append("Se esperaban %d secciones en SkillTreeData.sections, encontradas %d." % [
+				EXPECTED_SECTION_COUNT, tree.sections.size()
+			])
 		if tree.layout_config == null:
 			errors.append("SkillTreeData.layout_config es null.")
-		if tree.nodes.size() != 174:
-			errors.append("Se esperaban 174 nodos totales, encontrados %d." % tree.nodes.size())
+		if tree.nodes.size() != EXPECTED_NODE_COUNT:
+			errors.append("Se esperaban %d nodos totales, encontrados %d." % [
+				EXPECTED_NODE_COUNT, tree.nodes.size()
+			])
 
 		for sec: SkillTreeSectionData in tree.sections:
 			if sec == null:
@@ -33,8 +49,8 @@ func _init() -> void:
 					errors.append_array(SkillTreeZoneTemplate.validate_section(sec))
 
 		var clusters: Array[Dictionary] = tree.get_cluster_summaries()
-		if clusters.size() != 18:
-			errors.append("Se esperaban 18 clusters, encontrados %d." % clusters.size())
+		if clusters.size() != EXPECTED_CLUSTER_COUNT:
+			errors.append("Se esperaban %d clusters, encontrados %d." % [EXPECTED_CLUSTER_COUNT, clusters.size()])
 		for csum: Dictionary in clusters:
 			errors.append_array(SkillTreeClusterTemplate.validate_cluster(csum))
 
@@ -46,6 +62,22 @@ func _init() -> void:
 				var nb: SkillNodeData = tree.find_node(nb_id)
 				if nb == null or not nb.neighbor_ids.has(node.skill_id):
 					errors.append("Arista asimétrica o rota: %s -> %s" % [String(node.skill_id), String(nb_id)])
+
+		# Distancia mínima entre cualquier par de nodos
+		var total: int = tree.nodes.size()
+		for i: int in total:
+			var a: SkillNodeData = tree.nodes[i]
+			if a == null:
+				continue
+			for j: int in range(i + 1, total):
+				var b: SkillNodeData = tree.nodes[j]
+				if b == null:
+					continue
+				var dist: float = a.graph_pos.distance_to(b.graph_pos)
+				if dist < MIN_NODE_DISTANCE_PX:
+					errors.append("Nodos demasiado cercanos (%.1f px < %.1f px): %s y %s" % [
+						dist, MIN_NODE_DISTANCE_PX, String(a.skill_id), String(b.skill_id)
+					])
 
 		var snapshot_path: String = ProjectSettings.globalize_path("res://tools/skill_tree/golden_skill_tree_snapshot.json")
 		if FileAccess.file_exists(snapshot_path):
@@ -72,7 +104,9 @@ func _init() -> void:
 						errors.append("node_scope difiere en %s" % String(sid))
 
 	if errors.is_empty():
-		print("[OK] validate_skill_tree.gd: 14 secciones, 174 nodos, 18 clusters y simetría verificados.")
+		print("[OK] validate_skill_tree.gd: %d secciones, %d nodos, %d clusters, separación >= %.0f px y simetría verificados." % [
+			EXPECTED_SECTION_COUNT, EXPECTED_NODE_COUNT, EXPECTED_CLUSTER_COUNT, MIN_NODE_DISTANCE_PX
+		])
 		quit(0)
 	else:
 		for err: String in errors:

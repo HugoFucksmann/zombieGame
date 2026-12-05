@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_cfg")
-max_level = 25
+max_level = 35
 skill_points_per_level = 1
 stat_points_per_level = 2
 xp_base = 100

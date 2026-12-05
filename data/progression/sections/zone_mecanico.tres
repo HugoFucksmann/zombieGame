@@ -1,14 +1,14 @@
-[gd_resource type="Resource" script_class="SkillTreeSectionData" load_steps=11 format=3]
+[gd_resource type="Resource" script_class="SkillTreeSectionData" load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://data/resources/skill_tree_section_data.gd" id="1_sec"]
 [ext_resource type="Script" path="res://data/resources/skill_node_data.gd" id="2_node"]
 
 [sub_resource type="Resource" id="Skill_1"]
 script = ExtResource("2_node")
-skill_id = &"zone_mec_1"
+skill_id = &"zone_mec_l"
 display_name = "Mochila Ordenada"
 branch_name = "Logística"
-description = "+1 pt efectivo de Capacidad de Carga y +8% munición encontrada."
+description = "+1 pt efectivo de Capacidad de Carga."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -17,26 +17,25 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(-414.1, -468.1)
-neighbor_ids = Array[StringName]([&"hex2_5", &"zone_mec_2"])
+graph_pos = Vector2(354.6, -778.0)
+neighbor_ids = Array[StringName]([&"hex2_0", &"zone_mec_a1"])
 is_starting_node = false
 weapon_category = -1
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"stat_pts_carry_capacity": 1,
-"extra_ammo_mult": 0.08
+"stat_pts_carry_capacity": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_2"]
 script = ExtResource("2_node")
-skill_id = &"zone_mec_2"
-display_name = "Acceso Rápido"
+skill_id = &"zone_mec_r"
+display_name = "Munición Extra"
 branch_name = "Logística"
-description = "+8% velocidad de recarga y +1 pt efectivo de Stamina Máxima."
-tier = 4
+description = "+12% munición encontrada al explorar."
+tier = 3
 max_rank = 1
 node_type = 0
 node_scope = 0
@@ -44,87 +43,60 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(-327.4, -351.0)
-neighbor_ids = Array[StringName]([&"zone_mec_1", &"zone_mec_3", &"zone_mec_a1"])
+graph_pos = Vector2(496.5, -696.1)
+neighbor_ids = Array[StringName]([&"hex2_0", &"zone_mec_a1"])
 is_starting_node = false
 weapon_category = -1
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"reload_speed_mult": 0.08,
-"stat_pts_max_stamina": 1
+"extra_ammo_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_3"]
 script = ExtResource("2_node")
-skill_id = &"zone_mec_3"
-display_name = "Arnés de Carga"
+skill_id = &"zone_mec_a1"
+display_name = "Cinturón Táctico"
 branch_name = "Logística"
-description = "+2 pts efectivos de Capacidad de Carga."
-tier = 4
+description = "+10% velocidad de recarga global y +1 pt efectivo de Capacidad de Carga."
+tier = 3
 max_rank = 1
 node_type = 0
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(-210.8, -260.3)
-neighbor_ids = Array[StringName]([&"zone_mec_2", &"hex1_5"])
+node_scope = 1
+cluster_id = &"cluster_zone_mec"
+cluster_theme = 4
+cluster_center = Vector2(527.5, -913.7)
+cluster_radius = 74.0
+graph_pos = Vector2(490.5, -849.6)
+neighbor_ids = Array[StringName]([&"zone_mec_l", &"zone_mec_r", &"zone_mec_a2", &"zone_mec_a3"])
 is_starting_node = false
 weapon_category = -1
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"stat_pts_carry_capacity": 2
+"reload_speed_mult": 0.1,
+"stat_pts_carry_capacity": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_4"]
 script = ExtResource("2_node")
-skill_id = &"zone_mec_a1"
-display_name = "Cinturón Táctico"
-branch_name = "Logística"
-description = "+12% munición encontrada y +1 pt efectivo de Capacidad de Carga."
-tier = 3
-max_rank = 1
-node_type = 0
-node_scope = 1
-cluster_id = &"cluster_zone_mec"
-cluster_theme = 4
-cluster_center = Vector2(-165.2, -466.6)
-cluster_radius = 70.0
-graph_pos = Vector2(-222.2, -426.0)
-neighbor_ids = Array[StringName]([&"zone_mec_2", &"zone_mec_a2", &"zone_mec_a3"])
-is_starting_node = false
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"extra_ammo_mult": 0.12,
-"stat_pts_carry_capacity": 1
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_5"]
-script = ExtResource("2_node")
 skill_id = &"zone_mec_a2"
 display_name = "Cajas de Munición"
 branch_name = "Logística"
-description = "+18% munición encontrada al explorar."
+description = "+18% munición encontrada en el mundo."
 tier = 3
 max_rank = 1
 node_type = 0
 node_scope = 1
 cluster_id = &"cluster_zone_mec"
 cluster_theme = 4
-cluster_center = Vector2(-165.2, -466.6)
-cluster_radius = 70.0
-graph_pos = Vector2(-124.6, -409.6)
+cluster_center = Vector2(527.5, -913.7)
+cluster_radius = 74.0
+graph_pos = Vector2(463.4, -950.7)
 neighbor_ids = Array[StringName]([&"zone_mec_a1", &"zone_mec_an"])
 is_starting_node = false
 weapon_category = -1
@@ -136,21 +108,21 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_6"]
+[sub_resource type="Resource" id="Skill_5"]
 script = ExtResource("2_node")
 skill_id = &"zone_mec_a3"
 display_name = "Recarga Eficiente"
 branch_name = "Logística"
-description = "+12% velocidad de recarga y +1 pt efectivo de Recuperación de Stamina."
+description = "+12% velocidad de recarga global y +1 pt efectivo de Recuperación."
 tier = 3
 max_rank = 1
 node_type = 0
 node_scope = 1
 cluster_id = &"cluster_zone_mec"
 cluster_theme = 4
-cluster_center = Vector2(-165.2, -466.6)
-cluster_radius = 70.0
-graph_pos = Vector2(-205.8, -523.6)
+cluster_center = Vector2(527.5, -913.7)
+cluster_radius = 74.0
+graph_pos = Vector2(591.6, -876.7)
 neighbor_ids = Array[StringName]([&"zone_mec_a1", &"zone_mec_an"])
 is_starting_node = false
 weapon_category = -1
@@ -163,7 +135,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_7"]
+[sub_resource type="Resource" id="Skill_6"]
 script = ExtResource("2_node")
 skill_id = &"zone_mec_an"
 display_name = "Mochila Expandida"
@@ -175,9 +147,9 @@ node_type = 1
 node_scope = 1
 cluster_id = &"cluster_zone_mec"
 cluster_theme = 4
-cluster_center = Vector2(-165.2, -466.6)
-cluster_radius = 70.0
-graph_pos = Vector2(-108.2, -507.2)
+cluster_center = Vector2(527.5, -913.7)
+cluster_radius = 74.0
+graph_pos = Vector2(564.5, -977.7)
 neighbor_ids = Array[StringName]([&"zone_mec_a2", &"zone_mec_a3", &"zone_mec_ka"])
 is_starting_node = false
 weapon_category = -1
@@ -190,21 +162,21 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_8"]
+[sub_resource type="Resource" id="Skill_7"]
 script = ExtResource("2_node")
 skill_id = &"zone_mec_ka"
 display_name = "Logística Maestra"
 branch_name = "Logística"
-description = "+1 fila de mochila, +2 pts efectivos de Capacidad de Carga y +10% velocidad de recarga."
+description = "+1 fila extra de mochila, +2 pts efectivos de Capacidad de Carga y +12% recarga global."
 tier = 5
 max_rank = 1
 node_type = 2
 node_scope = 1
 cluster_id = &"cluster_zone_mec"
 cluster_theme = 4
-cluster_center = Vector2(-165.2, -466.6)
-cluster_radius = 70.0
-graph_pos = Vector2(-33.3, -560.6)
+cluster_center = Vector2(527.5, -913.7)
+cluster_radius = 74.0
+graph_pos = Vector2(617.5, -1069.5)
 neighbor_ids = Array[StringName]([&"zone_mec_an"])
 is_starting_node = false
 weapon_category = -1
@@ -214,7 +186,7 @@ pending_note = ""
 bonuses_per_rank = {
 "carry_grid_rows": 1,
 "stat_pts_carry_capacity": 2,
-"reload_speed_mult": 0.1
+"reload_speed_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -224,7 +196,7 @@ section_id = &"zone_mecanico"
 section_title = "Zona Logística"
 section_kind = 3
 label_text = "LOGÍSTICA"
-label_pos = Vector2(-208.6, -642.0)
+label_pos = Vector2(667.5, -1156.1)
 nodes = Array[ExtResource("2_node")]([
 SubResource("Skill_1"),
 SubResource("Skill_2"),
@@ -232,6 +204,5 @@ SubResource("Skill_3"),
 SubResource("Skill_4"),
 SubResource("Skill_5"),
 SubResource("Skill_6"),
-SubResource("Skill_7"),
-SubResource("Skill_8")
+SubResource("Skill_7")
 ])
