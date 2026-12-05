@@ -8,7 +8,6 @@ extends Node
 
 const MAX_POOL_SIZE: int = 72
 const CORPSE_POOL_BUFFER: int = 24
-const MAX_TRACKED_PIERCING_PROJECTILES: int = 64
 
 var sim: ZombieSimLogic = ZombieSimLogic.new()
 var id_gen: IdGenerator = IdGenerator.new()
@@ -18,19 +17,14 @@ var _common_variants: Array[ZombieVariantData] = []
 var _tank_variant: ZombieVariantData
 var _all_variants: Array[ZombieVariantData] = []
 
-var _actor_container: Node3D
+var _near_pool: ZombieNearPool
 var _multimesh_renderer: ZombieMultiMeshRenderer
-var _free_actors: Array[ZombieActor3D] = []
-var _active_actors: Dictionary = {} # zombie_id -> ZombieActor3D
 var _melee_catalog: Dictionary = {} # weapon_id -> MeleeWeaponData
 var _ranged_catalog: Dictionary = {} # weapon_id -> RangedWeaponData
 var _recent_melee_attacks: Dictionary = {} # attacker_id -> {"dir": Vector3, "knockback": float}
 var _obstacle_sensor: ZombieObstacleSensor = ZombieObstacleSensor.new()
 var _aiming_shooters: Dictionary = {} # shooter_id -> true
-var _shooter_stats: Dictionary = {} # char_id -> CombatStatsSnapshot
-var _shooter_weapon_category: Dictionary = {} # char_id -> int (RangedWeaponData.WeaponCategory)
-var _pierced_mid_by_projectile: Dictionary = {} # projectile_id: int -> Array[StringName]
-var _pierced_mid_order: Array[int] = []
+var _ballistics: ZombieBallisticsTracker = ZombieBallisticsTracker.new()
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -39,15 +33,15 @@ func _ready() -> void:
 	_load_defaults()
 	sim.move_blocker = Callable(self, "_block_light_move")
 
-	_actor_container = Node3D.new()
-	_actor_container.name = "NearZombiePool"
-	add_child(_actor_container)
+	_near_pool = ZombieNearPool.new()
+	_near_pool.name = "NearZombiePool"
+	add_child(_near_pool)
 
 	_multimesh_renderer = ZombieMultiMeshRenderer.new()
 	_multimesh_renderer.name = "MidZombieMultiMesh"
 	add_child(_multimesh_renderer)
 
-	_prewarm_pool(MAX_POOL_SIZE + CORPSE_POOL_BUFFER)
+	_near_pool.prewarm(MAX_POOL_SIZE + CORPSE_POOL_BUFFER)
 
 	EventBus.noise_emitted.connect(_on_noise_emitted)
 	EventBus.melee_attack_performed.connect(_on_melee_attack_performed)
@@ -60,6 +54,33 @@ func _ready() -> void:
 	EventBus.character_weapons_sync.connect(_on_character_weapons_sync)
 	EventBus.character_loadout_updated.connect(_on_character_loadout_updated)
 	EventBus.world_state_reset.connect(_on_world_state_reset)
+
+
+func _exit_tree() -> void:
+	if EventBus == null:
+		return
+	if EventBus.noise_emitted.is_connected(_on_noise_emitted):
+		EventBus.noise_emitted.disconnect(_on_noise_emitted)
+	if EventBus.melee_attack_performed.is_connected(_on_melee_attack_performed):
+		EventBus.melee_attack_performed.disconnect(_on_melee_attack_performed)
+	if EventBus.melee_outcome_triggered.is_connected(_on_melee_outcome_triggered):
+		EventBus.melee_outcome_triggered.disconnect(_on_melee_outcome_triggered)
+	if EventBus.damage_requested.is_connected(_on_damage_requested):
+		EventBus.damage_requested.disconnect(_on_damage_requested)
+	if EventBus.shot_fired.is_connected(_on_shot_fired):
+		EventBus.shot_fired.disconnect(_on_shot_fired)
+	if EventBus.projectile_segment_stepped.is_connected(_on_projectile_segment_stepped):
+		EventBus.projectile_segment_stepped.disconnect(_on_projectile_segment_stepped)
+	if EventBus.aim_state_changed.is_connected(_on_aim_state_changed):
+		EventBus.aim_state_changed.disconnect(_on_aim_state_changed)
+	if EventBus.character_effective_stats_updated.is_connected(_on_character_effective_stats_updated):
+		EventBus.character_effective_stats_updated.disconnect(_on_character_effective_stats_updated)
+	if EventBus.character_weapons_sync.is_connected(_on_character_weapons_sync):
+		EventBus.character_weapons_sync.disconnect(_on_character_weapons_sync)
+	if EventBus.character_loadout_updated.is_connected(_on_character_loadout_updated):
+		EventBus.character_loadout_updated.disconnect(_on_character_loadout_updated)
+	if EventBus.world_state_reset.is_connected(_on_world_state_reset):
+		EventBus.world_state_reset.disconnect(_on_world_state_reset)
 
 
 func _load_defaults() -> void:
@@ -92,14 +113,6 @@ func _load_defaults() -> void:
 	if _tank_variant == null:
 		_tank_variant = ZombieVariantData.new()
 	_all_variants.append(_tank_variant)
-
-
-func _prewarm_pool(count: int) -> void:
-	for i: int in count:
-		var actor := ZombieActor3D.new()
-		actor.name = "ZombiePool_%02d" % i
-		_actor_container.add_child(actor)
-		_free_actors.append(actor)
 
 
 func set_hostility_enabled(enabled: bool) -> void:
@@ -148,10 +161,10 @@ func _physics_process(delta: float) -> void:
 	var observer_pos: Vector3 = _last_observer_pos
 	_refresh_aim_focuses()
 
-	var space_state: PhysicsDirectSpaceState3D = _actor_container.get_world_3d().direct_space_state
+	var space_state: PhysicsDirectSpaceState3D = _near_pool.get_world_3d().direct_space_state
 	var sensor_map: Dictionary = _obstacle_sensor.sample_batch(
 		space_state,
-		_active_actors,
+		_near_pool.active_actors,
 		sim.records,
 		sim.config.max_sensor_probes_per_frame,
 		Callable(sim, "get_archetype")
@@ -177,9 +190,9 @@ func _physics_process(delta: float) -> void:
 			&""
 		)
 
-	_sync_near_pool(delta)
+	_near_pool.sync_with_sim(delta, sim, _all_variants)
 	_multimesh_renderer.update_batches(sim.records, _all_variants)
-	_cleanup_dead_records()
+	_near_pool.cleanup_dead_records(sim)
 
 
 func _collect_targets() -> Array[Dictionary]:
@@ -201,85 +214,16 @@ func _collect_targets() -> Array[Dictionary]:
 
 
 func _block_light_move(from_pos: Vector3, to_pos: Vector3) -> Vector3:
-	if _actor_container == null or not _actor_container.is_inside_tree():
+	if _near_pool == null or not _near_pool.is_inside_tree():
 		return to_pos
-	return ZombieLightMoveBlocker.resolve(_actor_container.get_world_3d().direct_space_state, from_pos, to_pos)
+	return ZombieLightMoveBlocker.resolve(_near_pool.get_world_3d().direct_space_state, from_pos, to_pos)
 
 
 func _check_line_of_sight(from_pos: Vector3, to_pos: Vector3) -> bool:
-	var space_state: PhysicsDirectSpaceState3D = _actor_container.get_world_3d().direct_space_state
+	var space_state: PhysicsDirectSpaceState3D = _near_pool.get_world_3d().direct_space_state
 	var start: Vector3 = from_pos + Vector3(0.0, 1.35, 0.0)
 	var finish: Vector3 = to_pos + Vector3(0.0, 1.35, 0.0)
 	return ObstacleProbeUtils.has_line_of_sight(space_state, start, finish)
-
-
-func _sync_near_pool(delta: float) -> void:
-	# Liberar actores que pasaron a MID/FAR o terminaron su animación de muerte
-	for z_id: StringName in _active_actors.keys():
-		var actor: ZombieActor3D = _active_actors[z_id] as ZombieActor3D
-		var rec: ZombieRecord = sim.records.get(z_id, null) as ZombieRecord
-		var should_release: bool = (rec == null)
-		if rec != null:
-			if rec.is_dead and rec.dead_cleanup_timer >= 2.4:
-				should_release = true
-			elif not rec.is_dead and rec.lod_tier != SimLod.Tier.NEAR:
-				should_release = true
-		if should_release:
-			actor.deactivate()
-			_active_actors.erase(z_id)
-			_free_actors.append(actor)
-
-	# Activar nodos para zombis NEAR que aún no tienen cuerpo físico
-	for rec: ZombieRecord in sim.records.values():
-		if rec.is_dead or rec.lod_tier != SimLod.Tier.NEAR:
-			continue
-		if _active_actors.has(rec.zombie_id):
-			continue
-		if _free_actors.is_empty():
-			_reclaim_oldest_dead_actor()
-		if _free_actors.is_empty():
-			# Red de seguridad: si todos los actores del pool están ocupados por zombis vivos,
-			# degradamos el excedente a MID para que siga renderizándose y pueda recibir impactos.
-			rec.lod_tier = SimLod.Tier.MID
-			rec.last_sensor = {}
-			continue
-		var actor: ZombieActor3D = _free_actors.pop_back()
-		var arch: ZombieArchetypeData = sim.get_archetype(rec.archetype_id)
-		var v_idx: int = posmod(rec.variant_index, _all_variants.size()) if not _all_variants.is_empty() else 0
-		var variant: ZombieVariantData = _all_variants[v_idx] if not _all_variants.is_empty() else ZombieVariantData.new()
-		actor.activate(rec, arch, variant)
-		_active_actors[rec.zombie_id] = actor
-
-	for actor: ZombieActor3D in _active_actors.values():
-		actor.step_physics(delta)
-
-
-func _reclaim_oldest_dead_actor() -> void:
-	var best_id: StringName = &""
-	var best_timer: float = -1.0
-	for z_id: StringName in _active_actors.keys():
-		var rec: ZombieRecord = sim.records.get(z_id, null) as ZombieRecord
-		if rec == null or rec.is_dead:
-			var t: float = rec.dead_cleanup_timer if rec != null else INF
-			if t > best_timer:
-				best_timer = t
-				best_id = z_id
-	if best_id != &"":
-		var actor: ZombieActor3D = _active_actors[best_id] as ZombieActor3D
-		_active_actors.erase(best_id)
-		if actor != null:
-			actor.deactivate()
-			_free_actors.append(actor)
-
-
-func _cleanup_dead_records() -> void:
-	var to_remove: Array[StringName] = []
-	for z_id: StringName in sim.records.keys():
-		var rec: ZombieRecord = sim.records[z_id] as ZombieRecord
-		if rec.is_dead and rec.dead_cleanup_timer >= 2.8 and not _active_actors.has(z_id):
-			to_remove.append(z_id)
-	for z_id: StringName in to_remove:
-		sim.remove_zombie(z_id)
 
 
 func _on_noise_emitted(origin: Vector3, radius: float, source_id: StringName, _noise_type: StringName) -> void:
@@ -304,8 +248,8 @@ func _on_melee_outcome_triggered(target_id: StringName, dismembered: bool, knock
 		EventBus.zombie_state_changed.emit(target_id, rec.ai_state, rec.is_dismembered)
 	if bool(res["killed"]):
 		var arch: ZombieArchetypeData = sim.get_archetype(rec.archetype_id)
-		if _active_actors.has(target_id):
-			(_active_actors[target_id] as ZombieActor3D).trigger_hit_flash()
+		if _near_pool != null:
+			_near_pool.trigger_hit_flash(target_id)
 		EventBus.hit_confirmed.emit(target_id, rec.max_hp, true, hit_pos)
 		EventBus.entity_died.emit(target_id, arch.entity_type, rec.position)
 
@@ -336,8 +280,8 @@ func _on_damage_requested(target_id: StringName, amount: float, source_id: Strin
 		if bool(z_res["dismembered"]) or bool(z_res["knocked_down"]):
 			EventBus.zombie_state_changed.emit(target_id, rec.ai_state, rec.is_dismembered)
 
-	if _active_actors.has(target_id):
-		(_active_actors[target_id] as ZombieActor3D).trigger_hit_flash()
+	if _near_pool != null:
+		_near_pool.trigger_hit_flash(target_id)
 	EventBus.hit_confirmed.emit(target_id, applied_dmg, killed, hit_position)
 	if killed:
 		EventBus.entity_died.emit(target_id, arch.entity_type, rec.position)
@@ -354,7 +298,7 @@ func _on_shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3,
 	if mid_hit.is_empty():
 		return
 	var hit_pos: Vector3 = mid_hit["position"]
-	var space_state: PhysicsDirectSpaceState3D = _actor_container.get_world_3d().direct_space_state
+	var space_state: PhysicsDirectSpaceState3D = _near_pool.get_world_3d().direct_space_state
 	if not ObstacleProbeUtils.has_line_of_sight(space_state, origin, hit_pos, [], 1 | 4 | 8):
 		return
 
@@ -368,36 +312,15 @@ func _on_projectile_segment_stepped(projectile_id: int, shooter_id: StringName, 
 	if seg_len <= 0.0001 or damage <= 0.0:
 		return
 	var dir: Vector3 = seg / seg_len
-	var excluded: Array[StringName] = _get_pierced_mid_for_projectile(projectile_id)
+	var excluded: Array[StringName] = _ballistics.get_pierced_mid(projectile_id)
 	var mid_hit: Dictionary = sim.find_mid_ray_hit(from_pos, dir, seg_len, excluded)
 	if mid_hit.is_empty():
 		return
 	var mid_id: StringName = mid_hit["zombie_id"] as StringName
 	var hit_pos: Vector3 = mid_hit["position"]
 	if _apply_mid_zombie_hit(mid_id, shooter_id, hit_pos, damage, weapon_id):
-		_record_pierced_mid(projectile_id, mid_id)
+		_ballistics.record_pierced_mid(projectile_id, mid_id)
 		EventBus.projectile_mid_hit.emit(projectile_id, hit_pos)
-
-
-func _get_pierced_mid_for_projectile(projectile_id: int) -> Array[StringName]:
-	if _pierced_mid_by_projectile.has(projectile_id):
-		return _pierced_mid_by_projectile[projectile_id] as Array[StringName]
-	var empty: Array[StringName] = []
-	return empty
-
-
-func _record_pierced_mid(projectile_id: int, zombie_id: StringName) -> void:
-	if not _pierced_mid_by_projectile.has(projectile_id):
-		if _pierced_mid_order.size() >= MAX_TRACKED_PIERCING_PROJECTILES:
-			var oldest_id: int = _pierced_mid_order.pop_front()
-			_pierced_mid_by_projectile.erase(oldest_id)
-		var arr: Array[StringName] = [zombie_id]
-		_pierced_mid_by_projectile[projectile_id] = arr
-		_pierced_mid_order.append(projectile_id)
-		return
-	var existing: Array[StringName] = _pierced_mid_by_projectile[projectile_id] as Array[StringName]
-	if not existing.has(zombie_id):
-		existing.append(zombie_id)
 
 
 func _apply_mid_zombie_hit(z_id: StringName, shooter_id: StringName, hit_pos: Vector3, damage: float, weapon_id: StringName = &"") -> bool:
@@ -424,16 +347,11 @@ func _apply_mid_zombie_hit(z_id: StringName, shooter_id: StringName, hit_pos: Ve
 
 
 func _clear_all_zombies() -> void:
-	for z_id: StringName in _active_actors.keys():
-		var actor: ZombieActor3D = _active_actors[z_id] as ZombieActor3D
-		if actor != null:
-			actor.deactivate()
-			_free_actors.append(actor)
-	_active_actors.clear()
+	if _near_pool != null:
+		_near_pool.release_all()
 	_recent_melee_attacks.clear()
 	_aiming_shooters.clear()
-	_pierced_mid_by_projectile.clear()
-	_pierced_mid_order.clear()
+	_ballistics.clear_projectiles()
 	sim.aim_focuses.clear()
 	sim.fall_deaths.clear()
 	sim.barrier_events.clear()
@@ -452,11 +370,7 @@ func _on_aim_state_changed(entity_id: StringName, is_aiming: bool, weapon_id: St
 
 
 func _on_character_effective_stats_updated(char_id: StringName, stats_snapshot: Dictionary) -> void:
-	var snap: CombatStatsSnapshot = _shooter_stats.get(char_id, null) as CombatStatsSnapshot
-	if snap == null:
-		snap = CombatStatsSnapshot.new()
-		_shooter_stats[char_id] = snap
-	snap.apply(stats_snapshot)
+	_ballistics.update_shooter_stats(char_id, stats_snapshot)
 
 
 func _on_character_weapons_sync(char_id: StringName, ranged_id: StringName, _melee_id: StringName, _slot_idx: int) -> void:
@@ -469,25 +383,11 @@ func _on_character_loadout_updated(char_id: StringName, loadout: Dictionary) -> 
 
 
 func _record_shooter_weapon(char_id: StringName, weapon_id: StringName) -> void:
-	if char_id == &"" or weapon_id == &"":
-		return
-	var rw: RangedWeaponData = _ranged_catalog.get(weapon_id, null) as RangedWeaponData
-	if rw != null:
-		_shooter_weapon_category[char_id] = int(rw.category)
+	_ballistics.record_shooter_weapon(char_id, weapon_id, _ranged_catalog)
 
 
 func _get_shooter_headshot_mult(shooter_id: StringName, weapon_id: StringName = &"") -> float:
-	var snap: CombatStatsSnapshot = _shooter_stats.get(shooter_id, null) as CombatStatsSnapshot
-	if snap == null:
-		return 1.0
-	if weapon_id != &"":
-		var rw: RangedWeaponData = _ranged_catalog.get(weapon_id, null) as RangedWeaponData
-		if rw != null:
-			return snap.get_headshot_damage_mult(int(rw.category))
-	var cat: int = int(_shooter_weapon_category.get(shooter_id, -1))
-	if cat >= 0:
-		return snap.get_headshot_damage_mult(cat)
-	return snap.headshot_damage_mult
+	return _ballistics.get_headshot_mult(shooter_id, weapon_id, _ranged_catalog)
 
 
 func _refresh_aim_focuses() -> void:
@@ -505,8 +405,7 @@ func _refresh_aim_focuses() -> void:
 
 
 func _on_world_state_reset() -> void:
-	_shooter_stats.clear()
-	_shooter_weapon_category.clear()
+	_ballistics.clear_all()
 	_clear_all_zombies()
 
 

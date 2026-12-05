@@ -11,7 +11,9 @@ Combate y cámara en 3.ª persona cercana: movimiento, esquive, sigilo, melee, a
 ## Capas
 
 - `logic/`: `HealthLogic`, `StaminaLogic`, `DodgeLogic`, `RangedWeaponLogic`, `MeleeWeaponLogic`, `CombatCameraLogic`, `PlayerArsenalLogic`, `PlayerHudEmitterLogic` (`evaluate_updates` / `evaluate_player_snapshot`), `PlayerLocomotionLogic`, `PlayerRosterStateLogic`, `PlayerCombatSaveLogic` (y `CombatStatsSnapshot` de `core/`).
-- `components/`: `PlayerCombatController` (`export_state`/`import_state`, señales locales `dodge_performed`, `stance_updated`, `hud_updated`), `PlayerWeaponCoordinator`, `PlayerVisualRig` (extiende `HumanoidActorVisual3D`), `CombatCameraRig`, `HealthComponent`, `PlayerMeleeStrike`, `PlayerRangedShot`, `ShotTracer`, `MeleeSlashVfx`, `CrossbowBoltProjectile`, `CombatImpactVfx`, `CombatVfxService` (`bind_player`), `CombatProjectileService`, `SupplyLootSpawner`, `CombatTargetDummy`, `WeaponReticleHud` (`bind_player`, viñeta GPU de daño/baja vida + `sync_settings()` con `GameSettings`, `HudReticleCanvas`, `HudCompassBar`, `SquadPortraitRow` con badge vectorial de orden, `HudLoadoutPanel` transparente e icónico, `HudBannerOverlay`).
+- `components/`: `PlayerCombatController` (`export_state`/`import_state`, señales locales `dodge_performed`, `stance_updated`, `hud_updated`), `PlayerWeaponCoordinator`, `PlayerVisualRig` (extiende `HumanoidActorVisual3D`), `CombatCameraRig`, `HealthComponent`, `PlayerMeleeStrike`, `PlayerRangedShot`, `ShotTracer`, `MeleeSlashVfx`, `CrossbowBoltProjectile`, `CombatImpactVfx`, `SupplyLootSpawner`, `CombatTargetDummy`.
+- `nodes/`: `CombatVfxService` (`bind_player`), `CombatProjectileService`.
+- `ui/`: `WeaponReticleHud` (`bind_player`, viñeta GPU de daño/baja vida + `sync_settings()` con `GameSettings`), `HudReticleCanvas`, `HudCompassBar`, `SquadPortraitRow` (con badge vectorial de orden), `HudLoadoutPanel` (transparente e icónico), `HudBannerOverlay`.
 - `scenes/`: `combat_test_range.tscn` / `combat_test_range.gd` (campo de tiro aislado con blancos y coberturas).
 
 ## Eventos (`EventBus`)

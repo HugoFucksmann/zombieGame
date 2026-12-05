@@ -47,9 +47,7 @@ var _grid_size_badge: Label
 var _backpack_grid_view: InventoryGridView
 var _stash_grid_view: InventoryGridView
 var _stash_side_box: VBoxContainer
-var _quick_action_bar: PanelContainer
-var _quick_item_label: Label
-var _quick_actions_row: HBoxContainer
+var _quick_bar: InventoryQuickBar
 
 
 func _init() -> void:
@@ -177,27 +175,9 @@ func _build() -> void:
 	backpack_scroll.add_child(_backpack_grid_view)
 	_connect_grid_signals(_backpack_grid_view)
 
-	# Tira contextual icónica mínima
-	_quick_action_bar = PanelContainer.new()
-	_quick_action_bar.custom_minimum_size = Vector2(0.0, 30.0)
-	_quick_action_bar.add_theme_stylebox_override("panel", DarkThemeFactory.make_transparent_glass_style(0.42, 0.36, 6))
-	bp_col.add_child(_quick_action_bar)
-
-	var q_row := HBoxContainer.new()
-	q_row.add_theme_constant_override("separation", 8)
-	_quick_action_bar.add_child(q_row)
-
-	_quick_item_label = Label.new()
-	_quick_item_label.text = "—"
-	_quick_item_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_quick_item_label.clip_text = true
-	_quick_item_label.add_theme_font_size_override("font_size", 11)
-	_quick_item_label.modulate = UiPalette.TEXT_MUTED
-	q_row.add_child(_quick_item_label)
-
-	_quick_actions_row = HBoxContainer.new()
-	_quick_actions_row.add_theme_constant_override("separation", 5)
-	q_row.add_child(_quick_actions_row)
+	_quick_bar = InventoryQuickBar.new()
+	bp_col.add_child(_quick_bar)
+	_connect_quick_bar_signals()
 
 	# Contenedor Baúl 10x8 (cuando se abre desde BaseStashChest3D con [E])
 	_stash_side_box = VBoxContainer.new()
@@ -294,10 +274,34 @@ func _connect_paper_doll_signals() -> void:
 		mod_detach_requested.emit(_active_char_id, slot_idx, mod_slot_type, NO_CELL)
 	)
 	_paper_doll.slot_item_inspected.connect(func(inst: ItemInstanceLogic) -> void:
-		if inst != null and _last_inv != null:
+		if inst != null and _last_inv != null and _quick_bar != null:
 			_selected_item_id = inst.instance_id
 			_selected_item_source = SRC_EQUIPPED
-			_refresh_quick_bar(inst, SRC_EQUIPPED)
+			_quick_bar.refresh_instance(_active_char_id, _last_inv, _last_in_base, _show_stash_mode, inst, SRC_EQUIPPED)
+	)
+
+
+func _connect_quick_bar_signals() -> void:
+	_quick_bar.armor_equip_requested.connect(func(char_id: StringName, inst_id: StringName) -> void:
+		armor_equip_requested.emit(char_id, inst_id)
+	)
+	_quick_bar.ranged_equip_requested.connect(func(char_id: StringName, inst_id: StringName, slot_idx: int) -> void:
+		ranged_equip_requested.emit(char_id, inst_id, slot_idx)
+	)
+	_quick_bar.melee_equip_requested.connect(func(char_id: StringName, inst_id: StringName) -> void:
+		melee_equip_requested.emit(char_id, inst_id)
+	)
+	_quick_bar.mod_attach_requested.connect(func(char_id: StringName, slot_idx: int, mod_inst_id: StringName) -> void:
+		mod_attach_requested.emit(char_id, slot_idx, mod_inst_id)
+	)
+	_quick_bar.medicine_use_requested.connect(func(char_id: StringName, inst_id: StringName) -> void:
+		medicine_use_requested.emit(char_id, inst_id)
+	)
+	_quick_bar.stash_deposit_requested.connect(func(char_id: StringName, inst_id: StringName, target_cell: Vector2i) -> void:
+		stash_deposit_requested.emit(char_id, inst_id, target_cell)
+	)
+	_quick_bar.stash_withdraw_requested.connect(func(char_id: StringName, inst_id: StringName, target_cell: Vector2i) -> void:
+		stash_withdraw_requested.emit(char_id, inst_id, target_cell)
 	)
 
 
@@ -305,10 +309,12 @@ func _connect_grid_signals(grid_view: InventoryGridView) -> void:
 	grid_view.item_selected.connect(func(inst_id: StringName, src_kind: StringName) -> void:
 		_selected_item_id = inst_id
 		_selected_item_source = src_kind
-		_refresh_quick_bar_by_id(inst_id, src_kind)
+		if _quick_bar != null:
+			_quick_bar.refresh_by_id(_active_char_id, _last_inv, _last_stash, _last_in_base, _show_stash_mode, inst_id, src_kind)
 	)
 	grid_view.item_quick_action.connect(func(inst_id: StringName, src_kind: StringName) -> void:
-		_perform_quick_action(inst_id, src_kind)
+		if _quick_bar != null:
+			_quick_bar.perform_quick_action(_active_char_id, _last_inv, inst_id, src_kind)
 	)
 	grid_view.item_move_requested.connect(func(src_kind: StringName, inst_id: StringName, target_cell: Vector2i) -> void:
 		if src_kind == SRC_BACKPACK:
@@ -356,163 +362,6 @@ func _apply_right_pane_mode() -> void:
 		bp_scroll.custom_minimum_size = Vector2(bp_cell * float(GridInventoryLogic.DEFAULT_COLUMNS) + 12.0, 234.0)
 
 
-func _perform_quick_action(inst_id: StringName, src_kind: StringName) -> void:
-	if _last_inv == null:
-		return
-	if src_kind == SRC_STASH:
-		stash_withdraw_requested.emit(_active_char_id, inst_id, NO_CELL)
-		return
-	var inst: ItemInstanceLogic = _last_inv.backpack.items.get(inst_id, null) as ItemInstanceLogic
-	if inst == null:
-		return
-	var tmpl: Resource = inst.get_template(_last_inv.templates)
-	if tmpl is EquipmentData:
-		armor_equip_requested.emit(_active_char_id, inst_id)
-	elif tmpl is RangedWeaponData:
-		var rw := tmpl as RangedWeaponData
-		var slot_idx: int = 0 if _last_inv.can_equip_in_ranged_slot(0, rw) else 1
-		ranged_equip_requested.emit(_active_char_id, inst_id, slot_idx)
-	elif tmpl is MeleeWeaponData:
-		melee_equip_requested.emit(_active_char_id, inst_id)
-	elif tmpl is WeaponModData:
-		var target_slot: int = _last_inv.active_ranged_slot
-		var target_w: ItemInstanceLogic = _last_inv.get_ranged_slot(target_slot)
-		if target_w == null or not target_w.can_attach_mod(inst, _last_inv.templates):
-			target_slot = 1 - target_slot
-		mod_attach_requested.emit(_active_char_id, target_slot, inst_id)
-	elif tmpl is MedicineData:
-		medicine_use_requested.emit(_active_char_id, inst_id)
-
-
-func _refresh_quick_bar_by_id(inst_id: StringName, src_kind: StringName) -> void:
-	var inst: ItemInstanceLogic = null
-	if src_kind == SRC_BACKPACK and _last_inv != null:
-		inst = _last_inv.backpack.items.get(inst_id, null) as ItemInstanceLogic
-	elif src_kind == SRC_STASH and _last_stash != null:
-		inst = _last_stash.grid.items.get(inst_id, null) as ItemInstanceLogic
-	elif src_kind == SRC_EQUIPPED and _last_inv != null:
-		inst = _find_equipped_instance(inst_id)
-	_refresh_quick_bar(inst, src_kind)
-
-
-func _find_equipped_instance(inst_id: StringName) -> ItemInstanceLogic:
-	if _last_inv == null or inst_id == &"":
-		return null
-	for eq_inst: Variant in _last_inv.equipped_armor.values():
-		var item := eq_inst as ItemInstanceLogic
-		if item != null and item.instance_id == inst_id:
-			return item
-	for w_inst: ItemInstanceLogic in [_last_inv.primary_weapon, _last_inv.secondary_weapon, _last_inv.melee_weapon]:
-		if w_inst != null:
-			if w_inst.instance_id == inst_id:
-				return w_inst
-			for m_inst: Variant in w_inst.installed_mods.values():
-				var mod_item := m_inst as ItemInstanceLogic
-				if mod_item != null and mod_item.instance_id == inst_id:
-					return mod_item
-	return null
-
-
-func _refresh_quick_bar(inst: ItemInstanceLogic, src_kind: StringName = SRC_BACKPACK) -> void:
-	if _quick_actions_row == null or _quick_item_label == null:
-		return
-	for c: Node in _quick_actions_row.get_children():
-		c.queue_free()
-
-	if inst == null or _last_inv == null:
-		_quick_item_label.text = "—"
-		_quick_item_label.modulate = UiPalette.TEXT_MUTED
-		_quick_item_label.tooltip_text = ""
-		return
-
-	var tmpl: Resource = inst.get_template(_last_inv.templates)
-	_quick_item_label.text = GameDataCatalog.get_item_display_name(inst.item_id, _last_inv.templates).to_upper()
-	_quick_item_label.modulate = UiPalette.TEXT_TITLE
-	_quick_item_label.tooltip_text = InventoryItemVisuals.build_item_tooltip(inst, _last_inv.templates)
-
-	if src_kind == SRC_STASH and _last_in_base:
-		_add_quick_icon_btn(&"tab_inventory", "Mover a mochila", true, func() -> void:
-			stash_withdraw_requested.emit(_active_char_id, inst.instance_id, NO_CELL)
-		)
-		return
-
-	if src_kind != SRC_BACKPACK:
-		return
-
-	if tmpl is EquipmentData:
-		_add_quick_icon_btn(&"action_equip", "Equipar armadura", true, func() -> void:
-			armor_equip_requested.emit(_active_char_id, inst.instance_id)
-		)
-	elif tmpl is RangedWeaponData:
-		var rw := tmpl as RangedWeaponData
-		if _last_inv.can_equip_in_ranged_slot(0, rw):
-			_add_quick_icon_btn(&"slot_ranged", "Equipar en ranura primaria [1]", true, func() -> void:
-				ranged_equip_requested.emit(_active_char_id, inst.instance_id, 0)
-			, "1")
-		if _last_inv.can_equip_in_ranged_slot(1, rw):
-			_add_quick_icon_btn(&"slot_ranged", "Equipar en ranura secundaria [2]", false, func() -> void:
-				ranged_equip_requested.emit(_active_char_id, inst.instance_id, 1)
-			, "2")
-	elif tmpl is MeleeWeaponData:
-		_add_quick_icon_btn(&"slot_melee", "Equipar cuerpo a cuerpo [V]", true, func() -> void:
-			melee_equip_requested.emit(_active_char_id, inst.instance_id)
-		, "V")
-	elif tmpl is WeaponModData:
-		var mod_data := tmpl as WeaponModData
-		var mod_icon: StringName = _get_mod_slot_icon(mod_data.slot_type)
-		for r_idx: int in [0, 1]:
-			var w_inst: ItemInstanceLogic = _last_inv.get_ranged_slot(r_idx)
-			if w_inst != null and w_inst.can_attach_mod(inst, _last_inv.templates):
-				var s_idx: int = r_idx
-				_add_quick_icon_btn(mod_icon, "Acoplar en ranura %d" % (r_idx + 1), r_idx == _last_inv.active_ranged_slot, func() -> void:
-					mod_attach_requested.emit(_active_char_id, s_idx, inst.instance_id)
-				, str(r_idx + 1))
-	elif tmpl is MedicineData:
-		_add_quick_icon_btn(&"action_heal", "Usar medicina", true, func() -> void:
-			medicine_use_requested.emit(_active_char_id, inst.instance_id)
-		)
-
-	if _last_in_base and _show_stash_mode:
-		_add_quick_icon_btn(&"slot_stash", "Depositar en baúl", false, func() -> void:
-			stash_deposit_requested.emit(_active_char_id, inst.instance_id, NO_CELL)
-		)
-
-
-func _get_mod_slot_icon(slot_type: WeaponModData.ModSlotType) -> StringName:
-	match slot_type:
-		WeaponModData.ModSlotType.MUZZLE:
-			return &"slot_muzzle"
-		WeaponModData.ModSlotType.MAGAZINE:
-			return &"slot_magazine"
-		WeaponModData.ModSlotType.UNDERBARREL:
-			return &"slot_underbarrel"
-		_:
-			return &"slot_optic"
-
-
-func _add_quick_icon_btn(
-	icon_id: StringName,
-	tooltip_txt: String,
-	is_accent: bool,
-	cb: Callable,
-	key_badge: String = ""
-) -> void:
-	var has_badge: bool = not key_badge.is_empty()
-	var btn: Button = UiChrome.make_icon_button(
-		icon_id,
-		tooltip_txt,
-		Vector2(42.0 if has_badge else 28.0, 26.0),
-		is_accent
-	)
-	if has_badge:
-		btn.text = key_badge
-		btn.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.add_theme_font_size_override("font_size", 10)
-		btn.add_theme_constant_override("h_separation", 4)
-	btn.pressed.connect(cb)
-	_quick_actions_row.add_child(btn)
-
-
 func refresh(
 	roster: CommunityRosterLogic,
 	inventories: Dictionary,
@@ -552,4 +401,5 @@ func refresh(
 		_stash_grid_view.configure(SRC_STASH, base_stash.grid, inv.templates, _active_char_id, 29.0, not in_base, _selected_item_id)
 
 	_apply_right_pane_mode()
-	_refresh_quick_bar_by_id(_selected_item_id, _selected_item_source)
+	if _quick_bar != null:
+		_quick_bar.refresh_by_id(_active_char_id, _last_inv, _last_stash, _last_in_base, _show_stash_mode, _selected_item_id, _selected_item_source)

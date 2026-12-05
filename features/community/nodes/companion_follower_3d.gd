@@ -197,21 +197,35 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if ai_state == CompanionStateMachine.AiState.VAULTING:
-		var vault_step: Dictionary = _steering.step_vault(delta, _ai_config)
-		global_position = vault_step["position"] as Vector3
-		velocity = Vector3.ZERO
-		is_crouching = false
-		stealth_visibility_mult = EntityTags.STEALTH_VIS_ALERT
-		if bool(vault_step["finished"]):
-			collision_mask = 1 | 4
-			ai_state = CompanionStateMachine.AiState.HOLD_POSITION if current_order == EntityTags.ORDER_HOLD else CompanionStateMachine.AiState.FOLLOW
-			_steering.stuck_anchor_pos = global_position
-			_steering.stuck_timer = 0.0
-		_step_motion(delta, Vector3(0.0, 0.0, -base_move_speed * 0.85), false, false, true, false, 0.0)
+		_step_vault_state(delta)
 		return
 
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var exclude_rids: Array[RID] = [get_rid()]
+	var eval: Dictionary = _evaluate_ai_and_friendly_fire(space_state, exclude_rids, delta)
+	_execute_combat_actions(space_state, eval, delta)
+	_step_tactical_navigation_and_motion(space_state, exclude_rids, eval, swing_t, delta)
+
+
+func _step_vault_state(delta: float) -> void:
+	var vault_step: Dictionary = _steering.step_vault(delta, _ai_config)
+	global_position = vault_step["position"] as Vector3
+	velocity = Vector3.ZERO
+	is_crouching = false
+	stealth_visibility_mult = EntityTags.STEALTH_VIS_ALERT
+	if bool(vault_step["finished"]):
+		collision_mask = 1 | 4
+		ai_state = CompanionStateMachine.AiState.HOLD_POSITION if current_order == EntityTags.ORDER_HOLD else CompanionStateMachine.AiState.FOLLOW
+		_steering.stuck_anchor_pos = global_position
+		_steering.stuck_timer = 0.0
+	_step_motion(delta, Vector3(0.0, 0.0, -base_move_speed * 0.85), false, false, true, false, 0.0)
+
+
+func _evaluate_ai_and_friendly_fire(
+	space_state: PhysicsDirectSpaceState3D,
+	exclude_rids: Array[RID],
+	delta: float
+) -> Dictionary:
 	var band: Dictionary = _ai_config.get_weapon_band(_combat.get_ranged_category(), _combat.eff_max_range)
 	var engage_range: float = float(band["engage_range"])
 	var ideal_dist: float = float(band["ideal_dist"])
@@ -268,6 +282,24 @@ func _physics_process(delta: float) -> void:
 			)
 			_ff_sidestep_timer = _ai_config.friendly_fire_sidestep_commit_sec
 
+	return {
+		"has_threat": has_threat,
+		"threat_pos": threat_pos,
+		"threat_dist": threat_dist,
+		"has_los": has_los,
+		"ideal_dist": ideal_dist,
+		"kite_enter": kite_enter,
+		"ff_blocked": ff_blocked,
+	}
+
+
+func _execute_combat_actions(space_state: PhysicsDirectSpaceState3D, eval: Dictionary, delta: float) -> void:
+	var has_threat: bool = bool(eval["has_threat"])
+	var threat_pos: Vector3 = eval["threat_pos"] as Vector3
+	var threat_dist: float = float(eval["threat_dist"])
+	var has_los: bool = bool(eval["has_los"])
+	var ff_blocked: bool = bool(eval["ff_blocked"])
+
 	var want_show_ranged: bool = CompanionStateMachine.can_shoot(ai_state) or ai_state == CompanionStateMachine.AiState.RELOADING or _combat.is_reloading
 	if want_show_ranged != _show_ranged:
 		_show_ranged = want_show_ranged
@@ -297,6 +329,14 @@ func _physics_process(delta: float) -> void:
 		_combat.try_start_reload()
 	_set_aiming_emitted(is_actively_aiming)
 
+
+func _step_tactical_navigation_and_motion(
+	space_state: PhysicsDirectSpaceState3D,
+	exclude_rids: Array[RID],
+	eval: Dictionary,
+	swing_t: float,
+	delta: float
+) -> void:
 	var move_plan: Dictionary = CompanionTacticsLogic.compute_tactical_movement(
 		ai_state,
 		global_position,
@@ -304,11 +344,11 @@ func _physics_process(delta: float) -> void:
 		_leader_node.global_basis,
 		formation_offset,
 		hold_position,
-		threat_pos,
-		has_threat,
-		ideal_dist,
-		kite_enter,
-		ff_blocked,
+		eval["threat_pos"] as Vector3,
+		bool(eval["has_threat"]),
+		float(eval["ideal_dist"]),
+		float(eval["kite_enter"]),
+		bool(eval["ff_blocked"]),
 		_ff_sidestep_dir,
 		_combat.mobility_mult,
 		current_order,

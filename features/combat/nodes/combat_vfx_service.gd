@@ -19,6 +19,25 @@ func _ready() -> void:
 	EventBus.world_state_reset.connect(_on_world_state_reset)
 
 
+func _exit_tree() -> void:
+	if EventBus == null:
+		return
+	if EventBus.character_switched.is_connected(_on_character_switched):
+		EventBus.character_switched.disconnect(_on_character_switched)
+	if EventBus.shot_visual_requested.is_connected(_on_shot_visual_requested):
+		EventBus.shot_visual_requested.disconnect(_on_shot_visual_requested)
+	if EventBus.melee_attack_performed.is_connected(_on_melee_attack_performed):
+		EventBus.melee_attack_performed.disconnect(_on_melee_attack_performed)
+	if EventBus.hit_confirmed.is_connected(_on_hit_confirmed):
+		EventBus.hit_confirmed.disconnect(_on_hit_confirmed)
+	if EventBus.melee_outcome_triggered.is_connected(_on_melee_outcome_triggered):
+		EventBus.melee_outcome_triggered.disconnect(_on_melee_outcome_triggered)
+	if EventBus.noise_emitted.is_connected(_on_noise_emitted):
+		EventBus.noise_emitted.disconnect(_on_noise_emitted)
+	if EventBus.world_state_reset.is_connected(_on_world_state_reset):
+		EventBus.world_state_reset.disconnect(_on_world_state_reset)
+
+
 func bind_player(player: PlayerCombatController) -> void:
 	if player == null:
 		return

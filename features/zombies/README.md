@@ -16,13 +16,15 @@ Simulación de zombis y hordas en 3 niveles (`SimLod.Tier`) para 200+ entidades 
   - `ZombieAiLogic`: paso individual por estado (`VAULTING`, `KNOCKED_DOWN`, `GETTING_UP`, `ATTACK`, `CHASE`, `INVESTIGATE`, `WANDER`) y movimiento ligero `MID`/`FAR` con rodeo de muros (`resolve_light_move`).
   - `ZombieClipLogic`: mapeo puro del estado del zombi a claves de clip de animación.
   - `ZombieSimLogic`: coordinador LOD (`NEAR`/`MID`/`FAR`), registro de arquetipos, grilla espacial, colas de eventos y serialización (`to_dict`/`from_dict`).
+  - `ZombieBallisticsTracker`: estado puro de stats/categorías de tiradores, multiplicadores headshot por `weapon_id` y registro acotado de zombis `MID` perforados.
 - `components/`:
   - `ZombieObstacleSensor`: sondas físicas escalonadas en `NEAR`.
   - `ZombieLightMoveBlocker`: corrector de movimiento `MID`/`FAR` contra muros sin colisión física.
+  - `ZombieNearPool`: administración de pool de instancias `ZombieActor3D` en `NEAR` y destellos de impacto.
   - `ZombieActor3D`: `CharacterBody3D` en pool para `NEAR` (publica `alerted` y `attacking`).
   - `ZombieClipDriver`: adaptador de reproducción de clips esqueléticos sobre `AnimationPlayer` a partir de `ZombieClipLogic`.
   - `ZombieMultiMeshRenderer`: render por lotes `MultiMeshInstance3D` para `MID`.
-- `nodes/`: `ZombieService` (carga `horde_config.tres`, gestiona pools `NEAR`/`MID`, raycasts a distancia, foco de apuntado y `export_state`/`import_state`).
+- `nodes/`: `ZombieService` (carga `horde_config.tres`, orquesta `ZombieNearPool`, `ZombieMultiMeshRenderer`, `ZombieBallisticsTracker`, foco de apuntado y `export_state`/`import_state`).
 
 ## Eventos (`EventBus`)
 

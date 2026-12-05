@@ -28,6 +28,13 @@ func _ready() -> void:
 	apply_atmosphere(true)
 
 
+func _exit_tree() -> void:
+	if EventBus == null:
+		return
+	if EventBus.world_state_reset.is_connected(_on_world_state_reset):
+		EventBus.world_state_reset.disconnect(_on_world_state_reset)
+
+
 func bind_environment(p_world_env: WorldEnvironment, p_sun_light: DirectionalLight3D) -> void:
 	_world_env = p_world_env
 	_sun_light = p_sun_light

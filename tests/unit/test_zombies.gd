@@ -33,6 +33,7 @@ func run() -> void:
 	_test_blind_chase_updates_target_pos_on_own_noise()
 	_test_post_refactor_zombie_edge_cases()
 	_test_projectile_weapon_id_headshot_no_race()
+	_test_zombie_ballistics_tracker()
 
 
 func _test_mid_zombies_respect_move_blocker() -> void:
@@ -1245,6 +1246,43 @@ func _test_projectile_weapon_id_headshot_no_race() -> void:
 	assert_near(dmg_mid_crossbow, dmg_pistol * 1.8, 0.01, "MID projectile_segment_stepped applies crossbow headshot bonus after switching to pistol")
 
 	zs.free()
+
+
+func _test_zombie_ballistics_tracker() -> void:
+	var tracker := ZombieBallisticsTracker.new()
+	var catalog: Dictionary = GameDataCatalog.load_ranged_weapon_map()
+
+	assert_near(tracker.get_headshot_mult(&"unknown", &"pistol", catalog), 1.0, 0.001, "unknown shooter defaults to 1.0 headshot mult")
+
+	tracker.update_shooter_stats(&"p1", {
+		"headshot_damage_mult": 1.25,
+		"ranged_category_headshot_mult": {
+			int(RangedWeaponData.WeaponCategory.BOW_CROSSBOW): 2.0,
+			int(RangedWeaponData.WeaponCategory.PISTOL): 1.15,
+		}
+	})
+	tracker.record_shooter_weapon(&"p1", &"pistol", catalog)
+	assert_near(tracker.get_headshot_mult(&"p1", &"crossbow", catalog), 2.0, 0.001, "explicit weapon_id uses weapon category headshot mult")
+	assert_near(tracker.get_headshot_mult(&"p1", &"", catalog), 1.15, 0.001, "empty weapon_id falls back to recorded shooter category")
+
+	# Registro acotado de perforación MID (evicta el más antiguo al superar 64)
+	for i: int in ZombieBallisticsTracker.MAX_TRACKED_PIERCING_PROJECTILES + 2:
+		tracker.record_pierced_mid(100 + i, StringName("z_%d" % i))
+	assert_eq(tracker.pierced_mid_order.size(), ZombieBallisticsTracker.MAX_TRACKED_PIERCING_PROJECTILES, "caps tracked piercing projectiles at 64")
+	assert_true(tracker.get_pierced_mid(100).is_empty(), "oldest projectile entry is evicted once capacity is exceeded")
+	assert_true(tracker.get_pierced_mid(101).is_empty(), "second oldest projectile entry is evicted once capacity is exceeded")
+	assert_eq(tracker.get_pierced_mid(165), [&"z_65"], "latest projectile entry stays tracked")
+
+	tracker.record_pierced_mid(165, &"z_65")
+	assert_eq(tracker.get_pierced_mid(165).size(), 1, "does not duplicate same zombie_id for same projectile")
+
+	tracker.clear_projectiles()
+	assert_true(tracker.pierced_mid_order.is_empty(), "clear_projectiles empties MID piercing queue")
+	assert_true(tracker.shooter_stats.has(&"p1"), "clear_projectiles preserves shooter stats cache")
+
+	tracker.clear_all()
+	assert_true(tracker.shooter_stats.is_empty(), "clear_all wipes shooter stats")
+	assert_true(tracker.shooter_weapon_category.is_empty(), "clear_all wipes recorded categories")
 
 
 

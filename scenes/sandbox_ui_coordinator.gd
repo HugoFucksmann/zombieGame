@@ -255,6 +255,23 @@ func _wire_signals() -> void:
 	EventBus.load_game_completed.connect(_on_load_game_completed)
 
 
+func _exit_tree() -> void:
+	if EventBus == null:
+		return
+	if EventBus.character_progressed.is_connected(_on_live_data_event_3):
+		EventBus.character_progressed.disconnect(_on_live_data_event_3)
+	if EventBus.character_effective_stats_updated.is_connected(_on_live_data_event_2):
+		EventBus.character_effective_stats_updated.disconnect(_on_live_data_event_2)
+	if EventBus.character_loadout_updated.is_connected(_on_live_data_event_2):
+		EventBus.character_loadout_updated.disconnect(_on_live_data_event_2)
+	if EventBus.character_vitals_updated.is_connected(_on_live_vitals_event):
+		EventBus.character_vitals_updated.disconnect(_on_live_vitals_event)
+	if EventBus.character_died_permanently.is_connected(_on_character_died_permanently):
+		EventBus.character_died_permanently.disconnect(_on_character_died_permanently)
+	if EventBus.load_game_completed.is_connected(_on_load_game_completed):
+		EventBus.load_game_completed.disconnect(_on_load_game_completed)
+
+
 func _can_open_strategic_menu() -> bool:
 	if _community != null and _community.is_player_in_base():
 		return true

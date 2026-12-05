@@ -21,5 +21,5 @@ Progresión por personaje: tirada inicial `3d6` con overdrive (`3..20`), árbol 
 
 ## Eventos (`EventBus`)
 
-- **Escucha**: `character_switched`, `character_died_permanently`, `character_loadout_updated`, `entity_died`, `xp_awarded`, `world_state_reset`.
+- **Escucha**: `character_switched`, `character_died_permanently`, `character_loadout_updated`, `entity_died`, `world_state_reset`.
 - **Emite**: `skill_unlocked`, `stat_upgraded`, `character_progressed`, `character_effective_stats_updated`.

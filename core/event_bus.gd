@@ -28,7 +28,6 @@ signal expedition_squad_changed(community_id: StringName, active_id: StringName,
 signal companion_order_changed(char_id: StringName, order_id: StringName)
 
 # --- Progresión ---
-signal xp_awarded(char_id: StringName, amount: int)
 signal character_progressed(char_id: StringName, level: int, skill_points: int, stat_points: int)
 signal skill_unlocked(char_id: StringName, skill_id: StringName, new_rank: int)
 signal stat_upgraded(char_id: StringName, stat_id: StringName, new_level: int)

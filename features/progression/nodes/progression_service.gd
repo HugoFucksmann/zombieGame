@@ -18,8 +18,22 @@ func _ready() -> void:
 	EventBus.character_died_permanently.connect(_on_character_died_permanently)
 	EventBus.character_loadout_updated.connect(_on_character_loadout_updated)
 	EventBus.entity_died.connect(_on_entity_died)
-	EventBus.xp_awarded.connect(_on_xp_awarded)
 	EventBus.world_state_reset.connect(_on_world_state_reset)
+
+
+func _exit_tree() -> void:
+	if EventBus == null:
+		return
+	if EventBus.character_switched.is_connected(_on_character_switched):
+		EventBus.character_switched.disconnect(_on_character_switched)
+	if EventBus.character_died_permanently.is_connected(_on_character_died_permanently):
+		EventBus.character_died_permanently.disconnect(_on_character_died_permanently)
+	if EventBus.character_loadout_updated.is_connected(_on_character_loadout_updated):
+		EventBus.character_loadout_updated.disconnect(_on_character_loadout_updated)
+	if EventBus.entity_died.is_connected(_on_entity_died):
+		EventBus.entity_died.disconnect(_on_entity_died)
+	if EventBus.world_state_reset.is_connected(_on_world_state_reset):
+		EventBus.world_state_reset.disconnect(_on_world_state_reset)
 
 
 func _get_config() -> ProgressionConfigData:
@@ -122,10 +136,6 @@ func _on_entity_died(entity_id: StringName, entity_type: StringName, _position: 
 	if xp_amount <= 0:
 		return
 	grant_xp_to_active(xp_amount)
-
-
-func _on_xp_awarded(_char_id: StringName, amount: int) -> void:
-	grant_xp_to_active(amount)
 
 
 func _on_world_state_reset() -> void:
