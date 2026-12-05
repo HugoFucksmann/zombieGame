@@ -165,8 +165,22 @@ func _make_overlay_btn(text_val: String, tip: String) -> Button:
 	btn.tooltip_text = tip
 	btn.custom_minimum_size = Vector2(26.0, 24.0)
 	btn.focus_mode = Control.FOCUS_NONE
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.add_theme_font_size_override("font_size", 11)
-	DarkThemeFactory.style_tactical_button(btn, false)
+	var norm := StyleBoxFlat.new()
+	norm.bg_color = UiPalette.ROW_IDLE_BG
+	norm.border_color = Color(1.0, 1.0, 1.0, 0.14)
+	norm.set_border_width_all(1)
+	norm.set_corner_radius_all(0)
+	var hov := norm.duplicate() as StyleBoxFlat
+	hov.bg_color = UiPalette.ROW_HOT_BG
+	hov.border_color = UiPalette.ACCENT_CRIMSON
+	btn.add_theme_stylebox_override("normal", norm)
+	btn.add_theme_stylebox_override("hover", hov)
+	btn.add_theme_stylebox_override("pressed", hov)
+	btn.add_theme_stylebox_override("focus", hov)
+	btn.add_theme_color_override("font_color", UiPalette.TEXT_PRIMARY)
+	btn.add_theme_color_override("font_hover_color", UiPalette.TEXT_TITLE)
 	return btn
 
 

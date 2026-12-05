@@ -22,9 +22,13 @@ func _init() -> void:
 
 func _build_ui() -> void:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.055, 0.068, 0.090, 0.56)
-	sb.set_border_width_all(0)
-	sb.set_corner_radius_all(4)
+	sb.bg_color = Color(0.036, 0.042, 0.052, 0.86)
+	sb.border_color = UiPalette.ACCENT_CRIMSON
+	sb.border_width_left = 3
+	sb.border_width_top = 0
+	sb.border_width_right = 0
+	sb.border_width_bottom = 1
+	sb.set_corner_radius_all(0)
 	sb.content_margin_left = 14.0
 	sb.content_margin_top = 12.0
 	sb.content_margin_right = 14.0
@@ -40,7 +44,7 @@ func _build_ui() -> void:
 	_title_label = Label.new()
 	_title_label.text = "SELECCIONA UN NODO"
 	_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_title_label.add_theme_font_size_override("font_size", 20)
+	_title_label.add_theme_font_size_override("font_size", 19)
 	_title_label.modulate = SkillTreePalette.INSPECTOR_TITLE_COLOR
 	DarkThemeFactory.apply_text_outline(_title_label, 2)
 	col.add_child(_title_label)
@@ -67,7 +71,7 @@ func _build_ui() -> void:
 	meta_row.add_child(_branch_label)
 
 	var rule := ColorRect.new()
-	rule.color = Color(0.65, 0.70, 0.78, 0.20)
+	rule.color = Color(1.0, 1.0, 1.0, 0.12)
 	rule.custom_minimum_size = Vector2(0.0, 1.0)
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(rule)
@@ -87,9 +91,21 @@ func _build_ui() -> void:
 
 	_invest_skill_btn = Button.new()
 	_invest_skill_btn.text = "Adquirir"
-	_invest_skill_btn.custom_minimum_size = Vector2(142.0, 30.0)
+	_invest_skill_btn.custom_minimum_size = Vector2(148.0, 30.0)
 	_invest_skill_btn.focus_mode = Control.FOCUS_NONE
+	_invest_skill_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	DarkThemeFactory.style_tactical_button(_invest_skill_btn, true)
+	var buy_norm: StyleBoxFlat = DarkThemeFactory.make_button_style(true, "normal")
+	buy_norm.border_color = UiPalette.ACCENT_CRIMSON
+	buy_norm.border_width_left = 3
+	buy_norm.set_corner_radius_all(0)
+	var buy_hov: StyleBoxFlat = DarkThemeFactory.make_button_style(true, "hover")
+	buy_hov.border_color = Color(1.0, 0.72, 0.72, 0.96)
+	buy_hov.border_width_left = 3
+	buy_hov.set_corner_radius_all(0)
+	_invest_skill_btn.add_theme_stylebox_override("normal", buy_norm)
+	_invest_skill_btn.add_theme_stylebox_override("hover", buy_hov)
+	_invest_skill_btn.add_theme_stylebox_override("focus", buy_hov)
 	_invest_skill_btn.pressed.connect(func() -> void:
 		if _selected_skill_id != &"":
 			invest_requested.emit(_selected_skill_id)

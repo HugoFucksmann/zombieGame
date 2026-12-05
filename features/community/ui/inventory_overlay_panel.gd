@@ -206,7 +206,12 @@ func _build() -> void:
 	stash_scroll.add_child(_stash_grid_view)
 	_connect_grid_signals(_stash_grid_view)
 
-	_window_frame.add_child(UiCornerReticleFrame.new(10.0, Color(0.62, 0.68, 0.76, 0.36)))
+	var top_accent := ColorRect.new()
+	top_accent.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top_accent.offset_bottom = 2.0
+	top_accent.color = Color(UiPalette.ACCENT_CRIMSON.r, UiPalette.ACCENT_CRIMSON.g, UiPalette.ACCENT_CRIMSON.b, 0.72)
+	top_accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_window_frame.add_child(top_accent)
 
 
 func _on_visibility_changed() -> void:

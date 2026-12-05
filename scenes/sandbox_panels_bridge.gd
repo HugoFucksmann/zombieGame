@@ -147,11 +147,6 @@ func _bind_community_panel(community: CommunityService, menu_router: MenuRouter,
 	_community_panel.companion_order_requested.connect(func(id: StringName, oid: StringName) -> void:
 		community.set_companion_order(id, oid)
 	)
-	_community_panel.simulate_permadeath_requested.connect(func(id: StringName) -> void:
-		community.kill_member_permanently(id)
-		if on_refresh.is_valid():
-			on_refresh.call()
-	)
 	_community_panel.close_requested.connect(func() -> void:
 		menu_router.close_window(&"community")
 	)

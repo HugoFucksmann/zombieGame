@@ -1,9 +1,9 @@
 class_name ProgressionPanel
 extends VBoxContainer
 
-## Panel de progresión:
+## Panel de progresión PC:
 ## - Modo Habilidades: lienzo 360° a pantalla completa con inspector flotante y HUD inferior integrado.
-## - Modo Atributos: cabecera de XP/puntos + ProgressionAttributesView con barras graduadas y resumen efectivo.
+## - Modo Atributos: banda plana superior de XP/puntos + ProgressionAttributesView sin cajas pesadas.
 
 signal skill_invest_requested(char_id: StringName, skill_id: StringName)
 signal stat_invest_requested(char_id: StringName, stat_id: StringName)
@@ -40,7 +40,7 @@ func _build_layout() -> void:
 
 	var columns := HBoxContainer.new()
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	columns.add_theme_constant_override("separation", 16)
+	columns.add_theme_constant_override("separation", 18)
 	add_child(columns)
 
 	_left_box = _build_skill_tree_box()
@@ -56,7 +56,17 @@ func _build_layout() -> void:
 
 func _build_top_bar() -> PanelContainer:
 	var top_bar_panel := PanelContainer.new()
-	top_bar_panel.add_theme_stylebox_override("panel", DarkThemeFactory.make_dark_glass_style(0.58, UiPalette.BORDER_RECESSED, 12))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UiPalette.ROW_IDLE_BG
+	sb.border_color = UiPalette.ACCENT_CRIMSON
+	sb.border_width_left = 3
+	sb.border_width_bottom = 1
+	sb.set_corner_radius_all(0)
+	sb.content_margin_left = 14.0
+	sb.content_margin_top = 10.0
+	sb.content_margin_right = 14.0
+	sb.content_margin_bottom = 10.0
+	top_bar_panel.add_theme_stylebox_override("panel", sb)
 
 	var top_v := VBoxContainer.new()
 	top_v.add_theme_constant_override("separation", 8)
@@ -70,26 +80,27 @@ func _build_top_bar() -> PanelContainer:
 	_header_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_header_label.add_theme_font_size_override("font_size", 15)
 	_header_label.modulate = UiPalette.TEXT_TITLE
-	_header_label.text = "Superviviente"
+	_header_label.text = "SUPERVIVIENTE"
 	top_row.add_child(_header_label)
 
 	_points_label = Label.new()
-	_points_label.add_theme_font_size_override("font_size", 12)
+	_points_label.add_theme_font_size_override("font_size", 11)
 	_points_label.modulate = UiPalette.TEXT_SECONDARY
-	_points_label.text = "Pts. Árbol: 0 · Pts. Stats: 0"
+	_points_label.text = "XP 0/100  ·  Árbol 0  ·  Stats 0"
 	top_row.add_child(_points_label)
 
 	if OS.is_debug_build():
 		var xp_btn := Button.new()
 		xp_btn.text = "+50 XP"
 		xp_btn.tooltip_text = "Otorgar 50 XP de prueba al personaje activo"
-		xp_btn.custom_minimum_size = Vector2(78, 28)
+		xp_btn.custom_minimum_size = Vector2(74, 26)
+		xp_btn.focus_mode = Control.FOCUS_NONE
 		DarkThemeFactory.style_tactical_button(xp_btn, false)
 		xp_btn.pressed.connect(func() -> void: test_xp_requested.emit())
 		top_row.add_child(xp_btn)
 
-	_xp_bar = UiSegmentedStatBar.new(0.0, 100.0, 0.0, UiPalette.XP_BAR_FILL, 10)
-	_xp_bar.custom_minimum_size = Vector2(0, 10)
+	_xp_bar = UiSegmentedStatBar.new(0.0, 100.0, 0.0, UiPalette.ACCENT_CRIMSON, 10)
+	_xp_bar.custom_minimum_size = Vector2(0, 6)
 	top_v.add_child(_xp_bar)
 
 	return top_bar_panel
@@ -128,13 +139,13 @@ func set_view_mode(mode: int) -> void:
 		ViewMode.ATTRIBUTES:
 			if _top_bar_panel != null:
 				_top_bar_panel.visible = true
-			add_theme_constant_override("separation", 10)
+			add_theme_constant_override("separation", 14)
 			_left_box.visible = false
 			_attributes_view.visible = true
 		_:
 			if _top_bar_panel != null:
 				_top_bar_panel.visible = true
-			add_theme_constant_override("separation", 10)
+			add_theme_constant_override("separation", 14)
 			_left_box.visible = true
 			_attributes_view.visible = true
 
@@ -145,13 +156,13 @@ func refresh(prog: CharacterProgressionLogic, char_name: String, _is_active: boo
 	var char_changed: bool = (_current_char_id != prog.char_id)
 	_current_char_id = prog.char_id
 	var cap_tag: String = " (MÁX)" if prog.level >= prog.get_max_level() else ""
-	_header_label.text = "%s · Nv.%d%s" % [
-		char_name,
+	_header_label.text = "%s · NV.%d%s" % [
+		char_name.to_upper(),
 		prog.level,
 		cap_tag,
 	]
-	_xp_bar.set_values(0.0, float(maxi(1, prog.xp_to_next)), float(prog.xp), UiPalette.XP_BAR_FILL, 10)
-	_points_label.text = "XP %d/%d  ·  Árbol %d  ·  Stats %d" % [
+	_xp_bar.set_values(0.0, float(maxi(1, prog.xp_to_next)), float(prog.xp), UiPalette.ACCENT_CRIMSON, 10)
+	_points_label.text = "XP %d/%d  ·  ÁRBOL %d  ·  STATS %d" % [
 		prog.xp,
 		prog.xp_to_next,
 		prog.available_skill_points,

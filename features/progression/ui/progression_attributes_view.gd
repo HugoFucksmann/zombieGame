@@ -1,8 +1,8 @@
 class_name ProgressionAttributesView
 extends HBoxContainer
 
-## Subvista de Atributos Base y Estadísticas Efectivas del superviviente:
-## muestra tarjetas de mejora con barras graduadas y un resumen limpio de estadísticas.
+## Subvista PC de Atributos Base y Estadísticas Efectivas del superviviente:
+## filas planas sin cajas pesadas con barra graduada, acento carmesí al invertir y resumen limpio.
 
 signal stat_invest_requested(stat_id: StringName)
 
@@ -17,42 +17,50 @@ func _ready() -> void:
 func _build_ui() -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_theme_constant_override("separation", 24)
+	add_theme_constant_override("separation", 28)
 
 	var stats_col := VBoxContainer.new()
 	stats_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stats_col.size_flags_stretch_ratio = 1.05
-	stats_col.add_theme_constant_override("separation", 10)
+	stats_col.add_theme_constant_override("separation", 8)
 	add_child(stats_col)
 
-	stats_col.add_child(UiChrome.make_section_header("ATRIBUTOS DEL PERSONAJE", "MEJORAS", 12))
+	stats_col.add_child(UiChrome.make_section_header("ATRIBUTOS DEL PERSONAJE", "MEJORAS", 11))
 
 	_stats_box = VBoxContainer.new()
 	_stats_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_stats_box.add_theme_constant_override("separation", 10)
+	_stats_box.add_theme_constant_override("separation", 4)
 	stats_col.add_child(_stats_box)
 
 	var summary_col := VBoxContainer.new()
 	summary_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	summary_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	summary_col.add_theme_constant_override("separation", 10)
+	summary_col.add_theme_constant_override("separation", 8)
 	add_child(summary_col)
 
-	summary_col.add_child(UiChrome.make_section_header("ESTADÍSTICAS EFECTIVAS", "COMBATE & EQUIPO", 12))
+	summary_col.add_child(UiChrome.make_section_header("ESTADÍSTICAS EFECTIVAS", "COMBATE & EQUIPO", 11))
 
 	var role_box := PanelContainer.new()
 	role_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	role_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	role_box.add_theme_stylebox_override("panel", DarkThemeFactory.make_dark_glass_style(0.62, UiPalette.BORDER_RECESSED, 16))
+	var role_sb := StyleBoxFlat.new()
+	role_sb.bg_color = UiPalette.ROW_IDLE_BG
+	role_sb.border_color = UiPalette.SECTION_LINE
+	role_sb.border_width_left = 2
+	role_sb.border_width_bottom = 1
+	role_sb.set_corner_radius_all(0)
+	role_sb.content_margin_left = 16.0
+	role_sb.content_margin_top = 14.0
+	role_sb.content_margin_right = 16.0
+	role_sb.content_margin_bottom = 14.0
+	role_box.add_theme_stylebox_override("panel", role_sb)
 	summary_col.add_child(role_box)
 
 	_role_summary_label = Label.new()
 	_role_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_role_summary_label.add_theme_font_size_override("font_size", 13)
+	_role_summary_label.add_theme_font_size_override("font_size", 12)
 	_role_summary_label.modulate = UiPalette.TEXT_PRIMARY
 	role_box.add_child(_role_summary_label)
-
-	role_box.add_child(UiCornerReticleFrame.new(10.0, UiPalette.BRACKET_ACCENT))
 
 
 func refresh(prog: CharacterProgressionLogic) -> void:
@@ -61,6 +69,37 @@ func refresh(prog: CharacterProgressionLogic) -> void:
 	var eff: Dictionary = prog.compute_effective_stats()
 	_rebuild_stats(prog, eff)
 	_refresh_role_summary(prog, eff)
+
+
+func _make_stat_row_style(can_invest: bool) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UiPalette.ROW_HOT_BG if can_invest else UiPalette.ROW_IDLE_BG
+	sb.border_color = UiPalette.ACCENT_CRIMSON if can_invest else Color(1.0, 1.0, 1.0, 0.08)
+	sb.border_width_left = 3 if can_invest else 0
+	sb.border_width_bottom = 1
+	sb.set_corner_radius_all(0)
+	sb.content_margin_left = 12.0
+	sb.content_margin_top = 8.0
+	sb.content_margin_right = 10.0
+	sb.content_margin_bottom = 8.0
+	return sb
+
+
+func _style_invest_button(btn: Button, can_invest: bool) -> void:
+	DarkThemeFactory.style_tactical_button(btn, can_invest)
+	if not can_invest:
+		return
+	var n_sb: StyleBoxFlat = DarkThemeFactory.make_button_style(true, "normal")
+	n_sb.border_color = UiPalette.ACCENT_CRIMSON
+	n_sb.border_width_left = 2
+	n_sb.set_corner_radius_all(0)
+	var h_sb: StyleBoxFlat = DarkThemeFactory.make_button_style(true, "hover")
+	h_sb.border_color = Color(1.0, 0.72, 0.72, 0.96)
+	h_sb.border_width_left = 2
+	h_sb.set_corner_radius_all(0)
+	btn.add_theme_stylebox_override("normal", n_sb)
+	btn.add_theme_stylebox_override("hover", h_sb)
+	btn.add_theme_stylebox_override("focus", h_sb)
 
 
 func _rebuild_stats(prog: CharacterProgressionLogic, eff: Dictionary) -> void:
@@ -75,33 +114,36 @@ func _rebuild_stats(prog: CharacterProgressionLogic, eff: Dictionary) -> void:
 		var lvl: int = int(prog.stat_upgrade_levels.get(stat_id, 0))
 		var max_pts: int = prog.get_stat_max_points(stat_id)
 		var at_cap: bool = lvl >= max_pts
+		var can_invest: bool = prog.can_invest_stat(stat_id)
 		var is_dr: bool = (stat_id == StatDefinitionData.STAT_DAMAGE_REDUCTION)
 		var is_carry: bool = (stat_id == StatDefinitionData.STAT_CARRY_CAPACITY)
 
-		var card := PanelContainer.new()
-		card.add_theme_stylebox_override("panel", DarkThemeFactory.make_dark_glass_style(0.64, UiPalette.BORDER_SLOT, 12))
-		_stats_box.add_child(card)
+		var row_panel := PanelContainer.new()
+		row_panel.add_theme_stylebox_override("panel", _make_stat_row_style(can_invest))
+		_stats_box.add_child(row_panel)
 
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
-		card.add_child(row)
+		row_panel.add_child(row)
 
 		var lbl := Label.new()
 		lbl.custom_minimum_size = Vector2(246, 0)
-		lbl.add_theme_font_size_override("font_size", 13)
-		lbl.modulate = UiPalette.TEXT_PRIMARY
+		lbl.add_theme_font_size_override("font_size", 12)
+		lbl.modulate = UiPalette.TEXT_TITLE if can_invest else UiPalette.TEXT_PRIMARY
 		row.add_child(lbl)
 
 		var bar := UiSegmentedStatBar.new(0.0, 100.0, 0.0, UiPalette.STATUS_OK, 6)
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		bar.custom_minimum_size = Vector2(0, 14)
+		bar.custom_minimum_size = Vector2(0, 8)
 		row.add_child(bar)
 
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(72, 32)
-		DarkThemeFactory.style_tactical_button(btn, prog.can_invest_stat(stat_id))
-		btn.disabled = not prog.can_invest_stat(stat_id)
+		btn.custom_minimum_size = Vector2(74, 28)
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		_style_invest_button(btn, can_invest)
+		btn.disabled = not can_invest
 		var st_id: StringName = stat_id
 		btn.pressed.connect(func() -> void: stat_invest_requested.emit(st_id))
 		row.add_child(btn)
@@ -109,14 +151,14 @@ func _rebuild_stats(prog: CharacterProgressionLogic, eff: Dictionary) -> void:
 		if is_dr:
 			var dr_pct: int = int(roundf(float(eff.get("damage_reduction", 0.0)) * 100.0))
 			lbl.text = "%s: %d%% (%d/%d)" % [StatDefinitionData.get_stat_label(stat_id), dr_pct, lvl, max_pts]
-			bar.set_values(0.0, float(roundf(prog.config.max_damage_reduction * 100.0)), float(dr_pct), Color(0.38, 0.62, 0.82, 0.96), 5)
+			bar.set_values(0.0, float(roundf(prog.config.max_damage_reduction * 100.0)), float(dr_pct), Color(0.46, 0.68, 0.86, 0.96), 5)
 			btn.text = "MÁX" if at_cap else "+%.1f%%" % (prog.config.get_stat_point_bonus(stat_id) * 100.0)
 		else:
 			var base_roll: int = int(prog.rolled_base_stats.get(stat_id, prog.config.stat_roll_neutral))
 			var tree_pts: int = int(tree_pts_map.get(stat_id, 0))
 			var eff_roll: int = base_roll + tree_pts
 			var roll_str: String = "%d+%d" % [base_roll, tree_pts] if tree_pts > 0 else "%d" % base_roll
-			bar.set_values(roll_min_f, roll_max_f + float(max_pts), float(eff_roll + lvl), Color(0.46, 0.68, 0.42, 0.96), 6)
+			bar.set_values(roll_min_f, roll_max_f + float(max_pts), float(eff_roll + lvl), Color(0.56, 0.76, 0.48, 0.96), 6)
 			if is_carry:
 				var bonus_rows: int = prog.config.get_carry_roll_bonus_rows(eff_roll) + prog.config.get_carry_points_bonus_rows(lvl)
 				lbl.text = "%s: %s (+%df · %d/%d)" % [StatDefinitionData.get_stat_label(stat_id), roll_str, bonus_rows, lvl, max_pts]
