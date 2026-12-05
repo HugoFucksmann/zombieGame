@@ -3,7 +3,7 @@ extends Control
 
 ## Pantalla de creación del personaje principal en 2 pasos sencillos:
 ## 1) Nombre + elección de aspecto/skin (con preview 3D en vivo junto a la fogata).
-## 2) Tirada 4d6 de atributos base, resumen de identidad y confirmación.
+## 2) Tirada 3d6 (3..20) de atributos base, resumen de identidad y confirmación.
 
 signal character_confirmed(display_name: String, skin_id: StringName, rolled_stats: Dictionary)
 signal back_requested()
@@ -225,12 +225,12 @@ func _build_step_identity(parent: VBoxContainer) -> void:
 	cta_row.add_theme_constant_override("separation", 10)
 	_step_identity_box.add_child(cta_row)
 
-	var back_btn := UiChrome.HorrorMenuButton.new("VOLVER", &"action_back", false, "ESC", 44.0)
+	var back_btn := UiHorrorMenuButton.new("VOLVER", &"action_back", false, "ESC", 44.0)
 	back_btn.custom_minimum_size = Vector2(150.0, 44.0)
 	back_btn.pressed.connect(func() -> void: back_requested.emit())
 	cta_row.add_child(back_btn)
 
-	var next_btn := UiChrome.HorrorMenuButton.new("SIGUIENTE: TIRADA", &"action_continue", true, "ENTER", 46.0)
+	var next_btn := UiHorrorMenuButton.new("SIGUIENTE: TIRADA", &"action_continue", true, "ENTER", 46.0)
 	next_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	next_btn.pressed.connect(func() -> void: _set_step(CreatorStep.STATS))
 	cta_row.add_child(next_btn)
@@ -303,7 +303,7 @@ func _build_step_stats(parent: VBoxContainer) -> void:
 	kit_lbl.modulate = UiPalette.TEXT_SECONDARY
 	_step_stats_box.add_child(kit_lbl)
 
-	# Tarjeta de atributos 4d6
+	# Tarjeta de atributos 3d6 (3..20)
 	var stats_card := PanelContainer.new()
 	stats_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stats_card.add_theme_stylebox_override(
@@ -321,7 +321,7 @@ func _build_step_stats(parent: VBoxContainer) -> void:
 	stats_v.add_child(roll_hdr)
 
 	var roll_title := Label.new()
-	roll_title.text = "ATRIBUTOS 4d6"
+	roll_title.text = "ATRIBUTOS 3d6"
 	roll_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	roll_title.add_theme_font_size_override("font_size", 12)
 	roll_title.modulate = UiPalette.TEXT_SECTION
@@ -337,7 +337,7 @@ func _build_step_stats(parent: VBoxContainer) -> void:
 	_total_label.add_theme_font_size_override("font_size", 12)
 	roll_hdr.add_child(_total_label)
 
-	var reroll_btn := UiChrome.make_icon_button(&"action_reset", "Volver a tirar dados 4d6", Vector2(30.0, 28.0), false)
+	var reroll_btn := UiChrome.make_icon_button(&"action_reset", "Volver a tirar dados 3d6", Vector2(30.0, 28.0), false)
 	reroll_btn.pressed.connect(_reroll_stats)
 	roll_hdr.add_child(reroll_btn)
 
@@ -350,12 +350,12 @@ func _build_step_stats(parent: VBoxContainer) -> void:
 	cta_row.add_theme_constant_override("separation", 10)
 	_step_stats_box.add_child(cta_row)
 
-	var prev_step_btn := UiChrome.HorrorMenuButton.new("ATRÁS", &"action_back", false, "ESC", 44.0)
+	var prev_step_btn := UiHorrorMenuButton.new("ATRÁS", &"action_back", false, "ESC", 44.0)
 	prev_step_btn.custom_minimum_size = Vector2(150.0, 44.0)
 	prev_step_btn.pressed.connect(func() -> void: _set_step(CreatorStep.IDENTITY))
 	cta_row.add_child(prev_step_btn)
 
-	var confirm_btn := UiChrome.HorrorMenuButton.new("ENTRAR A LA ZONA", &"action_continue", true, "", 46.0)
+	var confirm_btn := UiHorrorMenuButton.new("ENTRAR A LA ZONA", &"action_continue", true, "", 46.0)
 	confirm_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	confirm_btn.pressed.connect(_on_confirm_pressed)
 	cta_row.add_child(confirm_btn)
@@ -372,7 +372,7 @@ func _set_step(step: int) -> void:
 		_step_subtitle.text = (
 			"PASO 1 DE 2 · IDENTIDAD Y ASPECTO"
 			if is_identity
-			else "PASO 2 DE 2 · TIRADA DE ATRIBUTOS 4d6"
+			else "PASO 2 DE 2 · TIRADA DE ATRIBUTOS 3d6"
 		)
 	if not is_identity:
 		_refresh_summary_header()
@@ -394,7 +394,7 @@ func _reroll_stats() -> void:
 	_roll_count += 1
 	if _roll_count_label != null:
 		_roll_count_label.text = "#%d" % _roll_count
-	_rolled_stats = StatDefinitionData.roll_all_4d6()
+	_rolled_stats = StatDefinitionData.roll_all_3d6_rare_20()
 	var total: int = 0
 	for k: StringName in StatDefinitionData.ROLLED_STAT_ORDER:
 		total += int(_rolled_stats[k])
@@ -424,7 +424,7 @@ func _reroll_stats() -> void:
 			bar_col = UiPalette.STATUS_DANGER
 			num_col = Color(0.90, 0.55, 0.52, 1.0)
 
-		var bar := UiChrome.SegmentedStatBar.new(3.0, 18.0, float(val), bar_col, 5)
+		var bar := UiSegmentedStatBar.new(3.0, 20.0, float(val), bar_col, 5)
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bar.custom_minimum_size = Vector2(0.0, 12.0)

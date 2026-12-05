@@ -17,7 +17,7 @@ enum ViewMode {
 
 var _top_bar_panel: PanelContainer
 var _header_label: Label
-var _xp_bar: UiChrome.SegmentedStatBar
+var _xp_bar: UiSegmentedStatBar
 var _points_label: Label
 var _left_box: VBoxContainer
 var _attributes_view: ProgressionAttributesView
@@ -89,7 +89,7 @@ func _build_top_bar() -> PanelContainer:
 		xp_btn.pressed.connect(func() -> void: test_xp_requested.emit())
 		top_row.add_child(xp_btn)
 
-	_xp_bar = UiChrome.SegmentedStatBar.new(0.0, 100.0, 0.0, UiPalette.XP_BAR_FILL, 10)
+	_xp_bar = UiSegmentedStatBar.new(0.0, 100.0, 0.0, UiPalette.XP_BAR_FILL, 10)
 	_xp_bar.custom_minimum_size = Vector2(0, 10)
 	top_v.add_child(_xp_bar)
 

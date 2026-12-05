@@ -177,7 +177,7 @@ func _build_interact_prompt() -> void:
 	var ico := chip["icon"] as TextureRect
 	ico.modulate = Color(0.98, 0.86, 0.45, 1.0)
 	_interact_prompt.add_child(row)
-	_interact_prompt.add_child(UiChrome.CornerReticleFrame.new(5.0, UiPalette.HORROR_EMBER))
+	_interact_prompt.add_child(UiCornerReticleFrame.new(5.0, UiPalette.HORROR_EMBER))
 
 
 func _build_alert_banner() -> void:

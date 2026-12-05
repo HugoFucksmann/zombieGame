@@ -13,7 +13,7 @@ var _title_label: Label
 var _message_label: Label
 var _confirm_btn: Button
 var _cancel_btn: Button
-var _reticle_frame: UiChrome.CornerReticleFrame
+var _reticle_frame: UiCornerReticleFrame
 
 
 func _init() -> void:
@@ -119,7 +119,7 @@ func _build_ui() -> void:
 	_confirm_btn.pressed.connect(_on_confirm_pressed)
 	btn_row.add_child(_confirm_btn)
 
-	_reticle_frame = UiChrome.CornerReticleFrame.new(10.0, UiPalette.BRACKET_ACCENT)
+	_reticle_frame = UiCornerReticleFrame.new(10.0, UiPalette.BRACKET_ACCENT)
 	card.add_child(_reticle_frame)
 
 

@@ -44,8 +44,6 @@ signal character_recruited(char_id: StringName, community_id: StringName, skin_i
 signal character_switched(new_active_id: StringName, previous_active_id: StringName)
 signal character_died_permanently(char_id: StringName, community_id: StringName)
 signal expedition_squad_changed(community_id: StringName, active_id: StringName, companion_ids: Array[StringName])
-signal character_switch_requested(target_char_id: StringName)
-signal quick_switch_companion_requested()
 signal companion_order_requested(target_char_id: StringName, order_id: StringName, world_pos: Vector3)
 signal companion_order_changed(char_id: StringName, order_id: StringName)
 
@@ -69,8 +67,6 @@ signal loot_collected(char_id: StringName, pickup_type: StringName, amount: int)
 signal system_notification(message: String)
 
 # --- Guardado y estado global ---
-signal save_game_requested(slot_name: String)
-signal load_game_requested(slot_name: String)
 signal save_game_completed(slot_name: String, success: bool, message: String)
 signal load_game_completed(slot_name: String, success: bool, message: String)
 signal world_state_reset()

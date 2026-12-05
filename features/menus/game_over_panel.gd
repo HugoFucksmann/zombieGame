@@ -9,7 +9,7 @@ signal retry_requested()
 signal main_menu_requested()
 
 var _load_error_label: Label
-var _load_last_btn: UiChrome.HorrorMenuButton
+var _load_last_btn: UiHorrorMenuButton
 
 
 func _init() -> void:
@@ -77,20 +77,20 @@ func _build_ui() -> void:
 	_load_error_label.visible = false
 	vbox.add_child(_load_error_label)
 
-	_load_last_btn = UiChrome.HorrorMenuButton.new("CARGAR", &"action_load", false, "F9", 44.0)
+	_load_last_btn = UiHorrorMenuButton.new("CARGAR", &"action_load", false, "F9", 44.0)
 	_load_last_btn.visible = false
 	_load_last_btn.pressed.connect(func() -> void: load_save_requested.emit())
 	vbox.add_child(_load_last_btn)
 
-	var retry_btn := UiChrome.HorrorMenuButton.new("REINICIAR", &"action_restart", true, "", 46.0)
+	var retry_btn := UiHorrorMenuButton.new("REINICIAR", &"action_restart", true, "", 46.0)
 	retry_btn.pressed.connect(func() -> void: retry_requested.emit())
 	vbox.add_child(retry_btn)
 
-	var main_menu_btn := UiChrome.HorrorMenuButton.new("MENÚ PRINCIPAL", &"action_home", false, "", 42.0)
+	var main_menu_btn := UiHorrorMenuButton.new("MENÚ PRINCIPAL", &"action_home", false, "", 42.0)
 	main_menu_btn.pressed.connect(func() -> void: main_menu_requested.emit())
 	vbox.add_child(main_menu_btn)
 
-	card.add_child(UiChrome.CornerReticleFrame.new(12.0, Color(0.86, 0.32, 0.30, 0.68)))
+	card.add_child(UiCornerReticleFrame.new(12.0, Color(0.86, 0.32, 0.30, 0.68)))
 
 
 func show_load_error(message: String) -> void:

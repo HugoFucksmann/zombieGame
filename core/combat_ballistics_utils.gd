@@ -104,20 +104,28 @@ static func resolve_hitscan_ray(
 		if (cur_origin - fire_origin).dot(dir_norm) >= max_range:
 			break
 
-	var effective_mid_range: float = fire_origin.distance_to(impact_pos) if blocked_by_geometry else max_range
-	if emit_mid_shot and not hit_entity and effective_mid_range > 0.0:
+	var mid_origin: Vector3 = cur_origin if entities_hit > 0 else fire_origin
+	var effective_mid_range: float = 0.0
+	if entities_hit < max_entity_hits:
+		if blocked_by_geometry:
+			effective_mid_range = maxf(0.0, mid_origin.distance_to(impact_pos))
+		else:
+			effective_mid_range = maxf(0.0, max_range - fire_origin.distance_to(mid_origin))
+
+	if emit_mid_shot and entities_hit < max_entity_hits and effective_mid_range > 0.0:
 		var mid_state := {"hit": false, "pos": impact_pos}
 		var mid_cb := func(hit_shooter_id: StringName, mid_pos: Vector3) -> void:
 			if hit_shooter_id == shooter_id:
 				mid_state["hit"] = true
 				mid_state["pos"] = mid_pos
 		EventBus.mid_shot_hit.connect(mid_cb)
-		EventBus.shot_fired.emit(shooter_id, fire_origin, dir_norm, weapon_id, effective_mid_range, damage)
+		EventBus.shot_fired.emit(shooter_id, mid_origin, dir_norm, weapon_id, effective_mid_range, damage)
 		EventBus.mid_shot_hit.disconnect(mid_cb)
 		if bool(mid_state["hit"]):
 			mid_hit = true
 			hit_any = true
 			hit_entity = true
+			entities_hit += 1
 			impact_pos = mid_state["pos"] as Vector3
 
 	return {

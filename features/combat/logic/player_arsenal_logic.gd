@@ -229,6 +229,13 @@ func _rebuild_slots(allowed: Array, slot_indices: Array[int], slot_eff_stats: Ar
 		var wl := RangedWeaponLogic.new(wdata)
 		if i < slot_eff_stats.size() and slot_eff_stats[i] is Dictionary:
 			wl.apply_mod_stats(slot_eff_stats[i] as Dictionary)
+		if _last_stats != null:
+			var cat: int = int(wdata.category)
+			wl.apply_character_multipliers(
+				_last_stats.get_fire_rate_mult(cat),
+				_last_stats.get_magazine_size_mult(cat),
+				_last_stats.get_max_range_mult(cat)
+			)
 		var loaded_mag: int = LoadoutSnapshotUtils.resolve_slot_mag_ammo(loadout, i, wid, -1)
 		if loaded_mag >= 0:
 			wl.current_ammo = clampi(loaded_mag, 0, wl.effective_magazine_size)

@@ -5,7 +5,7 @@ extends PanelContainer
 ## ícono/munición del arma activa, stamina segmentada, chips icónicos de melee/botiquín/postura/linterna/esquive
 ## y keycaps opcionales controlados por `GameSettings.should_show_hud_hints()`.
 
-var _stamina_bar: UiChrome.SegmentedStatBar
+var _stamina_bar: UiSegmentedStatBar
 var _ranged_icon: TextureRect
 var _reload_icon: TextureRect
 var _melee_icon: TextureRect
@@ -100,7 +100,7 @@ func _build_ui() -> void:
 	stam_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stam_row.add_child(stam_ico)
 
-	_stamina_bar = UiChrome.SegmentedStatBar.new(0.0, 100.0, 100.0, UiPalette.STAMINA_BAR_FILL, 5)
+	_stamina_bar = UiSegmentedStatBar.new(0.0, 100.0, 100.0, UiPalette.STAMINA_BAR_FILL, 5)
 	_stamina_bar.custom_minimum_size = Vector2(174.0, 8.0)
 	_stamina_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_stamina_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -181,7 +181,7 @@ func _build_ui() -> void:
 	dodge_row.move_child(_dodge_bar, 1)
 	sub_row.add_child(dodge_row)
 
-	add_child(UiChrome.CornerReticleFrame.new(6.0, Color(UiPalette.BRACKET_ACCENT.r, UiPalette.BRACKET_ACCENT.g, UiPalette.BRACKET_ACCENT.b, 0.34)))
+	add_child(UiCornerReticleFrame.new(6.0, Color(UiPalette.BRACKET_ACCENT.r, UiPalette.BRACKET_ACCENT.g, UiPalette.BRACKET_ACCENT.b, 0.34)))
 	_apply_hint_visibility()
 
 

@@ -52,7 +52,7 @@ func _build_ui() -> void:
 	_role_summary_label.modulate = UiPalette.TEXT_PRIMARY
 	role_box.add_child(_role_summary_label)
 
-	role_box.add_child(UiChrome.CornerReticleFrame.new(10.0, UiPalette.BRACKET_ACCENT))
+	role_box.add_child(UiCornerReticleFrame.new(10.0, UiPalette.BRACKET_ACCENT))
 
 
 func refresh(prog: CharacterProgressionLogic) -> void:
@@ -92,7 +92,7 @@ func _rebuild_stats(prog: CharacterProgressionLogic, eff: Dictionary) -> void:
 		lbl.modulate = UiPalette.TEXT_PRIMARY
 		row.add_child(lbl)
 
-		var bar := UiChrome.SegmentedStatBar.new(0.0, 100.0, 0.0, UiPalette.STATUS_OK, 6)
+		var bar := UiSegmentedStatBar.new(0.0, 100.0, 0.0, UiPalette.STATUS_OK, 6)
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bar.custom_minimum_size = Vector2(0, 14)

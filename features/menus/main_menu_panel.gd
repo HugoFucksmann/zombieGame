@@ -10,8 +10,8 @@ signal new_game_requested()
 signal options_requested()
 signal quit_requested()
 
-var _continue_btn: UiChrome.HorrorMenuButton
-var _new_game_btn: UiChrome.HorrorMenuButton
+var _continue_btn: UiHorrorMenuButton
+var _new_game_btn: UiHorrorMenuButton
 var _save_chip: HBoxContainer
 var _save_dot: ColorRect
 var _save_info_label: Label
@@ -141,7 +141,7 @@ func _build_ui() -> void:
 	nav_v.add_theme_constant_override("separation", 8)
 	root_v.add_child(nav_v)
 
-	_continue_btn = UiChrome.HorrorMenuButton.new("CONTINUAR", &"action_continue", true, "", 50.0)
+	_continue_btn = UiHorrorMenuButton.new("CONTINUAR", &"action_continue", true, "", 50.0)
 	_continue_btn.visible = false
 	_continue_btn.pressed.connect(func() -> void: continue_requested.emit())
 	nav_v.add_child(_continue_btn)
@@ -176,17 +176,17 @@ func _build_ui() -> void:
 	_save_error_label.visible = false
 	nav_v.add_child(_save_error_label)
 
-	_new_game_btn = UiChrome.HorrorMenuButton.new("NUEVA PARTIDA", &"action_new_game", true, "", 48.0)
+	_new_game_btn = UiHorrorMenuButton.new("NUEVA PARTIDA", &"action_new_game", true, "", 48.0)
 	_new_game_btn.pressed.connect(func() -> void: new_game_requested.emit())
 	nav_v.add_child(_new_game_btn)
 
-	var options_btn := UiChrome.HorrorMenuButton.new("OPCIONES", &"action_options", false, "", 44.0)
+	var options_btn := UiHorrorMenuButton.new("OPCIONES", &"action_options", false, "", 44.0)
 	options_btn.pressed.connect(func() -> void: options_requested.emit())
 	nav_v.add_child(options_btn)
 
 	nav_v.add_child(UiChrome.make_divider_rule(0.30))
 
-	var quit_btn := UiChrome.HorrorMenuButton.new("SALIR", &"action_quit", false, "", 44.0)
+	var quit_btn := UiHorrorMenuButton.new("SALIR", &"action_quit", false, "", 44.0)
 	quit_btn.pressed.connect(func() -> void: quit_requested.emit())
 	nav_v.add_child(quit_btn)
 

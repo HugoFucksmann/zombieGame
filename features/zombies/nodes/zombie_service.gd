@@ -8,6 +8,7 @@ extends Node
 
 const MAX_POOL_SIZE: int = 72
 const CORPSE_POOL_BUFFER: int = 24
+const MAX_TRACKED_PIERCING_PROJECTILES: int = 64
 
 var sim: ZombieSimLogic = ZombieSimLogic.new()
 var id_gen: IdGenerator = IdGenerator.new()
@@ -28,6 +29,8 @@ var _obstacle_sensor: ZombieObstacleSensor = ZombieObstacleSensor.new()
 var _aiming_shooters: Dictionary = {} # shooter_id -> true
 var _shooter_stats: Dictionary = {} # char_id -> CombatStatsSnapshot
 var _shooter_weapon_category: Dictionary = {} # char_id -> int (RangedWeaponData.WeaponCategory)
+var _pierced_mid_by_projectile: Dictionary = {} # projectile_id: int -> Array[StringName]
+var _pierced_mid_order: Array[int] = []
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -366,12 +369,36 @@ func _on_projectile_segment_stepped(projectile_id: int, shooter_id: StringName, 
 	if seg_len <= 0.0001 or damage <= 0.0:
 		return
 	var dir: Vector3 = seg / seg_len
-	var mid_hit: Dictionary = sim.find_mid_ray_hit(from_pos, dir, seg_len)
+	var excluded: Array[StringName] = _get_pierced_mid_for_projectile(projectile_id)
+	var mid_hit: Dictionary = sim.find_mid_ray_hit(from_pos, dir, seg_len, excluded)
 	if mid_hit.is_empty():
 		return
+	var mid_id: StringName = mid_hit["zombie_id"] as StringName
 	var hit_pos: Vector3 = mid_hit["position"]
-	if _apply_mid_zombie_hit(mid_hit["zombie_id"] as StringName, shooter_id, hit_pos, damage):
+	if _apply_mid_zombie_hit(mid_id, shooter_id, hit_pos, damage):
+		_record_pierced_mid(projectile_id, mid_id)
 		EventBus.projectile_mid_hit.emit(projectile_id, hit_pos)
+
+
+func _get_pierced_mid_for_projectile(projectile_id: int) -> Array[StringName]:
+	if _pierced_mid_by_projectile.has(projectile_id):
+		return _pierced_mid_by_projectile[projectile_id] as Array[StringName]
+	var empty: Array[StringName] = []
+	return empty
+
+
+func _record_pierced_mid(projectile_id: int, zombie_id: StringName) -> void:
+	if not _pierced_mid_by_projectile.has(projectile_id):
+		if _pierced_mid_order.size() >= MAX_TRACKED_PIERCING_PROJECTILES:
+			var oldest_id: int = _pierced_mid_order.pop_front()
+			_pierced_mid_by_projectile.erase(oldest_id)
+		var arr: Array[StringName] = [zombie_id]
+		_pierced_mid_by_projectile[projectile_id] = arr
+		_pierced_mid_order.append(projectile_id)
+		return
+	var existing: Array[StringName] = _pierced_mid_by_projectile[projectile_id] as Array[StringName]
+	if not existing.has(zombie_id):
+		existing.append(zombie_id)
 
 
 func _apply_mid_zombie_hit(z_id: StringName, shooter_id: StringName, hit_pos: Vector3, damage: float) -> bool:
@@ -406,6 +433,8 @@ func _clear_all_zombies() -> void:
 	_active_actors.clear()
 	_recent_melee_attacks.clear()
 	_aiming_shooters.clear()
+	_pierced_mid_by_projectile.clear()
+	_pierced_mid_order.clear()
 	sim.aim_focuses.clear()
 	sim.fall_deaths.clear()
 	sim.barrier_events.clear()

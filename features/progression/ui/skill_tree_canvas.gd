@@ -27,7 +27,7 @@ var _needs_initial_fit: bool = true
 var _inspector: SkillNodeInspector
 var _points_num_label: Label
 var _points_sub_label: Label
-var _xp_bar: UiChrome.SegmentedStatBar
+var _xp_bar: UiSegmentedStatBar
 var _xp_caption_label: Label
 var _controls_bar: HBoxContainer
 var _hints_label: Label
@@ -101,7 +101,7 @@ func _build_bottom_points_hud() -> void:
 	bar_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center_wrap.add_child(bar_center)
 
-	_xp_bar = UiChrome.SegmentedStatBar.new(0.0, 100.0, 0.0, SkillTreePalette.POINTS_ACCENT_COPPER, 1)
+	_xp_bar = UiSegmentedStatBar.new(0.0, 100.0, 0.0, SkillTreePalette.POINTS_ACCENT_COPPER, 1)
 	_xp_bar.bg_color = Color(0.08, 0.095, 0.125, 0.85)
 	_xp_bar.custom_minimum_size = Vector2(256.0, 5.0)
 	bar_center.add_child(_xp_bar)

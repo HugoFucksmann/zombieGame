@@ -13,11 +13,6 @@ var summary_provider: Callable = Callable()
 var _sections: Dictionary = {} # section_id (StringName) -> {"exporter": Callable, "importer": Callable, "priority": int}
 
 
-func _ready() -> void:
-	EventBus.save_game_requested.connect(save_game)
-	EventBus.load_game_requested.connect(load_game)
-
-
 func _process(delta: float) -> void:
 	if tracking_playtime:
 		playtime_sec += maxf(0.0, delta)

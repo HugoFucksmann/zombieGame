@@ -41,8 +41,6 @@ func _ready() -> void:
 	_squad.name = "ExpeditionCompanions"
 	add_child(_squad)
 
-	EventBus.character_switch_requested.connect(switch_to_character)
-	EventBus.quick_switch_companion_requested.connect(quick_switch_companion)
 	EventBus.companion_order_changed.connect(_on_companion_order_changed)
 	EventBus.entity_died.connect(_on_entity_died)
 	EventBus.character_effective_stats_updated.connect(_on_character_stats_updated)

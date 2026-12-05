@@ -41,7 +41,7 @@ var _char_meta: Dictionary = {}
 
 var _diorama: CampfireDiorama3D
 var _smoky_overlay: ColorRect
-var _rail_panel: UiChrome.IconRailPanel
+var _rail_panel: UiIconRailPanel
 var _stage_margin: MarginContainer
 var _roster_tab: CommunityRosterTab
 var _progression_tab: VBoxContainer
@@ -101,7 +101,7 @@ func _build_ui() -> void:
 	var rail_specs: Array[Dictionary] = []
 	for t_idx: int in TAB_TITLES.size():
 		rail_specs.append({"icon": TAB_ICONS[t_idx], "tooltip": "%s [Q/E]" % TAB_TITLES[t_idx]})
-	_rail_panel = UiChrome.IconRailPanel.new(
+	_rail_panel = UiIconRailPanel.new(
 		rail_specs,
 		64.0,
 		48.0,

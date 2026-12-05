@@ -251,10 +251,24 @@ func _test_player_arsenal_setup_switch_and_loadout() -> void:
 	assert_eq(arsenal.get_reserve(&"pistol"), 20, "incremental update refreshes reserve ammo")
 	assert_false(bool(inc["armor_changed"]) or bool(inc["refresh_weapons"]), "unchanged loadout requests no refresh")
 
-	# Cambiar de personaje (invalidate) fuerza reconstrucción completa
+	# Cambiar de personaje (invalidate) fuerza reconstrucción completa y conserva cargador ampliado por stats
 	arsenal.invalidate_loadout()
 	assert_true(bool(arsenal.apply_loadout(loadout, &"c_2")["refresh_weapons"]), "new character forces weapon refresh")
 	assert_eq(arsenal.active_ranged().current_ammo, 7, "new character restores its own magazine")
+
+	var boosted_stats := CombatStatsSnapshot.new()
+	boosted_stats.apply({"magazine_size_mult": 1.5})
+	arsenal.apply_combat_stats(boosted_stats)
+	var boosted_mag: int = pistol.magazine_size + 3
+	var boosted_loadout: Dictionary = {
+		"ranged_slot_weapon_ids": [&"pistol"],
+		"mag_ammo": {&"pistol": boosted_mag},
+		"reserve_ammo": {&"pistol": 20},
+		"total_medicines": 2,
+		"equipped_ranged_id": &"pistol",
+	}
+	arsenal.apply_loadout(boosted_loadout, &"c_3")
+	assert_eq(arsenal.active_ranged().current_ammo, boosted_mag, "loadout rebuild preserves skill-boosted magazine ammo")
 
 
 func _test_arsenal_secondary_slot_mods_and_slot_indices() -> void:

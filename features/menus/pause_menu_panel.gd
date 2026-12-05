@@ -12,8 +12,8 @@ signal restart_requested()
 signal main_menu_requested()
 signal quit_requested()
 
-var _resume_btn: UiChrome.HorrorMenuButton
-var _load_btn: UiChrome.HorrorMenuButton
+var _resume_btn: UiHorrorMenuButton
+var _load_btn: UiHorrorMenuButton
 var _status_label: Label
 
 
@@ -102,33 +102,33 @@ func _build_ui() -> void:
 	nav_v.add_theme_constant_override("separation", 7)
 	root_v.add_child(nav_v)
 
-	_resume_btn = UiChrome.HorrorMenuButton.new("REANUDAR", &"action_continue", true, "ESC", 48.0)
+	_resume_btn = UiHorrorMenuButton.new("REANUDAR", &"action_continue", true, "ESC", 48.0)
 	_resume_btn.pressed.connect(func() -> void: resume_requested.emit())
 	nav_v.add_child(_resume_btn)
 
-	var save_btn := UiChrome.HorrorMenuButton.new("GUARDAR", &"action_save", false, "F5", 42.0)
+	var save_btn := UiHorrorMenuButton.new("GUARDAR", &"action_save", false, "F5", 42.0)
 	save_btn.pressed.connect(func() -> void: quick_save_requested.emit())
 	nav_v.add_child(save_btn)
 
-	_load_btn = UiChrome.HorrorMenuButton.new("CARGAR", &"action_load", false, "F9", 42.0)
+	_load_btn = UiHorrorMenuButton.new("CARGAR", &"action_load", false, "F9", 42.0)
 	_load_btn.pressed.connect(func() -> void: quick_load_requested.emit())
 	nav_v.add_child(_load_btn)
 
-	var options_btn := UiChrome.HorrorMenuButton.new("OPCIONES", &"action_options", false, "", 42.0)
+	var options_btn := UiHorrorMenuButton.new("OPCIONES", &"action_options", false, "", 42.0)
 	options_btn.pressed.connect(func() -> void: options_requested.emit())
 	nav_v.add_child(options_btn)
 
 	nav_v.add_child(UiChrome.make_divider_rule(0.30))
 
-	var restart_btn := UiChrome.HorrorMenuButton.new("REINICIAR", &"action_restart", false, "", 40.0)
+	var restart_btn := UiHorrorMenuButton.new("REINICIAR", &"action_restart", false, "", 40.0)
 	restart_btn.pressed.connect(func() -> void: restart_requested.emit())
 	nav_v.add_child(restart_btn)
 
-	var main_menu_btn := UiChrome.HorrorMenuButton.new("MENÚ PRINCIPAL", &"action_home", false, "", 40.0)
+	var main_menu_btn := UiHorrorMenuButton.new("MENÚ PRINCIPAL", &"action_home", false, "", 40.0)
 	main_menu_btn.pressed.connect(func() -> void: main_menu_requested.emit())
 	nav_v.add_child(main_menu_btn)
 
-	var quit_btn := UiChrome.HorrorMenuButton.new("SALIR", &"action_quit", false, "", 40.0)
+	var quit_btn := UiHorrorMenuButton.new("SALIR", &"action_quit", false, "", 40.0)
 	quit_btn.pressed.connect(func() -> void: quit_requested.emit())
 	nav_v.add_child(quit_btn)
 
@@ -149,5 +149,15 @@ func set_load_available(available: bool, note_text: String = "") -> void:
 		_load_btn.disabled = not available
 	if _status_label != null:
 		var clean: String = note_text.strip_edges()
+		_status_label.modulate = UiPalette.STATUS_OK
 		_status_label.text = clean
 		_status_label.visible = not clean.is_empty()
+
+
+func show_load_error(error_text: String) -> void:
+	if _status_label == null:
+		return
+	var clean: String = error_text.strip_edges()
+	_status_label.modulate = UiPalette.STATUS_DANGER
+	_status_label.text = clean
+	_status_label.visible = not clean.is_empty()

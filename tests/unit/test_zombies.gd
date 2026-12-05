@@ -1151,6 +1151,12 @@ func _test_post_refactor_zombie_edge_cases() -> void:
 	var seg_hit: Dictionary = sim.find_mid_ray_hit(Vector3(0.0, 1.0, -59.5), Vector3.FORWARD, 1.2)
 	assert_false(seg_hit.is_empty(), "short bolt step segment detects MID zombie")
 	assert_eq(seg_hit.get("zombie_id", &""), &"zm_seg", "short bolt step segment identifies target MID zombie")
+	var zm_seg_back := sim.spawn_zombie(&"zm_seg_back", &"common", Vector3(0.0, 0.0, -60.5))
+	zm_seg_back.lod_tier = SimLod.Tier.MID
+	var seg_pierce_hit: Dictionary = sim.find_mid_ray_hit(Vector3(0.0, 1.0, -59.5), Vector3.FORWARD, 2.0, [&"zm_seg"])
+	assert_eq(seg_pierce_hit.get("zombie_id", &""), &"zm_seg_back", "excluded MID zombie is skipped in favor of next MID target")
+	var seg_no_more: Dictionary = sim.find_mid_ray_hit(Vector3(0.0, 1.0, -59.5), Vector3.FORWARD, 2.0, [&"zm_seg", &"zm_seg_back"])
+	assert_true(seg_no_more.is_empty(), "returns empty when all overlapping MID zombies were already pierced")
 
 	# 4) ZombieAiLogic.resolve_light_move: desvío lateral comprometido, inversión si bloqueado y skip con detour=false
 	var z_det := ZombieRecord.new()

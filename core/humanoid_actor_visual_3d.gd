@@ -2,12 +2,11 @@ class_name HumanoidActorVisual3D
 extends Node3D
 
 ## Presentación 3D compartida para actores humanoides (jugador y acompañantes):
-## - Intenta cargar un `.glb` con `Skeleton3D` y librerías Mixamo (`ClipMotionDriver` / `SkeletalMotionDriver`);
+## - Intenta cargar un `.glb` con `Skeleton3D` y librerías Mixamo (`ClipMotionDriver`);
 ##   si no está disponible, cae al rig procedural de bloques (`HumanoidRigBuilder` + `HumanoidMotionDriver`).
 ## - Gestiona anclajes de armas (mano, espalda, boca de fuego) propagando el flag `skeletal`,
 ##   armadura procedural, tinción, rotación suave, retroceso, tambaleo y eventos de pisada.
 
-const USE_CLIPS: bool = true
 const CLIP_LIBS: Array[String] = ["pro_rifle", "pro_longbow", "basic_shooter", "pistol", "loose"]
 
 var _model_path: String = ""
@@ -17,7 +16,6 @@ var _built: bool = false
 
 var _rig: Dictionary = {}
 var _skeletal: SkeletalCharacterRig
-var _skeletal_driver: SkeletalMotionDriver
 var _clip_driver: ClipMotionDriver
 var _motion_driver: HumanoidMotionDriver = HumanoidMotionDriver.new()
 var _motion_state: Dictionary = {}
@@ -54,16 +52,20 @@ func ensure_built() -> void:
 		var before_count: int = get_child_count()
 		_skeletal = SkeletalCharacterRig.try_build(self, _model_path)
 		if _skeletal != null:
-			_track_new_children(before_count)
-			_skeletal_driver = SkeletalMotionDriver.new(_skeletal.pose)
-			if USE_CLIPS:
-				_clip_driver = _skeletal.create_clip_driver(CLIP_LIBS)
-			_hand_mount = _skeletal.hand_mount
-			_back_mount = _skeletal.back_mount
-			_muzzle_marker = _skeletal.muzzle
-			_motion_driver.set_base_tint(_base_tint)
-			_on_rig_rebuilt()
-			return
+			_clip_driver = _skeletal.create_clip_driver(CLIP_LIBS)
+			if _clip_driver != null:
+				_track_new_children(before_count)
+				_hand_mount = _skeletal.hand_mount
+				_back_mount = _skeletal.back_mount
+				_muzzle_marker = _skeletal.muzzle
+				_motion_driver.set_base_tint(_base_tint)
+				_on_rig_rebuilt()
+				return
+			_skeletal = null
+			for i: int in range(get_child_count() - 1, before_count - 1, -1):
+				var orphan: Node = get_child(i)
+				remove_child(orphan)
+				orphan.queue_free()
 
 	var proc_before: int = get_child_count()
 	_rig = HumanoidRigBuilder.build_survivor_rig(self, _base_tint)
@@ -94,7 +96,6 @@ func _clear_rig() -> void:
 	_weapon_meshes.clear()
 	_rig.clear()
 	_skeletal = null
-	_skeletal_driver = null
 	_clip_driver = null
 	_hand_mount = null
 	_back_mount = null
@@ -190,16 +191,12 @@ func sync_weapon_visibility(holding_ranged: bool) -> void:
 
 func trigger_shot_recoil(amount: float) -> void:
 	_motion_driver.trigger_shot_recoil(amount)
-	if _skeletal_driver != null:
-		_skeletal_driver.trigger_shot_recoil(amount)
 	if _clip_driver != null:
 		_clip_driver.trigger_shot_recoil(amount)
 
 
 func trigger_stagger(amount: float) -> void:
 	_motion_driver.trigger_stagger(amount)
-	if _skeletal_driver != null:
-		_skeletal_driver.trigger_stagger(amount)
 	if _clip_driver != null:
 		_clip_driver.trigger_stagger(amount)
 
@@ -230,11 +227,8 @@ func step_motion(
 	_motion_state["melee_swing_t"] = melee_swing_t
 	_motion_state["weapon_stance"] = weapon_stance
 	_motion_state["is_dead"] = is_dead
-	if _clip_driver != null:
+	if _clip_driver != null and _skeletal != null:
 		_clip_driver.step(delta, _motion_state)
-		_skeletal.update_mounts()
-	elif _skeletal != null:
-		_skeletal_driver.step(delta, _motion_state)
 		_skeletal.update_mounts()
 	else:
 		_motion_driver.step(_rig, delta, _motion_state)
@@ -244,8 +238,6 @@ func step_motion(
 func was_footstep_triggered() -> bool:
 	if _clip_driver != null:
 		return _clip_driver.footstep_triggered
-	if _skeletal_driver != null:
-		return _skeletal_driver.footstep_triggered
 	return _motion_driver.footstep_triggered
 
 

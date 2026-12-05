@@ -247,9 +247,14 @@ func _dispatch_step_event(ev: Dictionary, completed_attacks: Array[Dictionary]) 
 			_queue_barrier_impact(ev["position"] as Vector3, ev["kind"] as StringName)
 
 
-func find_mid_ray_hit(ray_origin: Vector3, ray_dir: Vector3, max_range: float) -> Dictionary:
+func find_mid_ray_hit(
+	ray_origin: Vector3,
+	ray_dir: Vector3,
+	max_range: float,
+	excluded_zombie_ids: Array[StringName] = []
+) -> Dictionary:
 	## Permite impactar zombis en nivel MID (sin collider físico) con armas de largo alcance.
-	return ZombieDamageLogic.find_mid_ray_hit(records, archetypes, ray_origin, ray_dir, max_range)
+	return ZombieDamageLogic.find_mid_ray_hit(records, archetypes, ray_origin, ray_dir, max_range, excluded_zombie_ids)
 
 
 func get_counts_by_tier() -> Dictionary:

@@ -219,7 +219,7 @@ func _build() -> void:
 	stash_scroll.add_child(_stash_grid_view)
 	_connect_grid_signals(_stash_grid_view)
 
-	_window_frame.add_child(UiChrome.CornerReticleFrame.new(10.0, Color(0.62, 0.68, 0.76, 0.36)))
+	_window_frame.add_child(UiCornerReticleFrame.new(10.0, Color(0.62, 0.68, 0.76, 0.36)))
 
 
 func _make_compact_grid_header(icon_id: StringName, tip_text: String, badge_text: String) -> Dictionary:

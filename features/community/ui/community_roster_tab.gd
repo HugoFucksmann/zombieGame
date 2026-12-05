@@ -186,7 +186,7 @@ func refresh(
 		elif hp_ratio < 0.72:
 			bar_fill = UiPalette.STATUS_WARN
 
-		var hp_bar := UiChrome.SegmentedStatBar.new(0.0, max_hp, hp, bar_fill, 5)
+		var hp_bar := UiSegmentedStatBar.new(0.0, max_hp, hp, bar_fill, 5)
 		hp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		hp_bar.custom_minimum_size = Vector2(0.0, 8.0)

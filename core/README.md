@@ -33,15 +33,18 @@ Zombis y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esce
 - `ui_palette.gd` (`UiPalette`): paleta centralizada oscura mate (carbón/obsidiana/acero), tokens ahumados horror y ranuras transparentes.
 - `ui_shaders.gd` (`UiShaders`): fábrica cacheada de shaders nativos 2D (`canvas_item`) para paneles ahumados, viñeta/niebla horror, viñeta reactiva de daño/baja vida y fondos vivos.
 - `ui_icons.gd` (`UiIcons`): librería nativa de íconos vectoriales SVG cacheados a `ImageTexture` con transparencia alpha y mapeo compartido de órdenes (`get_order_icon_id`).
-- `ui_chrome.gd` (`UiChrome`): cabeceras editoriales con línea, divisores horizontales (`make_divider_rule`), badges keycap y chips ícono+tecla (`make_icon_key_chip`), botón de cierre (`make_close_button`), rail icónico (`IconRailPanel` / `IconRailButton`), botones horror (`HorrorMenuButton`), barras graduadas segmentadas, capas ahumadas/atmosféricas y ranuras tácticas (`draw_tactical_slot`).
+- `ui_chrome.gd` (`UiChrome`): cabeceras editoriales con línea, divisores horizontales (`make_divider_rule`), badges keycap y chips ícono+tecla (`make_icon_key_chip`), botones de cierre/ícono, capas ahumadas/atmosféricas y ranuras tácticas (`draw_tactical_slot`).
+- `ui_segmented_stat_bar.gd` (`UiSegmentedStatBar`): barra graduada segmentada nativa.
+- `ui_corner_reticle_frame.gd` (`UiCornerReticleFrame`): marco ornamental de esquinas tácticas superpuesto.
+- `ui_horror_menu_button.gd` (`UiHorrorMenuButton`): botón de menú con gradiente lateral y barra de acento.
+- `ui_icon_rail_panel.gd` (`UiIconRailPanel`): rail lateral icónico con navegación `[Q/E]`, badges y acción inferior.
 - `ui_portrait_ring.gd` (`UiPortraitRing`): marco circular vectorial nativo con aro radial horario de vida opcional.
 - `game_settings.gd` (`GameSettings`): persistencia (`user://settings.cfg`) y aplicación en runtime de ajustes de vídeo, audio, sensibilidad, inversión de eje Y, sacudida de cámara y atajos HUD.
 - `dark_theme_factory.gd` (`DarkThemeFactory`): tema visual nativo (`StyleBoxFlat` + fondos oscuros atmosféricos) y carga segura de retratos, íconos, miniaturas y texturas de entorno 3D.
 - `humanoid_rig_builder.gd` (`HumanoidRigBuilder`): constructor procedural compartido de supervivientes, armadura y armas 3D.
 - `humanoid_actor_visual_3d.gd` (`HumanoidActorVisual3D`): nodo visual compartido para jugador y acompañantes (`.glb` con `Skeleton3D` + clips Mixamo o fallback procedural, anclaje de armas y eventos de pisada).
 - `humanoid_motion_driver.gd` (`HumanoidMotionDriver`): animación procedural sobre rig de pivotes.
-- `skeleton_pose_driver.gd` (`SkeletonPoseDriver`): cálculo de poses procedurales sobre `Skeleton3D` humanoide.
-- `skeletal_motion_driver.gd` (`SkeletalMotionDriver`): controlador de movimiento y combate sobre `SkeletonPoseDriver`.
+- `skeleton_pose_driver.gd` (`SkeletonPoseDriver`): cálculo de poses procedurales sobre `Skeleton3D` humanoide (usado en `scenes/dev/character_preview.gd`).
 - `skeletal_character_rig.gd` (`SkeletalCharacterRig`): cargador de modelos `.glb` con `Skeleton3D` y puntos de anclaje (`hand_mount`, `back_mount`, `flashlight_mount`, `muzzle`).
 - `clip_selection_logic.gd` (`ClipSelectionLogic`): mapeo puro de velocidad, postura y dirección a nombres de clips de animación Mixamo.
 - `clip_motion_driver.gd` (`ClipMotionDriver`): reproducción manual de clips Mixamo sobre `Skeleton3D` (locomoción, recarga, melee, esquive y eventos de pisada).

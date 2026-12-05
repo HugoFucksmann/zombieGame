@@ -4,7 +4,7 @@ extends RefCounted
 ## Fachada de progresión de un superviviente:
 ## Compone módulos especializados manteniendo la API pública intacta:
 ## - `XpLevelLogic`: nivel, XP y puntos disponibles.
-## - `StatUpgradeLogic`: tirada 4d6 y mejora de los 7 atributos comunes.
+## - `StatUpgradeLogic`: tirada 3d6 con overdrive (3..20) y mejora de los 7 atributos comunes.
 ## - `SkillTreeGraphLogic`: grafo compartido de 174 nodos, adyacencia y nodos pendientes.
 ## - `EffectiveStatsCalculator`: cálculo combinado de stats efectivos.
 ## - `ProgressionSerializer`: serialización y saneado (`to_dict`/`from_dict`).
@@ -13,7 +13,7 @@ var char_id: StringName
 var skin_id: StringName = GameDataCatalog.DEFAULT_SKIN_ID
 var config: ProgressionConfigData
 var skill_tree: SkillTreeData
-var equipment_bonuses: Dictionary = {} # StringName -> float (de CharacterInventoryLogic.get_equipment_modifiers)
+var equipment_bonuses: Dictionary = {} # StringName -> float (modificadores de equipo recibidos por evento)
 
 var _xp_logic: XpLevelLogic
 var _stat_logic: StatUpgradeLogic

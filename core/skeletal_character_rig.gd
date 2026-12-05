@@ -6,7 +6,6 @@ extends RefCounted
 
 var model: Node3D
 var skeleton: Skeleton3D
-var pose: SkeletonPoseDriver
 var hand_mount: Node3D
 var back_mount: Node3D
 var flashlight_mount: Node3D
@@ -36,7 +35,6 @@ static func try_build(parent: Node3D, model_path: String) -> SkeletalCharacterRi
 	rig.skeleton = found
 	instance.rotation.y = PI  # el glTF mira a +Z; el juego usa -Z como frente
 	parent.add_child(instance)
-	rig.pose = SkeletonPoseDriver.new(found)
 	rig._skeleton_in_parent = rig._relative_transform(found, parent)
 
 	# Orientaciones de reposo deseadas (espacio del nodo padre; frente = -Z)

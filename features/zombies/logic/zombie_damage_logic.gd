@@ -180,7 +180,8 @@ static func find_mid_ray_hit(
 	archetypes: Dictionary,
 	ray_origin: Vector3,
 	ray_dir: Vector3,
-	max_range: float
+	max_range: float,
+	excluded_zombie_ids: Array[StringName] = []
 ) -> Dictionary:
 	## Permite impactar zombis en nivel MID (sin collider físico) con armas de largo alcance.
 	var best_dist: float = max_range
@@ -192,6 +193,8 @@ static func find_mid_ray_hit(
 	for rec_var: Variant in records.values():
 		var rec := rec_var as ZombieRecord
 		if rec == null or rec.is_dead or rec.lod_tier != SimLod.Tier.MID:
+			continue
+		if not excluded_zombie_ids.is_empty() and excluded_zombie_ids.has(rec.zombie_id):
 			continue
 		var arch: ZombieArchetypeData = (archetypes[rec.archetype_id] as ZombieArchetypeData) if archetypes.has(rec.archetype_id) else fallback_arch
 		var center_y: float = arch.body_height * (0.28 if rec.is_dismembered else 0.52)

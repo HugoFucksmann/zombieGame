@@ -7,7 +7,7 @@ Definiciones basadas en `Resource` personalizados (`.gd`) e instancias editables
 - `ranged_weapon_data.gd` (`RangedWeaponData`): 6 familias de armas a distancia, miras y perfil de cámara.
 - `melee_weapon_data.gd` (`MeleeWeaponData`): armas cuerpo a cuerpo y probabilidades de desmembrar, derribar o muerte instantánea.
 - `skill_node_data.gd` (`SkillNodeData`), `skill_tree_section_data.gd` (`SkillTreeSectionData`), `skill_tree_layout_config.gd` (`SkillTreeLayoutConfig`) y `skill_tree_data.gd` (`SkillTreeData`): nodos, secciones editables y árbol compartido de 174 nodos.
-- `stat_definition_data.gd` (`StatDefinitionData`): los 7 atributos del personaje (6 base tirados con `4d6` descartando el menor + `damage_reduction` iniciando en `0%`, con `mobility` unificada).
+- `stat_definition_data.gd` (`StatDefinitionData`): los 7 atributos del personaje (6 base tirados con `3d6` + overdrive `3..20` y `damage_reduction` iniciando en `0%`, con `mobility` unificada).
 - `progression_config_data.gd` (`ProgressionConfigData`): fuente única de verdad para nivel máximo (`25`), puntos por nivel, curva de XP (`100 + 40 × (nivel − 1)`), recompensas por tipo de zombi, factores de tirada, clamps de combate/movilidad, topes de stats (`9` en carga, `10` en el resto) y filas base/máximas de mochila (`4..13`).
 - `equipment_data.gd` (`EquipmentData`): piezas de equipo por zona (`HEAD`, `BODY`, `FEET`), bonos de stats (`mobility_mult_bonus`, etc.) y filas extra de mochila.
 - `weapon_mod_data.gd` (`WeaponModData`): accesorios acoplables por ranura (`MUZZLE`, `OPTIC`, `MAGAZINE`, `UNDERBARREL`) y armas compatibles.

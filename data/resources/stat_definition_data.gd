@@ -79,13 +79,6 @@ static func roll_3d6_rare_20(rng: RandomNumberGenerator = null) -> int:
 	return clampi(s, 3, 20)
 
 
-static func roll_all_4d6(rng: RandomNumberGenerator = null) -> Dictionary:
-	var rolled: Dictionary = {}
-	for sid: StringName in ROLLED_STAT_ORDER:
-		rolled[sid] = roll_4d6_drop_lowest(rng)
-	return rolled
-
-
 static func roll_all_3d6_rare_20(rng: RandomNumberGenerator = null) -> Dictionary:
 	var rolled: Dictionary = {}
 	for sid: StringName in ROLLED_STAT_ORDER:

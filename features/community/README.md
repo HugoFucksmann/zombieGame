@@ -19,5 +19,5 @@ Gestión de la comunidad (hasta 8 miembros), expediciones con acompañantes, rel
 
 ## Eventos (`EventBus`)
 
-- **Escucha**: `character_switch_requested`, `quick_switch_companion_requested`, `companion_order_changed`, `entity_died`, `character_effective_stats_updated`, `character_vitals_updated`, `character_ammo_sync`, `character_weapons_sync`, `medkit_use_requested`, `loot_pickup_requested`, `world_state_reset` (y eventos de daño/curación/órdenes en `CompanionFollower3D`).
+- **Escucha**: `companion_order_changed`, `entity_died`, `character_effective_stats_updated`, `character_vitals_updated`, `character_ammo_sync`, `character_weapons_sync`, `medkit_use_requested`, `loot_pickup_requested`, `world_state_reset` (y eventos de daño/curación/órdenes en `CompanionFollower3D`).
 - **Emite**: `character_recruited`, `character_switched`, `character_died_permanently`, `expedition_squad_changed`, `character_loadout_updated`, `character_vitals_updated`, `character_healed`, `companion_order_changed`, `loot_pickup_resolved`, `loot_collected`, `system_notification` (y eventos de combate propios de los acompañantes).
