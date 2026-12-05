@@ -20,8 +20,11 @@ func _initialize() -> void:
 	var all_failures: Array[String] = []
 
 	for path: String in suite_paths:
-		var script_res: GDScript = load(path)
-		var suite: TestCaseBase = script_res.new()
+		var script_res: GDScript = load(path) as GDScript
+		if script_res == null or not script_res.can_instantiate():
+			all_failures.append("No se pudo cargar/compilar %s (regenerá .godot/global_script_class_cache.cfg si agregaste o moviste scripts con class_name)" % path)
+			continue
+		var suite: TestCaseBase = script_res.new() as TestCaseBase
 		suite.run()
 		total_passed += suite.passed
 		all_failures.append_array(suite.failures)
