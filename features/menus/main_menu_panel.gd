@@ -1,8 +1,8 @@
 class_name MainMenuPanel
 extends Control
 
-## Pantalla inicial horror AA (`CONTINUAR`, `NUEVA PARTIDA`, `OPCIONES`, `SALIR`).
-## Fondo atmosférico a pantalla completa con panel izquierdo ahumado y lectura mínima de texto.
+## Pantalla inicial PC minimalista (`CONTINUAR`, `NUEVA PARTIDA`, `OPCIONES`, `SALIR`).
+## Escena 3D nocturna en vivo con niebla densa y columna izquierda ahumada sin cajas pesadas.
 ## Aislada en `features/menus/`: solo depende de `res://core/`.
 
 signal continue_requested()
@@ -59,38 +59,20 @@ func _focus_default_button() -> void:
 
 
 func _build_ui() -> void:
-	# Base oscura de respaldo
-	var base_bg := ColorRect.new()
-	base_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	base_bg.color = Color(0.020, 0.025, 0.032, 1.0)
-	base_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(base_bg)
+	# Escena 3D nocturna en vivo con niebla baja intensificada y brasa distante
+	var backdrop_3d := MenuBackdrop3D.new()
+	add_child(backdrop_3d)
 
-	# Escena horror a pantalla completa con niebla y brasa viva por shader
-	var bg_tex: Texture2D = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_UI_MAIN_MENU_BG)
-	if bg_tex != null:
-		var backdrop := TextureRect.new()
-		backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-		backdrop.texture = bg_tex
-		backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		backdrop.material = UiShaders.make_horror_backdrop_material(Vector2(0.79, 0.77), 0.25)
-		add_child(backdrop)
-
-	# Capa atmosférica (viñeta oscura, niebla fría y grano fílmico)
-	add_child(UiChrome.make_horror_atmosphere_layer(0.56, 0.0))
-
-	# Panel izquierdo ahumado con disolución orgánica hacia el mundo horror de la derecha
+	# Gradiente ahumado suave hacia la escena 3D de la derecha
 	var smoky_left: ColorRect = UiChrome.make_smoky_panel_layer(
-		Color(0.032, 0.044, 0.056, 0.94),
-		0.48,
-		0.98,
-		0.16
+		Color(0.022, 0.026, 0.034, 0.80),
+		0.28,
+		0.92,
+		0.14
 	)
 	smoky_left.anchor_left = 0.0
 	smoky_left.anchor_top = 0.0
-	smoky_left.anchor_right = 0.46
+	smoky_left.anchor_right = 0.44
 	smoky_left.anchor_bottom = 1.0
 	add_child(smoky_left)
 
@@ -98,12 +80,12 @@ func _build_ui() -> void:
 	var left_margin := MarginContainer.new()
 	left_margin.anchor_left = 0.0
 	left_margin.anchor_top = 0.0
-	left_margin.anchor_right = 0.36
+	left_margin.anchor_right = 0.38
 	left_margin.anchor_bottom = 1.0
-	left_margin.add_theme_constant_override("margin_left", 72)
-	left_margin.add_theme_constant_override("margin_top", 68)
+	left_margin.add_theme_constant_override("margin_left", 68)
+	left_margin.add_theme_constant_override("margin_top", 60)
 	left_margin.add_theme_constant_override("margin_right", 24)
-	left_margin.add_theme_constant_override("margin_bottom", 40)
+	left_margin.add_theme_constant_override("margin_bottom", 36)
 	left_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(left_margin)
 
@@ -112,49 +94,23 @@ func _build_ui() -> void:
 	root_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	left_margin.add_child(root_v)
 
-	# 1. Marca del juego (tipografía limpia + acento brasa)
-	var brand_row := HBoxContainer.new()
-	brand_row.add_theme_constant_override("separation", 14)
-	brand_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root_v.add_child(brand_row)
-
-	var ember_bar := ColorRect.new()
-	ember_bar.color = UiPalette.HORROR_EMBER
-	ember_bar.custom_minimum_size = Vector2(3.0, 56.0)
-	ember_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ember_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	brand_row.add_child(ember_bar)
-
-	var brand_v := VBoxContainer.new()
-	brand_v.add_theme_constant_override("separation", 2)
-	brand_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	brand_row.add_child(brand_v)
-
-	var title := Label.new()
-	title.text = "DEADLINE SANCTUARY"
-	title.add_theme_font_size_override("font_size", 34)
-	title.modulate = UiPalette.TEXT_TITLE
-	DarkThemeFactory.apply_text_outline(title, 3)
-	brand_v.add_child(title)
-
-	var tag := Label.new()
-	tag.text = "SUPERVIVENCIA  ·  PERMADEATH"
-	tag.add_theme_font_size_override("font_size", 11)
-	tag.modulate = UiPalette.TEXT_SECONDARY
-	brand_v.add_child(tag)
+	# 1. Marca del juego con barra vertical carmesí
+	root_v.add_child(
+		UiChrome.make_menu_header("DEADLINE SANCTUARY", "SUPERVIVENCIA  ·  PERMADEATH", UiPalette.ACCENT_CRIMSON, 36)
+	)
 
 	var top_spacer := Control.new()
 	top_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	top_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_v.add_child(top_spacer)
 
-	# 2. Pila de acciones principales a la izquierda
+	# 2. Pila limpia de acciones principales
 	var nav_v := VBoxContainer.new()
-	nav_v.custom_minimum_size = Vector2(330.0, 0.0)
-	nav_v.add_theme_constant_override("separation", 8)
+	nav_v.custom_minimum_size = Vector2(320.0, 0.0)
+	nav_v.add_theme_constant_override("separation", 4)
 	root_v.add_child(nav_v)
 
-	_continue_btn = UiHorrorMenuButton.new("CONTINUAR", &"action_continue", true, "", 50.0)
+	_continue_btn = UiHorrorMenuButton.new("CONTINUAR", &"action_continue", true, "", 48.0)
 	_continue_btn.visible = false
 	_continue_btn.pressed.connect(func() -> void: continue_requested.emit())
 	nav_v.add_child(_continue_btn)
@@ -197,7 +153,7 @@ func _build_ui() -> void:
 	_options_btn.pressed.connect(func() -> void: options_requested.emit())
 	nav_v.add_child(_options_btn)
 
-	nav_v.add_child(UiChrome.make_divider_rule(0.30))
+	nav_v.add_child(UiChrome.make_divider_rule(0.18, Color.WHITE))
 
 	_quit_btn = UiHorrorMenuButton.new("SALIR", &"action_quit", false, "", 44.0)
 	_quit_btn.pressed.connect(func() -> void: quit_requested.emit())
@@ -209,14 +165,16 @@ func _build_ui() -> void:
 	bottom_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_v.add_child(bottom_spacer)
 
-	# 3. Pie mínimo
-	var footer := HBoxContainer.new()
-	footer.add_theme_constant_override("separation", 14)
-	footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root_v.add_child(footer)
+	# 3. Pie mínimo alineado a la izquierda
+	var footer_row := HBoxContainer.new()
+	footer_row.add_theme_constant_override("separation", 16)
+	footer_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_v.add_child(footer_row)
 
-	footer.add_child(UiChrome.make_keycap_hint("↑/↓", "Navegar"))
-	footer.add_child(UiChrome.make_keycap_hint("Enter / Clic", "Seleccionar"))
+	footer_row.add_child(UiChrome.make_left_footer_bar([
+		{"key": "↑/↓", "label": "Navegar"},
+		{"key": "Enter / Clic", "label": "Seleccionar"},
+	]))
 
 	var ver_lbl := Label.new()
 	ver_lbl.text = "PC  ·  4.7"
@@ -224,7 +182,7 @@ func _build_ui() -> void:
 	ver_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	ver_lbl.add_theme_font_size_override("font_size", 11)
 	ver_lbl.modulate = UiPalette.TEXT_MUTED
-	footer.add_child(ver_lbl)
+	footer_row.add_child(ver_lbl)
 
 
 func set_continue_available(available: bool, info_text: String = "") -> void:

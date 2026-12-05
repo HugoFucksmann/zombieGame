@@ -1,9 +1,8 @@
 class_name OptionsMenuPanel
 extends Control
 
-## Modal horror AA de opciones con rail vertical icónico (`VIDEO`, `AUDIO`, `JUGABILIDAD`, `CONTROLES`).
-## Edición local en borrador, navegación rápida con `[Q/E]` y cierre con `[ESC]`.
-## Delega la construcción de pestañas y filas a `OptionsFormBuilder`.
+## Pantalla PC minimalista a pantalla completa de opciones (`VIDEO`, `AUDIO`, `JUGABILIDAD`, `CONTROLES`).
+## Barra horizontal superior `[Q/E]`, lista plana con acento carmesí e inspector contextual derecho.
 ## Aislada en `features/menus/`: solo depende de `res://core/` y `OptionsFormBuilder`.
 
 signal close_requested()
@@ -24,11 +23,11 @@ const TAB_TITLES: Array[String] = [
 	"CONTROLES",
 ]
 
-const TAB_ICONS: Array[StringName] = [
-	&"tab_video",
-	&"tab_audio",
-	&"tab_gameplay",
-	&"tab_controls",
+const TAB_DESCRIPTIONS: Array[String] = [
+	"Configura el modo de pantalla, resolución, gamma y parámetros de rendimiento gráfico.",
+	"Ajusta los canales de sonido independientes y el comportamiento del audio en segundo plano.",
+	"Personaliza la sensibilidad de cámara, el apuntado táctico y las ayudas del HUD.",
+	"Consulta las teclas y acciones asignadas para moverte, combatir y dirigir al escuadrón.",
 ]
 
 var _active_tab: int = TabIndex.VIDEO
@@ -36,11 +35,11 @@ var _committed: Dictionary = GameSettings.DEFAULT_SETTINGS.duplicate(true)
 var _draft: Dictionary = GameSettings.DEFAULT_SETTINGS.duplicate(true)
 var _sync_callbacks: Array[Callable] = []
 
-var _frame: PanelContainer
-var _rail_panel: UiIconRailPanel
+var _form_builder: OptionsFormBuilder
+var _tab_strip: UiTabStrip
 var _tab_pages: Array[Control] = []
-var _section_title_label: Label
-var _section_icon: TextureRect
+var _inspector_title_label: Label
+var _inspector_desc_label: Label
 var _status_label: Label
 var _status_timer: float = 0.0
 var _restore_btn: Button
@@ -65,7 +64,7 @@ func _process(delta: float) -> void:
 	_status_timer -= delta
 	if _status_timer <= 0.0:
 		if has_unsaved_changes():
-			_show_status("Cambios sin aplicar", UiPalette.STATUS_WARN, 0.0)
+			_show_status("CAMBIOS SIN APLICAR", UiPalette.STATUS_WARN, 0.0)
 		else:
 			_clear_status()
 
@@ -77,11 +76,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		close_requested.emit()
 		get_viewport().set_input_as_handled()
 		return
-	if _rail_panel != null:
-		var next_tab: int = _rail_panel.resolve_qe_step(event, _active_tab, get_viewport())
+	if _tab_strip != null:
+		var next_tab: int = _tab_strip.resolve_qe_step(event, _active_tab, get_viewport())
 		if next_tab >= 0:
 			_select_tab(next_tab)
+			focus_default()
 			get_viewport().set_input_as_handled()
+			return
+	if event is InputEventKey:
+		var ek := event as InputEventKey
+		if ek.pressed and not ek.echo and ek.keycode == KEY_R:
+			var focus_owner: Control = get_viewport().gui_get_focus_owner()
+			if not (focus_owner is LineEdit):
+				_on_restore_defaults_pressed()
+				get_viewport().set_input_as_handled()
 
 
 func open_options() -> void:
@@ -89,13 +97,18 @@ func open_options() -> void:
 	_clear_status()
 	_sync_controls_from_draft()
 	visible = true
-	UiChrome.animate_panel_enter(self, _frame, 0.15)
+	UiChrome.animate_panel_enter(self, null, 0.14)
 	focus_default()
 
 
 func focus_default() -> void:
-	if is_inside_tree() and visible and _back_btn != null:
-		_back_btn.call_deferred("grab_focus")
+	if not is_inside_tree() or not visible:
+		return
+	var first_ctrl: Control = _form_builder.get_tab_first_focus(_active_tab) if _form_builder != null else null
+	if first_ctrl != null:
+		first_ctrl.call_deferred("grab_focus")
+	elif _apply_btn != null:
+		_apply_btn.call_deferred("grab_focus")
 
 
 func has_unsaved_changes() -> bool:
@@ -145,164 +158,211 @@ func _revert_draft_in_place() -> void:
 func _build_ui() -> void:
 	var veil := ColorRect.new()
 	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
-	veil.color = Color(0.010, 0.014, 0.020, 0.72)
+	veil.color = Color(0.012, 0.015, 0.020, 0.64)
 	veil.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(veil)
 
-	add_child(UiChrome.make_horror_atmosphere_layer(0.62, 0.0))
+	add_child(UiChrome.make_menu_fog_layer(1.15, UiPalette.FOG_MIST_TINT, 0.72, 0.0, 0.46))
 
-	_frame = PanelContainer.new()
-	_frame.anchor_left = 0.14
-	_frame.anchor_top = 0.10
-	_frame.anchor_right = 0.86
-	_frame.anchor_bottom = 0.90
-	_frame.offset_left = 0
-	_frame.offset_top = 0
-	_frame.offset_right = 0
-	_frame.offset_bottom = 0
-	_frame.mouse_filter = Control.MOUSE_FILTER_STOP
-	_frame.add_theme_stylebox_override(
-		"panel",
-		DarkThemeFactory.make_dark_glass_style(0.88, UiPalette.BORDER_MAIN, 0)
-	)
-	add_child(_frame)
-
-	var main_h := HBoxContainer.new()
-	main_h.add_theme_constant_override("separation", 0)
-	_frame.add_child(main_h)
-
-	# 1. Rail vertical izquierdo icónico
-	var rail_specs: Array[Dictionary] = []
-	for t_idx: int in TAB_TITLES.size():
-		rail_specs.append({"icon": TAB_ICONS[t_idx], "tooltip": TAB_TITLES[t_idx]})
-	_rail_panel = UiIconRailPanel.new(rail_specs, 68.0, 50.0, true)
-	_rail_panel.tab_selected.connect(_select_tab)
-	main_h.add_child(_rail_panel)
-
-	# 2. Área principal de ajustes
-	var content_margin := MarginContainer.new()
-	content_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	content_margin.add_theme_constant_override("margin_left", 22)
-	content_margin.add_theme_constant_override("margin_top", 18)
-	content_margin.add_theme_constant_override("margin_right", 22)
-	content_margin.add_theme_constant_override("margin_bottom", 18)
-	main_h.add_child(content_margin)
+	var root_margin := MarginContainer.new()
+	root_margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root_margin.add_theme_constant_override("margin_left", 64)
+	root_margin.add_theme_constant_override("margin_top", 42)
+	root_margin.add_theme_constant_override("margin_right", 64)
+	root_margin.add_theme_constant_override("margin_bottom", 34)
+	root_margin.mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(root_margin)
 
 	var root_v := VBoxContainer.new()
-	root_v.add_theme_constant_override("separation", 12)
-	content_margin.add_child(root_v)
+	root_v.add_theme_constant_override("separation", 18)
+	root_v.mouse_filter = Control.MOUSE_FILTER_PASS
+	root_margin.add_child(root_v)
 
-	# Cabecera compacta
-	var top_bar := HBoxContainer.new()
-	top_bar.add_theme_constant_override("separation", 10)
-	root_v.add_child(top_bar)
+	# 1. Cabecera editorial superior
+	var header_row := HBoxContainer.new()
+	header_row.add_theme_constant_override("separation", 16)
+	header_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_v.add_child(header_row)
 
-	_section_icon = TextureRect.new()
-	_section_icon.custom_minimum_size = Vector2(22.0, 22.0)
-	_section_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_section_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_section_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_section_icon.modulate = UiPalette.HORROR_EMBER
-	top_bar.add_child(_section_icon)
+	var menu_hdr: HBoxContainer = UiChrome.make_menu_header("OPCIONES", "", UiPalette.ACCENT_CRIMSON, 32)
+	menu_hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header_row.add_child(menu_hdr)
 
-	_section_title_label = Label.new()
-	_section_title_label.text = "VIDEO"
-	_section_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_section_title_label.add_theme_font_size_override("font_size", 20)
-	_section_title_label.modulate = UiPalette.TEXT_TITLE
-	top_bar.add_child(_section_title_label)
+	_status_label = Label.new()
+	_status_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_status_label.add_theme_font_size_override("font_size", 11)
+	_status_label.modulate = UiPalette.STATUS_OK
+	_status_label.visible = false
+	header_row.add_child(_status_label)
 
-	var close_btn: Button = UiChrome.make_close_button("Cerrar [ESC]", Vector2(32.0, 30.0))
-	close_btn.pressed.connect(func() -> void: close_requested.emit())
-	top_bar.add_child(close_btn)
+	# 2. Barra horizontal de pestañas [Q] ... [E]
+	_tab_strip = UiTabStrip.new(TAB_TITLES, true)
+	_tab_strip.tab_selected.connect(func(idx: int) -> void:
+		_select_tab(idx)
+		focus_default()
+	)
+	root_v.add_child(_tab_strip)
 
-	root_v.add_child(UiChrome.make_divider_rule(0.35))
+	# 3. Cuerpo dividido: lista izquierda (~60%) + inspector derecho (~40%)
+	var body_h := HBoxContainer.new()
+	body_h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body_h.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_h.add_theme_constant_override("separation", 12)
+	root_v.add_child(body_h)
 
-	# Páginas de pestañas (construidas por OptionsFormBuilder)
 	var stage := Control.new()
 	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root_v.add_child(stage)
+	stage.size_flags_stretch_ratio = 1.48
+	body_h.add_child(stage)
 
-	var form_builder := OptionsFormBuilder.new(_draft, _sync_callbacks, Callable(self, "_on_draft_modified"))
-	_tab_pages.append(form_builder.build_video_tab(stage))
-	_tab_pages.append(form_builder.build_audio_tab(stage))
-	_tab_pages.append(form_builder.build_gameplay_tab(stage))
-	_tab_pages.append(form_builder.build_controls_tab(stage))
+	_form_builder = OptionsFormBuilder.new(
+		_draft,
+		_sync_callbacks,
+		Callable(self, "_on_draft_modified"),
+		Callable(self, "_on_option_focused")
+	)
+	_tab_pages.append(_form_builder.build_video_tab(stage))
+	_tab_pages.append(_form_builder.build_audio_tab(stage))
+	_tab_pages.append(_form_builder.build_gameplay_tab(stage))
+	_tab_pages.append(_form_builder.build_controls_tab(stage))
 
-	root_v.add_child(UiChrome.make_divider_rule(0.35))
+	var inspector_margin := MarginContainer.new()
+	inspector_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inspector_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	inspector_margin.size_flags_stretch_ratio = 0.92
+	inspector_margin.add_theme_constant_override("margin_left", 42)
+	inspector_margin.add_theme_constant_override("margin_top", 12)
+	inspector_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body_h.add_child(inspector_margin)
 
-	# Barra inferior con íconos y botones compactos
+	var inspector_v := VBoxContainer.new()
+	inspector_v.add_theme_constant_override("separation", 10)
+	inspector_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inspector_margin.add_child(inspector_v)
+
+	_inspector_title_label = Label.new()
+	_inspector_title_label.add_theme_font_size_override("font_size", 14)
+	_inspector_title_label.modulate = UiPalette.TEXT_TITLE
+	inspector_v.add_child(_inspector_title_label)
+
+	var accent_rule := ColorRect.new()
+	accent_rule.color = Color(UiPalette.ACCENT_CRIMSON.r, UiPalette.ACCENT_CRIMSON.g, UiPalette.ACCENT_CRIMSON.b, 0.72)
+	accent_rule.custom_minimum_size = Vector2(44.0, 1.0)
+	accent_rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	accent_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inspector_v.add_child(accent_rule)
+
+	_inspector_desc_label = Label.new()
+	_inspector_desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_inspector_desc_label.custom_minimum_size = Vector2(260.0, 0.0)
+	_inspector_desc_label.add_theme_font_size_override("font_size", 13)
+	_inspector_desc_label.modulate = UiPalette.TEXT_SECONDARY
+	inspector_v.add_child(_inspector_desc_label)
+
+	# 4. Pie estilo PC: [Esc] VOLVER, [R] RESTAURAR a la izquierda + APLICAR a la derecha
 	var footer_row := HBoxContainer.new()
-	footer_row.add_theme_constant_override("separation", 10)
+	footer_row.add_theme_constant_override("separation", 18)
 	root_v.add_child(footer_row)
 
-	_restore_btn = _make_action_button("POR DEFECTO", &"action_reset", false, 148.0)
-	_restore_btn.tooltip_text = "Restaurar valores por defecto"
-	_restore_btn.pressed.connect(_on_restore_defaults_pressed)
-	footer_row.add_child(_restore_btn)
-
-	_status_label = Label.new()
-	_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_status_label.add_theme_font_size_override("font_size", 12)
-	_status_label.modulate = UiPalette.STATUS_OK
-	_status_label.visible = false
-	footer_row.add_child(_status_label)
-
-	var hints := UiChrome.make_footer_bar([
-		{"key": "Q/E", "label": "Sección"},
-		{"key": "ESC", "label": "Volver"},
-	])
-	hints.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	footer_row.add_child(hints)
-
-	_apply_btn = _make_action_button("APLICAR", &"action_apply", true, 126.0)
-	_apply_btn.pressed.connect(_on_apply_pressed)
-	footer_row.add_child(_apply_btn)
-
-	_back_btn = _make_action_button("CERRAR", &"action_back", false, 114.0)
+	_back_btn = _make_footer_key_button("Esc", "VOLVER")
 	_back_btn.pressed.connect(func() -> void: close_requested.emit())
 	footer_row.add_child(_back_btn)
 
+	_restore_btn = _make_footer_key_button("R", "RESTAURAR")
+	_restore_btn.tooltip_text = "Restaurar valores por defecto [R]"
+	_restore_btn.pressed.connect(_on_restore_defaults_pressed)
+	footer_row.add_child(_restore_btn)
+
+	var footer_spacer := Control.new()
+	footer_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	footer_row.add_child(footer_spacer)
+
+	_apply_btn = Button.new()
+	_apply_btn.text = "APLICAR"
+	_apply_btn.custom_minimum_size = Vector2(138.0, 34.0)
+	_apply_btn.focus_mode = Control.FOCUS_ALL
+	_apply_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_style_apply_button(_apply_btn)
+	_apply_btn.pressed.connect(_on_apply_pressed)
+	footer_row.add_child(_apply_btn)
+
+	_back_btn.focus_neighbor_right = _back_btn.get_path_to(_restore_btn)
+	_restore_btn.focus_neighbor_left = _restore_btn.get_path_to(_back_btn)
 	_restore_btn.focus_neighbor_right = _restore_btn.get_path_to(_apply_btn)
 	_apply_btn.focus_neighbor_left = _apply_btn.get_path_to(_restore_btn)
-	_apply_btn.focus_neighbor_right = _apply_btn.get_path_to(_back_btn)
-	_back_btn.focus_neighbor_left = _back_btn.get_path_to(_apply_btn)
-
-	_frame.add_child(UiCornerReticleFrame.new(10.0, UiPalette.BRACKET_ACCENT))
 
 
-func _make_action_button(
-	label_txt: String,
-	icon_id: StringName,
-	is_accent: bool,
-	min_w: float
-) -> Button:
+func _make_footer_key_button(key_txt: String, label_txt: String) -> Button:
 	var btn := Button.new()
-	btn.text = label_txt
-	btn.icon = UiIcons.get_icon(icon_id, 24)
-	btn.expand_icon = false
-	btn.custom_minimum_size = Vector2(min_w, 36.0)
+	btn.flat = true
 	btn.focus_mode = Control.FOCUS_ALL
+	btn.custom_minimum_size = Vector2(0.0, 32.0)
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	DarkThemeFactory.style_tactical_button(btn, is_accent)
-	btn.add_theme_color_override("icon_normal_color", UiPalette.ICON_ACTIVE if is_accent else UiPalette.ICON_IDLE)
-	btn.add_theme_color_override("icon_hover_color", UiPalette.ICON_ACTIVE)
+
+	var empty := StyleBoxEmpty.new()
+	var hover_sb := StyleBoxFlat.new()
+	hover_sb.bg_color = Color(1.0, 1.0, 1.0, 0.06)
+	hover_sb.set_corner_radius_all(2)
+	btn.add_theme_stylebox_override("normal", empty)
+	btn.add_theme_stylebox_override("hover", hover_sb)
+	btn.add_theme_stylebox_override("pressed", hover_sb)
+	btn.add_theme_stylebox_override("focus", hover_sb)
+
+	var row := HBoxContainer.new()
+	row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(row)
+
+	row.add_child(UiChrome.make_keycap_badge(key_txt, 10))
+
+	var lbl := Label.new()
+	lbl.text = label_txt
+	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lbl.add_theme_font_size_override("font_size", 12)
+	lbl.modulate = UiPalette.TEXT_PRIMARY
+	row.add_child(lbl)
+
+	var min_w: float = maxf(108.0, float(key_txt.length() * 9 + label_txt.length() * 9 + 42))
+	btn.custom_minimum_size = Vector2(min_w, 32.0)
 	return btn
+
+
+func _style_apply_button(btn: Button) -> void:
+	DarkThemeFactory.style_tactical_button(btn, true)
+	var normal_sb: StyleBoxFlat = DarkThemeFactory.make_button_style(true, "normal")
+	normal_sb.border_color = Color(UiPalette.ACCENT_CRIMSON.r, UiPalette.ACCENT_CRIMSON.g, UiPalette.ACCENT_CRIMSON.b, 0.86)
+	normal_sb.border_width_left = 3
+	normal_sb.border_width_top = 1
+	var hover_sb: StyleBoxFlat = DarkThemeFactory.make_button_style(true, "hover")
+	hover_sb.border_color = UiPalette.ACCENT_CRIMSON
+	hover_sb.border_width_left = 3
+	hover_sb.border_width_top = 1
+	btn.add_theme_stylebox_override("normal", normal_sb)
+	btn.add_theme_stylebox_override("hover", hover_sb)
+	btn.add_theme_stylebox_override("focus", hover_sb)
 
 
 func _select_tab(tab_idx: int) -> void:
 	_active_tab = clampi(tab_idx, 0, maxi(0, _tab_pages.size() - 1))
 	for i: int in _tab_pages.size():
 		_tab_pages[i].visible = (i == _active_tab)
-	if _rail_panel != null:
-		_rail_panel.set_active_index(_active_tab)
-	if _section_title_label != null and _active_tab >= 0 and _active_tab < TAB_TITLES.size():
-		_section_title_label.text = TAB_TITLES[_active_tab]
-	if _section_icon != null and _active_tab >= 0 and _active_tab < TAB_ICONS.size():
-		_section_icon.texture = UiIcons.get_icon(TAB_ICONS[_active_tab], 40)
+	if _tab_strip != null:
+		_tab_strip.set_active_index(_active_tab)
+	if _active_tab >= 0 and _active_tab < TAB_TITLES.size():
+		var desc: String = TAB_DESCRIPTIONS[_active_tab] if _active_tab < TAB_DESCRIPTIONS.size() else ""
+		_on_option_focused(TAB_TITLES[_active_tab], desc)
+
+
+func _on_option_focused(title_txt: String, desc_txt: String) -> void:
+	if _inspector_title_label != null:
+		_inspector_title_label.text = title_txt.to_upper()
+	if _inspector_desc_label != null:
+		_inspector_desc_label.text = desc_txt
 
 
 func _sync_controls_from_draft() -> void:
@@ -313,14 +373,14 @@ func _sync_controls_from_draft() -> void:
 
 func _on_draft_modified() -> void:
 	if has_unsaved_changes():
-		_show_status("Cambios sin aplicar", UiPalette.STATUS_WARN, 0.0)
+		_show_status("CAMBIOS SIN APLICAR", UiPalette.STATUS_WARN, 0.0)
 	else:
 		_clear_status()
 
 
 func _on_apply_pressed() -> void:
 	_committed = _draft.duplicate(true)
-	_show_status("Ajustes aplicados", UiPalette.STATUS_OK, 2.5)
+	_show_status("AJUSTES APLICADOS", UiPalette.STATUS_OK, 2.5)
 	settings_applied.emit(_draft.duplicate(true))
 
 
@@ -330,7 +390,7 @@ func _on_restore_defaults_pressed() -> void:
 	_draft.merge(GameSettings.DEFAULT_SETTINGS.duplicate(true), true)
 	_committed = _draft.duplicate(true)
 	_sync_controls_from_draft()
-	_show_status("Valores restaurados", UiPalette.STATUS_OK, 2.5)
+	_show_status("VALORES RESTAURADOS", UiPalette.STATUS_OK, 2.5)
 	defaults_restored.emit()
 
 

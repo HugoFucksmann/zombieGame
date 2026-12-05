@@ -64,6 +64,8 @@ var _capsule_col: CollisionShape3D
 var _capsule_shape: CapsuleShape3D
 var _last_flat_speed: float = 0.0
 var _last_sprinting: bool = false
+var _queued_radial_cmds: Dictionary = {}
+var _combat_suppress_until_ms: int = 0
 
 
 func _ready() -> void:
@@ -154,9 +156,71 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if health_component != null and health_component.logic.is_dead:
 		return
-	var allow_combat: bool = (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
+	var allow_combat: bool = (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED) and Time.get_ticks_msec() >= _combat_suppress_until_ms
 	var frame: PlayerInputFrame = InputActions.read_local_frame(_camera_rig.yaw, _camera_rig.pitch, allow_combat)
+	if not _queued_radial_cmds.is_empty():
+		if _queued_radial_cmds.has("weapon_slot_requested"):
+			frame.weapon_slot_requested = int(_queued_radial_cmds["weapon_slot_requested"])
+		if bool(_queued_radial_cmds.get("melee_cycle_pressed", false)):
+			frame.melee_cycle_pressed = true
+		if bool(_queued_radial_cmds.get("reload_pressed", false)):
+			frame.reload_pressed = true
+		if bool(_queued_radial_cmds.get("use_medkit_pressed", false)):
+			frame.use_medkit_pressed = true
+		if bool(_queued_radial_cmds.get("flashlight_pressed", false)):
+			frame.flashlight_pressed = true
+		if bool(_queued_radial_cmds.get("crouch_pressed", false)):
+			frame.crouch_pressed = true
+		_queued_radial_cmds.clear()
+		frame.sanitize()
 	apply_input_frame(frame, delta)
+
+
+func suppress_combat_input_ms(duration_ms: int = 100) -> void:
+	_combat_suppress_until_ms = maxi(_combat_suppress_until_ms, Time.get_ticks_msec() + maxi(0, duration_ms))
+
+
+func queue_radial_command(cmd: StringName, arg: int = 0) -> void:
+	match cmd:
+		&"ranged_slot":
+			_queued_radial_cmds["weapon_slot_requested"] = arg
+		&"melee_cycle":
+			_queued_radial_cmds["melee_cycle_pressed"] = true
+		&"reload":
+			_queued_radial_cmds["reload_pressed"] = true
+		&"use_medkit":
+			_queued_radial_cmds["use_medkit_pressed"] = true
+		&"toggle_flashlight":
+			_queued_radial_cmds["flashlight_pressed"] = true
+		&"toggle_crouch":
+			_queued_radial_cmds["crouch_pressed"] = true
+
+
+func get_radial_arsenal_snapshot() -> Dictionary:
+	var ranged_list: Array[Dictionary] = []
+	for i: int in _arsenal.ranged_slots.size():
+		var wl: RangedWeaponLogic = _arsenal.ranged_slots[i]
+		if wl == null or wl.data == null:
+			continue
+		ranged_list.append({
+			"slot_idx": i,
+			"weapon_id": wl.data.weapon_id,
+			"name": wl.data.display_name,
+			"ammo": wl.current_ammo,
+			"max_ammo": wl.effective_magazine_size,
+			"reserve": _arsenal.get_reserve(wl.data.weapon_id),
+			"active": (i == _arsenal.active_ranged_index),
+		})
+	var active_melee_w: MeleeWeaponLogic = _arsenal.active_melee()
+	return {
+		"ranged": ranged_list,
+		"melee_count": _arsenal.melee_slots.size(),
+		"melee_id": active_melee_w.data.weapon_id if (active_melee_w != null and active_melee_w.data != null) else &"",
+		"melee_name": active_melee_w.data.display_name if (active_melee_w != null and active_melee_w.data != null) else "Cuerpo a cuerpo",
+		"medkits": _arsenal.medkits,
+		"flashlight_on": flashlight_on,
+		"is_crouching": is_crouching,
+	}
 
 
 func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:

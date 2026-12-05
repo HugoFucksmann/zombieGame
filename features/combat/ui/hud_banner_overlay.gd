@@ -1,9 +1,9 @@
 class_name HudBannerOverlay
 extends Control
 
-## Capa superpuesta de banners temporales del HUD:
-## - Feedback de golpes críticos melee (muerte instantánea, desmembramiento, derribo).
-## - Cola FIFO con desvanecimiento suave para notificaciones del sistema (debajo de brújula/hora).
+## Capa superpuesta minimalista de banners temporales del HUD:
+## - Feedback breve de golpes críticos melee (muerte instantánea, desmembramiento, derribo).
+## - Cola FIFO con desvanecimiento suave para notificaciones del sistema.
 
 const MAX_NOTIFY_QUEUE: int = 4
 const NOTIFY_FADE_IN_SEC: float = 0.14
@@ -63,59 +63,64 @@ func _build_panels() -> void:
 	_melee_event_panel.offset_left = -140
 	_melee_event_panel.offset_top = 48
 	_melee_event_panel.offset_right = 140
-	_melee_event_panel.offset_bottom = 78
+	_melee_event_panel.offset_bottom = 76
 	_melee_event_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_melee_event_panel.visible = false
 	_melee_event_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_melee_event_panel.add_theme_stylebox_override(
-		"panel",
-		DarkThemeFactory.make_transparent_glass_style(0.58, 0.52, 8)
-	)
+	_melee_event_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	add_child(_melee_event_panel)
 
 	var melee_row := HBoxContainer.new()
 	melee_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	melee_row.add_theme_constant_override("separation", 8)
+	melee_row.add_theme_constant_override("separation", 6)
 	melee_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_melee_event_panel.add_child(melee_row)
 
 	_melee_event_icon = TextureRect.new()
 	_melee_event_icon.texture = UiIcons.get_icon(&"skull_danger", 28)
-	_melee_event_icon.custom_minimum_size = Vector2(15.0, 15.0)
+	_melee_event_icon.custom_minimum_size = Vector2(14.0, 14.0)
 	_melee_event_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_melee_event_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_melee_event_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_melee_event_icon.modulate = UiPalette.HORROR_EMBER
+	_melee_event_icon.modulate = UiPalette.ACCENT_CRIMSON
 	_melee_event_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	melee_row.add_child(_melee_event_icon)
 
 	_melee_event_label = Label.new()
 	_melee_event_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_melee_event_label.add_theme_font_size_override("font_size", 12)
-	_melee_event_label.modulate = Color(1.0, 0.86, 0.44, 1.0)
-	DarkThemeFactory.apply_text_outline(_melee_event_label, 2)
+	_melee_event_label.add_theme_font_size_override("font_size", 11)
+	_melee_event_label.modulate = Color(0.98, 0.88, 0.72, 1.0)
+	DarkThemeFactory.apply_text_outline(_melee_event_label, 3)
 	melee_row.add_child(_melee_event_label)
 
 	_notify_panel = PanelContainer.new()
 	_notify_panel.theme = DarkThemeFactory.get_survival_theme()
 	_notify_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_notify_panel.offset_left = 0
-	_notify_panel.offset_top = 56
+	_notify_panel.offset_top = 58
 	_notify_panel.offset_right = 0
 	_notify_panel.offset_bottom = 86
 	_notify_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_notify_panel.visible = false
 	_notify_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_notify_panel.add_theme_stylebox_override(
-		"panel",
-		DarkThemeFactory.make_dark_glass_style(0.76, UiPalette.BORDER_MAIN, 8)
-	)
+	var notif_sb := StyleBoxFlat.new()
+	notif_sb.bg_color = Color(0.048, 0.054, 0.064, 0.84)
+	notif_sb.border_color = UiPalette.ACCENT_CRIMSON
+	notif_sb.border_width_left = 3
+	notif_sb.border_width_top = 0
+	notif_sb.border_width_right = 0
+	notif_sb.border_width_bottom = 0
+	notif_sb.content_margin_left = 12.0
+	notif_sb.content_margin_top = 5.0
+	notif_sb.content_margin_right = 14.0
+	notif_sb.content_margin_bottom = 5.0
+	_notify_panel.add_theme_stylebox_override("panel", notif_sb)
 	add_child(_notify_panel)
 
 	_notify_label = Label.new()
 	_notify_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_notify_label.add_theme_font_size_override("font_size", 12)
-	_notify_label.modulate = Color(0.96, 0.90, 0.66, 1.0)
+	_notify_label.modulate = UiPalette.TEXT_TITLE
 	_notify_panel.add_child(_notify_label)
 
 
@@ -130,7 +135,7 @@ func show_melee_outcome(dismembered: bool, knocked_down: bool, instant_kill: boo
 	if tags.is_empty():
 		return
 	if _melee_event_icon != null:
-		_melee_event_icon.modulate = UiPalette.STATUS_DANGER if instant_kill else UiPalette.HORROR_EMBER
+		_melee_event_icon.modulate = UiPalette.ACCENT_CRIMSON if instant_kill else UiPalette.HORROR_EMBER
 	_melee_event_label.text = " · ".join(tags)
 	_melee_event_panel.modulate.a = 0.0
 	_melee_event_panel.visible = true
@@ -142,7 +147,6 @@ func show_notification(message: String) -> void:
 	if clean.is_empty():
 		return
 	if _notify_active and _notify_label != null and _notify_label.text == clean:
-		# Reinicia suavemente el hold del mensaje idéntico activo
 		_notify_elapsed = minf(_notify_elapsed, NOTIFY_FADE_IN_SEC)
 		return
 	if not _notify_queue.is_empty() and _notify_queue[_notify_queue.size() - 1] == clean:

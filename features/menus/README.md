@@ -4,7 +4,7 @@ Orquestador agnóstico de ventanas y menús del juego, aislado según `CLAUDE.md
 
 ## Reglas de aislamiento
 
-- Solo importa utilidades de `res://core/` (`UiPalette`, `UiShaders`, `UiIcons`, `UiChrome`, `DarkThemeFactory`, `GameSettings`, `InputActions`).
+- Solo importa utilidades de `res://core/` (`UiPalette`, `UiShaders`, `UiIcons`, `UiChrome`, `UiTabStrip`, `UiTacticalSlider`, `DarkThemeFactory`, `GameSettings`, `InputActions`).
 - **Nunca** importa scripts o nodos de `community/`, `progression/`, `combat/`, `save/` o `zombies/`.
 - Las escenas raíz (`scenes/`) registran ventanas concretas por `window_id: StringName` y `MenuRouter.WindowKind`.
 
@@ -14,9 +14,10 @@ Orquestador agnóstico de ventanas y menús del juego, aislado según `CLAUDE.md
   - `LIVE_OVERLAY`: ventana flotante sobre el juego vivo (sin pausar ni congelar zombis; libera ratón).
   - `FULLSCREEN_SAFE`: panel estratégico a pantalla completa sujeto a `safety_check` (sin pausa).
   - `PAUSE_MODAL`: modal de pausa (`get_tree().paused = true`).
-- `main_menu_panel.gd` (`MainMenuPanel`): pantalla inicial horror AA a pantalla completa con fondo atmosférico vivo, panel izquierdo ahumado y acciones (`CONTINUAR`, `NUEVA PARTIDA`, `OPCIONES`, `SALIR`).
-- `options_menu_panel.gd` (`OptionsMenuPanel`): modal de opciones con rail vertical icónico (`VIDEO`, `AUDIO`, `JUGABILIDAD`, `CONTROLES`), persistencia vía `GameSettings` y restauración de valores por defecto.
-- `options_form_builder.gd` (`OptionsFormBuilder`): constructor desacoplado de pestañas, filas cíclicas, interruptores y deslizadores tácticos consumido por `OptionsMenuPanel`.
-- `confirm_dialog_modal.gd` (`ConfirmDialogModal`): modal compacto de confirmación con estética horror glass (`CONFIRMAR`, `CANCELAR [ESC]`).
-- `pause_menu_panel.gd` (`PauseMenuPanel`): columna ahumada de pausa (`REANUDAR`, `GUARDAR`, `CARGAR`, `OPCIONES`, `REINICIAR`, `MENÚ PRINCIPAL`, `SALIR`).
-- `game_over_panel.gd` (`GameOverPanel`): pantalla modal de extinción de comunidad con atmósfera carmesí, resumen de supervivencia, carga del último guardado o retorno al menú principal.
+- `menu_backdrop_3d.gd` (`MenuBackdrop3D`): escena 3D nocturna en vivo con niebla baja intensificada, capas de bruma deslizante y paralaje sutil de cámara para los menús.
+- `main_menu_panel.gd` (`MainMenuPanel`): pantalla inicial PC a pantalla completa con fondo 3D vivo, gradiente ahumado suave y acciones limpias (`CONTINUAR`, `NUEVA PARTIDA`, `OPCIONES`, `SALIR`).
+- `options_menu_panel.gd` (`OptionsMenuPanel`): pantalla completa PC con barra horizontal `[Q/E]` (`VIDEO`, `AUDIO`, `JUGABILIDAD`, `CONTROLES`), inspector contextual derecho, persistencia vía `GameSettings` y restauración `[R]`.
+- `options_form_builder.gd` (`OptionsFormBuilder`): constructor desacoplado de pestañas, filas planas con barra vertical carmesí, `< VALOR >`, deslizadores tácticos `UiTacticalSlider` y notificaciones al inspector.
+- `confirm_dialog_modal.gd` (`ConfirmDialogModal`): modal compacto con niebla, tarjeta obsidiana y acento superior carmesí (`CONFIRMAR`, `CANCELAR [ESC]`).
+- `pause_menu_panel.gd` (`PauseMenuPanel`): columna ahumada de pausa sobre niebla densa (`REANUDAR`, `GUARDAR`, `CARGAR`, `OPCIONES`, `REINICIAR`, `MENÚ PRINCIPAL`, `SALIR`).
+- `game_over_panel.gd` (`GameOverPanel`): pantalla de extinción de comunidad con niebla carmesí, resumen de supervivencia, carga del último guardado o retorno al menú principal.

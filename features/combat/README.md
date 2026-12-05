@@ -4,7 +4,7 @@ Combate y cámara en 3.ª persona cercana: movimiento, esquive, sigilo, melee, a
 
 ## Controles y flujo
 
-- **Exploración / Melee (por defecto)**: **Clic izquierdo** ejecuta golpe cuerpo a cuerpo (`MeleeWeaponData`, probabilidades de desmembrar, derribar y muerte instantánea). **V** alterna entre armas melee disponibles; **Espacio** esquiva; **Ctrl** agacha; **T** linterna.
+- **Exploración / Melee (por defecto)**: **Clic izquierdo** ejecuta golpe cuerpo a cuerpo (`MeleeWeaponData`, probabilidades de desmembrar, derribar y muerte instantánea). **V** alterna entre armas melee disponibles; **Espacio** esquiva; **Ctrl** agacha; **T** linterna; **Q / Clic central** abre la rueda radial táctica multi-anillo.
 - **Apuntar / Disparo (mantener Clic derecho)**: Zoom sobre el hombro con mira por arma y disparo consumiendo cargador (**R** recarga desde reserva personal). **1–6** / **Tab** alternan entre las armas a distancia equipadas en las ranuras primaria y secundaria. La ballesta lanza un proyectil físico (`CrossbowBoltProjectile`) vía `CombatProjectileService`.
 - **Curación**: **H** solicita consumir una medicina de la mochila del personaje activo.
 
@@ -13,7 +13,7 @@ Combate y cámara en 3.ª persona cercana: movimiento, esquive, sigilo, melee, a
 - `logic/`: `HealthLogic`, `StaminaLogic`, `DodgeLogic`, `RangedWeaponLogic`, `MeleeWeaponLogic`, `CombatCameraLogic`, `PlayerArsenalLogic`, `PlayerHudEmitterLogic` (`evaluate_updates` / `evaluate_player_snapshot`), `PlayerLocomotionLogic`, `PlayerRosterStateLogic`, `PlayerCombatSaveLogic` (y `CombatStatsSnapshot` de `core/`).
 - `components/`: `PlayerCombatController` (`export_state`/`import_state`, señales locales `dodge_performed`, `stance_updated`, `hud_updated`), `PlayerWeaponCoordinator`, `PlayerVisualRig` (extiende `HumanoidActorVisual3D`), `CombatCameraRig`, `HealthComponent`, `PlayerMeleeStrike`, `PlayerRangedShot`, `ShotTracer`, `MeleeSlashVfx`, `CrossbowBoltProjectile`, `CombatImpactVfx`, `SupplyLootSpawner`, `CombatTargetDummy`.
 - `nodes/`: `CombatVfxService` (`bind_player`), `CombatProjectileService`.
-- `ui/`: `WeaponReticleHud` (`bind_player`, viñeta GPU de daño/baja vida, lectura compacta día/hora/clima y `sync_settings()` con `GameSettings`), `HudReticleCanvas` (solo visible al apuntar con clic derecho, arco de progreso de recarga, bloom por retroceso y confirmación de baja), `HudCompassBar`, `SquadPortraitRow` (con badge vectorial de orden y pulso crítico), `HudLoadoutPanel` (transparente e icónico con micro-barra de recarga), `HudBannerOverlay` (cola FIFO con fade suave).
+- `ui/`: `WeaponReticleHud` (`bind_player`, viñeta GPU de daño/baja vida, lectura compacta día/hora/clima y `sync_settings()` con `GameSettings`), `HudReticleCanvas` (solo visible al apuntar con clic derecho, arco de progreso de recarga, bloom por retroceso y confirmación de baja), `HudCompassBar`, `SquadPortraitRow` (retratos fijos en esquina inferior izquierda con badge vectorial de orden y pulso crítico + stamina), `HudLoadoutPanel` (bloque inferior derecho sin cajas con munición, silueta y micro-barra de recarga), `HudRadialWheel` (rueda multi-anillo expandible accesible con ratón y teclado vía `Q` / `Clic central`), `HudBannerOverlay` (cola FIFO con fade suave).
 - `scenes/`: `combat_test_range.tscn` / `combat_test_range.gd` (campo de tiro aislado con blancos y coberturas).
 
 ## Eventos (`EventBus`)

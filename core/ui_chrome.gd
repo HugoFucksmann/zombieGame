@@ -87,6 +87,75 @@ static func make_footer_bar(hints: Array[Dictionary]) -> HBoxContainer:
 	return bar
 
 
+static func make_left_footer_bar(hints: Array[Dictionary]) -> HBoxContainer:
+	var bar := HBoxContainer.new()
+	bar.alignment = BoxContainer.ALIGNMENT_BEGIN
+	bar.add_theme_constant_override("separation", 20)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for item: Dictionary in hints:
+		bar.add_child(make_keycap_hint(str(item.get("key", "")), str(item.get("label", ""))))
+	return bar
+
+
+static func make_menu_header(
+	title_text: String,
+	subtitle_text: String = "",
+	accent_col: Color = UiPalette.ACCENT_CRIMSON,
+	title_size: int = 30
+) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var bar := ColorRect.new()
+	bar.color = accent_col
+	bar.custom_minimum_size = Vector2(3.0, float(title_size + (14 if not subtitle_text.is_empty() else 6)))
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(bar)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 2)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(col)
+
+	var title := Label.new()
+	title.text = title_text.to_upper()
+	title.add_theme_font_size_override("font_size", title_size)
+	title.modulate = UiPalette.TEXT_TITLE
+	DarkThemeFactory.apply_text_outline(title, 2)
+	col.add_child(title)
+
+	if not subtitle_text.is_empty():
+		var sub := Label.new()
+		sub.text = subtitle_text.to_upper()
+		sub.add_theme_font_size_override("font_size", 11)
+		sub.modulate = UiPalette.TEXT_SECONDARY
+		col.add_child(sub)
+
+	return row
+
+
+static func make_menu_fog_layer(
+	fog_intensity: float = 0.85,
+	fog_tint: Color = UiPalette.FOG_MIST_TINT,
+	vignette_strength: float = 0.68,
+	crimson_tint: float = 0.0,
+	base_veil_alpha: float = 0.42
+) -> ColorRect:
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.material = UiShaders.make_menu_fog_material(
+		fog_intensity,
+		fog_tint,
+		vignette_strength,
+		crimson_tint,
+		base_veil_alpha
+	)
+	return rect
+
+
 
 static func make_divider_rule(alpha: float = 0.35, base_color: Color = UiPalette.SECTION_LINE) -> ColorRect:
 	var rule := ColorRect.new()

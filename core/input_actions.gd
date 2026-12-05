@@ -31,6 +31,7 @@ const CROUCH: StringName = &"crouch"
 const TOGGLE_FLASHLIGHT: StringName = &"toggle_flashlight"
 const QUICK_SAVE: StringName = &"quick_save"
 const QUICK_LOAD: StringName = &"quick_load"
+const RADIAL_WHEEL: StringName = &"radial_wheel"
 
 
 static func ensure_registered() -> void:
@@ -63,6 +64,7 @@ static func ensure_registered() -> void:
 
 	_ensure_mouse(PRIMARY_ATTACK, MOUSE_BUTTON_LEFT)
 	_ensure_mouse(AIM, MOUSE_BUTTON_RIGHT)
+	_ensure_radial_wheel_bindings()
 
 
 static func read_local_frame(look_yaw: float, look_pitch: float, allow_combat_input: bool = true) -> PlayerInputFrame:
@@ -118,3 +120,15 @@ static func _ensure_mouse(action_name: StringName, button: MouseButton) -> void:
 		var ev := InputEventMouseButton.new()
 		ev.button_index = button
 		InputMap.action_add_event(action_name, ev)
+
+
+static func _ensure_radial_wheel_bindings() -> void:
+	if not InputMap.has_action(RADIAL_WHEEL):
+		InputMap.add_action(RADIAL_WHEEL)
+	if InputMap.action_get_events(RADIAL_WHEEL).is_empty():
+		var ev_k := InputEventKey.new()
+		ev_k.physical_keycode = KEY_Q
+		InputMap.action_add_event(RADIAL_WHEEL, ev_k)
+		var ev_m := InputEventMouseButton.new()
+		ev_m.button_index = MOUSE_BUTTON_MIDDLE
+		InputMap.action_add_event(RADIAL_WHEEL, ev_m)

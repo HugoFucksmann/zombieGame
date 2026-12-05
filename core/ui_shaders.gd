@@ -10,6 +10,7 @@ static var _smoky_panel_shader: Shader
 static var _atmosphere_shader: Shader
 static var _backdrop_motion_shader: Shader
 static var _damage_vignette_shader: Shader
+static var _menu_fog_shader: Shader
 
 
 static func make_smoky_panel_material(
@@ -227,3 +228,85 @@ void fragment() {
 	mat.set_shader_parameter("hit_intensity", 0.0)
 	mat.set_shader_parameter("low_hp_intensity", 0.0)
 	return mat
+
+
+static func make_menu_fog_material(
+	fog_intensity: float = 0.85,
+	fog_tint: Color = Color(0.28, 0.33, 0.38, 1.0),
+	vignette_strength: float = 0.68,
+	crimson_tint: float = 0.0,
+	base_veil_alpha: float = 0.42
+) -> ShaderMaterial:
+	if _menu_fog_shader == null:
+		_menu_fog_shader = Shader.new()
+		_menu_fog_shader.code = """
+shader_type canvas_item;
+
+uniform float fog_intensity = 0.85;
+uniform vec4 fog_tint : source_color = vec4(0.28, 0.33, 0.38, 1.0);
+uniform float vignette_strength = 0.68;
+uniform float crimson_tint = 0.0;
+uniform float base_veil_alpha = 0.42;
+
+float hash21(vec2 p) {
+	p = fract(p * vec2(127.1, 311.7));
+	p += dot(p, p + 41.37);
+	return fract(p.x * p.y);
+}
+
+float noise2(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(
+		mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+		mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+		f.y
+	);
+}
+
+float fbm3(vec2 p) {
+	float v = 0.0;
+	float amp = 0.52;
+	for (int i = 0; i < 3; i++) {
+		v += amp * noise2(p);
+		p = p * 2.07 + vec2(19.3, 37.1);
+		amp *= 0.48;
+	}
+	return v;
+}
+
+void fragment() {
+	vec2 centered = (UV - vec2(0.5, 0.46)) * vec2(1.18, 1.05);
+	float dist = length(centered);
+	float vig = smoothstep(0.28, 0.92, dist) * vignette_strength;
+
+	// Dos capas de niebla baja densa en movimiento contrario (en la mitad inferior)
+	float layer_a = fbm3(vec2(UV.x * 2.6 - TIME * 0.024, UV.y * 2.2 - TIME * 0.008));
+	float layer_b = fbm3(vec2(UV.x * 4.4 + TIME * 0.017, UV.y * 3.1 - TIME * 0.012));
+	float wisps = smoothstep(0.28, 0.86, mix(layer_a, layer_b, 0.46));
+
+	float bottom_rise = smoothstep(0.26, 0.98, UV.y);
+	float mid_drift = smoothstep(0.08, 0.72, UV.y) * 0.35;
+	float fog_mask = clamp((bottom_rise * 0.92 + mid_drift) * wisps * fog_intensity, 0.0, 0.90);
+
+	float grain = (hash21(UV * 640.0 + fract(TIME * 7.0)) - 0.5) * 0.018;
+
+	vec3 dark_col = vec3(0.016, 0.019, 0.024);
+	vec3 mist_col = mix(fog_tint.rgb, vec3(0.26, 0.04, 0.04), clamp(crimson_tint, 0.0, 0.85));
+	vec3 out_rgb = mix(dark_col, mist_col, clamp(fog_mask * 0.65, 0.0, 0.82));
+	out_rgb += vec3(grain);
+
+	float out_alpha = clamp(base_veil_alpha + vig * 0.46 + fog_mask * 0.36, 0.0, 0.96);
+	COLOR = vec4(out_rgb, out_alpha);
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = _menu_fog_shader
+	mat.set_shader_parameter("fog_intensity", fog_intensity)
+	mat.set_shader_parameter("fog_tint", fog_tint)
+	mat.set_shader_parameter("vignette_strength", vignette_strength)
+	mat.set_shader_parameter("crimson_tint", crimson_tint)
+	mat.set_shader_parameter("base_veil_alpha", base_veil_alpha)
+	return mat
+

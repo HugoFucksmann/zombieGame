@@ -1,8 +1,8 @@
 class_name PauseMenuPanel
 extends Control
 
-## Modal horror AA de pausa real (`MenuRouter.WindowKind.PAUSE_MODAL`).
-## Columna izquierda ahumada sobre el combate pausado, con íconos y keycaps directos.
+## Pantalla PC minimalista de pausa real (`MenuRouter.WindowKind.PAUSE_MODAL`).
+## Niebla densa sobre el combate pausado, columna izquierda limpia y atajos directos.
 
 signal resume_requested()
 signal quick_save_requested()
@@ -50,6 +50,7 @@ func focus_default() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and visible and is_inside_tree():
+		UiChrome.animate_panel_enter(self, null, 0.14)
 		_rewire_focus()
 		focus_default()
 
@@ -69,18 +70,17 @@ func _rewire_focus() -> void:
 func _build_ui() -> void:
 	var veil := ColorRect.new()
 	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
-	veil.color = Color(0.010, 0.014, 0.020, 0.56)
+	veil.color = Color(0.010, 0.014, 0.020, 0.48)
 	veil.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(veil)
 
-	add_child(UiChrome.make_horror_atmosphere_layer(0.66, 0.0))
+	add_child(UiChrome.make_menu_fog_layer(1.05, UiPalette.FOG_MIST_TINT, 0.74, 0.0, 0.44))
 
-	# Panel izquierdo ahumado disuelto sobre el mundo en pausa
 	var smoky_left: ColorRect = UiChrome.make_smoky_panel_layer(
-		Color(0.032, 0.044, 0.056, 0.94),
-		0.50,
-		0.98,
-		0.15
+		Color(0.022, 0.026, 0.034, 0.84),
+		0.30,
+		0.92,
+		0.14
 	)
 	smoky_left.anchor_left = 0.0
 	smoky_left.anchor_top = 0.0
@@ -91,49 +91,34 @@ func _build_ui() -> void:
 	var margin := MarginContainer.new()
 	margin.anchor_left = 0.0
 	margin.anchor_top = 0.0
-	margin.anchor_right = 0.36
+	margin.anchor_right = 0.38
 	margin.anchor_bottom = 1.0
-	margin.add_theme_constant_override("margin_left", 64)
-	margin.add_theme_constant_override("margin_top", 64)
+	margin.add_theme_constant_override("margin_left", 68)
+	margin.add_theme_constant_override("margin_top", 56)
 	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_bottom", 40)
+	margin.add_theme_constant_override("margin_bottom", 36)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(margin)
 
 	var root_v := VBoxContainer.new()
-	root_v.add_theme_constant_override("separation", 14)
+	root_v.add_theme_constant_override("separation", 16)
 	root_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(root_v)
 
-	# Cabecera mínima
-	var hdr := HBoxContainer.new()
-	hdr.add_theme_constant_override("separation", 12)
-	hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root_v.add_child(hdr)
-
-	var accent := ColorRect.new()
-	accent.color = UiPalette.HORROR_EMBER
-	accent.custom_minimum_size = Vector2(3.0, 30.0)
-	accent.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hdr.add_child(accent)
-
-	var title := Label.new()
-	title.text = "PAUSA"
-	title.add_theme_font_size_override("font_size", 26)
-	title.modulate = UiPalette.TEXT_TITLE
-	DarkThemeFactory.apply_text_outline(title, 2)
-	hdr.add_child(title)
+	# Cabecera limpia estilo PC
+	root_v.add_child(
+		UiChrome.make_menu_header("PAUSA", "PARTIDA EN PAUSA", UiPalette.ACCENT_CRIMSON, 32)
+	)
 
 	var top_sp := Control.new()
 	top_sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	top_sp.size_flags_stretch_ratio = 0.45
+	top_sp.size_flags_stretch_ratio = 0.40
 	top_sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_v.add_child(top_sp)
 
 	var nav_v := VBoxContainer.new()
 	nav_v.custom_minimum_size = Vector2(320.0, 0.0)
-	nav_v.add_theme_constant_override("separation", 7)
+	nav_v.add_theme_constant_override("separation", 4)
 	root_v.add_child(nav_v)
 
 	_resume_btn = UiHorrorMenuButton.new("REANUDAR", &"action_continue", true, "ESC", 48.0)
@@ -175,7 +160,7 @@ func _build_ui() -> void:
 	_options_btn.pressed.connect(func() -> void: options_requested.emit())
 	nav_v.add_child(_options_btn)
 
-	nav_v.add_child(UiChrome.make_divider_rule(0.30))
+	nav_v.add_child(UiChrome.make_divider_rule(0.18, Color.WHITE))
 
 	_restart_btn = UiHorrorMenuButton.new("REINICIAR", &"action_restart", false, "", 40.0)
 	_restart_btn.pressed.connect(func() -> void: restart_requested.emit())
@@ -200,13 +185,11 @@ func _build_ui() -> void:
 	bot_sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_v.add_child(bot_sp)
 
-	var footer := HBoxContainer.new()
-	footer.add_theme_constant_override("separation", 14)
-	footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root_v.add_child(footer)
-	footer.add_child(UiChrome.make_keycap_hint("↑/↓", "Navegar"))
-	footer.add_child(UiChrome.make_keycap_hint("Enter", "Elegir"))
-	footer.add_child(UiChrome.make_keycap_hint("ESC", "Reanudar"))
+	root_v.add_child(UiChrome.make_left_footer_bar([
+		{"key": "↑/↓", "label": "Navegar"},
+		{"key": "Enter", "label": "Elegir"},
+		{"key": "ESC", "label": "Reanudar"},
+	]))
 
 
 func set_load_available(available: bool, note_text: String = "", summary_text: String = "") -> void:

@@ -1,12 +1,13 @@
 class_name SandboxHudOverlay
 extends CanvasLayer
 
-## Capa HUD ligera de GameSandbox (`scenes/`).
-## Gestiona barra de estado superior (zona, personaje activo, hints), aviso de interacción
-## con el alijo (`[E]`) y banner temporal de alertas con desvanecimiento suave.
+## Capa HUD minimalista de GameSandbox (`scenes/`).
+## Barra de estado superior sin cajas pesadas (zona + personaje activo + hint único `[Q]`),
+## aviso limpio de interacción con el alijo (`[E]`) y banner temporal de alertas.
 
 var _reticle_hud: WeaponReticleHud
-var _status_bar: PanelContainer
+var _status_bar: HBoxContainer
+var _status_accent: ColorRect
 var _zone_icon: TextureRect
 var _status_label: Label
 var _hud_hints_row: HBoxContainer
@@ -49,13 +50,26 @@ func _process(delta: float) -> void:
 
 
 func update_status(active_name: String, active_lvl: int, in_base: bool) -> void:
+	var accent_col: Color = UiPalette.STATUS_OK if in_base else UiPalette.ACCENT_CRIMSON
+	if _status_accent != null:
+		_status_accent.color = accent_col
 	if _zone_icon != null:
 		_zone_icon.texture = UiIcons.get_icon(&"action_home" if in_base else &"zone_wild", 28)
-		_zone_icon.modulate = UiPalette.STATUS_OK if in_base else UiPalette.HORROR_EMBER
+		_zone_icon.modulate = accent_col
 		_zone_icon.tooltip_text = "En base" if in_base else "En zona"
 
 	if _status_label != null:
-		_status_label.text = "%s · Nv.%d" % [active_name.to_upper(), active_lvl]
+		_status_label.text = "%s · NV.%d" % [active_name.to_upper(), active_lvl]
+
+
+func set_radial_context(
+	companions: Array[Dictionary],
+	active_order: StringName,
+	stash_in_range: bool,
+	in_base: bool
+) -> void:
+	if _reticle_hud != null:
+		_reticle_hud.set_radial_context(companions, active_order, stash_in_range, in_base)
 
 
 func sync_visibility(in_live_play: bool, menu_open: bool, stash_in_range: bool) -> void:
@@ -95,26 +109,25 @@ func hide_alert() -> void:
 
 
 func _build_status_bar() -> void:
-	_status_bar = PanelContainer.new()
+	_status_bar = HBoxContainer.new()
 	_status_bar.theme = DarkThemeFactory.get_survival_theme()
-	_status_bar.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	_status_bar.offset_left = 18
-	_status_bar.offset_top = 12
-	_status_bar.offset_right = 18
-	_status_bar.offset_bottom = 38
+	_status_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_status_bar.offset_left = 24
+	_status_bar.offset_top = 16
+	_status_bar.offset_right = 24
+	_status_bar.offset_bottom = 36
 	_status_bar.grow_horizontal = Control.GROW_DIRECTION_END
+	_status_bar.add_theme_constant_override("separation", 8)
 	_status_bar.visible = false
 	_status_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_status_bar.add_theme_stylebox_override(
-		"panel",
-		DarkThemeFactory.make_transparent_glass_style(0.38, 0.28, 8)
-	)
 	add_child(_status_bar)
 
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_status_bar.add_child(row)
+	_status_accent = ColorRect.new()
+	_status_accent.color = UiPalette.STATUS_OK
+	_status_accent.custom_minimum_size = Vector2(2.0, 16.0)
+	_status_accent.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_status_accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_bar.add_child(_status_accent)
 
 	_zone_icon = TextureRect.new()
 	_zone_icon.texture = UiIcons.get_icon(&"action_home", 28)
@@ -124,40 +137,29 @@ func _build_status_bar() -> void:
 	_zone_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_zone_icon.modulate = UiPalette.STATUS_OK
 	_zone_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(_zone_icon)
+	_status_bar.add_child(_zone_icon)
 
 	_status_label = Label.new()
 	_status_label.add_theme_font_size_override("font_size", 11)
-	_status_label.modulate = UiPalette.TEXT_PRIMARY
+	_status_label.add_theme_color_override("font_color", UiPalette.TEXT_TITLE)
+	DarkThemeFactory.apply_text_outline(_status_label, 3)
 	_status_label.text = "—"
-	row.add_child(_status_label)
+	_status_bar.add_child(_status_label)
 
 	_hud_hints_row = HBoxContainer.new()
-	_hud_hints_row.add_theme_constant_override("separation", 10)
+	_hud_hints_row.add_theme_constant_override("separation", 8)
 	_hud_hints_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(_hud_hints_row)
+	_status_bar.add_child(_hud_hints_row)
 
 	var div := ColorRect.new()
-	div.color = UiPalette.TAB_DIVIDER
-	div.custom_minimum_size = Vector2(1.0, 14.0)
+	div.color = Color(1.0, 1.0, 1.0, 0.16)
+	div.custom_minimum_size = Vector2(1.0, 12.0)
 	div.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	div.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud_hints_row.add_child(div)
 
-	var hint_specs: Array[Dictionary] = [
-		{"icon": &"tab_inventory", "key": "I"},
-		{"icon": &"tab_community", "key": "C"},
-		{"icon": &"switch_char", "key": "F"},
-		{"icon": &"order_follow", "key": "G"},
-	]
-	for spec: Dictionary in hint_specs:
-		var chip: Dictionary = UiChrome.make_icon_key_chip(
-			spec["icon"] as StringName,
-			str(spec["key"]),
-			"",
-			13.0
-		)
-		_hud_hints_row.add_child(chip["row"] as Control)
+	var wheel_hint := UiChrome.make_keycap_hint("Q", "Táctico")
+	_hud_hints_row.add_child(wheel_hint)
 
 
 func _build_interact_prompt() -> void:
@@ -165,33 +167,41 @@ func _build_interact_prompt() -> void:
 	_interact_prompt.theme = DarkThemeFactory.get_survival_theme()
 	_interact_prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_interact_prompt.offset_left = 0
-	_interact_prompt.offset_top = -132
+	_interact_prompt.offset_top = -126
 	_interact_prompt.offset_right = 0
-	_interact_prompt.offset_bottom = -98
+	_interact_prompt.offset_bottom = -96
 	_interact_prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_interact_prompt.visible = false
 	_interact_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_interact_prompt.add_theme_stylebox_override(
-		"panel",
-		DarkThemeFactory.make_transparent_glass_style(0.52, 0.48, 8)
-	)
+
+	var prompt_sb := StyleBoxFlat.new()
+	prompt_sb.bg_color = Color(0.048, 0.054, 0.064, 0.80)
+	prompt_sb.border_color = UiPalette.HORROR_EMBER
+	prompt_sb.border_width_left = 3
+	prompt_sb.border_width_top = 0
+	prompt_sb.border_width_right = 0
+	prompt_sb.border_width_bottom = 0
+	prompt_sb.content_margin_left = 10.0
+	prompt_sb.content_margin_top = 5.0
+	prompt_sb.content_margin_right = 12.0
+	prompt_sb.content_margin_bottom = 5.0
+	_interact_prompt.add_theme_stylebox_override("panel", prompt_sb)
 	add_child(_interact_prompt)
 
-	var chip: Dictionary = UiChrome.make_icon_key_chip(&"slot_stash", "E", "", 16.0)
+	var chip: Dictionary = UiChrome.make_icon_key_chip(&"slot_stash", "E", "", 15.0)
 	var row := chip["row"] as HBoxContainer
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 6)
 	var ico := chip["icon"] as TextureRect
 	ico.modulate = Color(0.98, 0.86, 0.45, 1.0)
 	var prompt_lbl := Label.new()
-	prompt_lbl.text = "Alijo"
+	prompt_lbl.text = "ALIJO"
 	prompt_lbl.add_theme_font_size_override("font_size", 11)
 	prompt_lbl.add_theme_color_override("font_color", UiPalette.TEXT_TITLE)
-	DarkThemeFactory.apply_text_outline(prompt_lbl, 3)
+	DarkThemeFactory.apply_text_outline(prompt_lbl, 2)
 	prompt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(prompt_lbl)
 	_interact_prompt.add_child(row)
-	_interact_prompt.add_child(UiCornerReticleFrame.new(5.0, UiPalette.HORROR_EMBER))
 
 
 func _build_alert_banner() -> void:
@@ -201,14 +211,23 @@ func _build_alert_banner() -> void:
 	_ui_alert_banner.offset_left = 0
 	_ui_alert_banner.offset_top = 92
 	_ui_alert_banner.offset_right = 0
-	_ui_alert_banner.offset_bottom = 124
+	_ui_alert_banner.offset_bottom = 122
 	_ui_alert_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_ui_alert_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui_alert_banner.visible = false
-	_ui_alert_banner.add_theme_stylebox_override(
-		"panel",
-		DarkThemeFactory.make_alert_panel_style(8, true)
-	)
+
+	var alert_sb := StyleBoxFlat.new()
+	alert_sb.bg_color = Color(0.14, 0.045, 0.048, 0.88)
+	alert_sb.border_color = UiPalette.ACCENT_CRIMSON
+	alert_sb.border_width_left = 3
+	alert_sb.border_width_top = 0
+	alert_sb.border_width_right = 0
+	alert_sb.border_width_bottom = 0
+	alert_sb.content_margin_left = 12.0
+	alert_sb.content_margin_top = 5.0
+	alert_sb.content_margin_right = 14.0
+	alert_sb.content_margin_bottom = 5.0
+	_ui_alert_banner.add_theme_stylebox_override("panel", alert_sb)
 	add_child(_ui_alert_banner)
 
 	var row := HBoxContainer.new()
@@ -219,11 +238,11 @@ func _build_alert_banner() -> void:
 
 	var warn_ico := TextureRect.new()
 	warn_ico.texture = UiIcons.get_icon(&"zone_wild", 28)
-	warn_ico.custom_minimum_size = Vector2(15.0, 15.0)
+	warn_ico.custom_minimum_size = Vector2(14.0, 14.0)
 	warn_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	warn_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	warn_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	warn_ico.modulate = UiPalette.HORROR_EMBER
+	warn_ico.modulate = UiPalette.ACCENT_CRIMSON
 	warn_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(warn_ico)
 
@@ -231,5 +250,5 @@ func _build_alert_banner() -> void:
 	_ui_alert_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_ui_alert_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_ui_alert_label.add_theme_font_size_override("font_size", 12)
-	_ui_alert_label.modulate = Color(0.98, 0.86, 0.82, 1.0)
+	_ui_alert_label.modulate = UiPalette.TEXT_TITLE
 	row.add_child(_ui_alert_label)

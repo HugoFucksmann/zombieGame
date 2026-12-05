@@ -88,6 +88,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event.is_action_pressed(InputActions.TOGGLE_MOUSE):
+		if _reticle_hud != null and _reticle_hud.is_radial_open():
+			_reticle_hud.close_radial_wheel()
+			get_viewport().set_input_as_handled()
+			return
 		if _menu_router.has_open_window():
 			_menu_router.close_active()
 		else:
@@ -96,6 +100,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event.is_action_pressed(InputActions.TOGGLE_INVENTORY):
+		if _reticle_hud != null:
+			_reticle_hud.close_radial_wheel()
 		if _menu_router.is_open(&"inventory"):
 			_menu_router.close_active()
 		elif not _menu_router.is_open(&"pause"):
@@ -105,6 +111,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event.is_action_pressed(InputActions.INTERACT):
+		if _reticle_hud != null and _reticle_hud.is_radial_open():
+			return
 		if _menu_router.is_open(&"inventory") and _inventory_panel.is_container_mode():
 			_menu_router.close_active()
 			get_viewport().set_input_as_handled()
@@ -116,6 +124,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 
 	if event.is_action_pressed(InputActions.TOGGLE_COMMUNITY_UI):
+		if _reticle_hud != null:
+			_reticle_hud.close_radial_wheel()
 		if _menu_router.is_open(&"community"):
 			_menu_router.close_active()
 		elif not _menu_router.is_open(&"pause"):
@@ -124,6 +134,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if _menu_router.has_open_window():
+		return
+
+	if _reticle_hud != null and _reticle_hud.is_radial_open():
 		return
 
 	if _save != null and event.is_action_pressed(InputActions.QUICK_SAVE):
@@ -161,6 +174,12 @@ func refresh_all() -> void:
 
 	if _hud_overlay != null:
 		_hud_overlay.update_status(active_name, active_lvl, in_base)
+		_hud_overlay.set_radial_context(
+			_build_radial_companions(),
+			_get_active_squad_order(),
+			_stash_in_range,
+			in_base
+		)
 	_panels_bridge.refresh(_community, _progression, active_lvl)
 
 
@@ -223,9 +242,19 @@ func _wire_signals() -> void:
 		_base_stash_chest.player_proximity_changed.connect(func(in_range: bool) -> void:
 			_stash_in_range = in_range
 			_sync_hud_visibility()
+			if _hud_overlay != null and _community != null:
+				_hud_overlay.set_radial_context(
+					_build_radial_companions(),
+					_get_active_squad_order(),
+					_stash_in_range,
+					_community.is_player_in_base()
+				)
 			if not in_range and _menu_router.is_open(&"inventory") and _inventory_panel.is_container_mode():
 				_inventory_panel.set_container_mode(false)
 		)
+
+	if _reticle_hud != null:
+		_reticle_hud.radial_system_action_requested.connect(_on_radial_system_action)
 
 	_panels_bridge.bind(
 		_community,
@@ -364,3 +393,55 @@ func _on_load_succeeded() -> void:
 		_zombies.set_hostility_enabled(true)
 	refresh_all()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _build_radial_companions() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if _community == null:
+		return out
+	for cid: StringName in _community.roster.companion_ids:
+		var rec: Dictionary = _community.roster.members.get(cid, {})
+		if rec.is_empty():
+			continue
+		out.append({
+			"id": cid,
+			"name": str(rec.get("name", "Compañero")),
+			"order": _community.get_companion_order(cid),
+		})
+	return out
+
+
+func _get_active_squad_order() -> StringName:
+	if _community == null or _community.roster.companion_ids.is_empty():
+		return EntityTags.ORDER_FOLLOW
+	return _community.get_companion_order(_community.roster.companion_ids[0])
+
+
+func _on_radial_system_action(action_id: StringName, payload: Variant) -> void:
+	if not _game_started or _menu_router.has_open_window():
+		return
+	match action_id:
+		&"open_inventory":
+			_inventory_panel.set_container_mode(false)
+			_menu_router.open_window(&"inventory")
+		&"open_community":
+			_menu_router.open_window(&"community")
+		&"interact_stash":
+			if _base_stash_chest != null and _base_stash_chest.is_player_in_range():
+				_inventory_panel.set_container_mode(true)
+				_menu_router.open_window(&"inventory")
+		&"quick_save":
+			if _save != null:
+				_save.save_game("quicksave")
+		&"switch_companion":
+			var target_id := StringName(str(payload)) if payload != null else &""
+			if target_id != &"":
+				_community.switch_to_character(target_id)
+			else:
+				_community.quick_switch_companion()
+		&"set_companion_order":
+			var order_id := StringName(str(payload))
+			if _community.roster.companion_ids.is_empty():
+				EventBus.system_notification.emit("No tenés acompañantes en expedición")
+			else:
+				_community.set_companion_order(&"", order_id, true)

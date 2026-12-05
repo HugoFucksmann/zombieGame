@@ -1,7 +1,8 @@
 class_name UiHorrorMenuButton
 extends Button
 
-## Botón de menú con gradiente lateral horror, barra vertical de acento, ícono y keycap opcional.
+## Botón editorial de menú PC: superficie limpia sin cajas, barra vertical carmesí/brasa al foco/hover,
+## ícono sutil y keycap opcional alineado a la derecha.
 
 var is_primary_action: bool = false
 var key_hint: String = ""
@@ -15,7 +16,7 @@ func _init(
 	p_icon_id: StringName = &"",
 	p_primary: bool = false,
 	p_key_hint: String = "",
-	p_height: float = 46.0
+	p_height: float = 44.0
 ) -> void:
 	is_primary_action = p_primary
 	key_hint = p_key_hint
@@ -42,7 +43,7 @@ func _init(
 	if p_icon_id != &"":
 		_icon_rect = TextureRect.new()
 		_icon_rect.texture = UiIcons.get_icon(p_icon_id, 40)
-		_icon_rect.custom_minimum_size = Vector2(20.0, 20.0)
+		_icon_rect.custom_minimum_size = Vector2(18.0, 18.0)
 		_icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		_icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		_icon_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -82,13 +83,16 @@ func set_primary(p_primary: bool) -> void:
 
 
 func _sync_colors() -> void:
-	var col: Color = UiPalette.TEXT_TITLE if is_primary_action else UiPalette.TEXT_PRIMARY
+	var hot: bool = (not disabled) and (is_hovered() or has_focus())
+	var col: Color = UiPalette.TEXT_TITLE if (hot or is_primary_action) else UiPalette.TEXT_PRIMARY
 	if disabled:
 		col = UiPalette.TEXT_DISABLED
 	if _label != null and _label.modulate != col:
 		_label.modulate = col
 	if _icon_rect != null:
 		var icon_col: Color = col if not disabled else UiPalette.TEXT_DISABLED
+		if hot and not disabled:
+			icon_col = UiPalette.TEXT_TITLE
 		if _icon_rect.modulate != icon_col:
 			_icon_rect.modulate = icon_col
 
@@ -96,24 +100,37 @@ func _sync_colors() -> void:
 func _draw() -> void:
 	_sync_colors()
 	var hot: bool = (not disabled) and (is_hovered() or has_focus())
-	var bar_col: Color = UiPalette.HORROR_EMBER if is_primary_action else UiPalette.RAIL_ACTIVE_BAR
+	var bar_col: Color = UiPalette.ACCENT_CRIMSON if (hot or is_primary_action) else UiPalette.RAIL_ACTIVE_BAR
 	if disabled:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.05, 0.06, 0.35), true)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.045, 0.055, 0.25), true)
 		return
 
-	var bg_left: Color = Color(0.14, 0.18, 0.22, 0.62) if hot else (Color(0.09, 0.12, 0.15, 0.42) if is_primary_action else Color(0.04, 0.05, 0.06, 0.24))
-	var bg_right: Color = Color(bg_left.r, bg_left.g, bg_left.b, 0.04)
-	var poly := PackedVector2Array([
-		Vector2.ZERO,
-		Vector2(size.x, 0.0),
-		size,
-		Vector2(0.0, size.y),
-	])
-	var cols := PackedColorArray([bg_left, bg_right, bg_right, bg_left])
-	draw_polygon(poly, cols)
+	if hot or is_primary_action:
+		var bg_left: Color = UiPalette.ROW_HOT_BG if hot else Color(0.08, 0.09, 0.105, 0.46)
+		var bg_right: Color = Color(bg_left.r, bg_left.g, bg_left.b, 0.02)
+		var poly := PackedVector2Array([
+			Vector2.ZERO,
+			Vector2(size.x, 0.0),
+			size,
+			Vector2(0.0, size.y),
+		])
+		var cols := PackedColorArray([bg_left, bg_right, bg_right, bg_left])
+		draw_polygon(poly, cols)
 
 	if hot:
 		draw_rect(Rect2(Vector2(0.0, 2.0), Vector2(3.0, size.y - 4.0)), bar_col, true)
-		draw_line(Vector2(0.0, size.y - 1.0), Vector2(size.x * 0.72, size.y - 1.0), Color(bar_col.r, bar_col.g, bar_col.b, 0.35), 1.0)
+		draw_line(
+			Vector2(0.0, size.y - 1.0),
+			Vector2(size.x * 0.78, size.y - 1.0),
+			Color(1.0, 1.0, 1.0, 0.08),
+			1.0
+		)
 	elif is_primary_action:
 		draw_rect(Rect2(Vector2(0.0, 6.0), Vector2(2.0, size.y - 12.0)), Color(bar_col.r, bar_col.g, bar_col.b, 0.72), true)
+	else:
+		draw_line(
+			Vector2(0.0, size.y - 1.0),
+			Vector2(size.x * 0.72, size.y - 1.0),
+			UiPalette.ROW_DIVIDER,
+			1.0
+		)

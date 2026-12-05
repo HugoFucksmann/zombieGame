@@ -1,18 +1,25 @@
 class_name WeaponReticleHud
 extends CanvasLayer
 
-## Orquestador del HUD minimalista y realista oscuro:
-## conecta los eventos de combate/comunidad/atmósfera a `HudReticleCanvas`, `HudCompassBar`,
-## lectura compacta de día/hora/clima, `SquadPortraitRow`, `HudLoadoutPanel` y `HudBannerOverlay`.
+## Orquestador del HUD minimalista PC y de la rueda radial táctica:
+## - Superior centro: `HudCompassBar` + lectura compacta de día/hora/clima.
+## - Inferior izquierda: `SquadPortraitRow` (retratos fijos) + barra segmentada de stamina.
+## - Inferior derecha: `HudLoadoutPanel` (arma, munición, recarga y estado táctico compacto).
+## - Centro: `HudReticleCanvas` (cero retícula hasta apuntar) + `HudRadialWheel` (`[Q]` / `Clic Med`).
+
+signal radial_system_action_requested(action_id: StringName, payload: Variant)
 
 var _vignette_rect: ColorRect
 var _reticle_canvas: HudReticleCanvas
 var _compass_bar: HudCompassBar
 var _world_info_label: Label
 var _squad_row: SquadPortraitRow
+var _stamina_bar: UiSegmentedStatBar
 var _loadout_panel: HudLoadoutPanel
 var _banner_overlay: HudBannerOverlay
+var _radial_wheel: HudRadialWheel
 
+var _bound_player: PlayerCombatController
 var _last_hp: float = -1.0
 var _last_entity_id: StringName = &""
 var _hit_vignette_alpha: float = 0.0
@@ -30,6 +37,16 @@ var _world_hours: float = 17.5
 var _world_phase: StringName = &"dusk"
 var _world_weather: StringName = &"ground_mist"
 
+# Contexto para la rueda radial
+var _radial_companions: Array[Dictionary] = [] # [{"id": StringName, "name": String, "order": StringName}]
+var _radial_active_order: StringName = EntityTags.ORDER_FOLLOW
+var _radial_stash_in_range: bool = false
+var _radial_in_base: bool = true
+var _radial_mouse_prev: int = Input.MOUSE_MODE_CAPTURED
+var _cached_medkits: int = 0
+var _cached_flashlight: bool = true
+var _cached_crouching: bool = false
+
 
 func _ready() -> void:
 	layer = 10
@@ -42,6 +59,45 @@ func _ready() -> void:
 func sync_settings() -> void:
 	if _loadout_panel != null:
 		_loadout_panel.set_hints_visible(GameSettings.should_show_hud_hints())
+
+
+func is_radial_open() -> bool:
+	return _radial_wheel != null and _radial_wheel.is_open()
+
+
+func close_radial_wheel() -> void:
+	if _radial_wheel != null and _radial_wheel.is_open():
+		_radial_wheel.close_wheel(false)
+
+
+func set_radial_context(
+	companions: Array[Dictionary],
+	active_order: StringName,
+	stash_in_range: bool,
+	in_base: bool
+) -> void:
+	_radial_companions = companions.duplicate(true)
+	_radial_active_order = active_order
+	_radial_stash_in_range = stash_in_range
+	_radial_in_base = in_base
+	if is_radial_open():
+		_refresh_radial_data()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and not visible:
+		close_radial_wheel()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible or _radial_wheel == null:
+		return
+	if not _radial_wheel.is_open() and event.is_action_pressed(InputActions.RADIAL_WHEEL):
+		_refresh_radial_data()
+	if _radial_wheel.handle_radial_input(event):
+		var vp: Viewport = get_viewport()
+		if vp != null:
+			vp.set_input_as_handled()
 
 
 func _index_weapon_names() -> void:
@@ -92,31 +148,72 @@ func _build_hud_layers() -> void:
 	_world_info_label.visible = false
 	add_child(_world_info_label)
 
-	var bottom_left := HBoxContainer.new()
+	# Inferior izquierda: Retratos del escuadrón (fijos) + barra minimalista de stamina
+	var bottom_left := VBoxContainer.new()
 	bottom_left.theme = DarkThemeFactory.get_survival_theme()
 	bottom_left.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	bottom_left.offset_left = 22
-	bottom_left.offset_top = -128
-	bottom_left.offset_right = 580
+	bottom_left.offset_left = 24
+	bottom_left.offset_top = -132
+	bottom_left.offset_right = 420
 	bottom_left.offset_bottom = -20
-	bottom_left.add_theme_constant_override("separation", 16)
-	bottom_left.alignment = BoxContainer.ALIGNMENT_BEGIN
+	bottom_left.alignment = BoxContainer.ALIGNMENT_END
+	bottom_left.add_theme_constant_override("separation", 6)
 	bottom_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bottom_left)
 
 	_squad_row = SquadPortraitRow.new()
 	bottom_left.add_child(_squad_row)
 
+	var stam_row := HBoxContainer.new()
+	stam_row.add_theme_constant_override("separation", 6)
+	stam_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom_left.add_child(stam_row)
+
+	var stam_ico := TextureRect.new()
+	stam_ico.texture = UiIcons.get_icon(&"stat_stamina", 24)
+	stam_ico.custom_minimum_size = Vector2(11.0, 11.0)
+	stam_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	stam_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	stam_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	stam_ico.modulate = UiPalette.STAMINA_BAR_FILL
+	stam_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stam_row.add_child(stam_ico)
+
+	_stamina_bar = UiSegmentedStatBar.new(0.0, 100.0, 100.0, UiPalette.STAMINA_BAR_FILL, 5)
+	_stamina_bar.custom_minimum_size = Vector2(148.0, 6.0)
+	_stamina_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	stam_row.add_child(_stamina_bar)
+
+	# Inferior derecha: Lectura limpia de arma y munición
+	var bottom_right := Control.new()
+	bottom_right.theme = DarkThemeFactory.get_survival_theme()
+	bottom_right.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	bottom_right.offset_left = -360
+	bottom_right.offset_top = -116
+	bottom_right.offset_right = -24
+	bottom_right.offset_bottom = -20
+	bottom_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bottom_right)
+
 	_loadout_panel = HudLoadoutPanel.new()
-	bottom_left.add_child(_loadout_panel)
+	_loadout_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_loadout_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_loadout_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bottom_right.add_child(_loadout_panel)
 
 	_banner_overlay = HudBannerOverlay.new()
 	add_child(_banner_overlay)
+
+	_radial_wheel = HudRadialWheel.new()
+	_radial_wheel.action_triggered.connect(_on_radial_action_triggered)
+	_radial_wheel.open_state_changed.connect(_on_radial_open_state_changed)
+	add_child(_radial_wheel)
 
 
 func bind_player(player: PlayerCombatController) -> void:
 	if player == null:
 		return
+	_bound_player = player
 	if not player.hud_updated.is_connected(_on_combat_hud_updated):
 		player.hud_updated.connect(_on_combat_hud_updated)
 	if not player.stance_updated.is_connected(_on_player_stance_updated):
@@ -185,6 +282,235 @@ func _exit_tree() -> void:
 		EventBus.weather_changed.disconnect(_on_weather_changed)
 	if EventBus.world_state_reset.is_connected(_on_world_state_reset):
 		EventBus.world_state_reset.disconnect(_on_world_state_reset)
+
+
+func _on_radial_open_state_changed(open_now: bool) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if open_now:
+		_radial_mouse_prev = Input.mouse_mode
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		if _bound_player != null:
+			_bound_player.suppress_combat_input_ms(100)
+	else:
+		if _bound_player != null:
+			_bound_player.suppress_combat_input_ms(110)
+		call_deferred("_restore_mouse_capture_deferred")
+
+
+func _restore_mouse_capture_deferred() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if visible and not is_radial_open() and _radial_mouse_prev == Input.MOUSE_MODE_CAPTURED and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _on_radial_action_triggered(action_id: StringName, payload: Variant) -> void:
+	match action_id:
+		&"ranged_slot":
+			if _bound_player != null:
+				_bound_player.queue_radial_command(&"ranged_slot", int(payload))
+		&"melee_cycle":
+			if _bound_player != null:
+				_bound_player.queue_radial_command(&"melee_cycle")
+		&"reload":
+			if _bound_player != null:
+				_bound_player.queue_radial_command(&"reload")
+		&"use_medkit":
+			if _bound_player != null:
+				_bound_player.queue_radial_command(&"use_medkit")
+		&"toggle_flashlight":
+			if _bound_player != null:
+				_bound_player.queue_radial_command(&"toggle_flashlight")
+		&"toggle_crouch":
+			if _bound_player != null:
+				_bound_player.queue_radial_command(&"toggle_crouch")
+		_:
+			radial_system_action_requested.emit(action_id, payload)
+
+
+func _refresh_radial_data() -> void:
+	if _radial_wheel == null:
+		return
+	var arsenal: Dictionary = _bound_player.get_radial_arsenal_snapshot() if _bound_player != null else {}
+	var ranged_list: Array = arsenal.get("ranged", []) as Array
+	var medkits: int = int(arsenal.get("medkits", _cached_medkits))
+	var light_on: bool = bool(arsenal.get("flashlight_on", _cached_flashlight))
+	var crouch_on: bool = bool(arsenal.get("is_crouching", _cached_crouching))
+	var melee_count: int = int(arsenal.get("melee_count", 1))
+	var melee_id: StringName = StringName(str(arsenal.get("melee_id", &"")))
+	var melee_name: String = str(arsenal.get("melee_name", "Cuerpo a cuerpo"))
+
+	# Categoría 0: ARMAS
+	var weapons_items: Array[Dictionary] = []
+	for slot_v: Variant in ranged_list:
+		var slot: Dictionary = slot_v as Dictionary
+		var wid := StringName(str(slot.get("weapon_id", &"")))
+		var ammo: int = int(slot.get("ammo", 0))
+		var reserve: int = int(slot.get("reserve", 0))
+		weapons_items.append({
+			"id": &"ranged_slot",
+			"payload": int(slot.get("slot_idx", 0)),
+			"label": str(slot.get("name", "Arma")),
+			"badge": "%d/%d" % [ammo, reserve],
+			"icon": DarkThemeFactory.get_weapon_icon(wid),
+			"icon_id": &"slot_ranged",
+			"enabled": true,
+			"active": bool(slot.get("active", false)),
+		})
+	weapons_items.append({
+		"id": &"reload",
+		"payload": 0,
+		"label": "Recargar",
+		"badge": "R",
+		"icon_id": &"action_reset",
+		"enabled": not ranged_list.is_empty(),
+		"active": false,
+	})
+	if melee_count > 1:
+		weapons_items.append({
+			"id": &"melee_cycle",
+			"payload": 0,
+			"label": "Melee: %s" % melee_name,
+			"badge": "V",
+			"icon": DarkThemeFactory.get_weapon_icon(melee_id),
+			"icon_id": &"slot_melee",
+			"enabled": true,
+			"active": false,
+		})
+
+	# Categoría 1: TÁCTICO
+	var tactical_items: Array[Dictionary] = [
+		{
+			"id": &"use_medkit",
+			"payload": 0,
+			"label": "Botiquín",
+			"badge": "×%d" % medkits,
+			"icon_id": &"action_heal",
+			"enabled": medkits > 0,
+			"active": false,
+		},
+		{
+			"id": &"toggle_flashlight",
+			"payload": 0,
+			"label": "Linterna",
+			"badge": "ON" if light_on else "OFF",
+			"icon_id": &"stance_flashlight",
+			"enabled": true,
+			"active": light_on,
+		},
+		{
+			"id": &"toggle_crouch",
+			"payload": 0,
+			"label": "Sigilo",
+			"badge": "ON" if crouch_on else "OFF",
+			"icon_id": &"stance_crouch" if crouch_on else &"stance_stand",
+			"enabled": true,
+			"active": crouch_on,
+		},
+	]
+
+	# Categoría 2: ESCUADRÓN
+	var squad_items: Array[Dictionary] = [
+		{
+			"id": &"set_companion_order",
+			"payload": EntityTags.ORDER_FOLLOW,
+			"label": "Seguir",
+			"badge": "G",
+			"icon_id": &"order_follow",
+			"enabled": true,
+			"active": _radial_active_order == EntityTags.ORDER_FOLLOW,
+		},
+		{
+			"id": &"set_companion_order",
+			"payload": EntityTags.ORDER_HOLD,
+			"label": "Mantener",
+			"badge": "",
+			"icon_id": &"order_hold",
+			"enabled": true,
+			"active": _radial_active_order == EntityTags.ORDER_HOLD,
+		},
+		{
+			"id": &"set_companion_order",
+			"payload": EntityTags.ORDER_STEALTH,
+			"label": "Sigilo escuadrón",
+			"badge": "",
+			"icon_id": &"order_stealth",
+			"enabled": true,
+			"active": _radial_active_order == EntityTags.ORDER_STEALTH,
+		},
+	]
+	if _radial_companions.is_empty():
+		squad_items.append({
+			"id": &"switch_companion",
+			"payload": &"",
+			"label": "Cambiar compañero",
+			"badge": "F",
+			"icon_id": &"switch_char",
+			"enabled": false,
+			"active": false,
+		})
+	else:
+		for comp: Dictionary in _radial_companions:
+			var cid := StringName(str(comp.get("id", &"")))
+			var cname: String = str(comp.get("name", "Compañero"))
+			squad_items.append({
+				"id": &"switch_companion",
+				"payload": cid,
+				"label": "Controlar: %s" % cname,
+				"badge": "F",
+				"icon_id": &"switch_char",
+				"enabled": true,
+				"active": false,
+			})
+
+	# Categoría 3: SISTEMA / GESTIÓN
+	var system_items: Array[Dictionary] = [
+		{
+			"id": &"open_inventory",
+			"payload": 0,
+			"label": "Inventario",
+			"badge": "I",
+			"icon_id": &"tab_inventory",
+			"enabled": true,
+			"active": false,
+		},
+		{
+			"id": &"open_community",
+			"payload": 0,
+			"label": "Comunidad",
+			"badge": "C",
+			"icon_id": &"tab_community",
+			"enabled": true,
+			"active": false,
+		},
+		{
+			"id": &"interact_stash",
+			"payload": 0,
+			"label": "Alijo de base",
+			"badge": "E",
+			"icon_id": &"slot_stash",
+			"enabled": _radial_stash_in_range,
+			"active": false,
+		},
+		{
+			"id": &"quick_save",
+			"payload": 0,
+			"label": "Guardar rápido",
+			"badge": "F5",
+			"icon_id": &"action_save",
+			"enabled": true,
+			"active": false,
+		},
+	]
+
+	var categories: Array[Dictionary] = [
+		{"id": &"weapons", "title": "ARMAS", "icon_id": &"slot_ranged", "items": weapons_items},
+		{"id": &"tactical", "title": "TÁCTICO", "icon_id": &"action_heal", "items": tactical_items},
+		{"id": &"squad", "title": "ESCUADRÓN", "icon_id": &"tab_community", "items": squad_items},
+		{"id": &"system", "title": "GESTIÓN", "icon_id": &"tab_inventory", "items": system_items},
+	]
+	_radial_wheel.set_categories_data(categories)
 
 
 func _process(delta: float) -> void:
@@ -280,6 +606,7 @@ func _on_expedition_squad_changed(_community_id: StringName, active_id: StringNa
 
 func _on_companion_order_changed(char_id: StringName, order_id: StringName) -> void:
 	_squad_row.set_order(char_id, order_id)
+	_radial_active_order = order_id
 
 
 func _on_character_vitals_updated(char_id: StringName, current_hp: float, max_hp: float) -> void:
@@ -301,6 +628,8 @@ func _on_character_loadout_updated(char_id: StringName, loadout_snapshot: Dictio
 		var m_id: StringName = StringName(str(loadout_snapshot.get("equipped_melee_id", &"")))
 		_loadout_panel.update_weapon_icons(r_id, m_id, true)
 		_refresh_melee_hint(char_id)
+		if is_radial_open():
+			_refresh_radial_data()
 
 
 func _refresh_melee_hint(char_id: StringName) -> void:
@@ -314,8 +643,12 @@ func _on_character_died_permanently(dead_id: StringName, _community_id: StringNa
 
 
 func _on_world_state_reset() -> void:
+	close_radial_wheel()
 	_melee_count_by_char.clear()
 	_squad_row.clear_all()
+	_radial_companions.clear()
+	_radial_active_order = EntityTags.ORDER_FOLLOW
+	_radial_stash_in_range = false
 	_last_hp = -1.0
 	_last_entity_id = &""
 	_hit_vignette_alpha = 0.0
@@ -344,8 +677,6 @@ func _on_world_state_reset() -> void:
 		_reticle_canvas.queue_redraw()
 
 
-## True si el ID es el del personaje que controla el jugador (el que emite `hud_updated`);
-## mientras no se conozca, se usa el personaje activo del retrato.
 func _is_player_entity(entity_id: StringName) -> bool:
 	if _last_entity_id != &"":
 		return entity_id == _last_entity_id
@@ -363,8 +694,6 @@ func _on_system_notification(message: String) -> void:
 
 
 func _on_aim_state_changed(entity_id: StringName, is_aiming: bool, weapon_id: StringName, reticle_type: int) -> void:
-	# La mira es del personaje activo: los acompañantes también emiten este evento al apuntar
-	# y no deben encender, apagar ni cambiar la mira del jugador.
 	if not _is_player_entity(entity_id):
 		return
 	_reticle_canvas.is_aiming = is_aiming
@@ -383,7 +712,6 @@ func _on_shot_fired(shooter_id: StringName, _origin: Vector3, _direction: Vector
 		_reticle_canvas.queue_redraw()
 
 
-## Marcador de impacto: solo cuando el golpe lo da el personaje activo (no los de acompañantes ni el daño recibido).
 func _on_damage_requested(target_id: StringName, amount: float, source_id: StringName, _hit_pos: Vector3, _is_melee: bool, _weapon_id: StringName = &"") -> void:
 	if amount <= 0.0 or target_id == source_id:
 		return
@@ -445,10 +773,13 @@ func _on_combat_hud_updated(
 	elif _last_hp > hp + 0.5:
 		_hit_vignette_alpha = 1.0
 	_last_hp = hp
+	_cached_medkits = medkits
 	var hp_ratio: float = clampf(hp / maxf(1.0, max_hp), 0.0, 1.0)
 	_low_hp_intensity = clampf((0.35 - hp_ratio) / 0.35, 0.0, 1.0)
 
 	_squad_row.update_from_hud(p_entity_id, hp, max_hp)
+	if _stamina_bar != null:
+		_stamina_bar.set_values(0.0, maxf(1.0, max_stamina), stamina, UiPalette.STAMINA_BAR_FILL, 5)
 
 	_reticle_canvas.is_aiming = is_aiming
 	_reticle_canvas.is_reloading = reloading
@@ -475,5 +806,7 @@ func _on_combat_hud_updated(
 
 
 func _on_player_stance_updated(_p_entity_id: StringName, is_crouching: bool, flashlight_on: bool, dodge_ready_ratio: float) -> void:
+	_cached_crouching = is_crouching
+	_cached_flashlight = flashlight_on
 	if _loadout_panel != null:
 		_loadout_panel.update_stance(is_crouching, flashlight_on, dodge_ready_ratio)

@@ -1,14 +1,14 @@
 class_name GameOverPanel
 extends Control
 
-## Pantalla modal horror AA de fin de partida cuando toda la comunidad muere permanentemente.
+## Pantalla PC minimalista de fin de partida cuando toda la comunidad muere permanentemente.
 ## Ofrece cargar el último guardado válido o volver al menú principal junto al resumen de la partida.
 ## Aislada en `features/menus/`: solo depende de `res://core/`.
 
 signal load_save_requested()
 signal main_menu_requested()
 
-var _card: PanelContainer
+var _content_box: VBoxContainer
 var _load_error_label: Label
 var _load_last_btn: UiHorrorMenuButton
 var _main_menu_btn: UiHorrorMenuButton
@@ -29,7 +29,7 @@ func _init() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and visible and is_inside_tree():
-		UiChrome.animate_panel_enter(self, _card, 0.22)
+		UiChrome.animate_panel_enter(self, null, 0.20)
 		_rewire_focus()
 		_focus_primary_action()
 
@@ -57,62 +57,35 @@ func _build_ui() -> void:
 	)
 	add_child(bg)
 
-	# Viñeta carmesí intensa + niebla + grano
-	add_child(UiChrome.make_horror_atmosphere_layer(0.76, 0.88))
+	# Niebla densa con tinte carmesí y viñeta profunda
+	add_child(UiChrome.make_menu_fog_layer(1.15, UiPalette.FOG_MIST_TINT, 0.82, 0.80, 0.68))
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 
-	_card = PanelContainer.new()
-	_card.custom_minimum_size = Vector2(430.0, 0.0)
-	_card.add_theme_stylebox_override(
-		"panel",
-		DarkThemeFactory.make_dark_glass_style(0.86, Color(0.68, 0.20, 0.18, 0.72), 26)
+	_content_box = VBoxContainer.new()
+	_content_box.custom_minimum_size = Vector2(460.0, 0.0)
+	_content_box.add_theme_constant_override("separation", 16)
+	center.add_child(_content_box)
+
+	_content_box.add_child(
+		UiChrome.make_menu_header("COMUNIDAD EXTINTA", "NO QUEDAN SUPERVIVIENTES CON VIDA", UiPalette.ACCENT_CRIMSON, 32)
 	)
-	center.add_child(_card)
 
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 12)
-	_card.add_child(vbox)
-
-	var skull := TextureRect.new()
-	skull.texture = UiIcons.get_icon(&"skull_danger", 64)
-	skull.custom_minimum_size = Vector2(52.0, 52.0)
-	skull.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	skull.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	skull.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	skull.modulate = UiPalette.HORROR_BLOOD
-	vbox.add_child(skull)
-
-	var title := Label.new()
-	title.text = "COMUNIDAD EXTINTA"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 24)
-	title.modulate = UiPalette.STATUS_DANGER
-	DarkThemeFactory.apply_text_outline(title, 2)
-	vbox.add_child(title)
-
-	var sub := Label.new()
-	sub.text = "No quedan supervivientes con vida."
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_font_size_override("font_size", 12)
-	sub.modulate = UiPalette.TEXT_SECONDARY
-	vbox.add_child(sub)
-
-	vbox.add_child(UiChrome.make_divider_rule(0.45, Color(0.76, 0.22, 0.20, 1.0)))
+	_content_box.add_child(UiChrome.make_divider_rule(0.28, UiPalette.ACCENT_CRIMSON))
 
 	var summary_panel := PanelContainer.new()
 	summary_panel.add_theme_stylebox_override(
 		"panel",
-		DarkThemeFactory.make_recessed_panel_style(12)
+		DarkThemeFactory.make_flat_style(Color(0.050, 0.055, 0.065, 0.76), UiPalette.ROW_DIVIDER, 16, 1, 1)
 	)
-	vbox.add_child(summary_panel)
+	_content_box.add_child(summary_panel)
 
 	var summary_grid := GridContainer.new()
 	summary_grid.columns = 2
-	summary_grid.add_theme_constant_override("h_separation", 16)
-	summary_grid.add_theme_constant_override("v_separation", 8)
+	summary_grid.add_theme_constant_override("h_separation", 24)
+	summary_grid.add_theme_constant_override("v_separation", 12)
 	summary_panel.add_child(summary_grid)
 
 	_days_val_lbl = _add_stat_cell(summary_grid, "DÍAS SOBREVIVIDOS", "Día 1")
@@ -121,30 +94,30 @@ func _build_ui() -> void:
 	_lost_val_lbl = _add_stat_cell(summary_grid, "SUPERVIVIENTES CAÍDOS", "0")
 
 	_load_error_label = Label.new()
-	_load_error_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_load_error_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_load_error_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_load_error_label.add_theme_font_size_override("font_size", 11)
 	_load_error_label.modulate = UiPalette.STATUS_DANGER
 	_load_error_label.visible = false
-	vbox.add_child(_load_error_label)
+	_content_box.add_child(_load_error_label)
+
+	var actions_v := VBoxContainer.new()
+	actions_v.add_theme_constant_override("separation", 4)
+	_content_box.add_child(actions_v)
 
 	_load_last_btn = UiHorrorMenuButton.new("CARGAR ÚLTIMO GUARDADO", &"action_load", true, "F9", 46.0)
 	_load_last_btn.visible = false
 	_load_last_btn.pressed.connect(func() -> void: load_save_requested.emit())
-	vbox.add_child(_load_last_btn)
+	actions_v.add_child(_load_last_btn)
 
 	_main_menu_btn = UiHorrorMenuButton.new("VOLVER AL MENÚ PRINCIPAL", &"action_home", true, "", 46.0)
 	_main_menu_btn.pressed.connect(func() -> void: main_menu_requested.emit())
-	vbox.add_child(_main_menu_btn)
+	actions_v.add_child(_main_menu_btn)
 
-	var footer := UiChrome.make_footer_bar([
+	_content_box.add_child(UiChrome.make_left_footer_bar([
 		{"key": "↑/↓", "label": "Navegar"},
 		{"key": "Enter / Clic", "label": "Confirmar"},
-	])
-	footer.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_child(footer)
-
-	_card.add_child(UiCornerReticleFrame.new(12.0, Color(0.86, 0.32, 0.30, 0.68)))
+	]))
 
 
 func _add_stat_cell(grid: GridContainer, label_txt: String, default_val: String) -> Label:
@@ -161,7 +134,7 @@ func _add_stat_cell(grid: GridContainer, label_txt: String, default_val: String)
 
 	var val := Label.new()
 	val.text = default_val
-	val.add_theme_font_size_override("font_size", 14)
+	val.add_theme_font_size_override("font_size", 16)
 	val.modulate = UiPalette.TEXT_TITLE
 	cell.add_child(val)
 	return val
