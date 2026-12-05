@@ -8,7 +8,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_mob_1"
 display_name = "Zancada Ágil"
 branch_name = "Movilidad"
-description = "+3% movilidad unificada (provisorio)."
+description = "+1 pt efectivo de Movilidad."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -25,7 +25,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"mobility_mult": 0.03
+"stat_pts_mobility": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -34,7 +34,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_mob_2"
 display_name = "Pulmón de Acero"
 branch_name = "Movilidad"
-description = "+10% regeneración de stamina y +5% stamina máxima (provisorio)."
+description = "+2 pts efectivos de Recuperación y +1 pt efectivo de Stamina Máxima."
 tier = 4
 max_rank = 1
 node_type = 1
@@ -51,8 +51,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"stamina_regen_mult": 0.1,
-"max_stamina_mult": 0.05
+"stat_pts_stamina_regen": 2,
+"stat_pts_max_stamina": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -61,7 +61,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_mob_3"
 display_name = "Esquive Instintivo"
 branch_name = "Movilidad"
-description = "-6% cooldown de esquive (provisorio)."
+description = "+1 pt efectivo de Esquive."
 tier = 4
 max_rank = 1
 node_type = 0
@@ -78,7 +78,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"dodge_cooldown_reduction": 0.06
+"stat_pts_dodge_cooldown": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -87,7 +87,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_mob_a1"
 display_name = "Resistencia Aeróbica"
 branch_name = "Movilidad"
-description = "+6% stamina máxima y +2% movilidad (provisorio)."
+description = "+1 pt efectivo de Stamina Máxima y +1 pt efectivo de Movilidad."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -104,8 +104,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_stamina_mult": 0.06,
-"mobility_mult": 0.02
+"stat_pts_max_stamina": 1,
+"stat_pts_mobility": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -114,7 +114,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_mob_a2"
 display_name = "Paso Veloz"
 branch_name = "Movilidad"
-description = "+4% movilidad (provisorio)."
+description = "+2 pts efectivos de Movilidad."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -131,7 +131,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"mobility_mult": 0.04
+"stat_pts_mobility": 2
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -140,7 +140,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_mob_a3"
 display_name = "Evasión Ágil"
 branch_name = "Movilidad"
-description = "-7% cooldown de esquive y +8% regeneración de stamina (provisorio)."
+description = "+2 pts efectivos de Esquive y +1 pt efectivo de Recuperación."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -157,8 +157,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"dodge_cooldown_reduction": 0.07,
-"stamina_regen_mult": 0.08
+"stat_pts_dodge_cooldown": 2,
+"stat_pts_stamina_regen": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -167,7 +167,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_mob_an"
 display_name = "Paso Fantasma"
 branch_name = "Movilidad"
-description = "+4% movilidad y -6% cooldown de esquive (provisorio)."
+description = "+2 pts efectivos de Movilidad y +1 pt efectivo de Esquive."
 tier = 4
 max_rank = 1
 node_type = 1
@@ -184,8 +184,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"mobility_mult": 0.04,
-"dodge_cooldown_reduction": 0.06
+"stat_pts_mobility": 2,
+"stat_pts_dodge_cooldown": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -194,7 +194,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_mob_ka"
 display_name = "Adrenalina Letal"
 branch_name = "Movilidad"
-description = "Cada baja propia restaura +10 de stamina al instante (provisorio)."
+description = "+10 stamina por baja propia y +1 pt efectivo de Movilidad."
 tier = 5
 max_rank = 1
 node_type = 2
@@ -211,7 +211,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"stamina_on_own_kill": 10.0
+"stamina_on_own_kill": 10.0,
+"stat_pts_mobility": 1
 }
 unlocked_blueprints = Array[StringName]([])
 

@@ -19,9 +19,12 @@ static func fire(
 	var muzzle_pos: Vector3 = muzzle_marker.global_position
 	var chest_pos: Vector3 = body.global_position + Vector3(0.0, 1.35, 0.0)
 	var spread_rad: float = weapon.get_spread_rad(stats.spread_mult)
-	var dmg_mult: float = stats.get_ranged_damage_mult(int(weapon.data.category))
+	var cat: int = int(weapon.data.category)
+	var dmg_mult: float = stats.get_ranged_damage_mult(cat)
 	var shot_damage: float = weapon.effective_damage * dmg_mult
 	var max_range: float = weapon.effective_max_range
+	var pellet_count: int = maxi(1, weapon.data.pellets + stats.get_pellets_bonus(cat))
+	var pierce_count: int = stats.get_pierce_count(cat)
 	var exclude_rids: Array[RID] = [body.get_rid()]
 
 	if weapon.data.category == RangedWeaponData.WeaponCategory.BOW_CROSSBOW:
@@ -45,7 +48,7 @@ static func fire(
 
 	CombatImpactVfx.spawn_muzzle_flash(scene_root, muzzle_pos, facing_forward)
 
-	for _p: int in weapon.data.pellets:
+	for _p: int in pellet_count:
 		var ray_info: Dictionary = camera_rig.get_aim_ray(spread_rad, chest_pos)
 		var cam_origin: Vector3 = ray_info["origin"]
 		var cam_dir: Vector3 = ray_info["direction"]
@@ -63,7 +66,8 @@ static func fire(
 			shooter_id,
 			weapon.data.weapon_id,
 			shot_damage,
-			true
+			true,
+			pierce_count
 		)
 		ShotTracer.spawn(
 			scene_root,

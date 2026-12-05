@@ -32,7 +32,7 @@ script = ExtResource("2_node")
 skill_id = &"hunter_l1"
 display_name = "Resistencia de Campo"
 branch_name = "Arco y Caza · Común"
-description = "+5% regeneración de stamina (provisorio)."
+description = "+1 pt efectivo de Recuperación de Stamina."
 tier = 1
 max_rank = 1
 node_type = 0
@@ -49,7 +49,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"stamina_regen_mult": 0.05
+"stat_pts_stamina_regen": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -58,7 +58,7 @@ script = ExtResource("2_node")
 skill_id = &"hunter_l2"
 display_name = "Paso de Bosque"
 branch_name = "Arco y Caza · Común"
-description = "+3% movilidad y +5% vida máxima (provisorio)."
+description = "+1 pt efectivo de Movilidad y +1 pt efectivo de Vida."
 tier = 2
 max_rank = 1
 node_type = 1
@@ -75,8 +75,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"mobility_mult": 0.03,
-"max_hp_mult": 0.05
+"stat_pts_mobility": 1,
+"stat_pts_max_hp": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -85,7 +85,7 @@ script = ExtResource("2_node")
 skill_id = &"hunter_l3"
 display_name = "Primeros Auxilios"
 branch_name = "Arco y Caza · Común"
-description = "+8% eficacia de curación y +4% stamina máxima (provisorio)."
+description = "+8% potencia curativa y +1 pt efectivo de Stamina Máxima."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -103,7 +103,7 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "healing_efficiency_mult": 0.08,
-"max_stamina_mult": 0.04
+"stat_pts_max_stamina": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -112,7 +112,7 @@ script = ExtResource("2_node")
 skill_id = &"hunter_r1"
 display_name = "Senda Silenciosa"
 branch_name = "Arco y Caza · Común"
-description = "-10% ruido y -5% dispersión (provisorio)."
+description = "-10% ruido y -6% dispersión."
 tier = 1
 max_rank = 1
 node_type = 0
@@ -130,16 +130,16 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "noise_reduction_mult": 0.1,
-"spread_reduction_mult": 0.05
+"spread_reduction_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_6"]
 script = ExtResource("2_node")
 skill_id = &"hunter_r2"
-display_name = "Puntería Instintiva"
+display_name = "Recarga Furtiva"
 branch_name = "Arco y Caza · Común"
-description = "+5% daño a distancia global y +6% recarga global (provisorio)."
+description = "+8% velocidad de recarga y -6% retroceso."
 tier = 2
 max_rank = 1
 node_type = 0
@@ -156,8 +156,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.05,
-"reload_speed_mult": 0.06
+"reload_speed_mult": 0.08,
+"recoil_reduction_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -166,7 +166,7 @@ script = ExtResource("2_node")
 skill_id = &"hunter_r3"
 display_name = "Recolección Experta"
 branch_name = "Arco y Caza · Común"
-description = "+12% munición recogida y -4% cooldown de esquive (provisorio)."
+description = "+12% munición encontrada y +1 pt efectivo de Esquive."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -184,7 +184,7 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "extra_ammo_mult": 0.12,
-"dodge_cooldown_reduction": 0.04
+"stat_pts_dodge_cooldown": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -193,7 +193,7 @@ script = ExtResource("2_node")
 skill_id = &"hunter_hub"
 display_name = "Instinto de Acecho"
 branch_name = "Arco y Caza · Unión"
-description = "+4% movilidad, -8% ruido y +6% daño a distancia global (provisorio)."
+description = "+1 pt efectivo de Movilidad, -8% ruido y +6% velocidad de recarga."
 tier = 2
 max_rank = 1
 node_type = 1
@@ -210,9 +210,9 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"mobility_mult": 0.04,
+"stat_pts_mobility": 1,
 "noise_reduction_mult": 0.08,
-"ranged_damage_mult": 0.06
+"reload_speed_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -221,7 +221,7 @@ script = ExtResource("2_node")
 skill_id = &"hunter_a1"
 display_name = "Punta Dentada"
 branch_name = "Arco y Caza · Cazador Furtivo"
-description = "+8% daño con arco/ballesta (provisorio)."
+description = "+9% daño con Arcos y Ballestas."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -238,7 +238,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.08
+"ranged_damage_mult": 0.09
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -247,7 +247,7 @@ script = ExtResource("2_node")
 skill_id = &"hunter_a2"
 display_name = "Punta Letal"
 branch_name = "Arco y Caza · Cazador Furtivo"
-description = "+10% daño por headshot con arco/ballesta (provisorio)."
+description = "+15% daño a la cabeza y +6% daño con Arcos y Ballestas."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -264,7 +264,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"headshot_damage_mult": 0.1
+"headshot_damage_mult": 0.15,
+"ranged_damage_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -273,7 +274,7 @@ script = ExtResource("2_node")
 skill_id = &"hunter_a3"
 display_name = "Tiro Tenso"
 branch_name = "Arco y Caza · Cazador Furtivo"
-description = "-12% dispersión y +8% recarga con arco/ballesta (provisorio)."
+description = "+20% alcance efectivo y +12% velocidad de recarga con Arcos y Ballestas."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -290,17 +291,17 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"spread_reduction_mult": 0.12,
-"reload_speed_mult": 0.08
+"max_range_mult": 0.2,
+"reload_speed_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_12"]
 script = ExtResource("2_node")
 skill_id = &"hunter_an"
-display_name = "Tiro Furtivo"
+display_name = "Virote Perforante"
 branch_name = "Arco y Caza · Cazador Furtivo"
-description = "+10% daño y +10% recarga con arco/ballesta (provisorio)."
+description = "+10% daño, +10% recarga y los virotes atraviesan +1 enemigo adicional."
 tier = 4
 max_rank = 1
 node_type = 1
@@ -318,6 +319,7 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "ranged_damage_mult": 0.1,
+"ranged_pierce_count": 1,
 "reload_speed_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
@@ -327,7 +329,7 @@ script = ExtResource("2_node")
 skill_id = &"hunter_ka"
 display_name = "Emboscada Silenciosa"
 branch_name = "Arco y Caza · Cazador Furtivo"
-description = "+35% daño y +25% ejecución instantánea contra zombis que no te detectaron (provisorio)."
+description = "+35% daño contra enemigos no alertas y +25% probabilidad de muerte instantánea."
 tier = 5
 max_rank = 1
 node_type = 2
@@ -354,7 +356,7 @@ script = ExtResource("2_node")
 skill_id = &"hunter_b1"
 display_name = "Cuerda Ligera"
 branch_name = "Arco y Caza · Rastreador Veloz"
-description = "+8% daño y +6% recarga con arco/ballesta (provisorio)."
+description = "+8% daño y +8% velocidad de recarga con Arcos y Ballestas."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -372,7 +374,7 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "ranged_damage_mult": 0.08,
-"reload_speed_mult": 0.06
+"reload_speed_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -381,7 +383,7 @@ script = ExtResource("2_node")
 skill_id = &"hunter_b2"
 display_name = "Paso de Monte"
 branch_name = "Arco y Caza · Rastreador Veloz"
-description = "+3% movilidad (provisorio)."
+description = "+2 pts efectivos de Movilidad."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -398,7 +400,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"mobility_mult": 0.03
+"stat_pts_mobility": 2
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -407,7 +409,7 @@ script = ExtResource("2_node")
 skill_id = &"hunter_b3"
 display_name = "Pulmón de Hierro"
 branch_name = "Arco y Caza · Rastreador Veloz"
-description = "+10% regeneración de stamina y -5% cooldown de esquive (provisorio)."
+description = "+2 pts efectivos de Recuperación y +1 pt efectivo de Esquive."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -424,8 +426,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"stamina_regen_mult": 0.1,
-"dodge_cooldown_reduction": 0.05
+"stat_pts_stamina_regen": 2,
+"stat_pts_dodge_cooldown": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -434,7 +436,7 @@ script = ExtResource("2_node")
 skill_id = &"hunter_bn"
 display_name = "Zancada de Caza"
 branch_name = "Arco y Caza · Rastreador Veloz"
-description = "+4% movilidad y +8% regeneración de stamina (provisorio)."
+description = "+1 pt efectivo de Movilidad, +1 pt efectivo de Recuperación y +1 pt efectivo de Stamina."
 tier = 4
 max_rank = 1
 node_type = 1
@@ -451,8 +453,9 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"mobility_mult": 0.04,
-"stamina_regen_mult": 0.08
+"stat_pts_mobility": 1,
+"stat_pts_stamina_regen": 1,
+"stat_pts_max_stamina": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -461,7 +464,7 @@ script = ExtResource("2_node")
 skill_id = &"hunter_kb"
 display_name = "Paso Ligero"
 branch_name = "Arco y Caza · Rastreador Veloz"
-description = "Cada baja con arco/ballesta otorga +15% movilidad por 3s y +8 stamina (provisorio)."
+description = "+15% velocidad al matar y +8 stamina por baja propia con Arcos/Ballestas."
 tier = 5
 max_rank = 1
 node_type = 2

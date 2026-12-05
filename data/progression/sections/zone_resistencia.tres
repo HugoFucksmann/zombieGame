@@ -8,7 +8,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_res_1"
 display_name = "Vitalidad Pura"
 branch_name = "Resistencia"
-description = "+8% vida máxima (provisorio)."
+description = "+2 pts efectivos de Vida Máxima."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -25,7 +25,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_hp_mult": 0.08
+"stat_pts_max_hp": 2
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -34,7 +34,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_res_2"
 display_name = "Piel Curtida"
 branch_name = "Resistencia"
-description = "+4% reducción de daño y +5% vida máxima (provisorio)."
+description = "+4% mitigación de daño y +1 pt efectivo de Vida."
 tier = 4
 max_rank = 1
 node_type = 1
@@ -52,7 +52,7 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "damage_reduction_pct": 0.04,
-"max_hp_mult": 0.05
+"stat_pts_max_hp": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -61,7 +61,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_res_3"
 display_name = "Arnés Reforzado"
 branch_name = "Resistencia"
-description = "+1 fila de capacidad de carga (provisorio)."
+description = "+1 fila extra de mochila."
 tier = 4
 max_rank = 1
 node_type = 0
@@ -78,7 +78,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"carry_grid_rows": 1.0
+"carry_grid_rows": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -87,7 +87,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_res_a1"
 display_name = "Coraza Interna"
 branch_name = "Resistencia"
-description = "+6% vida máxima (provisorio)."
+description = "+2 pts efectivos de Vida Máxima."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -104,7 +104,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_hp_mult": 0.06
+"stat_pts_max_hp": 2
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -113,7 +113,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_res_a2"
 display_name = "Chaleco Interior"
 branch_name = "Resistencia"
-description = "+4% reducción de daño (provisorio)."
+description = "+4% mitigación de daño."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -139,7 +139,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_res_a3"
 display_name = "Aliento Firme"
 branch_name = "Resistencia"
-description = "+8% stamina máxima y +8% regeneración de stamina (provisorio)."
+description = "+2 pts efectivos de Stamina Máxima y +1 pt efectivo de Recuperación."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -156,8 +156,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_stamina_mult": 0.08,
-"stamina_regen_mult": 0.08
+"stat_pts_max_stamina": 2,
+"stat_pts_stamina_regen": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -166,7 +166,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_res_an"
 display_name = "Bastión Personal"
 branch_name = "Resistencia"
-description = "+4% reducción de daño y +6% vida máxima (provisorio)."
+description = "+4% mitigación de daño y +2 pts efectivos de Vida Máxima."
 tier = 4
 max_rank = 1
 node_type = 1
@@ -184,7 +184,7 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "damage_reduction_pct": 0.04,
-"max_hp_mult": 0.06
+"stat_pts_max_hp": 2
 }
 unlocked_blueprints = Array[StringName]([])
 

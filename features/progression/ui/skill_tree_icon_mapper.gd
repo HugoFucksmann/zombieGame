@@ -27,7 +27,9 @@ static func _resolve_keystone_icon(node: SkillNodeData) -> StringName:
 	var bonuses: Dictionary = node.bonuses_per_rank
 	if bonuses.has("ranged_pierce_count"):
 		return &"skill_pierce"
-	if bonuses.has("instant_kill_chance_bonus") or bonuses.has("melee_dismember_bonus"):
+	if bonuses.has("pellets_bonus"):
+		return &"skill_shotgun"
+	if bonuses.has("instant_kill_bonus") or bonuses.has("dismember_bonus"):
 		return &"skill_execute"
 	if bonuses.has("healing_efficiency_mult") or bonuses.has("base_heal_power"):
 		return &"skill_heal"
@@ -51,39 +53,39 @@ static func _resolve_bonus_icon(node: SkillNodeData, fallback: StringName) -> St
 		return &"skill_headshot"
 	if bonuses.has("reload_speed_mult") or bonuses.has("post_reload_damage_mult"):
 		return &"skill_reload"
-	if bonuses.has("extra_ammo_mult"):
+	if bonuses.has("extra_ammo_mult") or bonuses.has("magazine_size_mult"):
 		return &"skill_ammo"
 	if bonuses.has("recoil_reduction_mult") or bonuses.has("spread_reduction_mult"):
 		return &"skill_recoil"
-	if bonuses.has("ranged_damage_mult") or bonuses.has("low_mag_damage_mult") or bonuses.has("stationary_damage_mult") or bonuses.has("close_range_damage_mult") or bonuses.has("point_blank_damage_mult"):
+	if bonuses.has("ranged_damage_mult") or bonuses.has("fire_rate_mult") or bonuses.has("max_range_mult") or bonuses.has("pellets_bonus") or bonuses.has("low_mag_damage_mult") or bonuses.has("stationary_damage_mult") or bonuses.has("close_range_damage_mult") or bonuses.has("point_blank_damage_mult"):
 		if node.weapon_category >= 0:
 			return _weapon_category_enum_to_icon(node.weapon_category)
 		return &"skill_ranged"
 
-	if bonuses.has("instant_kill_chance_bonus") or bonuses.has("melee_dismember_bonus"):
+	if bonuses.has("instant_kill_bonus") or bonuses.has("dismember_bonus"):
 		return &"skill_execute"
-	if bonuses.has("melee_damage_mult") or bonuses.has("melee_speed_mult") or bonuses.has("melee_arc_mult") or bonuses.has("melee_knockdown_bonus"):
+	if bonuses.has("melee_damage_mult") or bonuses.has("melee_speed_mult") or bonuses.has("melee_arc_mult") or bonuses.has("knockdown_bonus") or bonuses.has("melee_stamina_cost_mult"):
 		return &"skill_melee"
 
 	if bonuses.has("healing_efficiency_mult") or bonuses.has("heal_speed_mult") or bonuses.has("base_heal_power"):
 		return &"skill_heal"
 	if bonuses.has("damage_reduction_pct") or bonuses.has("melee_incoming_dr_pct") or bonuses.has("not_sprinting_dr_pct") or bonuses.has("sprint_dodge_dr_pct") or bonuses.has("interruption_resistance"):
 		return &"skill_armor"
-	if bonuses.has("max_hp_mult"):
+	if bonuses.has("max_hp_mult") or bonuses.has("stat_pts_max_hp"):
 		return &"skill_hp"
 
-	if bonuses.has("dodge_cooldown_reduction") or bonuses.has("post_dodge_damage_mult"):
+	if bonuses.has("dodge_cooldown_reduction") or bonuses.has("stat_pts_dodge_cooldown") or bonuses.has("post_dodge_damage_mult"):
 		return &"skill_dodge"
 	if bonuses.has("noise_reduction_mult") or bonuses.has("unalerted_damage_mult"):
 		return &"skill_stealth"
-	if bonuses.has("mobility_mult") or bonuses.has("on_kill_mobility_boost"):
+	if bonuses.has("mobility_mult") or bonuses.has("stat_pts_mobility") or bonuses.has("on_kill_mobility_boost"):
 		return &"skill_speed"
-	if bonuses.has("max_stamina_mult") or bonuses.has("stamina_regen_mult") or bonuses.has("stamina_on_own_kill"):
+	if bonuses.has("max_stamina_mult") or bonuses.has("stamina_regen_mult") or bonuses.has("stat_pts_max_stamina") or bonuses.has("stat_pts_stamina_regen") or bonuses.has("stamina_on_own_kill"):
 		return &"skill_stamina"
 
-	if bonuses.has("carry_grid_rows"):
+	if bonuses.has("carry_grid_rows") or bonuses.has("stat_pts_carry_capacity"):
 		return &"skill_carry"
-	if bonuses.has("build_speed_mult") or bonuses.has("repair_efficiency_mult") or bonuses.has("improved_constructions_mult") or not node.unlocked_blueprints.is_empty():
+	if not node.unlocked_blueprints.is_empty():
 		return &"skill_craft"
 
 	return fallback
@@ -135,8 +137,8 @@ static func _resolve_branch_fallback(node: SkillNodeData) -> StringName:
 		return &"skill_melee"
 	if branch_low.contains("resistencia"):
 		return &"skill_armor"
-	if branch_low.contains("mecán") or branch_low.contains("mecan"):
-		return &"skill_craft"
+	if branch_low.contains("logíst") or branch_low.contains("logist"):
+		return &"skill_carry"
 	if node.node_type == SkillNodeData.NodeType.NOTABLE:
 		return &"skill_hub"
 	return &"skill_star"

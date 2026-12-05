@@ -13,6 +13,7 @@ var ranged_data: RangedWeaponData = null:
 		ranged_data = v
 		if ranged_data != null and changed:
 			ranged_runtime.configure(ranged_data.to_runtime_base_stats(), {}, false)
+			_sync_ranged_character_multipliers()
 
 var melee_data: MeleeWeaponData
 var ranged_catalog: Dictionary = {}
@@ -198,10 +199,13 @@ func perform_shot(
 	if fire_origin.y < shooter_pos.y + 0.75 or (fire_origin - chest_pos).dot(raw_dir) <= 0.05:
 		fire_origin = chest_pos + raw_dir * 0.45
 
+	var cat: int = int(ranged_data.category)
 	var dir: Vector3 = (aim_pt - fire_origin).normalized()
 	var spread_rad: float = ranged_runtime.get_spread_rad(stats.spread_mult, 0.03)
-	var dmg: float = ranged_runtime.effective_damage * stats.get_ranged_damage_mult(int(ranged_data.category)) * COMPANION_RANGED_DAMAGE_SCALE
+	var dmg: float = ranged_runtime.effective_damage * stats.get_ranged_damage_mult(cat) * COMPANION_RANGED_DAMAGE_SCALE
 	var max_range: float = ranged_runtime.effective_max_range
+	var pellet_count: int = maxi(1, ranged_data.pellets + stats.get_pellets_bonus(cat))
+	var pierce_count: int = stats.get_pierce_count(cat)
 	var exclude_rids: Array[RID] = [exclude_rid]
 
 	if ranged_data.category == RangedWeaponData.WeaponCategory.BOW_CROSSBOW:
@@ -218,7 +222,7 @@ func perform_shot(
 		)
 		return true
 
-	for _p: int in ranged_data.pellets:
+	for _p: int in pellet_count:
 		var spread_dir: Vector3 = CombatBallisticsUtils.add_spread_jitter(dir, spread_rad, 1.4, 0.008, 0.5, rng)
 		var ray_res: Dictionary = CombatBallisticsUtils.resolve_hitscan_ray(
 			space_state,
@@ -229,7 +233,8 @@ func perform_shot(
 			char_id,
 			ranged_data.weapon_id,
 			dmg,
-			true
+			true,
+			pierce_count
 		)
 		var hit_any: bool = bool(ray_res["hit_any"])
 		var impact_pos: Vector3 = ray_res["impact_pos"] as Vector3
@@ -242,8 +247,20 @@ func apply_stats(eff_stats: Dictionary, current_hp: float, max_hp: float) -> Dic
 	if eff_stats.is_empty():
 		return {"current_hp": current_hp, "max_hp": max_hp}
 	stats.apply(eff_stats)
+	_sync_ranged_character_multipliers()
 	return CombatStatsSnapshot.apply_max_hp_delta(
 		float(eff_stats.get("max_hp", max_hp)), current_hp, max_hp
+	)
+
+
+func _sync_ranged_character_multipliers() -> void:
+	if ranged_data == null:
+		return
+	var cat: int = int(ranged_data.category)
+	ranged_runtime.apply_character_multipliers(
+		stats.get_fire_rate_mult(cat),
+		stats.get_magazine_size_mult(cat),
+		stats.get_max_range_mult(cat)
 	)
 
 
@@ -285,6 +302,7 @@ func apply_loadout(loadout: Dictionary, rig: Dictionary) -> bool:
 			sel["effective_stats"] as Dictionary,
 			false
 		)
+		_sync_ranged_character_multipliers()
 		var loaded_mag: int = LoadoutSnapshotUtils.resolve_slot_mag_ammo(
 			loadout, list_idx, ranged_data.weapon_id, ranged_runtime.current_ammo
 		)

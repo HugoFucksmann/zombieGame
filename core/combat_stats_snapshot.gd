@@ -11,12 +11,23 @@ var melee_damage_mult: float = 1.0
 var melee_speed_mult: float = 1.0
 var melee_arc_mult: float = 1.0
 var melee_stamina_cost_mult: float = 1.0
+
 var ranged_damage_mult: float = 1.0
 var ranged_category_damage_mult: Dictionary = {}
 var reload_speed_mult: float = 1.0
 var ranged_category_reload_mult: Dictionary = {}
+var fire_rate_mult: float = 1.0
+var ranged_category_fire_rate_mult: Dictionary = {}
+var magazine_size_mult: float = 1.0
+var ranged_category_magazine_mult: Dictionary = {}
+var max_range_mult: float = 1.0
+var ranged_category_range_mult: Dictionary = {}
+var ranged_category_pellets_bonus: Dictionary = {}
 var headshot_damage_mult: float = 1.0
+var ranged_category_headshot_mult: Dictionary = {}
 var ranged_pierce_count: int = 0
+var ranged_category_pierce_count: Dictionary = {}
+
 var stamina_on_own_kill: float = 0.0
 var spread_mult: float = 1.0
 var recoil_mult: float = 1.0
@@ -34,14 +45,23 @@ func apply(stats: Dictionary) -> void:
 	melee_speed_mult = float(stats.get("melee_speed_mult", 1.0))
 	melee_arc_mult = float(stats.get("melee_arc_mult", 1.0))
 	melee_stamina_cost_mult = float(stats.get("melee_stamina_cost_mult", 1.0))
+
 	ranged_damage_mult = float(stats.get("ranged_damage_mult", 1.0))
-	var raw_cat_dmg: Variant = stats.get("ranged_category_damage_mult", {})
-	ranged_category_damage_mult = (raw_cat_dmg as Dictionary).duplicate() if raw_cat_dmg is Dictionary else {}
+	ranged_category_damage_mult = _dup_dict(stats.get("ranged_category_damage_mult", {}))
 	reload_speed_mult = float(stats.get("reload_speed_mult", 1.0))
-	var raw_cat_rel: Variant = stats.get("ranged_category_reload_mult", {})
-	ranged_category_reload_mult = (raw_cat_rel as Dictionary).duplicate() if raw_cat_rel is Dictionary else {}
+	ranged_category_reload_mult = _dup_dict(stats.get("ranged_category_reload_mult", {}))
+	fire_rate_mult = float(stats.get("fire_rate_mult", 1.0))
+	ranged_category_fire_rate_mult = _dup_dict(stats.get("ranged_category_fire_rate_mult", {}))
+	magazine_size_mult = float(stats.get("magazine_size_mult", 1.0))
+	ranged_category_magazine_mult = _dup_dict(stats.get("ranged_category_magazine_mult", {}))
+	max_range_mult = float(stats.get("max_range_mult", 1.0))
+	ranged_category_range_mult = _dup_dict(stats.get("ranged_category_range_mult", {}))
+	ranged_category_pellets_bonus = _dup_dict(stats.get("ranged_category_pellets_bonus", {}))
 	headshot_damage_mult = float(stats.get("headshot_damage_mult", 1.0))
+	ranged_category_headshot_mult = _dup_dict(stats.get("ranged_category_headshot_mult", {}))
 	ranged_pierce_count = int(stats.get("ranged_pierce_count", 0))
+	ranged_category_pierce_count = _dup_dict(stats.get("ranged_category_pierce_count", {}))
+
 	stamina_on_own_kill = float(stats.get("stamina_on_own_kill", 0.0))
 	spread_mult = float(stats.get("spread_mult", 1.0))
 	recoil_mult = float(stats.get("recoil_mult", 1.0))
@@ -49,6 +69,10 @@ func apply(stats: Dictionary) -> void:
 	dismember_bonus = float(stats.get("dismember_bonus", 0.0))
 	knockdown_bonus = float(stats.get("knockdown_bonus", 0.0))
 	instant_kill_bonus = float(stats.get("instant_kill_bonus", 0.0))
+
+
+func _dup_dict(raw: Variant) -> Dictionary:
+	return (raw as Dictionary).duplicate() if raw is Dictionary else {}
 
 
 func get_ranged_damage_mult(category: int) -> float:
@@ -61,6 +85,40 @@ func get_reload_speed_mult(category: int) -> float:
 	if ranged_category_reload_mult.has(category):
 		return float(ranged_category_reload_mult[category])
 	return reload_speed_mult
+
+
+func get_fire_rate_mult(category: int) -> float:
+	if ranged_category_fire_rate_mult.has(category):
+		return float(ranged_category_fire_rate_mult[category])
+	return fire_rate_mult
+
+
+func get_magazine_size_mult(category: int) -> float:
+	if ranged_category_magazine_mult.has(category):
+		return float(ranged_category_magazine_mult[category])
+	return magazine_size_mult
+
+
+func get_max_range_mult(category: int) -> float:
+	if ranged_category_range_mult.has(category):
+		return float(ranged_category_range_mult[category])
+	return max_range_mult
+
+
+func get_pellets_bonus(category: int) -> int:
+	return maxi(0, int(ranged_category_pellets_bonus.get(category, 0)))
+
+
+func get_headshot_damage_mult(category: int) -> float:
+	if ranged_category_headshot_mult.has(category):
+		return float(ranged_category_headshot_mult[category])
+	return headshot_damage_mult
+
+
+func get_pierce_count(category: int) -> int:
+	if ranged_category_pierce_count.has(category):
+		return maxi(0, int(ranged_category_pierce_count[category]))
+	return maxi(0, ranged_pierce_count)
 
 
 func get_effective_noise_mult() -> float:

@@ -6,7 +6,7 @@
       "skill_id": "hex1_0",
       "display_name": "Núcleo Balístico",
       "branch_name": "Centro",
-      "description": "+4% daño a distancia global y +4% recarga global (provisorio).",
+      "description": "+6% velocidad de recarga y -6% retroceso para todas las armas.",
       "tier": 5,
       "max_rank": 1,
       "node_type": 4,
@@ -33,8 +33,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "ranged_damage_mult": 0.04,
-        "reload_speed_mult": 0.04
+        "reload_speed_mult": 0.06,
+        "recoil_reduction_mult": 0.06
       },
       "unlocked_blueprints": []
     },
@@ -42,7 +42,7 @@
       "skill_id": "hex1_1",
       "display_name": "Núcleo Cinético",
       "branch_name": "Centro",
-      "description": "+4% stamina máxima y +2% movilidad (provisorio).",
+      "description": "+1 pt efectivo de Stamina y +1 pt efectivo de Movilidad.",
       "tier": 5,
       "max_rank": 1,
       "node_type": 4,
@@ -69,8 +69,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "max_stamina_mult": 0.04,
-        "mobility_mult": 0.02
+        "stat_pts_max_stamina": 1,
+        "stat_pts_mobility": 1
       },
       "unlocked_blueprints": []
     },
@@ -78,7 +78,7 @@
       "skill_id": "hex1_2",
       "display_name": "Núcleo Sanitario",
       "branch_name": "Centro",
-      "description": "+6% eficacia de curación y +4% vida máxima (provisorio).",
+      "description": "+8% potencia de curación y +1 pt efectivo de Vida.",
       "tier": 5,
       "max_rank": 1,
       "node_type": 4,
@@ -105,8 +105,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "healing_efficiency_mult": 0.06,
-        "max_hp_mult": 0.04
+        "healing_efficiency_mult": 0.08,
+        "stat_pts_max_hp": 1
       },
       "unlocked_blueprints": []
     },
@@ -114,7 +114,7 @@
       "skill_id": "hex1_3",
       "display_name": "Núcleo Marcial",
       "branch_name": "Centro",
-      "description": "+5% daño melee y +5% regeneración de stamina (provisorio).",
+      "description": "+6% daño cuerpo a cuerpo y +1 pt efectivo de Recuperación.",
       "tier": 5,
       "max_rank": 1,
       "node_type": 4,
@@ -141,8 +141,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "melee_damage_mult": 0.05,
-        "stamina_regen_mult": 0.05
+        "melee_damage_mult": 0.06,
+        "stat_pts_stamina_regen": 1
       },
       "unlocked_blueprints": []
     },
@@ -150,7 +150,7 @@
       "skill_id": "hex1_4",
       "display_name": "Núcleo Blindado",
       "branch_name": "Centro",
-      "description": "+6% vida máxima y +2% reducción de daño (provisorio).",
+      "description": "+1 pt efectivo de Vida y +3% mitigación de daño.",
       "tier": 5,
       "max_rank": 1,
       "node_type": 4,
@@ -177,8 +177,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "max_hp_mult": 0.06,
-        "damage_reduction_pct": 0.02
+        "stat_pts_max_hp": 1,
+        "damage_reduction_pct": 0.03
       },
       "unlocked_blueprints": []
     },
@@ -186,7 +186,7 @@
       "skill_id": "hex1_5",
       "display_name": "Núcleo Logístico",
       "branch_name": "Centro",
-      "description": "+5% vida máxima y +6% munición recogida (provisorio).",
+      "description": "+1 pt efectivo de Capacidad de Carga y +8% munición encontrada.",
       "tier": 5,
       "max_rank": 1,
       "node_type": 4,
@@ -213,8 +213,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "max_hp_mult": 0.05,
-        "extra_ammo_mult": 0.06
+        "stat_pts_carry_capacity": 1,
+        "extra_ammo_mult": 0.08
       },
       "unlocked_blueprints": []
     },
@@ -222,7 +222,7 @@
       "skill_id": "hex2_0",
       "display_name": "Vértice Distancia",
       "branch_name": "2.º Hexágono",
-      "description": "+5% daño a distancia global y -5% dispersión (provisorio).",
+      "description": "-6% dispersión y -6% retroceso compartidos entre armas de precisión.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -251,8 +251,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "ranged_damage_mult": 0.05,
-        "spread_reduction_mult": 0.05
+        "spread_reduction_mult": 0.06,
+        "recoil_reduction_mult": 0.06
       },
       "unlocked_blueprints": []
     },
@@ -260,7 +260,7 @@
       "skill_id": "hex2_1",
       "display_name": "Vértice Movilidad",
       "branch_name": "2.º Hexágono",
-      "description": "+3% movilidad y -5% cooldown de esquive (provisorio).",
+      "description": "-8% ruido al disparar y +1 pt efectivo de Recuperación de Stamina.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 1,
@@ -289,8 +289,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "mobility_mult": 0.03,
-        "dodge_cooldown_reduction": 0.05
+        "noise_reduction_mult": 0.08,
+        "stat_pts_stamina_regen": 1
       },
       "unlocked_blueprints": []
     },
@@ -298,7 +298,7 @@
       "skill_id": "hex2_2",
       "display_name": "Vértice Médico",
       "branch_name": "2.º Hexágono",
-      "description": "+8% eficacia de curación y +4% vida máxima (provisorio).",
+      "description": "+1 pt efectivo de Stamina y +5% velocidad de recarga.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -327,8 +327,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "healing_efficiency_mult": 0.08,
-        "max_hp_mult": 0.04
+        "stat_pts_max_stamina": 1,
+        "reload_speed_mult": 0.05
       },
       "unlocked_blueprints": []
     },
@@ -336,7 +336,7 @@
       "skill_id": "hex2_3",
       "display_name": "Vértice Melee",
       "branch_name": "2.º Hexágono",
-      "description": "+6% daño melee y +6% velocidad melee (provisorio).",
+      "description": "+6% daño cuerpo a cuerpo y +6% velocidad de ataque melee.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -374,7 +374,7 @@
       "skill_id": "hex2_4",
       "display_name": "Vértice Resistencia",
       "branch_name": "2.º Hexágono",
-      "description": "+1 fila de carga y +3% reducción de daño (provisorio).",
+      "description": "+1 pt efectivo de Capacidad de Carga y +3% mitigación de daño.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 1,
@@ -403,16 +403,16 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "carry_grid_rows": 1.0,
+        "stat_pts_carry_capacity": 1,
         "damage_reduction_pct": 0.03
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "hex2_5",
-      "display_name": "Vértice Mecánico",
+      "display_name": "Vértice Logística",
       "branch_name": "2.º Hexágono",
-      "description": "+6% vida máxima y +6% stamina máxima (provisorio).",
+      "description": "+6% velocidad de recarga y +10% munición encontrada.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -441,16 +441,16 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "max_hp_mult": 0.06,
-        "max_stamina_mult": 0.06
+        "reload_speed_mult": 0.06,
+        "extra_ammo_mult": 0.1
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "hex2_mid_0",
-      "display_name": "Enlace Norte",
+      "display_name": "Abastecimiento Táctico",
       "branch_name": "2.º Hexágono",
-      "description": "+5% daño a distancia global y +5% vida máxima (provisorio).",
+      "description": "+1 pt efectivo de Vida, +6% velocidad de recarga y +8% munición encontrada.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 1,
@@ -476,16 +476,17 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "ranged_damage_mult": 0.05,
-        "max_hp_mult": 0.05
+        "stat_pts_max_hp": 1,
+        "reload_speed_mult": 0.06,
+        "extra_ammo_mult": 0.08
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "hex2_mid_1",
-      "display_name": "Enlace Noreste",
+      "display_name": "Firmeza Balística",
       "branch_name": "2.º Hexágono",
-      "description": "+5% regeneración de stamina y -5% retroceso (provisorio).",
+      "description": "-6% retroceso y -6% dispersión en todas las armas.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -511,16 +512,16 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "stamina_regen_mult": 0.05,
-        "recoil_reduction_mult": 0.05
+        "recoil_reduction_mult": 0.06,
+        "spread_reduction_mult": 0.06
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "hex2_mid_2",
-      "display_name": "Enlace Sureste",
+      "display_name": "Desplazamiento Sordo",
       "branch_name": "2.º Hexágono",
-      "description": "-8% ruido de disparo y +5% stamina máxima (provisorio).",
+      "description": "-8% ruido al disparar y +1 pt efectivo de Movilidad.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -547,15 +548,15 @@
       "pending_note": "",
       "bonuses_per_rank": {
         "noise_reduction_mult": 0.08,
-        "max_stamina_mult": 0.05
+        "stat_pts_mobility": 1
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "hex2_mid_3",
-      "display_name": "Enlace Sur",
+      "display_name": "Ritmo de Combate",
       "branch_name": "2.º Hexágono",
-      "description": "+6% velocidad de recarga global y +3% movilidad (provisorio).",
+      "description": "+1 pt efectivo de Movilidad, +6% recarga y +6% velocidad melee.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 1,
@@ -581,16 +582,17 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
+        "stat_pts_mobility": 1,
         "reload_speed_mult": 0.06,
-        "mobility_mult": 0.03
+        "melee_speed_mult": 0.06
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "hex2_mid_4",
-      "display_name": "Enlace Suroeste",
+      "display_name": "Contundencia",
       "branch_name": "2.º Hexágono",
-      "description": "+6% vida máxima y +5% daño melee (provisorio).",
+      "description": "+1 pt efectivo de Vida y +6% daño cuerpo a cuerpo.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -616,16 +618,16 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "max_hp_mult": 0.06,
-        "melee_damage_mult": 0.05
+        "stat_pts_max_hp": 1,
+        "melee_damage_mult": 0.06
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "hex2_mid_5",
-      "display_name": "Enlace Noroeste",
+      "display_name": "Reserva Ligera",
       "branch_name": "2.º Hexágono",
-      "description": "-5% cooldown de esquive y +8% munición recogida (provisorio).",
+      "description": "+1 pt efectivo de Esquive y +10% munición encontrada.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -651,8 +653,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "dodge_cooldown_reduction": 0.05,
-        "extra_ammo_mult": 0.08
+        "stat_pts_dodge_cooldown": 1,
+        "extra_ammo_mult": 0.1
       },
       "unlocked_blueprints": []
     },
@@ -692,7 +694,7 @@
       "skill_id": "soldier_l1",
       "display_name": "Vigor de Infantería",
       "branch_name": "Rifles · Común",
-      "description": "+5% vida máxima (provisorio).",
+      "description": "+1 pt efectivo de Vida Máxima.",
       "tier": 1,
       "max_rank": 1,
       "node_type": 0,
@@ -718,7 +720,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "max_hp_mult": 0.05
+        "stat_pts_max_hp": 1
       },
       "unlocked_blueprints": []
     },
@@ -726,7 +728,7 @@
       "skill_id": "soldier_l2",
       "display_name": "Paso Firme",
       "branch_name": "Rifles · Común",
-      "description": "+5% stamina máxima y +4% regeneración de stamina (provisorio).",
+      "description": "+1 pt efectivo de Stamina Máxima y +1 pt efectivo de Recuperación.",
       "tier": 2,
       "max_rank": 1,
       "node_type": 0,
@@ -753,8 +755,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "max_stamina_mult": 0.05,
-        "stamina_regen_mult": 0.04
+        "stat_pts_max_stamina": 1,
+        "stat_pts_stamina_regen": 1
       },
       "unlocked_blueprints": []
     },
@@ -762,7 +764,7 @@
       "skill_id": "soldier_l3",
       "display_name": "Coraza de Patrulla",
       "branch_name": "Rifles · Común",
-      "description": "+3% reducción de daño y +5% vida máxima (provisorio).",
+      "description": "+3% mitigación de daño y +1 pt efectivo de Vida.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 1,
@@ -789,15 +791,15 @@
       "pending_note": "",
       "bonuses_per_rank": {
         "damage_reduction_pct": 0.03,
-        "max_hp_mult": 0.05
+        "stat_pts_max_hp": 1
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "soldier_r1",
-      "display_name": "Puntería Básica",
+      "display_name": "Culata Firme",
       "branch_name": "Rifles · Común",
-      "description": "+5% daño a distancia global (provisorio).",
+      "description": "-8% retroceso al disparar.",
       "tier": 1,
       "max_rank": 1,
       "node_type": 0,
@@ -823,15 +825,15 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "ranged_damage_mult": 0.05
+        "recoil_reduction_mult": 0.08
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "soldier_r2",
-      "display_name": "Control de Retroceso",
+      "display_name": "Control de Ráfaga",
       "branch_name": "Rifles · Común",
-      "description": "-8% retroceso y -6% dispersión (provisorio).",
+      "description": "-8% dispersión y +6% velocidad de recarga.",
       "tier": 2,
       "max_rank": 1,
       "node_type": 0,
@@ -858,8 +860,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "recoil_reduction_mult": 0.08,
-        "spread_reduction_mult": 0.06
+        "spread_reduction_mult": 0.08,
+        "reload_speed_mult": 0.06
       },
       "unlocked_blueprints": []
     },
@@ -867,7 +869,7 @@
       "skill_id": "soldier_r3",
       "display_name": "Abastecimiento",
       "branch_name": "Rifles · Común",
-      "description": "+6% recarga global y +10% munición recogida (provisorio).",
+      "description": "+6% velocidad de recarga y +12% munición encontrada.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -894,7 +896,7 @@
       "pending_note": "",
       "bonuses_per_rank": {
         "reload_speed_mult": 0.06,
-        "extra_ammo_mult": 0.1
+        "extra_ammo_mult": 0.12
       },
       "unlocked_blueprints": []
     },
@@ -902,7 +904,7 @@
       "skill_id": "soldier_hub",
       "display_name": "Entrenamiento Táctico",
       "branch_name": "Rifles · Unión",
-      "description": "+6% vida máxima, +6% recarga global y -6% retroceso (provisorio).",
+      "description": "+1 pt efectivo de Vida, +6% velocidad de recarga y -6% retroceso.",
       "tier": 2,
       "max_rank": 1,
       "node_type": 1,
@@ -930,7 +932,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "max_hp_mult": 0.06,
+        "stat_pts_max_hp": 1,
         "reload_speed_mult": 0.06,
         "recoil_reduction_mult": 0.06
       },
@@ -938,9 +940,9 @@
     },
     {
       "skill_id": "soldier_a1",
-      "display_name": "Cadencia de Asalto",
+      "display_name": "Munición de Guerra",
       "branch_name": "Rifles · Fuego Sostenido",
-      "description": "+7% daño con rifle de asalto (provisorio).",
+      "description": "+8% daño con Rifles de Asalto.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -967,15 +969,15 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "ranged_damage_mult": 0.07
+        "ranged_damage_mult": 0.08
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "soldier_a2",
-      "display_name": "Munición Pesada",
+      "display_name": "Cadencia de Asalto",
       "branch_name": "Rifles · Fuego Sostenido",
-      "description": "+8% daño con rifle de asalto (provisorio).",
+      "description": "+10% cadencia de disparo y +6% daño con Rifles de Asalto.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -1001,15 +1003,16 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "ranged_damage_mult": 0.08
+        "fire_rate_mult": 0.1,
+        "ranged_damage_mult": 0.06
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "soldier_a3",
-      "display_name": "Recarga Táctica",
+      "display_name": "Cargador de Combate",
       "branch_name": "Rifles · Fuego Sostenido",
-      "description": "+10% velocidad de recarga con rifle de asalto (provisorio).",
+      "description": "+25% capacidad de cargador y +10% velocidad de recarga en Rifles de Asalto.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -1035,15 +1038,16 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
+        "magazine_size_mult": 0.25,
         "reload_speed_mult": 0.1
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "soldier_an",
-      "display_name": "Cargador de Combate",
+      "display_name": "Punta Blindada",
       "branch_name": "Rifles · Fuego Sostenido",
-      "description": "+8% daño y +10% recarga con rifle de asalto (provisorio).",
+      "description": "+10% daño y las balas de Rifle atraviesan +1 enemigo adicional en fila.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 1,
@@ -1070,8 +1074,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "ranged_damage_mult": 0.08,
-        "reload_speed_mult": 0.1
+        "ranged_damage_mult": 0.1,
+        "ranged_pierce_count": 1
       },
       "unlocked_blueprints": []
     },
@@ -1079,7 +1083,7 @@
       "skill_id": "soldier_ka",
       "display_name": "Cargador Letal",
       "branch_name": "Rifles · Fuego Sostenido",
-      "description": "Los primeros 8 disparos tras recargar hacen +30% de daño con rifle de asalto (provisorio).",
+      "description": "Rifles atraviesan +1 enemigo más (+2 total) y tras recargar los siguientes 8 disparos ganan +30% de daño.",
       "tier": 5,
       "max_rank": 1,
       "node_type": 2,
@@ -1104,6 +1108,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
+        "ranged_pierce_count": 1,
         "post_reload_empower_shots": 8,
         "post_reload_damage_mult": 0.3
       },
@@ -1113,7 +1118,7 @@
       "skill_id": "soldier_b1",
       "display_name": "Cañón Pesado",
       "branch_name": "Rifles · Infantería de Choque",
-      "description": "+7% daño con rifle de asalto y -6% retroceso (provisorio).",
+      "description": "+8% daño con Rifles de Asalto y -10% retroceso.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -1140,8 +1145,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "ranged_damage_mult": 0.07,
-        "recoil_reduction_mult": 0.06
+        "ranged_damage_mult": 0.08,
+        "recoil_reduction_mult": 0.1
       },
       "unlocked_blueprints": []
     },
@@ -1149,7 +1154,7 @@
       "skill_id": "soldier_b2",
       "display_name": "Chasis Reforzado",
       "branch_name": "Rifles · Infantería de Choque",
-      "description": "+8% vida máxima (provisorio).",
+      "description": "+2 pts efectivos de Vida Máxima.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -1175,7 +1180,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "max_hp_mult": 0.08
+        "stat_pts_max_hp": 2
       },
       "unlocked_blueprints": []
     },
@@ -1183,7 +1188,7 @@
       "skill_id": "soldier_b3",
       "display_name": "Placa Balística",
       "branch_name": "Rifles · Infantería de Choque",
-      "description": "+4% reducción de daño y +6% stamina máxima (provisorio).",
+      "description": "+4% mitigación de daño y +1 pt efectivo de Stamina Máxima.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -1210,7 +1215,7 @@
       "pending_note": "",
       "bonuses_per_rank": {
         "damage_reduction_pct": 0.04,
-        "max_stamina_mult": 0.06
+        "stat_pts_max_stamina": 1
       },
       "unlocked_blueprints": []
     },
@@ -1218,7 +1223,7 @@
       "skill_id": "soldier_bn",
       "display_name": "Trinchera Viva",
       "branch_name": "Rifles · Infantería de Choque",
-      "description": "+10% vida máxima y +4% reducción de daño (provisorio).",
+      "description": "+2 pts efectivos de Vida y +4% mitigación de daño.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 1,
@@ -1245,7 +1250,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "max_hp_mult": 0.1,
+        "stat_pts_max_hp": 2,
         "damage_reduction_pct": 0.04
       },
       "unlocked_blueprints": []
@@ -1254,7 +1259,7 @@
       "skill_id": "soldier_kb",
       "display_name": "Posición Firme",
       "branch_name": "Rifles · Infantería de Choque",
-      "description": "-25% de daño recibido mientras no estás corriendo (provisorio).",
+      "description": "-25% daño recibido cuando no estás esprintando.",
       "tier": 5,
       "max_rank": 1,
       "node_type": 2,
@@ -1319,7 +1324,7 @@
       "skill_id": "sniper_l1",
       "display_name": "Calma de Tirador",
       "branch_name": "Precisión · Común",
-      "description": "+5% stamina máxima (provisorio).",
+      "description": "+1 pt efectivo de Stamina Máxima.",
       "tier": 1,
       "max_rank": 1,
       "node_type": 0,
@@ -1345,7 +1350,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "max_stamina_mult": 0.05
+        "stat_pts_max_stamina": 1
       },
       "unlocked_blueprints": []
     },
@@ -1353,7 +1358,7 @@
       "skill_id": "sniper_l2",
       "display_name": "Silencio Operativo",
       "branch_name": "Precisión · Común",
-      "description": "-10% ruido de disparo y +5% regeneración de stamina (provisorio).",
+      "description": "-10% ruido al disparar y +1 pt efectivo de Recuperación.",
       "tier": 2,
       "max_rank": 1,
       "node_type": 0,
@@ -1381,7 +1386,7 @@
       "pending_note": "",
       "bonuses_per_rank": {
         "noise_reduction_mult": 0.1,
-        "stamina_regen_mult": 0.05
+        "stat_pts_stamina_regen": 1
       },
       "unlocked_blueprints": []
     },
@@ -1389,7 +1394,7 @@
       "skill_id": "sniper_l3",
       "display_name": "Despliegue Ágil",
       "branch_name": "Precisión · Común",
-      "description": "+3% movilidad y -5% cooldown de esquive (provisorio).",
+      "description": "+1 pt efectivo de Movilidad y +1 pt efectivo de Esquive.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -1415,8 +1420,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "mobility_mult": 0.03,
-        "dodge_cooldown_reduction": 0.05
+        "stat_pts_mobility": 1,
+        "stat_pts_dodge_cooldown": 1
       },
       "unlocked_blueprints": []
     },
@@ -1424,7 +1429,7 @@
       "skill_id": "sniper_r1",
       "display_name": "Óptica Común",
       "branch_name": "Precisión · Común",
-      "description": "-8% dispersión (provisorio).",
+      "description": "-8% dispersión en armas a distancia.",
       "tier": 1,
       "max_rank": 1,
       "node_type": 0,
@@ -1456,9 +1461,9 @@
     },
     {
       "skill_id": "sniper_r2",
-      "display_name": "Balística de Largo Alcance",
+      "display_name": "Balística Estable",
       "branch_name": "Precisión · Común",
-      "description": "+6% daño a distancia global y -6% retroceso (provisorio).",
+      "description": "+8% daño en disparos a la cabeza y -8% retroceso.",
       "tier": 2,
       "max_rank": 1,
       "node_type": 1,
@@ -1485,8 +1490,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "ranged_damage_mult": 0.06,
-        "recoil_reduction_mult": 0.06
+        "headshot_damage_mult": 0.08,
+        "recoil_reduction_mult": 0.08
       },
       "unlocked_blueprints": []
     },
@@ -1494,7 +1499,7 @@
       "skill_id": "sniper_r3",
       "display_name": "Cargador Ordenado",
       "branch_name": "Precisión · Común",
-      "description": "+6% recarga global y +10% munición recogida (provisorio).",
+      "description": "+6% velocidad de recarga y +12% munición encontrada.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -1521,7 +1526,7 @@
       "pending_note": "",
       "bonuses_per_rank": {
         "reload_speed_mult": 0.06,
-        "extra_ammo_mult": 0.1
+        "extra_ammo_mult": 0.12
       },
       "unlocked_blueprints": []
     },
@@ -1529,7 +1534,7 @@
       "skill_id": "sniper_hub",
       "display_name": "Ojo de Halcón",
       "branch_name": "Precisión · Unión",
-      "description": "+6% daño a distancia global, -8% dispersión y -8% ruido (provisorio).",
+      "description": "-8% dispersión, -8% ruido y +1 pt efectivo de Recuperación.",
       "tier": 2,
       "max_rank": 1,
       "node_type": 1,
@@ -1557,9 +1562,9 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "ranged_damage_mult": 0.06,
         "spread_reduction_mult": 0.08,
-        "noise_reduction_mult": 0.08
+        "noise_reduction_mult": 0.08,
+        "stat_pts_stamina_regen": 1
       },
       "unlocked_blueprints": []
     },
@@ -1567,7 +1572,7 @@
       "skill_id": "sniper_a1",
       "display_name": "Calibre Pesado",
       "branch_name": "Precisión · Tiro Letal",
-      "description": "+8% daño con rifle de precisión (provisorio).",
+      "description": "+9% daño con Rifles de Francotirador.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -1594,7 +1599,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "ranged_damage_mult": 0.08
+        "ranged_damage_mult": 0.09
       },
       "unlocked_blueprints": []
     },
@@ -1602,7 +1607,7 @@
       "skill_id": "sniper_a2",
       "display_name": "Caza Cabezas",
       "branch_name": "Precisión · Tiro Letal",
-      "description": "+10% daño por headshot con rifle de precisión (provisorio).",
+      "description": "+15% daño a la cabeza y +6% daño base con Francotirador.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -1628,7 +1633,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "headshot_damage_mult": 0.1
+        "headshot_damage_mult": 0.15,
+        "ranged_damage_mult": 0.06
       },
       "unlocked_blueprints": []
     },
@@ -1636,7 +1642,7 @@
       "skill_id": "sniper_a3",
       "display_name": "Cañón Flotante",
       "branch_name": "Precisión · Tiro Letal",
-      "description": "-10% dispersión y +8% recarga con rifle de precisión (provisorio).",
+      "description": "+20% alcance efectivo y -12% dispersión con Francotirador.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -1662,16 +1668,16 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "spread_reduction_mult": 0.1,
-        "reload_speed_mult": 0.08
+        "max_range_mult": 0.2,
+        "spread_reduction_mult": 0.12
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "sniper_an",
-      "display_name": "Mira Teleobjetivo",
+      "display_name": "Balística Perforante",
       "branch_name": "Precisión · Tiro Letal",
-      "description": "+12% daño por headshot y +8% daño con rifle de precisión (provisorio).",
+      "description": "+10% daño y los disparos de Francotirador atraviesan +2 enemigos en fila.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 1,
@@ -1698,8 +1704,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "headshot_damage_mult": 0.12,
-        "ranged_damage_mult": 0.08
+        "ranged_damage_mult": 0.1,
+        "ranged_pierce_count": 2
       },
       "unlocked_blueprints": []
     },
@@ -1707,7 +1713,7 @@
       "skill_id": "sniper_ka",
       "display_name": "Primer Impacto Letal",
       "branch_name": "Precisión · Tiro Letal",
-      "description": "El primer headshot contra un zombi con vida completa inflige +40% daño extra (provisorio).",
+      "description": "+1 perforación adicional (+3 total), +15% headshot y +40% headshot contra objetivos con vida llena.",
       "tier": 5,
       "max_rank": 1,
       "node_type": 2,
@@ -1732,7 +1738,9 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "full_hp_target_headshot_mult": 0.4
+        "ranged_pierce_count": 1,
+        "full_hp_target_headshot_mult": 0.4,
+        "headshot_damage_mult": 0.15
       },
       "unlocked_blueprints": []
     },
@@ -1740,7 +1748,7 @@
       "skill_id": "sniper_b1",
       "display_name": "Cerrojo Silenciado",
       "branch_name": "Precisión · Vigilante Silencioso",
-      "description": "+7% daño con rifle de precisión y -10% ruido (provisorio).",
+      "description": "+8% daño con Francotirador y -10% ruido al disparar.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -1767,7 +1775,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "ranged_damage_mult": 0.07,
+        "ranged_damage_mult": 0.08,
         "noise_reduction_mult": 0.1
       },
       "unlocked_blueprints": []
@@ -1776,7 +1784,7 @@
       "skill_id": "sniper_b2",
       "display_name": "Supresor Artesanal",
       "branch_name": "Precisión · Vigilante Silencioso",
-      "description": "-12% ruido de disparo (provisorio).",
+      "description": "-14% ruido al disparar.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -1802,7 +1810,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "noise_reduction_mult": 0.12
+        "noise_reduction_mult": 0.14
       },
       "unlocked_blueprints": []
     },
@@ -1810,7 +1818,7 @@
       "skill_id": "sniper_b3",
       "display_name": "Respiración Controlada",
       "branch_name": "Precisión · Vigilante Silencioso",
-      "description": "-10% retroceso con sniper y +8% stamina máxima (provisorio).",
+      "description": "-10% retroceso y +1 pt efectivo de Stamina Máxima.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -1831,13 +1839,13 @@
         "sniper_bn"
       ],
       "is_starting_node": false,
-      "weapon_category": 1,
+      "weapon_category": -1,
       "is_pending": false,
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
         "recoil_reduction_mult": 0.1,
-        "max_stamina_mult": 0.08
+        "stat_pts_max_stamina": 1
       },
       "unlocked_blueprints": []
     },
@@ -1845,7 +1853,7 @@
       "skill_id": "sniper_bn",
       "display_name": "Posición Oculta",
       "branch_name": "Precisión · Vigilante Silencioso",
-      "description": "-15% ruido de disparo y +8% stamina máxima (provisorio).",
+      "description": "-15% ruido al disparar y +1 pt efectivo de Recuperación.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 1,
@@ -1873,7 +1881,7 @@
       "pending_note": "",
       "bonuses_per_rank": {
         "noise_reduction_mult": 0.15,
-        "max_stamina_mult": 0.08
+        "stat_pts_stamina_regen": 1
       },
       "unlocked_blueprints": []
     },
@@ -1881,7 +1889,7 @@
       "skill_id": "sniper_kb",
       "display_name": "Mira Inmóvil",
       "branch_name": "Precisión · Vigilante Silencioso",
-      "description": "Al permanecer quieto 1.2s ganás +20% de daño con rifle de precisión y -35% ruido (provisorio).",
+      "description": "+20% daño con Francotirador estando quieto y +20% tamaño de cargador.",
       "tier": 5,
       "max_rank": 1,
       "node_type": 2,
@@ -1907,7 +1915,7 @@
       "pending_note": "",
       "bonuses_per_rank": {
         "stationary_damage_mult": 0.2,
-        "noise_reduction_mult": 0.35
+        "magazine_size_mult": 0.2
       },
       "unlocked_blueprints": []
     },
@@ -1947,7 +1955,7 @@
       "skill_id": "hunter_l1",
       "display_name": "Resistencia de Campo",
       "branch_name": "Arco y Caza · Común",
-      "description": "+5% regeneración de stamina (provisorio).",
+      "description": "+1 pt efectivo de Recuperación de Stamina.",
       "tier": 1,
       "max_rank": 1,
       "node_type": 0,
@@ -1973,7 +1981,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "stamina_regen_mult": 0.05
+        "stat_pts_stamina_regen": 1
       },
       "unlocked_blueprints": []
     },
@@ -1981,7 +1989,7 @@
       "skill_id": "hunter_l2",
       "display_name": "Paso de Bosque",
       "branch_name": "Arco y Caza · Común",
-      "description": "+3% movilidad y +5% vida máxima (provisorio).",
+      "description": "+1 pt efectivo de Movilidad y +1 pt efectivo de Vida.",
       "tier": 2,
       "max_rank": 1,
       "node_type": 1,
@@ -2008,8 +2016,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "mobility_mult": 0.03,
-        "max_hp_mult": 0.05
+        "stat_pts_mobility": 1,
+        "stat_pts_max_hp": 1
       },
       "unlocked_blueprints": []
     },
@@ -2017,7 +2025,7 @@
       "skill_id": "hunter_l3",
       "display_name": "Primeros Auxilios",
       "branch_name": "Arco y Caza · Común",
-      "description": "+8% eficacia de curación y +4% stamina máxima (provisorio).",
+      "description": "+8% potencia curativa y +1 pt efectivo de Stamina Máxima.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -2044,7 +2052,7 @@
       "pending_note": "",
       "bonuses_per_rank": {
         "healing_efficiency_mult": 0.08,
-        "max_stamina_mult": 0.04
+        "stat_pts_max_stamina": 1
       },
       "unlocked_blueprints": []
     },
@@ -2052,7 +2060,7 @@
       "skill_id": "hunter_r1",
       "display_name": "Senda Silenciosa",
       "branch_name": "Arco y Caza · Común",
-      "description": "-10% ruido y -5% dispersión (provisorio).",
+      "description": "-10% ruido y -6% dispersión.",
       "tier": 1,
       "max_rank": 1,
       "node_type": 0,
@@ -2079,15 +2087,15 @@
       "pending_note": "",
       "bonuses_per_rank": {
         "noise_reduction_mult": 0.1,
-        "spread_reduction_mult": 0.05
+        "spread_reduction_mult": 0.06
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "hunter_r2",
-      "display_name": "Puntería Instintiva",
+      "display_name": "Recarga Furtiva",
       "branch_name": "Arco y Caza · Común",
-      "description": "+5% daño a distancia global y +6% recarga global (provisorio).",
+      "description": "+8% velocidad de recarga y -6% retroceso.",
       "tier": 2,
       "max_rank": 1,
       "node_type": 0,
@@ -2114,8 +2122,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "ranged_damage_mult": 0.05,
-        "reload_speed_mult": 0.06
+        "reload_speed_mult": 0.08,
+        "recoil_reduction_mult": 0.06
       },
       "unlocked_blueprints": []
     },
@@ -2123,7 +2131,7 @@
       "skill_id": "hunter_r3",
       "display_name": "Recolección Experta",
       "branch_name": "Arco y Caza · Común",
-      "description": "+12% munición recogida y -4% cooldown de esquive (provisorio).",
+      "description": "+12% munición encontrada y +1 pt efectivo de Esquive.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -2150,7 +2158,7 @@
       "pending_note": "",
       "bonuses_per_rank": {
         "extra_ammo_mult": 0.12,
-        "dodge_cooldown_reduction": 0.04
+        "stat_pts_dodge_cooldown": 1
       },
       "unlocked_blueprints": []
     },
@@ -2158,7 +2166,7 @@
       "skill_id": "hunter_hub",
       "display_name": "Instinto de Acecho",
       "branch_name": "Arco y Caza · Unión",
-      "description": "+4% movilidad, -8% ruido y +6% daño a distancia global (provisorio).",
+      "description": "+1 pt efectivo de Movilidad, -8% ruido y +6% velocidad de recarga.",
       "tier": 2,
       "max_rank": 1,
       "node_type": 1,
@@ -2186,9 +2194,9 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "mobility_mult": 0.04,
+        "stat_pts_mobility": 1,
         "noise_reduction_mult": 0.08,
-        "ranged_damage_mult": 0.06
+        "reload_speed_mult": 0.06
       },
       "unlocked_blueprints": []
     },
@@ -2196,7 +2204,7 @@
       "skill_id": "hunter_a1",
       "display_name": "Punta Dentada",
       "branch_name": "Arco y Caza · Cazador Furtivo",
-      "description": "+8% daño con arco/ballesta (provisorio).",
+      "description": "+9% daño con Arcos y Ballestas.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -2223,7 +2231,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "ranged_damage_mult": 0.08
+        "ranged_damage_mult": 0.09
       },
       "unlocked_blueprints": []
     },
@@ -2231,7 +2239,7 @@
       "skill_id": "hunter_a2",
       "display_name": "Punta Letal",
       "branch_name": "Arco y Caza · Cazador Furtivo",
-      "description": "+10% daño por headshot con arco/ballesta (provisorio).",
+      "description": "+15% daño a la cabeza y +6% daño con Arcos y Ballestas.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -2257,7 +2265,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "headshot_damage_mult": 0.1
+        "headshot_damage_mult": 0.15,
+        "ranged_damage_mult": 0.06
       },
       "unlocked_blueprints": []
     },
@@ -2265,7 +2274,7 @@
       "skill_id": "hunter_a3",
       "display_name": "Tiro Tenso",
       "branch_name": "Arco y Caza · Cazador Furtivo",
-      "description": "-12% dispersión y +8% recarga con arco/ballesta (provisorio).",
+      "description": "+20% alcance efectivo y +12% velocidad de recarga con Arcos y Ballestas.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -2291,16 +2300,16 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "spread_reduction_mult": 0.12,
-        "reload_speed_mult": 0.08
+        "max_range_mult": 0.2,
+        "reload_speed_mult": 0.12
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "hunter_an",
-      "display_name": "Tiro Furtivo",
+      "display_name": "Virote Perforante",
       "branch_name": "Arco y Caza · Cazador Furtivo",
-      "description": "+10% daño y +10% recarga con arco/ballesta (provisorio).",
+      "description": "+10% daño, +10% recarga y los virotes atraviesan +1 enemigo adicional.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 1,
@@ -2328,6 +2337,7 @@
       "pending_note": "",
       "bonuses_per_rank": {
         "ranged_damage_mult": 0.1,
+        "ranged_pierce_count": 1,
         "reload_speed_mult": 0.1
       },
       "unlocked_blueprints": []
@@ -2336,7 +2346,7 @@
       "skill_id": "hunter_ka",
       "display_name": "Emboscada Silenciosa",
       "branch_name": "Arco y Caza · Cazador Furtivo",
-      "description": "+35% daño y +25% ejecución instantánea contra zombis que no te detectaron (provisorio).",
+      "description": "+35% daño contra enemigos no alertas y +25% probabilidad de muerte instantánea.",
       "tier": 5,
       "max_rank": 1,
       "node_type": 2,
@@ -2370,7 +2380,7 @@
       "skill_id": "hunter_b1",
       "display_name": "Cuerda Ligera",
       "branch_name": "Arco y Caza · Rastreador Veloz",
-      "description": "+8% daño y +6% recarga con arco/ballesta (provisorio).",
+      "description": "+8% daño y +8% velocidad de recarga con Arcos y Ballestas.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -2398,7 +2408,7 @@
       "pending_note": "",
       "bonuses_per_rank": {
         "ranged_damage_mult": 0.08,
-        "reload_speed_mult": 0.06
+        "reload_speed_mult": 0.08
       },
       "unlocked_blueprints": []
     },
@@ -2406,7 +2416,7 @@
       "skill_id": "hunter_b2",
       "display_name": "Paso de Monte",
       "branch_name": "Arco y Caza · Rastreador Veloz",
-      "description": "+3% movilidad (provisorio).",
+      "description": "+2 pts efectivos de Movilidad.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -2432,7 +2442,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "mobility_mult": 0.03
+        "stat_pts_mobility": 2
       },
       "unlocked_blueprints": []
     },
@@ -2440,7 +2450,7 @@
       "skill_id": "hunter_b3",
       "display_name": "Pulmón de Hierro",
       "branch_name": "Arco y Caza · Rastreador Veloz",
-      "description": "+10% regeneración de stamina y -5% cooldown de esquive (provisorio).",
+      "description": "+2 pts efectivos de Recuperación y +1 pt efectivo de Esquive.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -2466,8 +2476,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "stamina_regen_mult": 0.1,
-        "dodge_cooldown_reduction": 0.05
+        "stat_pts_stamina_regen": 2,
+        "stat_pts_dodge_cooldown": 1
       },
       "unlocked_blueprints": []
     },
@@ -2475,7 +2485,7 @@
       "skill_id": "hunter_bn",
       "display_name": "Zancada de Caza",
       "branch_name": "Arco y Caza · Rastreador Veloz",
-      "description": "+4% movilidad y +8% regeneración de stamina (provisorio).",
+      "description": "+1 pt efectivo de Movilidad, +1 pt efectivo de Recuperación y +1 pt efectivo de Stamina.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 1,
@@ -2502,8 +2512,9 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "mobility_mult": 0.04,
-        "stamina_regen_mult": 0.08
+        "stat_pts_mobility": 1,
+        "stat_pts_stamina_regen": 1,
+        "stat_pts_max_stamina": 1
       },
       "unlocked_blueprints": []
     },
@@ -2511,7 +2522,7 @@
       "skill_id": "hunter_kb",
       "display_name": "Paso Ligero",
       "branch_name": "Arco y Caza · Rastreador Veloz",
-      "description": "Cada baja con arco/ballesta otorga +15% movilidad por 3s y +8 stamina (provisorio).",
+      "description": "+15% velocidad al matar y +8 stamina por baja propia con Arcos/Ballestas.",
       "tier": 5,
       "max_rank": 1,
       "node_type": 2,
@@ -2577,7 +2588,7 @@
       "skill_id": "raider_l1",
       "display_name": "Impulso Inicial",
       "branch_name": "Subfusiles · Común",
-      "description": "+5% stamina máxima (provisorio).",
+      "description": "+1 pt efectivo de Stamina Máxima.",
       "tier": 1,
       "max_rank": 1,
       "node_type": 0,
@@ -2603,7 +2614,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "max_stamina_mult": 0.05
+        "stat_pts_max_stamina": 1
       },
       "unlocked_blueprints": []
     },
@@ -2611,7 +2622,7 @@
       "skill_id": "raider_l2",
       "display_name": "Evasión Urbana",
       "branch_name": "Subfusiles · Común",
-      "description": "-5% cooldown de esquive y +2% movilidad (provisorio).",
+      "description": "+1 pt efectivo de Esquive y +1 pt efectivo de Movilidad.",
       "tier": 2,
       "max_rank": 1,
       "node_type": 0,
@@ -2638,8 +2649,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "dodge_cooldown_reduction": 0.05,
-        "mobility_mult": 0.02
+        "stat_pts_dodge_cooldown": 1,
+        "stat_pts_mobility": 1
       },
       "unlocked_blueprints": []
     },
@@ -2647,7 +2658,7 @@
       "skill_id": "raider_l3",
       "display_name": "Furia Cercana",
       "branch_name": "Subfusiles · Común",
-      "description": "+6% daño melee y +5% vida máxima (provisorio).",
+      "description": "+6% daño cuerpo a cuerpo y +1 pt efectivo de Vida.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -2674,7 +2685,7 @@
       "pending_note": "",
       "bonuses_per_rank": {
         "melee_damage_mult": 0.06,
-        "max_hp_mult": 0.05
+        "stat_pts_max_hp": 1
       },
       "unlocked_blueprints": []
     },
@@ -2682,7 +2693,7 @@
       "skill_id": "raider_r1",
       "display_name": "Disparo al Vuelo",
       "branch_name": "Subfusiles · Común",
-      "description": "-8% retroceso y -6% dispersión (provisorio).",
+      "description": "-8% retroceso y -6% dispersión.",
       "tier": 1,
       "max_rank": 1,
       "node_type": 0,
@@ -2717,7 +2728,7 @@
       "skill_id": "raider_r2",
       "display_name": "Suministro de Asalto",
       "branch_name": "Subfusiles · Común",
-      "description": "+6% recarga global y +12% munición recogida (provisorio).",
+      "description": "+8% velocidad de recarga y +12% munición encontrada.",
       "tier": 2,
       "max_rank": 1,
       "node_type": 1,
@@ -2744,7 +2755,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "reload_speed_mult": 0.06,
+        "reload_speed_mult": 0.08,
         "extra_ammo_mult": 0.12
       },
       "unlocked_blueprints": []
@@ -2753,7 +2764,7 @@
       "skill_id": "raider_r3",
       "display_name": "Presión Constante",
       "branch_name": "Subfusiles · Común",
-      "description": "+5% daño a distancia global y +5% regeneración de stamina (provisorio).",
+      "description": "+1 pt efectivo de Recuperación y -6% retroceso.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -2779,8 +2790,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "ranged_damage_mult": 0.05,
-        "stamina_regen_mult": 0.05
+        "stat_pts_stamina_regen": 1,
+        "recoil_reduction_mult": 0.06
       },
       "unlocked_blueprints": []
     },
@@ -2788,7 +2799,7 @@
       "skill_id": "raider_hub",
       "display_name": "Ritmo de Brecha",
       "branch_name": "Subfusiles · Unión",
-      "description": "+6% stamina máxima, +3% movilidad y +6% recarga global (provisorio).",
+      "description": "+1 pt efectivo de Stamina, +1 pt efectivo de Movilidad y +6% velocidad de recarga.",
       "tier": 2,
       "max_rank": 1,
       "node_type": 1,
@@ -2816,8 +2827,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "max_stamina_mult": 0.06,
-        "mobility_mult": 0.03,
+        "stat_pts_max_stamina": 1,
+        "stat_pts_mobility": 1,
         "reload_speed_mult": 0.06
       },
       "unlocked_blueprints": []
@@ -2826,7 +2837,7 @@
       "skill_id": "raider_a1",
       "display_name": "Ráfaga Cerrada",
       "branch_name": "Subfusiles · Tormenta de Plomo",
-      "description": "+8% daño con subfusil (provisorio).",
+      "description": "+8% daño con Subfusiles.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -2859,9 +2870,9 @@
     },
     {
       "skill_id": "raider_a2",
-      "display_name": "Compensador Corto",
+      "display_name": "Cerrojo Ligero",
       "branch_name": "Subfusiles · Tormenta de Plomo",
-      "description": "-12% retroceso con subfusil (provisorio).",
+      "description": "+15% cadencia de disparo y -12% retroceso con Subfusiles.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -2887,6 +2898,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
+        "fire_rate_mult": 0.15,
         "recoil_reduction_mult": 0.12
       },
       "unlocked_blueprints": []
@@ -2895,7 +2907,7 @@
       "skill_id": "raider_a3",
       "display_name": "Cargador Doble",
       "branch_name": "Subfusiles · Tormenta de Plomo",
-      "description": "+12% velocidad de recarga con subfusil (provisorio).",
+      "description": "+25% capacidad de cargador y +15% velocidad de recarga con Subfusiles.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -2921,15 +2933,16 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "reload_speed_mult": 0.12
+        "magazine_size_mult": 0.25,
+        "reload_speed_mult": 0.15
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "raider_an",
-      "display_name": "Tambor Extendido",
+      "display_name": "Tormenta de Plomo",
       "branch_name": "Subfusiles · Tormenta de Plomo",
-      "description": "+8% daño y +10% recarga con subfusil (provisorio).",
+      "description": "+10% daño y +10% cadencia de disparo con Subfusiles.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 1,
@@ -2956,8 +2969,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "ranged_damage_mult": 0.08,
-        "reload_speed_mult": 0.1
+        "ranged_damage_mult": 0.1,
+        "fire_rate_mult": 0.1
       },
       "unlocked_blueprints": []
     },
@@ -2965,7 +2978,7 @@
       "skill_id": "raider_ka",
       "display_name": "Ráfaga Frenética",
       "branch_name": "Subfusiles · Tormenta de Plomo",
-      "description": "A menos de 8 m, los disparos con subfusil escalan hasta +25% de daño (provisorio).",
+      "description": "+25% daño a corta distancia y +15% capacidad de cargador con Subfusiles.",
       "tier": 5,
       "max_rank": 1,
       "node_type": 2,
@@ -2990,7 +3003,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "close_range_damage_mult": 0.25
+        "close_range_damage_mult": 0.25,
+        "magazine_size_mult": 0.15
       },
       "unlocked_blueprints": []
     },
@@ -2998,7 +3012,7 @@
       "skill_id": "raider_b1",
       "display_name": "Cañón Corto",
       "branch_name": "Subfusiles · Asalto Móvil",
-      "description": "+7% daño con subfusil y -8% dispersión (provisorio).",
+      "description": "+8% daño y -10% dispersión con Subfusiles.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -3025,8 +3039,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "ranged_damage_mult": 0.07,
-        "spread_reduction_mult": 0.08
+        "ranged_damage_mult": 0.08,
+        "spread_reduction_mult": 0.1
       },
       "unlocked_blueprints": []
     },
@@ -3034,7 +3048,7 @@
       "skill_id": "raider_b2",
       "display_name": "Reflejos de Calle",
       "branch_name": "Subfusiles · Asalto Móvil",
-      "description": "-7% cooldown de esquive (provisorio).",
+      "description": "+2 pts efectivos de Esquive.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -3060,7 +3074,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "dodge_cooldown_reduction": 0.07
+        "stat_pts_dodge_cooldown": 2
       },
       "unlocked_blueprints": []
     },
@@ -3068,7 +3082,7 @@
       "skill_id": "raider_b3",
       "display_name": "Carrera Sostenida",
       "branch_name": "Subfusiles · Asalto Móvil",
-      "description": "+3% movilidad y +8% stamina máxima (provisorio).",
+      "description": "+1 pt efectivo de Movilidad y +2 pts efectivos de Stamina Máxima.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -3094,8 +3108,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "mobility_mult": 0.03,
-        "max_stamina_mult": 0.08
+        "stat_pts_mobility": 1,
+        "stat_pts_max_stamina": 2
       },
       "unlocked_blueprints": []
     },
@@ -3103,7 +3117,7 @@
       "skill_id": "raider_bn",
       "display_name": "Blindaje Móvil",
       "branch_name": "Subfusiles · Asalto Móvil",
-      "description": "+8% vida máxima y -6% cooldown de esquive (provisorio).",
+      "description": "+1 pt efectivo de Vida, +1 pt efectivo de Esquive y +1 pt efectivo de Movilidad.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 1,
@@ -3130,8 +3144,9 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "max_hp_mult": 0.08,
-        "dodge_cooldown_reduction": 0.06
+        "stat_pts_max_hp": 1,
+        "stat_pts_dodge_cooldown": 1,
+        "stat_pts_mobility": 1
       },
       "unlocked_blueprints": []
     },
@@ -3139,7 +3154,7 @@
       "skill_id": "raider_kb",
       "display_name": "Táctica Evasiva",
       "branch_name": "Subfusiles · Asalto Móvil",
-      "description": "Recibís -20% daño mientras corrés o esquivás y +10% recarga con subfusil (provisorio).",
+      "description": "-20% daño recibido al esprintar o esquivar y +15% velocidad de recarga con Subfusiles.",
       "tier": 5,
       "max_rank": 1,
       "node_type": 2,
@@ -3165,7 +3180,7 @@
       "pending_note": "",
       "bonuses_per_rank": {
         "sprint_dodge_dr_pct": 0.2,
-        "reload_speed_mult": 0.1
+        "reload_speed_mult": 0.15
       },
       "unlocked_blueprints": []
     },
@@ -3205,7 +3220,7 @@
       "skill_id": "breacher_l1",
       "display_name": "Pecho de Hierro",
       "branch_name": "Escopetas · Común",
-      "description": "+6% vida máxima (provisorio).",
+      "description": "+1 pt efectivo de Vida Máxima.",
       "tier": 1,
       "max_rank": 1,
       "node_type": 0,
@@ -3231,7 +3246,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "max_hp_mult": 0.06
+        "stat_pts_max_hp": 1
       },
       "unlocked_blueprints": []
     },
@@ -3239,7 +3254,7 @@
       "skill_id": "breacher_l2",
       "display_name": "Guarda Pesada",
       "branch_name": "Escopetas · Común",
-      "description": "+3% reducción de daño y +5% daño melee (provisorio).",
+      "description": "+3% mitigación de daño y +6% daño cuerpo a cuerpo.",
       "tier": 2,
       "max_rank": 1,
       "node_type": 1,
@@ -3267,7 +3282,7 @@
       "pending_note": "",
       "bonuses_per_rank": {
         "damage_reduction_pct": 0.03,
-        "melee_damage_mult": 0.05
+        "melee_damage_mult": 0.06
       },
       "unlocked_blueprints": []
     },
@@ -3275,7 +3290,7 @@
       "skill_id": "breacher_l3",
       "display_name": "Cinturón de Carga",
       "branch_name": "Escopetas · Común",
-      "description": "+1 fila de capacidad de carga (provisorio).",
+      "description": "+2 pts efectivos de Capacidad de Carga.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -3301,7 +3316,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "carry_grid_rows": 1.0
+        "stat_pts_carry_capacity": 2
       },
       "unlocked_blueprints": []
     },
@@ -3309,7 +3324,7 @@
       "skill_id": "breacher_r1",
       "display_name": "Manejo Robusto",
       "branch_name": "Escopetas · Común",
-      "description": "-8% retroceso (provisorio).",
+      "description": "-8% retroceso en armas a distancia.",
       "tier": 1,
       "max_rank": 1,
       "node_type": 0,
@@ -3343,7 +3358,7 @@
       "skill_id": "breacher_r2",
       "display_name": "Tubo Táctico",
       "branch_name": "Escopetas · Común",
-      "description": "+6% recarga global y +5% daño a distancia global (provisorio).",
+      "description": "+8% velocidad de recarga y -6% dispersión.",
       "tier": 2,
       "max_rank": 1,
       "node_type": 0,
@@ -3370,8 +3385,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "reload_speed_mult": 0.06,
-        "ranged_damage_mult": 0.05
+        "reload_speed_mult": 0.08,
+        "spread_reduction_mult": 0.06
       },
       "unlocked_blueprints": []
     },
@@ -3379,7 +3394,7 @@
       "skill_id": "breacher_r3",
       "display_name": "Reserva de Cartuchos",
       "branch_name": "Escopetas · Común",
-      "description": "+12% munición recogida y +5% vida máxima (provisorio).",
+      "description": "+12% munición encontrada y +1 pt efectivo de Vida.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -3406,7 +3421,7 @@
       "pending_note": "",
       "bonuses_per_rank": {
         "extra_ammo_mult": 0.12,
-        "max_hp_mult": 0.05
+        "stat_pts_max_hp": 1
       },
       "unlocked_blueprints": []
     },
@@ -3414,7 +3429,7 @@
       "skill_id": "breacher_hub",
       "display_name": "Carga de Choque",
       "branch_name": "Escopetas · Unión",
-      "description": "+8% vida máxima, +3% reducción de daño y -8% retroceso (provisorio).",
+      "description": "+1 pt efectivo de Vida, +3% mitigación de daño y -8% retroceso.",
       "tier": 2,
       "max_rank": 1,
       "node_type": 1,
@@ -3442,7 +3457,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "max_hp_mult": 0.08,
+        "stat_pts_max_hp": 1,
         "damage_reduction_pct": 0.03,
         "recoil_reduction_mult": 0.08
       },
@@ -3452,7 +3467,7 @@
       "skill_id": "breacher_a1",
       "display_name": "Posta Pesada",
       "branch_name": "Escopetas · Ariete de Plomo",
-      "description": "+8% daño con escopeta (provisorio).",
+      "description": "+8% daño con Escopetas.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -3485,9 +3500,9 @@
     },
     {
       "skill_id": "breacher_a2",
-      "display_name": "Boca Estrecha",
+      "display_name": "Cañón Largo y Choke",
       "branch_name": "Escopetas · Ariete de Plomo",
-      "description": "-12% dispersión con escopeta (provisorio).",
+      "description": "+22% alcance máximo y -14% dispersión con Escopetas.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -3513,15 +3528,16 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "spread_reduction_mult": 0.12
+        "max_range_mult": 0.22,
+        "spread_reduction_mult": 0.14
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "breacher_a3",
-      "display_name": "Perdigón Brutal",
+      "display_name": "Cartucho Doble Carga",
       "branch_name": "Escopetas · Ariete de Plomo",
-      "description": "+12% desmembramiento y +10% derribo con escopeta (provisorio).",
+      "description": "+1 perdigón por disparo y +12% velocidad de recarga con Escopetas.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -3547,16 +3563,16 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "dismember_bonus": 0.12,
-        "knockdown_bonus": 0.1
+        "pellets_bonus": 1,
+        "reload_speed_mult": 0.12
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "breacher_an",
-      "display_name": "Choke Cerrado",
+      "display_name": "Tubo Extendido",
       "branch_name": "Escopetas · Ariete de Plomo",
-      "description": "+8% daño y +10% recarga con escopeta (provisorio).",
+      "description": "+8% daño, +25% capacidad de cargador y +15% derribo con Escopetas.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 1,
@@ -3584,7 +3600,8 @@
       "pending_note": "",
       "bonuses_per_rank": {
         "ranged_damage_mult": 0.08,
-        "reload_speed_mult": 0.1
+        "magazine_size_mult": 0.25,
+        "knockdown_bonus": 0.15
       },
       "unlocked_blueprints": []
     },
@@ -3592,7 +3609,7 @@
       "skill_id": "breacher_ka",
       "display_name": "Impacto Demoledor",
       "branch_name": "Escopetas · Ariete de Plomo",
-      "description": "A quemarropa (<5 m) las escopetas hacen +30% daño y aplican derribo extra (provisorio).",
+      "description": "+2 perdigones adicionales por disparo, +30% daño a quemarropa y +25% desmembramiento.",
       "tier": 5,
       "max_rank": 1,
       "node_type": 2,
@@ -3617,8 +3634,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
+        "pellets_bonus": 2,
         "point_blank_damage_mult": 0.3,
-        "knockdown_bonus": 0.3,
         "dismember_bonus": 0.25
       },
       "unlocked_blueprints": []
@@ -3627,7 +3644,7 @@
       "skill_id": "breacher_b1",
       "display_name": "Cartucho de Choque",
       "branch_name": "Escopetas · Vanguardia Blindada",
-      "description": "+7% daño con escopeta y +10% desmembramiento (provisorio).",
+      "description": "+8% daño y +12% desmembramiento con Escopetas.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -3654,8 +3671,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "ranged_damage_mult": 0.07,
-        "dismember_bonus": 0.1
+        "ranged_damage_mult": 0.08,
+        "dismember_bonus": 0.12
       },
       "unlocked_blueprints": []
     },
@@ -3663,7 +3680,7 @@
       "skill_id": "breacher_b2",
       "display_name": "Chasis de Asalto",
       "branch_name": "Escopetas · Vanguardia Blindada",
-      "description": "+8% vida máxima (provisorio).",
+      "description": "+2 pts efectivos de Vida Máxima.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -3689,7 +3706,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "max_hp_mult": 0.08
+        "stat_pts_max_hp": 2
       },
       "unlocked_blueprints": []
     },
@@ -3697,7 +3714,7 @@
       "skill_id": "breacher_b3",
       "display_name": "Hombrera Pesada",
       "branch_name": "Escopetas · Vanguardia Blindada",
-      "description": "+4% reducción de daño y +8% regeneración de stamina (provisorio).",
+      "description": "+4% mitigación de daño y +1 pt efectivo de Recuperación.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -3724,7 +3741,7 @@
       "pending_note": "",
       "bonuses_per_rank": {
         "damage_reduction_pct": 0.04,
-        "stamina_regen_mult": 0.08
+        "stat_pts_stamina_regen": 1
       },
       "unlocked_blueprints": []
     },
@@ -3732,7 +3749,7 @@
       "skill_id": "breacher_bn",
       "display_name": "Escudo Frontal",
       "branch_name": "Escopetas · Vanguardia Blindada",
-      "description": "+8% vida máxima y +4% reducción de daño (provisorio).",
+      "description": "+2 pts efectivos de Vida y +4% mitigación de daño.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 1,
@@ -3759,7 +3776,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "max_hp_mult": 0.08,
+        "stat_pts_max_hp": 2,
         "damage_reduction_pct": 0.04
       },
       "unlocked_blueprints": []
@@ -3768,7 +3785,7 @@
       "skill_id": "breacher_kb",
       "display_name": "Coraza Reactiva",
       "branch_name": "Escopetas · Vanguardia Blindada",
-      "description": "Recibís -20% de daño contra golpes cuerpo a cuerpo de zombis (provisorio).",
+      "description": "-20% daño cuerpo a cuerpo recibido y +4% mitigación de daño.",
       "tier": 5,
       "max_rank": 1,
       "node_type": 2,
@@ -3834,7 +3851,7 @@
       "skill_id": "gunslinger_l1",
       "display_name": "Reflejo Rápido",
       "branch_name": "Pistolas · Común",
-      "description": "-4% cooldown de esquive (provisorio).",
+      "description": "+1 pt efectivo de Esquive.",
       "tier": 1,
       "max_rank": 1,
       "node_type": 0,
@@ -3860,7 +3877,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "dodge_cooldown_reduction": 0.04
+        "stat_pts_dodge_cooldown": 1
       },
       "unlocked_blueprints": []
     },
@@ -3868,7 +3885,7 @@
       "skill_id": "gunslinger_l2",
       "display_name": "Pulso Ágil",
       "branch_name": "Pistolas · Común",
-      "description": "+6% regeneración de stamina y +2% movilidad (provisorio).",
+      "description": "+1 pt efectivo de Recuperación y +1 pt efectivo de Movilidad.",
       "tier": 2,
       "max_rank": 1,
       "node_type": 0,
@@ -3895,8 +3912,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "stamina_regen_mult": 0.06,
-        "mobility_mult": 0.02
+        "stat_pts_stamina_regen": 1,
+        "stat_pts_mobility": 1
       },
       "unlocked_blueprints": []
     },
@@ -3904,7 +3921,7 @@
       "skill_id": "gunslinger_l3",
       "display_name": "Bolsa Ligera",
       "branch_name": "Pistolas · Común",
-      "description": "+8% eficacia de curación y +5% stamina máxima (provisorio).",
+      "description": "+8% potencia curativa y +1 pt efectivo de Stamina Máxima.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -3931,7 +3948,7 @@
       "pending_note": "",
       "bonuses_per_rank": {
         "healing_efficiency_mult": 0.08,
-        "max_stamina_mult": 0.05
+        "stat_pts_max_stamina": 1
       },
       "unlocked_blueprints": []
     },
@@ -3939,7 +3956,7 @@
       "skill_id": "gunslinger_r1",
       "display_name": "Encañonado Preciso",
       "branch_name": "Pistolas · Común",
-      "description": "-8% dispersión (provisorio).",
+      "description": "-8% dispersión en armas a distancia.",
       "tier": 1,
       "max_rank": 1,
       "node_type": 0,
@@ -3973,7 +3990,7 @@
       "skill_id": "gunslinger_r2",
       "display_name": "Desenfundo Rápido",
       "branch_name": "Pistolas · Común",
-      "description": "+8% recarga global y -6% retroceso (provisorio).",
+      "description": "+8% velocidad de recarga y -8% retroceso.",
       "tier": 2,
       "max_rank": 1,
       "node_type": 1,
@@ -4001,7 +4018,7 @@
       "pending_note": "",
       "bonuses_per_rank": {
         "reload_speed_mult": 0.08,
-        "recoil_reduction_mult": 0.06
+        "recoil_reduction_mult": 0.08
       },
       "unlocked_blueprints": []
     },
@@ -4009,7 +4026,7 @@
       "skill_id": "gunslinger_r3",
       "display_name": "Cargador de Repuesto",
       "branch_name": "Pistolas · Común",
-      "description": "+10% munición recogida y +5% daño a distancia global (provisorio).",
+      "description": "+12% munición encontrada y +5% velocidad de recarga.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -4035,8 +4052,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "extra_ammo_mult": 0.1,
-        "ranged_damage_mult": 0.05
+        "extra_ammo_mult": 0.12,
+        "reload_speed_mult": 0.05
       },
       "unlocked_blueprints": []
     },
@@ -4044,7 +4061,7 @@
       "skill_id": "gunslinger_hub",
       "display_name": "Mano Firme",
       "branch_name": "Pistolas · Unión",
-      "description": "-5% cooldown de esquive, +6% recarga global y -8% dispersión (provisorio).",
+      "description": "+1 pt efectivo de Esquive, +6% velocidad de recarga y -8% dispersión.",
       "tier": 2,
       "max_rank": 1,
       "node_type": 1,
@@ -4072,7 +4089,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "dodge_cooldown_reduction": 0.05,
+        "stat_pts_dodge_cooldown": 1,
         "reload_speed_mult": 0.06,
         "spread_reduction_mult": 0.08
       },
@@ -4082,7 +4099,7 @@
       "skill_id": "gunslinger_a1",
       "display_name": "Plomo Preciso",
       "branch_name": "Pistolas · Doble Tap",
-      "description": "+8% daño con pistola (provisorio).",
+      "description": "+9% daño con Pistolas.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -4109,7 +4126,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "ranged_damage_mult": 0.08
+        "ranged_damage_mult": 0.09
       },
       "unlocked_blueprints": []
     },
@@ -4117,7 +4134,7 @@
       "skill_id": "gunslinger_a2",
       "display_name": "Ojo de Duelo",
       "branch_name": "Pistolas · Doble Tap",
-      "description": "+10% daño por headshot con pistola (provisorio).",
+      "description": "+15% daño en disparos a la cabeza y +6% daño con Pistolas.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -4143,15 +4160,16 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "headshot_damage_mult": 0.1
+        "headshot_damage_mult": 0.15,
+        "ranged_damage_mult": 0.06
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "gunslinger_a3",
-      "display_name": "Extractor Veloz",
+      "display_name": "Gatillo Ligero",
       "branch_name": "Pistolas · Doble Tap",
-      "description": "+12% recarga y -8% retroceso con pistola (provisorio).",
+      "description": "+18% cadencia de disparo y +15% velocidad de recarga con Pistolas.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -4177,8 +4195,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "reload_speed_mult": 0.12,
-        "recoil_reduction_mult": 0.08
+        "fire_rate_mult": 0.18,
+        "reload_speed_mult": 0.15
       },
       "unlocked_blueprints": []
     },
@@ -4186,7 +4204,7 @@
       "skill_id": "gunslinger_an",
       "display_name": "Tiro a la Sien",
       "branch_name": "Pistolas · Doble Tap",
-      "description": "+8% daño y +10% headshot con pistola (provisorio).",
+      "description": "+10% daño, +25% capacidad de cargador y +10% daño headshot con Pistolas.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 1,
@@ -4213,7 +4231,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "ranged_damage_mult": 0.08,
+        "ranged_damage_mult": 0.1,
+        "magazine_size_mult": 0.25,
         "headshot_damage_mult": 0.1
       },
       "unlocked_blueprints": []
@@ -4222,7 +4241,7 @@
       "skill_id": "gunslinger_ka",
       "display_name": "Última Bala",
       "branch_name": "Pistolas · Doble Tap",
-      "description": "El último tercio del cargador de pistola inflige +35% daño y +15% headshot (provisorio).",
+      "description": "+35% daño con el último cuarto del cargador y +15% headshot con Pistolas.",
       "tier": 5,
       "max_rank": 1,
       "node_type": 2,
@@ -4256,7 +4275,7 @@
       "skill_id": "gunslinger_b1",
       "display_name": "Tambor Veloz",
       "branch_name": "Pistolas · Sombra Rápida",
-      "description": "+7% daño y +8% recarga con pistola (provisorio).",
+      "description": "+8% daño y +10% velocidad de recarga con Pistolas.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -4283,8 +4302,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "ranged_damage_mult": 0.07,
-        "reload_speed_mult": 0.08
+        "ranged_damage_mult": 0.08,
+        "reload_speed_mult": 0.1
       },
       "unlocked_blueprints": []
     },
@@ -4292,7 +4311,7 @@
       "skill_id": "gunslinger_b2",
       "display_name": "Finta Rápida",
       "branch_name": "Pistolas · Sombra Rápida",
-      "description": "-7% cooldown de esquive (provisorio).",
+      "description": "+2 pts efectivos de Esquive.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -4318,7 +4337,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "dodge_cooldown_reduction": 0.07
+        "stat_pts_dodge_cooldown": 2
       },
       "unlocked_blueprints": []
     },
@@ -4326,7 +4345,7 @@
       "skill_id": "gunslinger_b3",
       "display_name": "Zancada Ligera",
       "branch_name": "Pistolas · Sombra Rápida",
-      "description": "+3% movilidad y +8% stamina máxima (provisorio).",
+      "description": "+1 pt efectivo de Movilidad y +2 pts efectivos de Stamina Máxima.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -4352,8 +4371,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "mobility_mult": 0.03,
-        "max_stamina_mult": 0.08
+        "stat_pts_mobility": 1,
+        "stat_pts_max_stamina": 2
       },
       "unlocked_blueprints": []
     },
@@ -4361,7 +4380,7 @@
       "skill_id": "gunslinger_bn",
       "display_name": "Sombra Ágil",
       "branch_name": "Pistolas · Sombra Rápida",
-      "description": "-6% cooldown de esquive y +6% vida máxima (provisorio).",
+      "description": "+1 pt efectivo de Esquive, +1 pt efectivo de Vida y +1 pt efectivo de Movilidad.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 1,
@@ -4388,8 +4407,9 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "dodge_cooldown_reduction": 0.06,
-        "max_hp_mult": 0.06
+        "stat_pts_dodge_cooldown": 1,
+        "stat_pts_max_hp": 1,
+        "stat_pts_mobility": 1
       },
       "unlocked_blueprints": []
     },
@@ -4397,7 +4417,7 @@
       "skill_id": "gunslinger_kb",
       "display_name": "Desenfundo en Movimiento",
       "branch_name": "Pistolas · Sombra Rápida",
-      "description": "Tras esquivar, tus próximos 3 disparos con pistola hacen +25% daño sin dispersión extra (provisorio).",
+      "description": "Tras esquivar, tus próximos 3 disparos de Pistola infligen +30% de daño y +10% cadencia.",
       "tier": 5,
       "max_rank": 1,
       "node_type": 2,
@@ -4423,15 +4443,16 @@
       "pending_note": "",
       "bonuses_per_rank": {
         "post_dodge_empower_shots": 3,
-        "post_dodge_damage_mult": 0.25
+        "post_dodge_damage_mult": 0.3,
+        "fire_rate_mult": 0.1
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "zone_dist_1",
-      "display_name": "Balística General",
+      "display_name": "Estabilización Base",
       "branch_name": "Distancia",
-      "description": "+6% daño a distancia global (provisorio).",
+      "description": "-8% retroceso en todas las armas a distancia.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -4457,7 +4478,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "ranged_damage_mult": 0.06
+        "recoil_reduction_mult": 0.08
       },
       "unlocked_blueprints": []
     },
@@ -4465,7 +4486,7 @@
       "skill_id": "zone_dist_2",
       "display_name": "Recarga Mecánica",
       "branch_name": "Distancia",
-      "description": "+8% velocidad de recarga global y -6% retroceso (provisorio).",
+      "description": "+8% velocidad de recarga y -8% dispersión global.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 1,
@@ -4493,15 +4514,15 @@
       "pending_note": "",
       "bonuses_per_rank": {
         "reload_speed_mult": 0.08,
-        "recoil_reduction_mult": 0.06
+        "spread_reduction_mult": 0.08
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "zone_dist_3",
-      "display_name": "Arma Secundaria",
+      "display_name": "Munición Seleccionada",
       "branch_name": "Distancia",
-      "description": "+8% daño con pistola y -6% dispersión (provisorio).",
+      "description": "+12% munición encontrada y -8% dispersión global.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 0,
@@ -4522,13 +4543,13 @@
         "hex1_0"
       ],
       "is_starting_node": false,
-      "weapon_category": 2,
+      "weapon_category": -1,
       "is_pending": false,
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "ranged_damage_mult": 0.08,
-        "spread_reduction_mult": 0.06
+        "extra_ammo_mult": 0.12,
+        "spread_reduction_mult": 0.08
       },
       "unlocked_blueprints": []
     },
@@ -4536,7 +4557,7 @@
       "skill_id": "zone_dist_a1",
       "display_name": "Ojo Calibrado",
       "branch_name": "Distancia",
-      "description": "+6% daño a distancia global (provisorio).",
+      "description": "-8% retroceso y -8% dispersión en todas las armas a distancia.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -4563,7 +4584,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "ranged_damage_mult": 0.06
+        "recoil_reduction_mult": 0.08,
+        "spread_reduction_mult": 0.08
       },
       "unlocked_blueprints": []
     },
@@ -4571,7 +4593,7 @@
       "skill_id": "zone_dist_a2",
       "display_name": "Reserva de Cartuchos",
       "branch_name": "Distancia",
-      "description": "+10% munición extra recogida (provisorio).",
+      "description": "+15% munición encontrada en el mundo.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -4597,7 +4619,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "extra_ammo_mult": 0.1
+        "extra_ammo_mult": 0.15
       },
       "unlocked_blueprints": []
     },
@@ -4605,7 +4627,7 @@
       "skill_id": "zone_dist_a3",
       "display_name": "Freno de Boca",
       "branch_name": "Distancia",
-      "description": "-10% retroceso y -8% dispersión global (provisorio).",
+      "description": "+12% velocidad de recarga y -8% retroceso en todas las armas.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -4631,8 +4653,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "recoil_reduction_mult": 0.1,
-        "spread_reduction_mult": 0.08
+        "reload_speed_mult": 0.12,
+        "recoil_reduction_mult": 0.08
       },
       "unlocked_blueprints": []
     },
@@ -4640,7 +4662,7 @@
       "skill_id": "zone_dist_an",
       "display_name": "Mira Letal",
       "branch_name": "Distancia",
-      "description": "+10% daño por headshot y +5% daño a distancia (provisorio).",
+      "description": "+10% daño a la cabeza y -10% dispersión en todas las armas.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 1,
@@ -4668,15 +4690,15 @@
       "pending_note": "",
       "bonuses_per_rank": {
         "headshot_damage_mult": 0.1,
-        "ranged_damage_mult": 0.05
+        "spread_reduction_mult": 0.1
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "zone_dist_ka",
-      "display_name": "Disparo Perforante",
+      "display_name": "Precisión Magistral",
       "branch_name": "Distancia",
-      "description": "Los proyectiles perforan +1 zombi en línea (provisorio).",
+      "description": "+15% daño en disparos a la cabeza y +8% daño a distancia global.",
       "tier": 5,
       "max_rank": 1,
       "node_type": 2,
@@ -4701,8 +4723,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "ranged_pierce_count": 1,
-        "ranged_damage_mult": 0.05
+        "headshot_damage_mult": 0.15,
+        "ranged_damage_mult": 0.08
       },
       "unlocked_blueprints": []
     },
@@ -4710,7 +4732,7 @@
       "skill_id": "zone_mob_1",
       "display_name": "Zancada Ágil",
       "branch_name": "Movilidad",
-      "description": "+3% movilidad unificada (provisorio).",
+      "description": "+1 pt efectivo de Movilidad.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -4736,7 +4758,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "mobility_mult": 0.03
+        "stat_pts_mobility": 1
       },
       "unlocked_blueprints": []
     },
@@ -4744,7 +4766,7 @@
       "skill_id": "zone_mob_2",
       "display_name": "Pulmón de Acero",
       "branch_name": "Movilidad",
-      "description": "+10% regeneración de stamina y +5% stamina máxima (provisorio).",
+      "description": "+2 pts efectivos de Recuperación y +1 pt efectivo de Stamina Máxima.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 1,
@@ -4771,8 +4793,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "stamina_regen_mult": 0.1,
-        "max_stamina_mult": 0.05
+        "stat_pts_stamina_regen": 2,
+        "stat_pts_max_stamina": 1
       },
       "unlocked_blueprints": []
     },
@@ -4780,7 +4802,7 @@
       "skill_id": "zone_mob_3",
       "display_name": "Esquive Instintivo",
       "branch_name": "Movilidad",
-      "description": "-6% cooldown de esquive (provisorio).",
+      "description": "+1 pt efectivo de Esquive.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 0,
@@ -4806,7 +4828,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "dodge_cooldown_reduction": 0.06
+        "stat_pts_dodge_cooldown": 1
       },
       "unlocked_blueprints": []
     },
@@ -4814,7 +4836,7 @@
       "skill_id": "zone_mob_a1",
       "display_name": "Resistencia Aeróbica",
       "branch_name": "Movilidad",
-      "description": "+6% stamina máxima y +2% movilidad (provisorio).",
+      "description": "+1 pt efectivo de Stamina Máxima y +1 pt efectivo de Movilidad.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -4841,8 +4863,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "max_stamina_mult": 0.06,
-        "mobility_mult": 0.02
+        "stat_pts_max_stamina": 1,
+        "stat_pts_mobility": 1
       },
       "unlocked_blueprints": []
     },
@@ -4850,7 +4872,7 @@
       "skill_id": "zone_mob_a2",
       "display_name": "Paso Veloz",
       "branch_name": "Movilidad",
-      "description": "+4% movilidad (provisorio).",
+      "description": "+2 pts efectivos de Movilidad.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -4876,7 +4898,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "mobility_mult": 0.04
+        "stat_pts_mobility": 2
       },
       "unlocked_blueprints": []
     },
@@ -4884,7 +4906,7 @@
       "skill_id": "zone_mob_a3",
       "display_name": "Evasión Ágil",
       "branch_name": "Movilidad",
-      "description": "-7% cooldown de esquive y +8% regeneración de stamina (provisorio).",
+      "description": "+2 pts efectivos de Esquive y +1 pt efectivo de Recuperación.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -4910,8 +4932,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "dodge_cooldown_reduction": 0.07,
-        "stamina_regen_mult": 0.08
+        "stat_pts_dodge_cooldown": 2,
+        "stat_pts_stamina_regen": 1
       },
       "unlocked_blueprints": []
     },
@@ -4919,7 +4941,7 @@
       "skill_id": "zone_mob_an",
       "display_name": "Paso Fantasma",
       "branch_name": "Movilidad",
-      "description": "+4% movilidad y -6% cooldown de esquive (provisorio).",
+      "description": "+2 pts efectivos de Movilidad y +1 pt efectivo de Esquive.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 1,
@@ -4946,8 +4968,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "mobility_mult": 0.04,
-        "dodge_cooldown_reduction": 0.06
+        "stat_pts_mobility": 2,
+        "stat_pts_dodge_cooldown": 1
       },
       "unlocked_blueprints": []
     },
@@ -4955,7 +4977,7 @@
       "skill_id": "zone_mob_ka",
       "display_name": "Adrenalina Letal",
       "branch_name": "Movilidad",
-      "description": "Cada baja propia restaura +10 de stamina al instante (provisorio).",
+      "description": "+10 stamina por baja propia y +1 pt efectivo de Movilidad.",
       "tier": 5,
       "max_rank": 1,
       "node_type": 2,
@@ -4980,7 +5002,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "stamina_on_own_kill": 10.0
+        "stamina_on_own_kill": 10.0,
+        "stat_pts_mobility": 1
       },
       "unlocked_blueprints": []
     },
@@ -4988,7 +5011,7 @@
       "skill_id": "zone_med_1",
       "display_name": "Curación Clínica",
       "branch_name": "Médico",
-      "description": "+10% eficacia de curación (provisorio).",
+      "description": "+12% curación recibida al usar medicinas.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -5014,15 +5037,15 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "healing_efficiency_mult": 0.1
+        "healing_efficiency_mult": 0.12
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "zone_med_2",
-      "display_name": "Manos Firmes",
+      "display_name": "Dosis Precisa",
       "branch_name": "Médico",
-      "description": "+10% velocidad al curar (provisorio, pendiente de animación).",
+      "description": "+6 de curación base al usar cualquier medicina.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 0,
@@ -5045,11 +5068,11 @@
       ],
       "is_starting_node": false,
       "weapon_category": -1,
-      "is_pending": true,
+      "is_pending": false,
       "pending_blocks_purchase": false,
-      "pending_note": "Velocidad al curar aún pendiente (se compra para avanzar).",
+      "pending_note": "",
       "bonuses_per_rank": {
-        "heal_speed_mult": 0.1
+        "base_heal_power": 6.0
       },
       "unlocked_blueprints": []
     },
@@ -5057,7 +5080,7 @@
       "skill_id": "zone_med_3",
       "display_name": "Triaje Avanzado",
       "branch_name": "Médico",
-      "description": "+10% eficacia de curación y +4% vida máxima (provisorio).",
+      "description": "+12% curación recibida y +1 pt efectivo de Vida Máxima.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 1,
@@ -5083,16 +5106,16 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "healing_efficiency_mult": 0.1,
-        "max_hp_mult": 0.04
+        "healing_efficiency_mult": 0.12,
+        "stat_pts_max_hp": 1
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "zone_med_a1",
-      "display_name": "Sutura Rápida",
+      "display_name": "Vitalidad Sanitaria",
       "branch_name": "Médico",
-      "description": "+6% vida máxima (provisorio).",
+      "description": "+2 pts efectivos de Vida Máxima.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -5119,7 +5142,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "max_hp_mult": 0.06
+        "stat_pts_max_hp": 2
       },
       "unlocked_blueprints": []
     },
@@ -5127,7 +5150,7 @@
       "skill_id": "zone_med_a2",
       "display_name": "Antiséptico Eficaz",
       "branch_name": "Médico",
-      "description": "+10% eficacia de curación (provisorio).",
+      "description": "+15% eficacia en curaciones personales.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -5153,15 +5176,15 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "healing_efficiency_mult": 0.1
+        "healing_efficiency_mult": 0.15
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "zone_med_a3",
-      "display_name": "Vendaje Rápido",
+      "display_name": "Sutura Reforzada",
       "branch_name": "Médico",
-      "description": "+15% velocidad al curar (pendiente de soporte en combate).",
+      "description": "+10 de curación base en vendas, analgésicos y botiquines.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -5183,11 +5206,11 @@
       ],
       "is_starting_node": false,
       "weapon_category": -1,
-      "is_pending": true,
+      "is_pending": false,
       "pending_blocks_purchase": false,
-      "pending_note": "Pendiente de animación/tiempo de curación en combate (se compra para avanzar).",
+      "pending_note": "",
       "bonuses_per_rank": {
-        "heal_speed_mult": 0.15
+        "base_heal_power": 10.0
       },
       "unlocked_blueprints": []
     },
@@ -5195,7 +5218,7 @@
       "skill_id": "zone_med_an",
       "display_name": "Médico de Campo",
       "branch_name": "Médico",
-      "description": "+10 de curación base y +10% eficacia de curación (provisorio).",
+      "description": "+12 de curación base y +15% potencia curativa.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 1,
@@ -5222,8 +5245,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "base_heal_power": 10.0,
-        "healing_efficiency_mult": 0.1
+        "base_heal_power": 12.0,
+        "healing_efficiency_mult": 0.15
       },
       "unlocked_blueprints": []
     },
@@ -5231,7 +5254,7 @@
       "skill_id": "zone_med_ka",
       "display_name": "Medicina Intensiva",
       "branch_name": "Médico",
-      "description": "+25% eficacia de curación y +15 de curación base (provisorio).",
+      "description": "+20 curación base y +30% potencia curativa con medicinas.",
       "tier": 5,
       "max_rank": 1,
       "node_type": 2,
@@ -5256,8 +5279,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "base_heal_power": 15.0,
-        "healing_efficiency_mult": 0.25
+        "base_heal_power": 20.0,
+        "healing_efficiency_mult": 0.3
       },
       "unlocked_blueprints": []
     },
@@ -5438,7 +5461,7 @@
       "skill_id": "zone_mel_a3",
       "display_name": "Golpe Incisivo",
       "branch_name": "Melee",
-      "description": "-12% coste de stamina melee y +12% desmembramiento (provisorio).",
+      "description": "-12% coste de stamina cuerpo a cuerpo y +12% desmembramiento.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -5464,7 +5487,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "melee_stamina_cost_mult": -0.12,
+        "melee_stamina_cost_mult": 0.12,
         "dismember_bonus": 0.12
       },
       "unlocked_blueprints": []
@@ -5543,7 +5566,7 @@
       "skill_id": "zone_res_1",
       "display_name": "Vitalidad Pura",
       "branch_name": "Resistencia",
-      "description": "+8% vida máxima (provisorio).",
+      "description": "+2 pts efectivos de Vida Máxima.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -5569,7 +5592,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "max_hp_mult": 0.08
+        "stat_pts_max_hp": 2
       },
       "unlocked_blueprints": []
     },
@@ -5577,7 +5600,7 @@
       "skill_id": "zone_res_2",
       "display_name": "Piel Curtida",
       "branch_name": "Resistencia",
-      "description": "+4% reducción de daño y +5% vida máxima (provisorio).",
+      "description": "+4% mitigación de daño y +1 pt efectivo de Vida.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 1,
@@ -5605,7 +5628,7 @@
       "pending_note": "",
       "bonuses_per_rank": {
         "damage_reduction_pct": 0.04,
-        "max_hp_mult": 0.05
+        "stat_pts_max_hp": 1
       },
       "unlocked_blueprints": []
     },
@@ -5613,7 +5636,7 @@
       "skill_id": "zone_res_3",
       "display_name": "Arnés Reforzado",
       "branch_name": "Resistencia",
-      "description": "+1 fila de capacidad de carga (provisorio).",
+      "description": "+1 fila extra de mochila.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 0,
@@ -5639,7 +5662,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "carry_grid_rows": 1.0
+        "carry_grid_rows": 1
       },
       "unlocked_blueprints": []
     },
@@ -5647,7 +5670,7 @@
       "skill_id": "zone_res_a1",
       "display_name": "Coraza Interna",
       "branch_name": "Resistencia",
-      "description": "+6% vida máxima (provisorio).",
+      "description": "+2 pts efectivos de Vida Máxima.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -5674,7 +5697,7 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "max_hp_mult": 0.06
+        "stat_pts_max_hp": 2
       },
       "unlocked_blueprints": []
     },
@@ -5682,7 +5705,7 @@
       "skill_id": "zone_res_a2",
       "display_name": "Chaleco Interior",
       "branch_name": "Resistencia",
-      "description": "+4% reducción de daño (provisorio).",
+      "description": "+4% mitigación de daño.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -5716,7 +5739,7 @@
       "skill_id": "zone_res_a3",
       "display_name": "Aliento Firme",
       "branch_name": "Resistencia",
-      "description": "+8% stamina máxima y +8% regeneración de stamina (provisorio).",
+      "description": "+2 pts efectivos de Stamina Máxima y +1 pt efectivo de Recuperación.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -5742,8 +5765,8 @@
       "pending_blocks_purchase": false,
       "pending_note": "",
       "bonuses_per_rank": {
-        "max_stamina_mult": 0.08,
-        "stamina_regen_mult": 0.08
+        "stat_pts_max_stamina": 2,
+        "stat_pts_stamina_regen": 1
       },
       "unlocked_blueprints": []
     },
@@ -5751,7 +5774,7 @@
       "skill_id": "zone_res_an",
       "display_name": "Bastión Personal",
       "branch_name": "Resistencia",
-      "description": "+4% reducción de daño y +6% vida máxima (provisorio).",
+      "description": "+4% mitigación de daño y +2 pts efectivos de Vida Máxima.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 1,
@@ -5779,7 +5802,7 @@
       "pending_note": "",
       "bonuses_per_rank": {
         "damage_reduction_pct": 0.04,
-        "max_hp_mult": 0.06
+        "stat_pts_max_hp": 2
       },
       "unlocked_blueprints": []
     },
@@ -5818,9 +5841,9 @@
     },
     {
       "skill_id": "zone_mec_1",
-      "display_name": "Obra Ligera",
-      "branch_name": "Mecánico",
-      "description": "+10% velocidad de obra (provisorio, pendiente de soporte en base).",
+      "display_name": "Mochila Ordenada",
+      "branch_name": "Logística",
+      "description": "+1 pt efectivo de Capacidad de Carga y +8% munición encontrada.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -5842,19 +5865,20 @@
       ],
       "is_starting_node": false,
       "weapon_category": -1,
-      "is_pending": true,
+      "is_pending": false,
       "pending_blocks_purchase": false,
-      "pending_note": "Pendiente de soporte en base (se compra para avanzar).",
+      "pending_note": "",
       "bonuses_per_rank": {
-        "build_speed_mult": 0.1
+        "stat_pts_carry_capacity": 1,
+        "extra_ammo_mult": 0.08
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "zone_mec_2",
-      "display_name": "Mantenimiento",
-      "branch_name": "Mecánico",
-      "description": "+10% eficacia de reparación (provisorio, pendiente de soporte en base).",
+      "display_name": "Acceso Rápido",
+      "branch_name": "Logística",
+      "description": "+8% velocidad de recarga y +1 pt efectivo de Stamina Máxima.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 0,
@@ -5877,19 +5901,20 @@
       ],
       "is_starting_node": false,
       "weapon_category": -1,
-      "is_pending": true,
+      "is_pending": false,
       "pending_blocks_purchase": false,
-      "pending_note": "Pendiente de soporte en base (se compra para avanzar).",
+      "pending_note": "",
       "bonuses_per_rank": {
-        "repair_efficiency_mult": 0.1
+        "reload_speed_mult": 0.08,
+        "stat_pts_max_stamina": 1
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "zone_mec_3",
-      "display_name": "Obra Pesada",
-      "branch_name": "Mecánico",
-      "description": "+10% velocidad de obra (provisorio, pendiente de soporte en base).",
+      "display_name": "Arnés de Carga",
+      "branch_name": "Logística",
+      "description": "+2 pts efectivos de Capacidad de Carga.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 0,
@@ -5911,19 +5936,19 @@
       ],
       "is_starting_node": false,
       "weapon_category": -1,
-      "is_pending": true,
+      "is_pending": false,
       "pending_blocks_purchase": false,
-      "pending_note": "Pendiente de soporte en base (se compra para avanzar).",
+      "pending_note": "",
       "bonuses_per_rank": {
-        "build_speed_mult": 0.1
+        "stat_pts_carry_capacity": 2
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "zone_mec_a1",
-      "display_name": "Soldadura Rápida",
-      "branch_name": "Mecánico",
-      "description": "+10% reparación (provisorio, pendiente de soporte en base).",
+      "display_name": "Cinturón Táctico",
+      "branch_name": "Logística",
+      "description": "+12% munición encontrada y +1 pt efectivo de Capacidad de Carga.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -5946,19 +5971,20 @@
       ],
       "is_starting_node": false,
       "weapon_category": -1,
-      "is_pending": true,
+      "is_pending": false,
       "pending_blocks_purchase": false,
-      "pending_note": "Pendiente de soporte en base (se compra para avanzar).",
+      "pending_note": "",
       "bonuses_per_rank": {
-        "repair_efficiency_mult": 0.1
+        "extra_ammo_mult": 0.12,
+        "stat_pts_carry_capacity": 1
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "zone_mec_a2",
-      "display_name": "Montaje Ágil",
-      "branch_name": "Mecánico",
-      "description": "+12% velocidad de obra (provisorio, pendiente de soporte en base).",
+      "display_name": "Cajas de Munición",
+      "branch_name": "Logística",
+      "description": "+18% munición encontrada al explorar.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -5980,19 +6006,19 @@
       ],
       "is_starting_node": false,
       "weapon_category": -1,
-      "is_pending": true,
+      "is_pending": false,
       "pending_blocks_purchase": false,
-      "pending_note": "Pendiente de soporte en base (se compra para avanzar).",
+      "pending_note": "",
       "bonuses_per_rank": {
-        "build_speed_mult": 0.12
+        "extra_ammo_mult": 0.18
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "zone_mec_a3",
-      "display_name": "Mantenimiento Preciso",
-      "branch_name": "Mecánico",
-      "description": "+12% eficacia de reparación (provisorio, pendiente de soporte en base).",
+      "display_name": "Recarga Eficiente",
+      "branch_name": "Logística",
+      "description": "+12% velocidad de recarga y +1 pt efectivo de Recuperación de Stamina.",
       "tier": 3,
       "max_rank": 1,
       "node_type": 0,
@@ -6014,19 +6040,20 @@
       ],
       "is_starting_node": false,
       "weapon_category": -1,
-      "is_pending": true,
+      "is_pending": false,
       "pending_blocks_purchase": false,
-      "pending_note": "Pendiente de soporte en base (se compra para avanzar).",
+      "pending_note": "",
       "bonuses_per_rank": {
-        "repair_efficiency_mult": 0.12
+        "reload_speed_mult": 0.12,
+        "stat_pts_stamina_regen": 1
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "zone_mec_an",
-      "display_name": "Ingeniería Táctica",
-      "branch_name": "Mecánico",
-      "description": "+15% velocidad de obra y +10% reparación (provisorio, pendiente de soporte en base).",
+      "display_name": "Mochila Expandida",
+      "branch_name": "Logística",
+      "description": "+1 fila extra de mochila y +12% munición encontrada.",
       "tier": 4,
       "max_rank": 1,
       "node_type": 1,
@@ -6049,20 +6076,20 @@
       ],
       "is_starting_node": false,
       "weapon_category": -1,
-      "is_pending": true,
+      "is_pending": false,
       "pending_blocks_purchase": false,
-      "pending_note": "Pendiente de soporte en base (se compra para avanzar).",
+      "pending_note": "",
       "bonuses_per_rank": {
-        "build_speed_mult": 0.15,
-        "repair_efficiency_mult": 0.1
+        "carry_grid_rows": 1,
+        "extra_ammo_mult": 0.12
       },
       "unlocked_blueprints": []
     },
     {
       "skill_id": "zone_mec_ka",
-      "display_name": "Construcciones Mejores",
-      "branch_name": "Mecánico",
-      "description": "Estructuras reforzadas de base (pendiente, final de cadena).",
+      "display_name": "Logística Maestra",
+      "branch_name": "Logística",
+      "description": "+1 fila de mochila, +2 pts efectivos de Capacidad de Carga y +10% velocidad de recarga.",
       "tier": 5,
       "max_rank": 1,
       "node_type": 2,
@@ -6083,11 +6110,13 @@
       ],
       "is_starting_node": false,
       "weapon_category": -1,
-      "is_pending": true,
-      "pending_blocks_purchase": true,
-      "pending_note": "Pendiente de implementación: final de cadena no comprable aún.",
+      "is_pending": false,
+      "pending_blocks_purchase": false,
+      "pending_note": "",
       "bonuses_per_rank": {
-        "improved_constructions_mult": 0.25
+        "carry_grid_rows": 1,
+        "stat_pts_carry_capacity": 2,
+        "reload_speed_mult": 0.1
       },
       "unlocked_blueprints": []
     }

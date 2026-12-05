@@ -21,6 +21,13 @@ var base_aim_fov: float = 44.0
 var is_automatic: bool = true
 var is_silent: bool = false
 
+var _mod_fire_rate: float = 8.0
+var _mod_magazine_size: int = 30
+var _mod_max_range: float = 120.0
+var char_fire_rate_mult: float = 1.0
+var char_magazine_mult: float = 1.0
+var char_range_mult: float = 1.0
+
 var effective_damage: float = 34.0
 var effective_fire_rate: float = 8.0
 var effective_spread_deg: float = 0.6
@@ -51,14 +58,28 @@ func configure(base_stats: Dictionary, eff_stats: Dictionary = {}, reset_ammo: b
 
 func apply_effective_stats(eff: Dictionary) -> void:
 	effective_damage = float(eff.get("damage", base_damage))
-	effective_fire_rate = maxf(0.1, float(eff.get("fire_rate", base_fire_rate)))
+	_mod_fire_rate = maxf(0.1, float(eff.get("fire_rate", base_fire_rate)))
 	effective_spread_deg = maxf(0.02, float(eff.get("spread_deg", base_spread_deg)))
 	effective_recoil_kick = maxf(0.05, float(eff.get("recoil_kick", base_recoil_kick)))
 	effective_noise_radius = maxf(1.0, float(eff.get("noise_radius", base_noise_radius)))
-	effective_magazine_size = maxi(1, int(eff.get("magazine_size", base_magazine_size)))
+	_mod_magazine_size = maxi(1, int(eff.get("magazine_size", base_magazine_size)))
 	effective_reload_time = maxf(0.1, float(eff.get("reload_time", base_reload_time)))
-	effective_max_range = maxf(5.0, float(eff.get("max_range", base_max_range)))
+	_mod_max_range = maxf(5.0, float(eff.get("max_range", base_max_range)))
 	effective_aim_fov = clampf(float(eff.get("aim_fov", base_aim_fov)), 16.0, 75.0)
+	_recompute_character_scaled_stats()
+
+
+func apply_character_multipliers(p_fire_rate_mult: float, p_magazine_mult: float, p_range_mult: float) -> void:
+	char_fire_rate_mult = clampf(p_fire_rate_mult, 0.5, 2.5)
+	char_magazine_mult = clampf(p_magazine_mult, 0.5, 2.5)
+	char_range_mult = clampf(p_range_mult, 0.5, 2.5)
+	_recompute_character_scaled_stats()
+
+
+func _recompute_character_scaled_stats() -> void:
+	effective_fire_rate = maxf(0.1, _mod_fire_rate * char_fire_rate_mult)
+	effective_magazine_size = maxi(1, int(roundf(float(_mod_magazine_size) * char_magazine_mult)))
+	effective_max_range = maxf(5.0, _mod_max_range * char_range_mult)
 	current_ammo = clampi(current_ammo, 0, effective_magazine_size)
 
 

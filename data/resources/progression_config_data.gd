@@ -19,35 +19,35 @@ extends Resource
 
 @export_group("Atributos y Fórmulas")
 @export var stat_roll_min: int = 3
-@export var stat_roll_max: int = 18
+@export var stat_roll_max: int = 20
 @export var stat_roll_neutral: int = 10
 @export var base_max_hp: float = 110.0
-@export var hp_per_roll_point: float = 2.5
+@export var hp_per_roll_point: float = 4.5
 @export var base_max_stamina: float = 105.0
-@export var stamina_per_roll_point: float = 2.5
+@export var stamina_per_roll_point: float = 4.5
 @export var base_stamina_regen: float = 24.0
-@export var stamina_regen_per_roll_point: float = 0.6
-@export var mobility_per_roll_point: float = 0.02
+@export var stamina_regen_per_roll_point: float = 1.0
+@export var mobility_per_roll_point: float = 0.03
 @export var min_mobility_mult: float = 0.55
-@export var max_mobility_mult: float = 1.95
+@export var max_mobility_mult: float = 2.05
 @export var min_equipment_mobility_factor: float = 0.55
-@export var dodge_per_roll_point: float = 0.025
+@export var dodge_per_roll_point: float = 0.035
 @export var min_dodge_roll_factor: float = 0.5
 @export var min_equipment_dodge_factor: float = 0.55
 @export var min_dodge_stat_skill_factor: float = 0.25
-@export var min_dodge_cooldown: float = 0.65
+@export var min_dodge_cooldown: float = 0.60
 @export var max_dodge_cooldown: float = 4.0
 @export var default_stat_max_points: int = 10
 @export var stat_max_points_overrides: Dictionary = {
 	&"carry_capacity": 9,
 }
 @export var stat_point_bonuses: Dictionary = {
-	&"max_hp": 0.05,
-	&"max_stamina": 0.05,
-	&"stamina_regen": 0.05,
-	&"mobility": 0.02,
-	&"dodge_cooldown": 0.03,
-	&"damage_reduction": 0.04,
+	&"max_hp": 0.055,
+	&"max_stamina": 0.055,
+	&"stamina_regen": 0.06,
+	&"mobility": 0.025,
+	&"dodge_cooldown": 0.035,
+	&"damage_reduction": 0.045,
 }
 @export var max_damage_reduction: float = 0.70
 @export var base_dodge_cooldown: float = 2.40
@@ -62,11 +62,20 @@ extends Resource
 @export var min_noise_mult: float = 0.25
 @export var max_noise_mult: float = 1.2
 @export var min_equipment_noise_factor: float = 0.40
+@export var min_fire_rate_mult: float = 0.50
+@export var max_fire_rate_mult: float = 2.00
+@export var min_magazine_mult: float = 0.50
+@export var max_magazine_mult: float = 2.00
+@export var min_range_mult: float = 0.50
+@export var max_range_mult: float = 2.00
+@export var max_pellets_bonus: int = 6
+@export var max_pierce_count: int = 5
 
 @export_group("Capacidad de Carga (Filas)")
 @export var base_grid_rows: int = 4
 @export var max_grid_rows: int = 13
-@export var carry_roll_bonus_threshold: int = 14
+@export var carry_roll_bonus_threshold: int = 13
+@export var carry_roll_bonus_threshold_2: int = 18
 @export var carry_points_per_row: int = 3
 @export var max_carry_skill_rows: int = 2
 @export var max_carry_equipment_rows: int = 3

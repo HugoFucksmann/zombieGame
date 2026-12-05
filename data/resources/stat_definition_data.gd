@@ -2,8 +2,8 @@ class_name StatDefinitionData
 extends Resource
 
 ## Definición de los 7 stats del personaje:
-## - 6 stats base tirados con 4d6 descartando el menor (3..18).
-## - Reducción de daño % arranca en 0 (no se tira en 4d6; sube por equipo, puntos y habilidades).
+## - 6 stats base tirados con 3d6 + impulso raro (3..20).
+## - Reducción de daño % arranca en 0 (no se tira; sube por equipo, puntos y habilidades).
 
 const STAT_MAX_HP: StringName = &"max_hp"
 const STAT_MAX_STAMINA: StringName = &"max_stamina"
@@ -62,8 +62,32 @@ static func roll_4d6_drop_lowest(rng: RandomNumberGenerator = null) -> int:
 	return dice[1] + dice[2] + dice[3]
 
 
+static func roll_3d6_rare_20(rng: RandomNumberGenerator = null) -> int:
+	## 3d6 (3..18) con impulso raro en tiradas altas (>=15) para alcanzar 19..20.
+	var s: int = 0
+	for _i: int in 3:
+		s += rng.randi_range(1, 6) if rng != null else randi_range(1, 6)
+	var r1: float = rng.randf() if rng != null else randf()
+	if s >= 15 and r1 < 0.30:
+		s += 1
+		var r2: float = rng.randf() if rng != null else randf()
+		if s >= 17 and r2 < 0.25:
+			s += 1
+			var r3: float = rng.randf() if rng != null else randf()
+			if s >= 19 and r3 < 0.20:
+				s += 1
+	return clampi(s, 3, 20)
+
+
 static func roll_all_4d6(rng: RandomNumberGenerator = null) -> Dictionary:
 	var rolled: Dictionary = {}
 	for sid: StringName in ROLLED_STAT_ORDER:
 		rolled[sid] = roll_4d6_drop_lowest(rng)
+	return rolled
+
+
+static func roll_all_3d6_rare_20(rng: RandomNumberGenerator = null) -> Dictionary:
+	var rolled: Dictionary = {}
+	for sid: StringName in ROLLED_STAT_ORDER:
+		rolled[sid] = roll_3d6_rare_20(rng)
 	return rolled

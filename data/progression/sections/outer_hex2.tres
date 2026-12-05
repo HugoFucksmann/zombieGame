@@ -8,7 +8,7 @@ script = ExtResource("2_node")
 skill_id = &"hex2_0"
 display_name = "Vértice Distancia"
 branch_name = "2.º Hexágono"
-description = "+5% daño a distancia global y -5% dispersión (provisorio)."
+description = "-6% dispersión y -6% retroceso compartidos entre armas de precisión."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -25,8 +25,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.05,
-"spread_reduction_mult": 0.05
+"spread_reduction_mult": 0.06,
+"recoil_reduction_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -35,7 +35,7 @@ script = ExtResource("2_node")
 skill_id = &"hex2_1"
 display_name = "Vértice Movilidad"
 branch_name = "2.º Hexágono"
-description = "+3% movilidad y -5% cooldown de esquive (provisorio)."
+description = "-8% ruido al disparar y +1 pt efectivo de Recuperación de Stamina."
 tier = 3
 max_rank = 1
 node_type = 1
@@ -52,8 +52,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"mobility_mult": 0.03,
-"dodge_cooldown_reduction": 0.05
+"noise_reduction_mult": 0.08,
+"stat_pts_stamina_regen": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -62,7 +62,7 @@ script = ExtResource("2_node")
 skill_id = &"hex2_2"
 display_name = "Vértice Médico"
 branch_name = "2.º Hexágono"
-description = "+8% eficacia de curación y +4% vida máxima (provisorio)."
+description = "+1 pt efectivo de Stamina y +5% velocidad de recarga."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -79,8 +79,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"healing_efficiency_mult": 0.08,
-"max_hp_mult": 0.04
+"stat_pts_max_stamina": 1,
+"reload_speed_mult": 0.05
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -89,7 +89,7 @@ script = ExtResource("2_node")
 skill_id = &"hex2_3"
 display_name = "Vértice Melee"
 branch_name = "2.º Hexágono"
-description = "+6% daño melee y +6% velocidad melee (provisorio)."
+description = "+6% daño cuerpo a cuerpo y +6% velocidad de ataque melee."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -116,7 +116,7 @@ script = ExtResource("2_node")
 skill_id = &"hex2_4"
 display_name = "Vértice Resistencia"
 branch_name = "2.º Hexágono"
-description = "+1 fila de carga y +3% reducción de daño (provisorio)."
+description = "+1 pt efectivo de Capacidad de Carga y +3% mitigación de daño."
 tier = 3
 max_rank = 1
 node_type = 1
@@ -133,7 +133,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"carry_grid_rows": 1.0,
+"stat_pts_carry_capacity": 1,
 "damage_reduction_pct": 0.03
 }
 unlocked_blueprints = Array[StringName]([])
@@ -141,9 +141,9 @@ unlocked_blueprints = Array[StringName]([])
 [sub_resource type="Resource" id="Skill_6"]
 script = ExtResource("2_node")
 skill_id = &"hex2_5"
-display_name = "Vértice Mecánico"
+display_name = "Vértice Logística"
 branch_name = "2.º Hexágono"
-description = "+6% vida máxima y +6% stamina máxima (provisorio)."
+description = "+6% velocidad de recarga y +10% munición encontrada."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -160,17 +160,17 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_hp_mult": 0.06,
-"max_stamina_mult": 0.06
+"reload_speed_mult": 0.06,
+"extra_ammo_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_7"]
 script = ExtResource("2_node")
 skill_id = &"hex2_mid_0"
-display_name = "Enlace Norte"
+display_name = "Abastecimiento Táctico"
 branch_name = "2.º Hexágono"
-description = "+5% daño a distancia global y +5% vida máxima (provisorio)."
+description = "+1 pt efectivo de Vida, +6% velocidad de recarga y +8% munición encontrada."
 tier = 3
 max_rank = 1
 node_type = 1
@@ -187,17 +187,18 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.05,
-"max_hp_mult": 0.05
+"stat_pts_max_hp": 1,
+"reload_speed_mult": 0.06,
+"extra_ammo_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_8"]
 script = ExtResource("2_node")
 skill_id = &"hex2_mid_1"
-display_name = "Enlace Noreste"
+display_name = "Firmeza Balística"
 branch_name = "2.º Hexágono"
-description = "+5% regeneración de stamina y -5% retroceso (provisorio)."
+description = "-6% retroceso y -6% dispersión en todas las armas."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -214,17 +215,17 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"stamina_regen_mult": 0.05,
-"recoil_reduction_mult": 0.05
+"recoil_reduction_mult": 0.06,
+"spread_reduction_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_9"]
 script = ExtResource("2_node")
 skill_id = &"hex2_mid_2"
-display_name = "Enlace Sureste"
+display_name = "Desplazamiento Sordo"
 branch_name = "2.º Hexágono"
-description = "-8% ruido de disparo y +5% stamina máxima (provisorio)."
+description = "-8% ruido al disparar y +1 pt efectivo de Movilidad."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -242,16 +243,16 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "noise_reduction_mult": 0.08,
-"max_stamina_mult": 0.05
+"stat_pts_mobility": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_10"]
 script = ExtResource("2_node")
 skill_id = &"hex2_mid_3"
-display_name = "Enlace Sur"
+display_name = "Ritmo de Combate"
 branch_name = "2.º Hexágono"
-description = "+6% velocidad de recarga global y +3% movilidad (provisorio)."
+description = "+1 pt efectivo de Movilidad, +6% recarga y +6% velocidad melee."
 tier = 3
 max_rank = 1
 node_type = 1
@@ -268,17 +269,18 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
+"stat_pts_mobility": 1,
 "reload_speed_mult": 0.06,
-"mobility_mult": 0.03
+"melee_speed_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_11"]
 script = ExtResource("2_node")
 skill_id = &"hex2_mid_4"
-display_name = "Enlace Suroeste"
+display_name = "Contundencia"
 branch_name = "2.º Hexágono"
-description = "+6% vida máxima y +5% daño melee (provisorio)."
+description = "+1 pt efectivo de Vida y +6% daño cuerpo a cuerpo."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -295,17 +297,17 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_hp_mult": 0.06,
-"melee_damage_mult": 0.05
+"stat_pts_max_hp": 1,
+"melee_damage_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_12"]
 script = ExtResource("2_node")
 skill_id = &"hex2_mid_5"
-display_name = "Enlace Noroeste"
+display_name = "Reserva Ligera"
 branch_name = "2.º Hexágono"
-description = "-5% cooldown de esquive y +8% munición recogida (provisorio)."
+description = "+1 pt efectivo de Esquive y +10% munición encontrada."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -322,8 +324,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"dodge_cooldown_reduction": 0.05,
-"extra_ammo_mult": 0.08
+"stat_pts_dodge_cooldown": 1,
+"extra_ammo_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 

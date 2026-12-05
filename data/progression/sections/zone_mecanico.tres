@@ -6,9 +6,9 @@
 [sub_resource type="Resource" id="Skill_1"]
 script = ExtResource("2_node")
 skill_id = &"zone_mec_1"
-display_name = "Obra Ligera"
-branch_name = "Mecánico"
-description = "+10% velocidad de obra (provisorio, pendiente de soporte en base)."
+display_name = "Mochila Ordenada"
+branch_name = "Logística"
+description = "+1 pt efectivo de Capacidad de Carga y +8% munición encontrada."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -21,20 +21,21 @@ graph_pos = Vector2(-414.1, -468.1)
 neighbor_ids = Array[StringName]([&"hex2_5", &"zone_mec_2"])
 is_starting_node = false
 weapon_category = -1
-is_pending = true
+is_pending = false
 pending_blocks_purchase = false
-pending_note = "Pendiente de soporte en base (se compra para avanzar)."
+pending_note = ""
 bonuses_per_rank = {
-"build_speed_mult": 0.1
+"stat_pts_carry_capacity": 1,
+"extra_ammo_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_2"]
 script = ExtResource("2_node")
 skill_id = &"zone_mec_2"
-display_name = "Mantenimiento"
-branch_name = "Mecánico"
-description = "+10% eficacia de reparación (provisorio, pendiente de soporte en base)."
+display_name = "Acceso Rápido"
+branch_name = "Logística"
+description = "+8% velocidad de recarga y +1 pt efectivo de Stamina Máxima."
 tier = 4
 max_rank = 1
 node_type = 0
@@ -47,20 +48,21 @@ graph_pos = Vector2(-327.4, -351.0)
 neighbor_ids = Array[StringName]([&"zone_mec_1", &"zone_mec_3", &"zone_mec_a1"])
 is_starting_node = false
 weapon_category = -1
-is_pending = true
+is_pending = false
 pending_blocks_purchase = false
-pending_note = "Pendiente de soporte en base (se compra para avanzar)."
+pending_note = ""
 bonuses_per_rank = {
-"repair_efficiency_mult": 0.1
+"reload_speed_mult": 0.08,
+"stat_pts_max_stamina": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_3"]
 script = ExtResource("2_node")
 skill_id = &"zone_mec_3"
-display_name = "Obra Pesada"
-branch_name = "Mecánico"
-description = "+10% velocidad de obra (provisorio, pendiente de soporte en base)."
+display_name = "Arnés de Carga"
+branch_name = "Logística"
+description = "+2 pts efectivos de Capacidad de Carga."
 tier = 4
 max_rank = 1
 node_type = 0
@@ -73,20 +75,20 @@ graph_pos = Vector2(-210.8, -260.3)
 neighbor_ids = Array[StringName]([&"zone_mec_2", &"hex1_5"])
 is_starting_node = false
 weapon_category = -1
-is_pending = true
+is_pending = false
 pending_blocks_purchase = false
-pending_note = "Pendiente de soporte en base (se compra para avanzar)."
+pending_note = ""
 bonuses_per_rank = {
-"build_speed_mult": 0.1
+"stat_pts_carry_capacity": 2
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_4"]
 script = ExtResource("2_node")
 skill_id = &"zone_mec_a1"
-display_name = "Soldadura Rápida"
-branch_name = "Mecánico"
-description = "+10% reparación (provisorio, pendiente de soporte en base)."
+display_name = "Cinturón Táctico"
+branch_name = "Logística"
+description = "+12% munición encontrada y +1 pt efectivo de Capacidad de Carga."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -99,20 +101,21 @@ graph_pos = Vector2(-222.2, -426.0)
 neighbor_ids = Array[StringName]([&"zone_mec_2", &"zone_mec_a2", &"zone_mec_a3"])
 is_starting_node = false
 weapon_category = -1
-is_pending = true
+is_pending = false
 pending_blocks_purchase = false
-pending_note = "Pendiente de soporte en base (se compra para avanzar)."
+pending_note = ""
 bonuses_per_rank = {
-"repair_efficiency_mult": 0.1
+"extra_ammo_mult": 0.12,
+"stat_pts_carry_capacity": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_5"]
 script = ExtResource("2_node")
 skill_id = &"zone_mec_a2"
-display_name = "Montaje Ágil"
-branch_name = "Mecánico"
-description = "+12% velocidad de obra (provisorio, pendiente de soporte en base)."
+display_name = "Cajas de Munición"
+branch_name = "Logística"
+description = "+18% munición encontrada al explorar."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -125,20 +128,20 @@ graph_pos = Vector2(-124.6, -409.6)
 neighbor_ids = Array[StringName]([&"zone_mec_a1", &"zone_mec_an"])
 is_starting_node = false
 weapon_category = -1
-is_pending = true
+is_pending = false
 pending_blocks_purchase = false
-pending_note = "Pendiente de soporte en base (se compra para avanzar)."
+pending_note = ""
 bonuses_per_rank = {
-"build_speed_mult": 0.12
+"extra_ammo_mult": 0.18
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_6"]
 script = ExtResource("2_node")
 skill_id = &"zone_mec_a3"
-display_name = "Mantenimiento Preciso"
-branch_name = "Mecánico"
-description = "+12% eficacia de reparación (provisorio, pendiente de soporte en base)."
+display_name = "Recarga Eficiente"
+branch_name = "Logística"
+description = "+12% velocidad de recarga y +1 pt efectivo de Recuperación de Stamina."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -151,20 +154,21 @@ graph_pos = Vector2(-205.8, -523.6)
 neighbor_ids = Array[StringName]([&"zone_mec_a1", &"zone_mec_an"])
 is_starting_node = false
 weapon_category = -1
-is_pending = true
+is_pending = false
 pending_blocks_purchase = false
-pending_note = "Pendiente de soporte en base (se compra para avanzar)."
+pending_note = ""
 bonuses_per_rank = {
-"repair_efficiency_mult": 0.12
+"reload_speed_mult": 0.12,
+"stat_pts_stamina_regen": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_7"]
 script = ExtResource("2_node")
 skill_id = &"zone_mec_an"
-display_name = "Ingeniería Táctica"
-branch_name = "Mecánico"
-description = "+15% velocidad de obra y +10% reparación (provisorio, pendiente de soporte en base)."
+display_name = "Mochila Expandida"
+branch_name = "Logística"
+description = "+1 fila extra de mochila y +12% munición encontrada."
 tier = 4
 max_rank = 1
 node_type = 1
@@ -177,21 +181,21 @@ graph_pos = Vector2(-108.2, -507.2)
 neighbor_ids = Array[StringName]([&"zone_mec_a2", &"zone_mec_a3", &"zone_mec_ka"])
 is_starting_node = false
 weapon_category = -1
-is_pending = true
+is_pending = false
 pending_blocks_purchase = false
-pending_note = "Pendiente de soporte en base (se compra para avanzar)."
+pending_note = ""
 bonuses_per_rank = {
-"build_speed_mult": 0.15,
-"repair_efficiency_mult": 0.1
+"carry_grid_rows": 1,
+"extra_ammo_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_8"]
 script = ExtResource("2_node")
 skill_id = &"zone_mec_ka"
-display_name = "Construcciones Mejores"
-branch_name = "Mecánico"
-description = "Estructuras reforzadas de base (pendiente, final de cadena)."
+display_name = "Logística Maestra"
+branch_name = "Logística"
+description = "+1 fila de mochila, +2 pts efectivos de Capacidad de Carga y +10% velocidad de recarga."
 tier = 5
 max_rank = 1
 node_type = 2
@@ -204,20 +208,22 @@ graph_pos = Vector2(-33.3, -560.6)
 neighbor_ids = Array[StringName]([&"zone_mec_an"])
 is_starting_node = false
 weapon_category = -1
-is_pending = true
-pending_blocks_purchase = true
-pending_note = "Pendiente de implementación: final de cadena no comprable aún."
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
 bonuses_per_rank = {
-"improved_constructions_mult": 0.25
+"carry_grid_rows": 1,
+"stat_pts_carry_capacity": 2,
+"reload_speed_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
 [resource]
 script = ExtResource("1_sec")
 section_id = &"zone_mecanico"
-section_title = "Zona Mecánico"
+section_title = "Zona Logística"
 section_kind = 3
-label_text = "MECÁNICO"
+label_text = "LOGÍSTICA"
 label_pos = Vector2(-208.6, -642.0)
 nodes = Array[ExtResource("2_node")]([
 SubResource("Skill_1"),

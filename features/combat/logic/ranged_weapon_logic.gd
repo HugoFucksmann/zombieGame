@@ -65,6 +65,10 @@ func apply_mod_stats(eff: Dictionary) -> void:
 	runtime.apply_effective_stats(eff)
 
 
+func apply_character_multipliers(fire_rate_mult: float, magazine_mult: float, range_mult: float) -> void:
+	runtime.apply_character_multipliers(fire_rate_mult, magazine_mult, range_mult)
+
+
 func step(delta: float, reload_speed_mult: float = 1.0) -> bool:
 	## Devuelve true en el frame en que finaliza la recarga (recarga completa estándar).
 	return step_with_reserve(delta, reload_speed_mult, runtime.effective_magazine_size) >= 0

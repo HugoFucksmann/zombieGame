@@ -32,7 +32,7 @@ script = ExtResource("2_node")
 skill_id = &"sniper_l1"
 display_name = "Calma de Tirador"
 branch_name = "Precisión · Común"
-description = "+5% stamina máxima (provisorio)."
+description = "+1 pt efectivo de Stamina Máxima."
 tier = 1
 max_rank = 1
 node_type = 0
@@ -49,7 +49,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_stamina_mult": 0.05
+"stat_pts_max_stamina": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -58,7 +58,7 @@ script = ExtResource("2_node")
 skill_id = &"sniper_l2"
 display_name = "Silencio Operativo"
 branch_name = "Precisión · Común"
-description = "-10% ruido de disparo y +5% regeneración de stamina (provisorio)."
+description = "-10% ruido al disparar y +1 pt efectivo de Recuperación."
 tier = 2
 max_rank = 1
 node_type = 0
@@ -76,7 +76,7 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "noise_reduction_mult": 0.1,
-"stamina_regen_mult": 0.05
+"stat_pts_stamina_regen": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -85,7 +85,7 @@ script = ExtResource("2_node")
 skill_id = &"sniper_l3"
 display_name = "Despliegue Ágil"
 branch_name = "Precisión · Común"
-description = "+3% movilidad y -5% cooldown de esquive (provisorio)."
+description = "+1 pt efectivo de Movilidad y +1 pt efectivo de Esquive."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -102,8 +102,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"mobility_mult": 0.03,
-"dodge_cooldown_reduction": 0.05
+"stat_pts_mobility": 1,
+"stat_pts_dodge_cooldown": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -112,7 +112,7 @@ script = ExtResource("2_node")
 skill_id = &"sniper_r1"
 display_name = "Óptica Común"
 branch_name = "Precisión · Común"
-description = "-8% dispersión (provisorio)."
+description = "-8% dispersión en armas a distancia."
 tier = 1
 max_rank = 1
 node_type = 0
@@ -136,9 +136,9 @@ unlocked_blueprints = Array[StringName]([])
 [sub_resource type="Resource" id="Skill_6"]
 script = ExtResource("2_node")
 skill_id = &"sniper_r2"
-display_name = "Balística de Largo Alcance"
+display_name = "Balística Estable"
 branch_name = "Precisión · Común"
-description = "+6% daño a distancia global y -6% retroceso (provisorio)."
+description = "+8% daño en disparos a la cabeza y -8% retroceso."
 tier = 2
 max_rank = 1
 node_type = 1
@@ -155,8 +155,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.06,
-"recoil_reduction_mult": 0.06
+"headshot_damage_mult": 0.08,
+"recoil_reduction_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -165,7 +165,7 @@ script = ExtResource("2_node")
 skill_id = &"sniper_r3"
 display_name = "Cargador Ordenado"
 branch_name = "Precisión · Común"
-description = "+6% recarga global y +10% munición recogida (provisorio)."
+description = "+6% velocidad de recarga y +12% munición encontrada."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -183,7 +183,7 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "reload_speed_mult": 0.06,
-"extra_ammo_mult": 0.1
+"extra_ammo_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -192,7 +192,7 @@ script = ExtResource("2_node")
 skill_id = &"sniper_hub"
 display_name = "Ojo de Halcón"
 branch_name = "Precisión · Unión"
-description = "+6% daño a distancia global, -8% dispersión y -8% ruido (provisorio)."
+description = "-8% dispersión, -8% ruido y +1 pt efectivo de Recuperación."
 tier = 2
 max_rank = 1
 node_type = 1
@@ -209,9 +209,9 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.06,
 "spread_reduction_mult": 0.08,
-"noise_reduction_mult": 0.08
+"noise_reduction_mult": 0.08,
+"stat_pts_stamina_regen": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -220,7 +220,7 @@ script = ExtResource("2_node")
 skill_id = &"sniper_a1"
 display_name = "Calibre Pesado"
 branch_name = "Precisión · Tiro Letal"
-description = "+8% daño con rifle de precisión (provisorio)."
+description = "+9% daño con Rifles de Francotirador."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -237,7 +237,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.08
+"ranged_damage_mult": 0.09
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -246,7 +246,7 @@ script = ExtResource("2_node")
 skill_id = &"sniper_a2"
 display_name = "Caza Cabezas"
 branch_name = "Precisión · Tiro Letal"
-description = "+10% daño por headshot con rifle de precisión (provisorio)."
+description = "+15% daño a la cabeza y +6% daño base con Francotirador."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -263,7 +263,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"headshot_damage_mult": 0.1
+"headshot_damage_mult": 0.15,
+"ranged_damage_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -272,7 +273,7 @@ script = ExtResource("2_node")
 skill_id = &"sniper_a3"
 display_name = "Cañón Flotante"
 branch_name = "Precisión · Tiro Letal"
-description = "-10% dispersión y +8% recarga con rifle de precisión (provisorio)."
+description = "+20% alcance efectivo y -12% dispersión con Francotirador."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -289,17 +290,17 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"spread_reduction_mult": 0.1,
-"reload_speed_mult": 0.08
+"max_range_mult": 0.2,
+"spread_reduction_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_12"]
 script = ExtResource("2_node")
 skill_id = &"sniper_an"
-display_name = "Mira Teleobjetivo"
+display_name = "Balística Perforante"
 branch_name = "Precisión · Tiro Letal"
-description = "+12% daño por headshot y +8% daño con rifle de precisión (provisorio)."
+description = "+10% daño y los disparos de Francotirador atraviesan +2 enemigos en fila."
 tier = 4
 max_rank = 1
 node_type = 1
@@ -316,8 +317,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"headshot_damage_mult": 0.12,
-"ranged_damage_mult": 0.08
+"ranged_damage_mult": 0.1,
+"ranged_pierce_count": 2
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -326,7 +327,7 @@ script = ExtResource("2_node")
 skill_id = &"sniper_ka"
 display_name = "Primer Impacto Letal"
 branch_name = "Precisión · Tiro Letal"
-description = "El primer headshot contra un zombi con vida completa inflige +40% daño extra (provisorio)."
+description = "+1 perforación adicional (+3 total), +15% headshot y +40% headshot contra objetivos con vida llena."
 tier = 5
 max_rank = 1
 node_type = 2
@@ -343,7 +344,9 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"full_hp_target_headshot_mult": 0.4
+"ranged_pierce_count": 1,
+"full_hp_target_headshot_mult": 0.4,
+"headshot_damage_mult": 0.15
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -352,7 +355,7 @@ script = ExtResource("2_node")
 skill_id = &"sniper_b1"
 display_name = "Cerrojo Silenciado"
 branch_name = "Precisión · Vigilante Silencioso"
-description = "+7% daño con rifle de precisión y -10% ruido (provisorio)."
+description = "+8% daño con Francotirador y -10% ruido al disparar."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -369,7 +372,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.07,
+"ranged_damage_mult": 0.08,
 "noise_reduction_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
@@ -379,7 +382,7 @@ script = ExtResource("2_node")
 skill_id = &"sniper_b2"
 display_name = "Supresor Artesanal"
 branch_name = "Precisión · Vigilante Silencioso"
-description = "-12% ruido de disparo (provisorio)."
+description = "-14% ruido al disparar."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -396,7 +399,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"noise_reduction_mult": 0.12
+"noise_reduction_mult": 0.14
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -405,7 +408,7 @@ script = ExtResource("2_node")
 skill_id = &"sniper_b3"
 display_name = "Respiración Controlada"
 branch_name = "Precisión · Vigilante Silencioso"
-description = "-10% retroceso con sniper y +8% stamina máxima (provisorio)."
+description = "-10% retroceso y +1 pt efectivo de Stamina Máxima."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -417,13 +420,13 @@ cluster_radius = 86.0
 graph_pos = Vector2(1097.4, -262.0)
 neighbor_ids = Array[StringName]([&"sniper_b1", &"sniper_bn"])
 is_starting_node = false
-weapon_category = 1
+weapon_category = -1
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "recoil_reduction_mult": 0.1,
-"max_stamina_mult": 0.08
+"stat_pts_max_stamina": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -432,7 +435,7 @@ script = ExtResource("2_node")
 skill_id = &"sniper_bn"
 display_name = "Posición Oculta"
 branch_name = "Precisión · Vigilante Silencioso"
-description = "-15% ruido de disparo y +8% stamina máxima (provisorio)."
+description = "-15% ruido al disparar y +1 pt efectivo de Recuperación."
 tier = 4
 max_rank = 1
 node_type = 1
@@ -450,7 +453,7 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "noise_reduction_mult": 0.15,
-"max_stamina_mult": 0.08
+"stat_pts_stamina_regen": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -459,7 +462,7 @@ script = ExtResource("2_node")
 skill_id = &"sniper_kb"
 display_name = "Mira Inmóvil"
 branch_name = "Precisión · Vigilante Silencioso"
-description = "Al permanecer quieto 1.2s ganás +20% de daño con rifle de precisión y -35% ruido (provisorio)."
+description = "+20% daño con Francotirador estando quieto y +20% tamaño de cargador."
 tier = 5
 max_rank = 1
 node_type = 2
@@ -477,7 +480,7 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "stationary_damage_mult": 0.2,
-"noise_reduction_mult": 0.35
+"magazine_size_mult": 0.2
 }
 unlocked_blueprints = Array[StringName]([])
 

@@ -8,7 +8,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_med_1"
 display_name = "Curación Clínica"
 branch_name = "Médico"
-description = "+10% eficacia de curación (provisorio)."
+description = "+12% curación recibida al usar medicinas."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -25,16 +25,16 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"healing_efficiency_mult": 0.1
+"healing_efficiency_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_2"]
 script = ExtResource("2_node")
 skill_id = &"zone_med_2"
-display_name = "Manos Firmes"
+display_name = "Dosis Precisa"
 branch_name = "Médico"
-description = "+10% velocidad al curar (provisorio, pendiente de animación)."
+description = "+6 de curación base al usar cualquier medicina."
 tier = 4
 max_rank = 1
 node_type = 0
@@ -47,11 +47,11 @@ graph_pos = Vector2(327.4, 351.0)
 neighbor_ids = Array[StringName]([&"zone_med_1", &"zone_med_3", &"zone_med_a1"])
 is_starting_node = false
 weapon_category = -1
-is_pending = true
+is_pending = false
 pending_blocks_purchase = false
-pending_note = "Velocidad al curar aún pendiente (se compra para avanzar)."
+pending_note = ""
 bonuses_per_rank = {
-"heal_speed_mult": 0.1
+"base_heal_power": 6.0
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -60,7 +60,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_med_3"
 display_name = "Triaje Avanzado"
 branch_name = "Médico"
-description = "+10% eficacia de curación y +4% vida máxima (provisorio)."
+description = "+12% curación recibida y +1 pt efectivo de Vida Máxima."
 tier = 4
 max_rank = 1
 node_type = 1
@@ -77,17 +77,17 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"healing_efficiency_mult": 0.1,
-"max_hp_mult": 0.04
+"healing_efficiency_mult": 0.12,
+"stat_pts_max_hp": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_4"]
 script = ExtResource("2_node")
 skill_id = &"zone_med_a1"
-display_name = "Sutura Rápida"
+display_name = "Vitalidad Sanitaria"
 branch_name = "Médico"
-description = "+6% vida máxima (provisorio)."
+description = "+2 pts efectivos de Vida Máxima."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -104,7 +104,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_hp_mult": 0.06
+"stat_pts_max_hp": 2
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -113,7 +113,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_med_a2"
 display_name = "Antiséptico Eficaz"
 branch_name = "Médico"
-description = "+10% eficacia de curación (provisorio)."
+description = "+15% eficacia en curaciones personales."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -130,16 +130,16 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"healing_efficiency_mult": 0.1
+"healing_efficiency_mult": 0.15
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_6"]
 script = ExtResource("2_node")
 skill_id = &"zone_med_a3"
-display_name = "Vendaje Rápido"
+display_name = "Sutura Reforzada"
 branch_name = "Médico"
-description = "+15% velocidad al curar (pendiente de soporte en combate)."
+description = "+10 de curación base en vendas, analgésicos y botiquines."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -152,11 +152,11 @@ graph_pos = Vector2(205.8, 523.6)
 neighbor_ids = Array[StringName]([&"zone_med_a1", &"zone_med_an"])
 is_starting_node = false
 weapon_category = -1
-is_pending = true
+is_pending = false
 pending_blocks_purchase = false
-pending_note = "Pendiente de animación/tiempo de curación en combate (se compra para avanzar)."
+pending_note = ""
 bonuses_per_rank = {
-"heal_speed_mult": 0.15
+"base_heal_power": 10.0
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -165,7 +165,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_med_an"
 display_name = "Médico de Campo"
 branch_name = "Médico"
-description = "+10 de curación base y +10% eficacia de curación (provisorio)."
+description = "+12 de curación base y +15% potencia curativa."
 tier = 4
 max_rank = 1
 node_type = 1
@@ -182,8 +182,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"base_heal_power": 10.0,
-"healing_efficiency_mult": 0.1
+"base_heal_power": 12.0,
+"healing_efficiency_mult": 0.15
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -192,7 +192,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_med_ka"
 display_name = "Medicina Intensiva"
 branch_name = "Médico"
-description = "+25% eficacia de curación y +15 de curación base (provisorio)."
+description = "+20 curación base y +30% potencia curativa con medicinas."
 tier = 5
 max_rank = 1
 node_type = 2
@@ -209,8 +209,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"base_heal_power": 15.0,
-"healing_efficiency_mult": 0.25
+"base_heal_power": 20.0,
+"healing_efficiency_mult": 0.3
 }
 unlocked_blueprints = Array[StringName]([])
 

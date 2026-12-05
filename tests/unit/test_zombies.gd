@@ -1094,6 +1094,15 @@ func _test_post_refactor_zombie_edge_cases() -> void:
 		var z_imm_leg := ZombieDamageLogic.apply_zonal_damage(z_imm, tank_res_arch, 10.0, ZombieDamageLogic.HitZone.LEGS, &"p1", Vector3.ZERO, rng)
 		assert_false(bool(z_imm_leg["dismembered"]) or bool(z_imm_leg["knocked_down"]), "full resistance blocks leg procs")
 
+	var z_hs_bonus := ZombieRecord.new()
+	z_hs_bonus.zombie_id = &"z_hs_bonus"
+	z_hs_bonus.max_hp = 500.0
+	z_hs_bonus.hp = 500.0
+	var base_hs_res: Dictionary = ZombieDamageLogic.apply_zonal_damage(z_hs_bonus, tank_res_arch, 20.0, ZombieDamageLogic.HitZone.HEAD, &"p1", Vector3.ZERO, rng, 1.0)
+	z_hs_bonus.hp = 500.0
+	var boosted_hs_res: Dictionary = ZombieDamageLogic.apply_zonal_damage(z_hs_bonus, tank_res_arch, 20.0, ZombieDamageLogic.HitZone.HEAD, &"p1", Vector3.ZERO, rng, 1.5)
+	assert_near(float(boosted_hs_res["damage_applied"]), float(base_hs_res["damage_applied"]) * 1.5, 0.01, "headshot_bonus_mult scales head zone damage cleanly")
+
 	# 2) ZombiePerceptionLogic.is_aimed_at: distancia mínima, máxima, cono y vacío
 	assert_false(ZombiePerceptionLogic.is_aimed_at(Vector3(0.0, 0.0, -5.0), {}), "empty aim_focuses returns false")
 	var focuses: Dictionary = {&"p1": {"origin": Vector3.ZERO, "dir": Vector3.FORWARD}}

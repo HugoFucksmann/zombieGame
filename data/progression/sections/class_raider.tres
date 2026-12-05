@@ -32,7 +32,7 @@ script = ExtResource("2_node")
 skill_id = &"raider_l1"
 display_name = "Impulso Inicial"
 branch_name = "Subfusiles · Común"
-description = "+5% stamina máxima (provisorio)."
+description = "+1 pt efectivo de Stamina Máxima."
 tier = 1
 max_rank = 1
 node_type = 0
@@ -49,7 +49,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_stamina_mult": 0.05
+"stat_pts_max_stamina": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -58,7 +58,7 @@ script = ExtResource("2_node")
 skill_id = &"raider_l2"
 display_name = "Evasión Urbana"
 branch_name = "Subfusiles · Común"
-description = "-5% cooldown de esquive y +2% movilidad (provisorio)."
+description = "+1 pt efectivo de Esquive y +1 pt efectivo de Movilidad."
 tier = 2
 max_rank = 1
 node_type = 0
@@ -75,8 +75,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"dodge_cooldown_reduction": 0.05,
-"mobility_mult": 0.02
+"stat_pts_dodge_cooldown": 1,
+"stat_pts_mobility": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -85,7 +85,7 @@ script = ExtResource("2_node")
 skill_id = &"raider_l3"
 display_name = "Furia Cercana"
 branch_name = "Subfusiles · Común"
-description = "+6% daño melee y +5% vida máxima (provisorio)."
+description = "+6% daño cuerpo a cuerpo y +1 pt efectivo de Vida."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -103,7 +103,7 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "melee_damage_mult": 0.06,
-"max_hp_mult": 0.05
+"stat_pts_max_hp": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -112,7 +112,7 @@ script = ExtResource("2_node")
 skill_id = &"raider_r1"
 display_name = "Disparo al Vuelo"
 branch_name = "Subfusiles · Común"
-description = "-8% retroceso y -6% dispersión (provisorio)."
+description = "-8% retroceso y -6% dispersión."
 tier = 1
 max_rank = 1
 node_type = 0
@@ -139,7 +139,7 @@ script = ExtResource("2_node")
 skill_id = &"raider_r2"
 display_name = "Suministro de Asalto"
 branch_name = "Subfusiles · Común"
-description = "+6% recarga global y +12% munición recogida (provisorio)."
+description = "+8% velocidad de recarga y +12% munición encontrada."
 tier = 2
 max_rank = 1
 node_type = 1
@@ -156,7 +156,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"reload_speed_mult": 0.06,
+"reload_speed_mult": 0.08,
 "extra_ammo_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
@@ -166,7 +166,7 @@ script = ExtResource("2_node")
 skill_id = &"raider_r3"
 display_name = "Presión Constante"
 branch_name = "Subfusiles · Común"
-description = "+5% daño a distancia global y +5% regeneración de stamina (provisorio)."
+description = "+1 pt efectivo de Recuperación y -6% retroceso."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -183,8 +183,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.05,
-"stamina_regen_mult": 0.05
+"stat_pts_stamina_regen": 1,
+"recoil_reduction_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -193,7 +193,7 @@ script = ExtResource("2_node")
 skill_id = &"raider_hub"
 display_name = "Ritmo de Brecha"
 branch_name = "Subfusiles · Unión"
-description = "+6% stamina máxima, +3% movilidad y +6% recarga global (provisorio)."
+description = "+1 pt efectivo de Stamina, +1 pt efectivo de Movilidad y +6% velocidad de recarga."
 tier = 2
 max_rank = 1
 node_type = 1
@@ -210,8 +210,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_stamina_mult": 0.06,
-"mobility_mult": 0.03,
+"stat_pts_max_stamina": 1,
+"stat_pts_mobility": 1,
 "reload_speed_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
@@ -221,7 +221,7 @@ script = ExtResource("2_node")
 skill_id = &"raider_a1"
 display_name = "Ráfaga Cerrada"
 branch_name = "Subfusiles · Tormenta de Plomo"
-description = "+8% daño con subfusil (provisorio)."
+description = "+8% daño con Subfusiles."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -245,9 +245,9 @@ unlocked_blueprints = Array[StringName]([])
 [sub_resource type="Resource" id="Skill_10"]
 script = ExtResource("2_node")
 skill_id = &"raider_a2"
-display_name = "Compensador Corto"
+display_name = "Cerrojo Ligero"
 branch_name = "Subfusiles · Tormenta de Plomo"
-description = "-12% retroceso con subfusil (provisorio)."
+description = "+15% cadencia de disparo y -12% retroceso con Subfusiles."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -264,6 +264,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
+"fire_rate_mult": 0.15,
 "recoil_reduction_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
@@ -273,7 +274,7 @@ script = ExtResource("2_node")
 skill_id = &"raider_a3"
 display_name = "Cargador Doble"
 branch_name = "Subfusiles · Tormenta de Plomo"
-description = "+12% velocidad de recarga con subfusil (provisorio)."
+description = "+25% capacidad de cargador y +15% velocidad de recarga con Subfusiles."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -290,16 +291,17 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"reload_speed_mult": 0.12
+"magazine_size_mult": 0.25,
+"reload_speed_mult": 0.15
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_12"]
 script = ExtResource("2_node")
 skill_id = &"raider_an"
-display_name = "Tambor Extendido"
+display_name = "Tormenta de Plomo"
 branch_name = "Subfusiles · Tormenta de Plomo"
-description = "+8% daño y +10% recarga con subfusil (provisorio)."
+description = "+10% daño y +10% cadencia de disparo con Subfusiles."
 tier = 4
 max_rank = 1
 node_type = 1
@@ -316,8 +318,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.08,
-"reload_speed_mult": 0.1
+"ranged_damage_mult": 0.1,
+"fire_rate_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -326,7 +328,7 @@ script = ExtResource("2_node")
 skill_id = &"raider_ka"
 display_name = "Ráfaga Frenética"
 branch_name = "Subfusiles · Tormenta de Plomo"
-description = "A menos de 8 m, los disparos con subfusil escalan hasta +25% de daño (provisorio)."
+description = "+25% daño a corta distancia y +15% capacidad de cargador con Subfusiles."
 tier = 5
 max_rank = 1
 node_type = 2
@@ -343,7 +345,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"close_range_damage_mult": 0.25
+"close_range_damage_mult": 0.25,
+"magazine_size_mult": 0.15
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -352,7 +355,7 @@ script = ExtResource("2_node")
 skill_id = &"raider_b1"
 display_name = "Cañón Corto"
 branch_name = "Subfusiles · Asalto Móvil"
-description = "+7% daño con subfusil y -8% dispersión (provisorio)."
+description = "+8% daño y -10% dispersión con Subfusiles."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -369,8 +372,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.07,
-"spread_reduction_mult": 0.08
+"ranged_damage_mult": 0.08,
+"spread_reduction_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -379,7 +382,7 @@ script = ExtResource("2_node")
 skill_id = &"raider_b2"
 display_name = "Reflejos de Calle"
 branch_name = "Subfusiles · Asalto Móvil"
-description = "-7% cooldown de esquive (provisorio)."
+description = "+2 pts efectivos de Esquive."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -396,7 +399,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"dodge_cooldown_reduction": 0.07
+"stat_pts_dodge_cooldown": 2
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -405,7 +408,7 @@ script = ExtResource("2_node")
 skill_id = &"raider_b3"
 display_name = "Carrera Sostenida"
 branch_name = "Subfusiles · Asalto Móvil"
-description = "+3% movilidad y +8% stamina máxima (provisorio)."
+description = "+1 pt efectivo de Movilidad y +2 pts efectivos de Stamina Máxima."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -422,8 +425,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"mobility_mult": 0.03,
-"max_stamina_mult": 0.08
+"stat_pts_mobility": 1,
+"stat_pts_max_stamina": 2
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -432,7 +435,7 @@ script = ExtResource("2_node")
 skill_id = &"raider_bn"
 display_name = "Blindaje Móvil"
 branch_name = "Subfusiles · Asalto Móvil"
-description = "+8% vida máxima y -6% cooldown de esquive (provisorio)."
+description = "+1 pt efectivo de Vida, +1 pt efectivo de Esquive y +1 pt efectivo de Movilidad."
 tier = 4
 max_rank = 1
 node_type = 1
@@ -449,8 +452,9 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_hp_mult": 0.08,
-"dodge_cooldown_reduction": 0.06
+"stat_pts_max_hp": 1,
+"stat_pts_dodge_cooldown": 1,
+"stat_pts_mobility": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -459,7 +463,7 @@ script = ExtResource("2_node")
 skill_id = &"raider_kb"
 display_name = "Táctica Evasiva"
 branch_name = "Subfusiles · Asalto Móvil"
-description = "Recibís -20% daño mientras corrés o esquivás y +10% recarga con subfusil (provisorio)."
+description = "-20% daño recibido al esprintar o esquivar y +15% velocidad de recarga con Subfusiles."
 tier = 5
 max_rank = 1
 node_type = 2
@@ -477,7 +481,7 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "sprint_dodge_dr_pct": 0.2,
-"reload_speed_mult": 0.1
+"reload_speed_mult": 0.15
 }
 unlocked_blueprints = Array[StringName]([])
 

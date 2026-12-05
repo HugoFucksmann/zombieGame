@@ -22,9 +22,12 @@ var _multimesh_renderer: ZombieMultiMeshRenderer
 var _free_actors: Array[ZombieActor3D] = []
 var _active_actors: Dictionary = {} # zombie_id -> ZombieActor3D
 var _melee_catalog: Dictionary = {} # weapon_id -> MeleeWeaponData
+var _ranged_catalog: Dictionary = {} # weapon_id -> RangedWeaponData
 var _recent_melee_attacks: Dictionary = {} # attacker_id -> {"dir": Vector3, "knockback": float}
 var _obstacle_sensor: ZombieObstacleSensor = ZombieObstacleSensor.new()
 var _aiming_shooters: Dictionary = {} # shooter_id -> true
+var _shooter_stats: Dictionary = {} # char_id -> CombatStatsSnapshot
+var _shooter_weapon_category: Dictionary = {} # char_id -> int (RangedWeaponData.WeaponCategory)
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -50,11 +53,15 @@ func _ready() -> void:
 	EventBus.shot_fired.connect(_on_shot_fired)
 	EventBus.projectile_segment_stepped.connect(_on_projectile_segment_stepped)
 	EventBus.aim_state_changed.connect(_on_aim_state_changed)
+	EventBus.character_effective_stats_updated.connect(_on_character_effective_stats_updated)
+	EventBus.character_weapons_sync.connect(_on_character_weapons_sync)
+	EventBus.character_loadout_updated.connect(_on_character_loadout_updated)
 	EventBus.world_state_reset.connect(_on_world_state_reset)
 
 
 func _load_defaults() -> void:
 	_melee_catalog = GameDataCatalog.load_melee_weapon_map()
+	_ranged_catalog = GameDataCatalog.load_ranged_weapon_map()
 	var horde_cfg := load("res://data/zombies/horde_config.tres") as ZombieHordeConfigData
 	if horde_cfg != null:
 		sim.config = horde_cfg
@@ -321,7 +328,8 @@ func _on_damage_requested(target_id: StringName, amount: float, source_id: Strin
 			arch.body_height,
 			rec.is_dismembered
 		)
-		var z_res: Dictionary = sim.apply_zonal_damage(target_id, amount, hit_zone, source_id, hit_position)
+		var hs_mult: float = _get_shooter_headshot_mult(source_id)
+		var z_res: Dictionary = sim.apply_zonal_damage(target_id, amount, hit_zone, source_id, hit_position, hs_mult)
 		applied_dmg = float(z_res["damage_applied"])
 		killed = bool(z_res["killed"])
 		if bool(z_res["dismembered"]) or bool(z_res["knocked_down"]):
@@ -338,6 +346,7 @@ func _on_shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3,
 	# La ballesta usa proyectil físico CrossbowBoltProjectile (se resuelve en _on_projectile_segment_stepped)
 	if weapon_id == &"crossbow" or max_range <= 0.0:
 		return
+	_record_shooter_weapon(shooter_id, weapon_id)
 	# Soporta disparos a larga distancia contra zombis MID (sin collider físico)
 	var mid_hit: Dictionary = sim.find_mid_ray_hit(origin, direction, max_range)
 	if mid_hit.is_empty():
@@ -376,7 +385,8 @@ func _apply_mid_zombie_hit(z_id: StringName, shooter_id: StringName, hit_pos: Ve
 		arch.body_height,
 		rec.is_dismembered
 	)
-	var z_res: Dictionary = sim.apply_zonal_damage(z_id, damage, hit_zone, shooter_id, hit_pos)
+	var hs_mult: float = _get_shooter_headshot_mult(shooter_id)
+	var z_res: Dictionary = sim.apply_zonal_damage(z_id, damage, hit_zone, shooter_id, hit_pos, hs_mult)
 	var applied_dmg: float = float(z_res["damage_applied"])
 	var killed: bool = bool(z_res["killed"])
 	if bool(z_res["dismembered"]) or bool(z_res["knocked_down"]):
@@ -404,12 +414,48 @@ func _clear_all_zombies() -> void:
 		_multimesh_renderer.update_batches(sim.records, _all_variants)
 
 
-func _on_aim_state_changed(entity_id: StringName, is_aiming: bool, _weapon_id: StringName, _reticle_type: int) -> void:
+func _on_aim_state_changed(entity_id: StringName, is_aiming: bool, weapon_id: StringName, _reticle_type: int) -> void:
+	_record_shooter_weapon(entity_id, weapon_id)
 	if is_aiming:
 		_aiming_shooters[entity_id] = true
 	else:
 		_aiming_shooters.erase(entity_id)
 		sim.clear_aim_focus(entity_id)
+
+
+func _on_character_effective_stats_updated(char_id: StringName, stats_snapshot: Dictionary) -> void:
+	var snap: CombatStatsSnapshot = _shooter_stats.get(char_id, null) as CombatStatsSnapshot
+	if snap == null:
+		snap = CombatStatsSnapshot.new()
+		_shooter_stats[char_id] = snap
+	snap.apply(stats_snapshot)
+
+
+func _on_character_weapons_sync(char_id: StringName, ranged_id: StringName, _melee_id: StringName, _slot_idx: int) -> void:
+	_record_shooter_weapon(char_id, ranged_id)
+
+
+func _on_character_loadout_updated(char_id: StringName, loadout: Dictionary) -> void:
+	if loadout.has("equipped_ranged_id"):
+		_record_shooter_weapon(char_id, StringName(str(loadout["equipped_ranged_id"])))
+
+
+func _record_shooter_weapon(char_id: StringName, weapon_id: StringName) -> void:
+	if char_id == &"" or weapon_id == &"":
+		return
+	var rw: RangedWeaponData = _ranged_catalog.get(weapon_id, null) as RangedWeaponData
+	if rw != null:
+		_shooter_weapon_category[char_id] = int(rw.category)
+
+
+func _get_shooter_headshot_mult(shooter_id: StringName) -> float:
+	var snap: CombatStatsSnapshot = _shooter_stats.get(shooter_id, null) as CombatStatsSnapshot
+	if snap == null:
+		return 1.0
+	var cat: int = int(_shooter_weapon_category.get(shooter_id, -1))
+	if cat >= 0:
+		return snap.get_headshot_damage_mult(cat)
+	return snap.headshot_damage_mult
 
 
 func _refresh_aim_focuses() -> void:
@@ -429,6 +475,8 @@ func _refresh_aim_focuses() -> void:
 
 
 func _on_world_state_reset() -> void:
+	_shooter_stats.clear()
+	_shooter_weapon_category.clear()
 	_clear_all_zombies()
 
 

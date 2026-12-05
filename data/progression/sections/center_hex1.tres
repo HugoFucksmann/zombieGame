@@ -8,7 +8,7 @@ script = ExtResource("2_node")
 skill_id = &"hex1_0"
 display_name = "Núcleo Balístico"
 branch_name = "Centro"
-description = "+4% daño a distancia global y +4% recarga global (provisorio)."
+description = "+6% velocidad de recarga y -6% retroceso para todas las armas."
 tier = 5
 max_rank = 1
 node_type = 4
@@ -25,8 +25,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.04,
-"reload_speed_mult": 0.04
+"reload_speed_mult": 0.06,
+"recoil_reduction_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -35,7 +35,7 @@ script = ExtResource("2_node")
 skill_id = &"hex1_1"
 display_name = "Núcleo Cinético"
 branch_name = "Centro"
-description = "+4% stamina máxima y +2% movilidad (provisorio)."
+description = "+1 pt efectivo de Stamina y +1 pt efectivo de Movilidad."
 tier = 5
 max_rank = 1
 node_type = 4
@@ -52,8 +52,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_stamina_mult": 0.04,
-"mobility_mult": 0.02
+"stat_pts_max_stamina": 1,
+"stat_pts_mobility": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -62,7 +62,7 @@ script = ExtResource("2_node")
 skill_id = &"hex1_2"
 display_name = "Núcleo Sanitario"
 branch_name = "Centro"
-description = "+6% eficacia de curación y +4% vida máxima (provisorio)."
+description = "+8% potencia de curación y +1 pt efectivo de Vida."
 tier = 5
 max_rank = 1
 node_type = 4
@@ -79,8 +79,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"healing_efficiency_mult": 0.06,
-"max_hp_mult": 0.04
+"healing_efficiency_mult": 0.08,
+"stat_pts_max_hp": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -89,7 +89,7 @@ script = ExtResource("2_node")
 skill_id = &"hex1_3"
 display_name = "Núcleo Marcial"
 branch_name = "Centro"
-description = "+5% daño melee y +5% regeneración de stamina (provisorio)."
+description = "+6% daño cuerpo a cuerpo y +1 pt efectivo de Recuperación."
 tier = 5
 max_rank = 1
 node_type = 4
@@ -106,8 +106,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"melee_damage_mult": 0.05,
-"stamina_regen_mult": 0.05
+"melee_damage_mult": 0.06,
+"stat_pts_stamina_regen": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -116,7 +116,7 @@ script = ExtResource("2_node")
 skill_id = &"hex1_4"
 display_name = "Núcleo Blindado"
 branch_name = "Centro"
-description = "+6% vida máxima y +2% reducción de daño (provisorio)."
+description = "+1 pt efectivo de Vida y +3% mitigación de daño."
 tier = 5
 max_rank = 1
 node_type = 4
@@ -133,8 +133,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_hp_mult": 0.06,
-"damage_reduction_pct": 0.02
+"stat_pts_max_hp": 1,
+"damage_reduction_pct": 0.03
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -143,7 +143,7 @@ script = ExtResource("2_node")
 skill_id = &"hex1_5"
 display_name = "Núcleo Logístico"
 branch_name = "Centro"
-description = "+5% vida máxima y +6% munición recogida (provisorio)."
+description = "+1 pt efectivo de Capacidad de Carga y +8% munición encontrada."
 tier = 5
 max_rank = 1
 node_type = 4
@@ -160,8 +160,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_hp_mult": 0.05,
-"extra_ammo_mult": 0.06
+"stat_pts_carry_capacity": 1,
+"extra_ammo_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 

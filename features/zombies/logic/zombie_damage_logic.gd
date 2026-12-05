@@ -41,7 +41,8 @@ static func apply_zonal_damage(
 	hit_zone: HitZone,
 	source_id: StringName,
 	hit_pos: Vector3,
-	rng: RandomNumberGenerator
+	rng: RandomNumberGenerator,
+	headshot_bonus_mult: float = 1.0
 ) -> Dictionary:
 	if rec == null or rec.is_dead or base_amount <= 0.0:
 		return {
@@ -55,7 +56,7 @@ static func apply_zonal_damage(
 
 	var dmg_mult: float = 1.0
 	if hit_zone == HitZone.HEAD:
-		dmg_mult = HEADSHOT_DAMAGE_MULT
+		dmg_mult = HEADSHOT_DAMAGE_MULT * maxf(0.5, headshot_bonus_mult)
 	elif hit_zone == HitZone.LEGS:
 		dmg_mult = LEGS_DAMAGE_MULT
 

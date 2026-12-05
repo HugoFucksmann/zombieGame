@@ -24,13 +24,21 @@ func _test_stat_roller_excludes_damage_reduction() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 12345
 	var stats: Dictionary = StatUpgradeLogic.roll_all_stats(rng)
-	assert_eq(stats.size(), 6, "rolls exactly 6 base stats with 4d6")
-	assert_false(stats.has(StatDefinitionData.STAT_DAMAGE_REDUCTION), "damage_reduction excluded from 4d6 roll")
+	assert_eq(stats.size(), 6, "rolls exactly 6 base stats with 3..20 rare roll")
+	assert_false(stats.has(StatDefinitionData.STAT_DAMAGE_REDUCTION), "damage_reduction excluded from dice roll")
 	assert_false(stats.has(&"melee_power"), "removed melee_power stat")
 	assert_false(stats.has(&"weapon_handling"), "removed weapon_handling stat")
 	for stat_id: StringName in StatUpgradeLogic.STAT_ORDER:
 		var v: int = int(stats[stat_id])
-		assert_true(v >= 3 and v <= 18, "4d6 drop lowest within 3..18 range")
+		assert_true(v >= 3 and v <= 20, "3d6 rare roll within 3..20 range")
+
+	var saw_overdrive: bool = false
+	for _i: int in 400:
+		var rv: int = StatDefinitionData.roll_3d6_rare_20(rng)
+		assert_true(rv >= 3 and rv <= 20, "rare roll respects 3..20 bounds")
+		if rv >= 19:
+			saw_overdrive = true
+	assert_true(saw_overdrive, "3d6 overdrive roll can reach rare 19..20 values")
 
 
 func _test_progression_7_stats_dr_and_skill_tree() -> void:
@@ -82,9 +90,9 @@ func _test_progression_7_stats_dr_and_skill_tree() -> void:
 	}
 	var prog_14 := CharacterProgressionLogic.new(&"char_roll14", roll14_stats)
 	var eff_14: Dictionary = prog_14.compute_effective_stats()
-	assert_near(float(eff_14["max_hp"]), 120.0, 0.01, "roll 14 gives 110 + 4*2.5 = 120 max_hp")
-	assert_near(float(eff_14["max_stamina"]), 115.0, 0.01, "roll 14 gives 105 + 4*2.5 = 115 max_stamina")
-	assert_near(float(eff_14["stamina_regen"]), 26.4, 0.01, "roll 14 gives 24 + 4*0.6 = 26.4 stamina_regen")
+	assert_near(float(eff_14["max_hp"]), 128.0, 0.01, "roll 14 gives 110 + 4*4.5 = 128 max_hp")
+	assert_near(float(eff_14["max_stamina"]), 123.0, 0.01, "roll 14 gives 105 + 4*4.5 = 123 max_stamina")
+	assert_near(float(eff_14["stamina_regen"]), 28.0, 0.01, "roll 14 gives 24 + 4*1.0 = 28 stamina_regen")
 
 	# Sistema sin clases: las 6 puertas START están abiertas en árbol vacío y cuestan 1 punto
 	for door_id: StringName in [&"start_soldier", &"start_breacher", &"start_sniper", &"start_hunter", &"start_raider", &"start_gunslinger"]:
@@ -107,15 +115,15 @@ func _test_progression_7_stats_dr_and_skill_tree() -> void:
 	assert_true(prog.add_xp(140), "levels up to 3 at 140 xp")
 	assert_eq(prog.level, 3, "reached level 3")
 
-	# Avanza por carril común derecho (recarga global +6%, daño global +5% — común para todas las armas)
+	# Avanza por carril común derecho (recarga global +8%, dispersión -6%, sin filtrar daño de armas)
 	assert_true(prog.invest_skill(&"breacher_r2"), "unlocks second right-rail common node via neighbor connection")
 
-	# Puntos de stat compartidos: Reducción de daño (+4% multiplicativo) + equipo capado a 70%
+	# Puntos de stat compartidos: Reducción de daño (+4.5% multiplicativo) + equipo capado a 70%
 	assert_true(prog.invest_stat(StatDefinitionData.STAT_DAMAGE_REDUCTION), "upgrades damage_reduction stat")
 	assert_true(prog.invest_stat(StatDefinitionData.STAT_CARRY_CAPACITY), "upgrades carry_capacity stat")
 	prog.set_equipment_bonuses({&"damage_reduction_pct": 0.50, &"carry_grid_rows_bonus": 2.0})
 	var eff: Dictionary = prog.compute_effective_stats()
-	var expected_dr: float = 1.0 - (1.0 - 0.50) * (1.0 - 0.04)
+	var expected_dr: float = 1.0 - (1.0 - 0.50) * (1.0 - 0.045)
 	assert_near(float(eff["damage_reduction"]), expected_dr, 0.001, "combines armor DR and stat DR multiplicatively")
 	assert_true(int(eff["carry_grid_rows"]) >= 6, "equipment and carry capacity expand grid rows")
 
@@ -125,24 +133,30 @@ func _test_progression_7_stats_dr_and_skill_tree() -> void:
 	assert_true(float(capped_eff["damage_reduction"]) <= 0.7001, "damage reduction capped at 70%")
 	var cat_dmg: Dictionary = capped_eff["ranged_category_damage_mult"] as Dictionary
 	var cat_rel: Dictionary = capped_eff["ranged_category_reload_mult"] as Dictionary
-	assert_near(float(cat_dmg[RangedWeaponData.WeaponCategory.SHOTGUN]), 1.05, 0.001, "common rail boosts shotgun damage")
-	assert_near(float(cat_dmg[RangedWeaponData.WeaponCategory.PISTOL]), 1.05, 0.001, "common rail also boosts pistol damage equally")
-	assert_near(float(cat_rel[RangedWeaponData.WeaponCategory.SHOTGUN]), 1.06, 0.001, "common rail boosts reload globally")
-	assert_near(float(capped_eff["ranged_damage_mult"]), 1.05, 0.001, "global ranged_damage_mult reflects common connector bonuses")
+	assert_near(float(cat_dmg[RangedWeaponData.WeaponCategory.SHOTGUN]), 1.0, 0.001, "common rail does not leak global damage mult")
+	assert_near(float(cat_dmg[RangedWeaponData.WeaponCategory.PISTOL]), 1.0, 0.001, "common rail keeps pistol damage isolated")
+	assert_near(float(cat_rel[RangedWeaponData.WeaponCategory.SHOTGUN]), 1.08, 0.001, "common rail boosts reload globally")
+	assert_near(float(capped_eff["spread_mult"]), 0.94, 0.001, "common rail reduces spread globally")
+	assert_near(float(capped_eff["recoil_mult"]), 0.92, 0.001, "common rail reduces recoil globally")
 
-	# Carga: tirada >= 14 da +1 fila, máximo 9 pts (+3 filas) y otros stats máx 10 pts
+	# Carga: tirada >= 13 da +1 fila, >= 18 da +2 filas, máximo 9 pts (+3 filas) y otros stats máx 10 pts
 	assert_eq(prog.get_stat_max_points(StatDefinitionData.STAT_CARRY_CAPACITY), 9, "carry_capacity capped at 9 points")
 	assert_eq(prog.get_stat_max_points(StatDefinitionData.STAT_MAX_HP), 10, "max_hp capped at 10 points")
 	var high_carry_stats := base_stats.duplicate()
-	high_carry_stats[StatDefinitionData.STAT_CARRY_CAPACITY] = 14
+	high_carry_stats[StatDefinitionData.STAT_CARRY_CAPACITY] = 13
 	var carry_prog := CharacterProgressionLogic.new(&"char_carry", high_carry_stats)
-	assert_eq(int(carry_prog.compute_effective_stats()["carry_grid_rows"]), 5, "roll >= 14 grants +1 base row (5)")
+	assert_eq(int(carry_prog.compute_effective_stats()["carry_grid_rows"]), 5, "roll >= 13 grants +1 base row (5)")
 	for _k: int in 6:
 		carry_prog.add_xp(1000)
 	for _c: int in 9:
 		assert_true(carry_prog.invest_stat(StatDefinitionData.STAT_CARRY_CAPACITY), "invests carry_capacity up to 9")
 	assert_false(carry_prog.can_invest_stat(StatDefinitionData.STAT_CARRY_CAPACITY), "blocks carry_capacity past 9 points")
-	assert_eq(int(carry_prog.compute_effective_stats()["carry_grid_rows"]), 8, "14+ roll (+1) + 9 pts (+3) = 8 rows")
+	assert_eq(int(carry_prog.compute_effective_stats()["carry_grid_rows"]), 8, "13+ roll (+1) + 9 pts (+3) = 8 rows")
+
+	var elite_carry_stats := base_stats.duplicate()
+	elite_carry_stats[StatDefinitionData.STAT_CARRY_CAPACITY] = 18
+	var elite_carry_prog := CharacterProgressionLogic.new(&"char_carry_18", elite_carry_stats)
+	assert_eq(int(elite_carry_prog.compute_effective_stats()["carry_grid_rows"]), 6, "effective carry >= 18 grants +2 base rows (6)")
 
 	# Respeta tope de nivel 25
 	for _i: int in 40:
@@ -792,15 +806,22 @@ func _test_progression_and_community_edge_cases() -> void:
 	assert_eq(clamped_prog.level, clamped_prog.get_max_level(), "from_dict clamps level to max_level")
 	assert_eq(clamped_prog.skin_id, &"survivor_03", "from_dict preserves skin_id")
 	assert_eq(int(clamped_prog.rolled_base_stats[StatDefinitionData.STAT_MAX_HP]), 3, "from_dict clamps min stat roll to 3")
-	assert_eq(int(clamped_prog.rolled_base_stats[StatDefinitionData.STAT_MOBILITY]), 18, "from_dict clamps max stat roll to 18")
+	assert_eq(int(clamped_prog.rolled_base_stats[StatDefinitionData.STAT_MOBILITY]), 20, "from_dict clamps max stat roll to 20")
 	assert_false(clamped_prog.skill_ranks.has(&"start_breacher"), "from_dict does not inject free origin nodes")
 	assert_eq(int(clamped_prog.skill_ranks.get(&"breacher_l1", 0)), tip1_node.max_rank, "from_dict clamps skill rank to max_rank")
 	assert_eq(int(clamped_prog.skill_ranks.get(&"start_soldier", 0)), 1, "from_dict preserves valid starting node in classless tree")
 	assert_false(clamped_prog.skill_ranks.has(&"ghost_skill"), "from_dict ignores unknown skill IDs")
 	assert_false(clamped_prog.stat_upgrade_levels.has(&"invalid_stat"), "from_dict ignores unknown stat IDs")
 
-	# 1b) Árbol compartido (174 nodos): caminos Comunes -> unión Notable -> clusters de 5 nodos (3 aro + Notable + Keystone)
-	var sol_prog := CharacterProgressionLogic.new(&"c_sol_tree")
+	# 1b) Árbol compartido (174 nodos): puntos efectivos comunes + especializaciones aisladas por arma + Logística + Médico puro
+	var sol_prog := CharacterProgressionLogic.new(&"c_sol_tree", {
+		StatDefinitionData.STAT_MAX_HP: 10,
+		StatDefinitionData.STAT_MAX_STAMINA: 10,
+		StatDefinitionData.STAT_STAMINA_REGEN: 10,
+		StatDefinitionData.STAT_MOBILITY: 10,
+		StatDefinitionData.STAT_CARRY_CAPACITY: 12,
+		StatDefinitionData.STAT_DODGE_COOLDOWN: 10,
+	})
 	for _lv: int in 24:
 		sol_prog.add_xp(5000)
 	for sid: StringName in [
@@ -824,42 +845,58 @@ func _test_progression_and_community_edge_cases() -> void:
 	assert_true(sol_prog.invest_skill(&"zone_dist_a1"), "Distancia cluster entry a1 branches from zone_dist_2")
 	assert_true(sol_prog.invest_skill(&"zone_dist_a2"), "Distancia cluster lateral a2 grants extra ammo")
 	assert_true(sol_prog.invest_skill(&"zone_dist_an"), "Distancia cluster Notable an leads to Keystone")
-	assert_true(sol_prog.can_invest_skill(&"zone_dist_ka"), "Distancia reaches Keystone (Disparo Perforante)")
+	assert_true(sol_prog.can_invest_skill(&"zone_dist_ka"), "Distancia reaches Keystone (Precisión Magistral)")
 
-	# Bonos exclusivos de rifle (a1 +7%, a2 +8%, an +8%, b1 +7% = +30%) + comunes/globales (r1 +5%, hex2_0 +5%, dist_1 +6%, dist_a1 +6%, dist_an +5%, hex1_0 +4% = +31%)
-	# Más nodos del camino a start_sniper (sniper_l3: +6% recarga, sniper_l2: +4% daño, sniper_l1: +4% recarga -> +35% global daño)
 	var sol_eff: Dictionary = sol_prog.compute_effective_stats()
 	var sol_cat_dmg: Dictionary = sol_eff["ranged_category_damage_mult"] as Dictionary
-	assert_near(float(sol_cat_dmg[RangedWeaponData.WeaponCategory.ASSAULT_RIFLE]), 1.65, 0.001, "rifle +30% + common +35% = +65% assault rifle")
-	assert_near(float(sol_cat_dmg[RangedWeaponData.WeaponCategory.PISTOL]), 1.43, 0.001, "pistol receives common +35% + pistol +8% = +43%")
+	var sol_cat_rof: Dictionary = sol_eff["ranged_category_fire_rate_mult"] as Dictionary
+	var sol_cat_pierce: Dictionary = sol_eff["ranged_category_pierce_count"] as Dictionary
+	var sol_tree_pts: Dictionary = sol_eff["tree_attribute_points"] as Dictionary
+	assert_near(float(sol_cat_dmg[RangedWeaponData.WeaponCategory.ASSAULT_RIFLE]), 1.32, 0.001, "rifle gets isolated cluster damage (+32%) without common leak")
+	assert_near(float(sol_cat_dmg[RangedWeaponData.WeaponCategory.PISTOL]), 1.0, 0.001, "pistol stays at 1.0x when traversing rifle + common nodes")
+	assert_near(float(sol_cat_rof[RangedWeaponData.WeaponCategory.ASSAULT_RIFLE]), 1.10, 0.001, "soldier_a2 grants +10% assault rifle fire rate")
+	assert_eq(int(sol_cat_pierce[RangedWeaponData.WeaponCategory.ASSAULT_RIFLE]), 2, "soldier_an + soldier_ka grant +2 pierce exclusively to rifles")
+	assert_eq(int(sol_cat_pierce[RangedWeaponData.WeaponCategory.PISTOL]), 0, "pistol does not inherit rifle pierce")
+	assert_eq(int(sol_tree_pts[StatDefinitionData.STAT_MAX_HP]), 5, "soldier_hub + b2 + bn grant +5 effective max_hp points")
 	assert_eq(int(sol_eff["post_reload_empower_shots"]), 8, "soldier_ka exposes 8 empowered post-reload shots")
 	assert_near(float(sol_eff["post_reload_damage_mult"]), 0.30, 0.001, "soldier_ka exposes +30% post-reload damage")
 	assert_near(float(sol_eff["not_sprinting_dr_pct"]), 0.25, 0.001, "soldier_kb exposes -25% damage taken when not sprinting")
 
-	# Mecánico desde hex1_0 -> hex1_5 -> puente 3 pasos con aviso y Keystone final bloqueado; Resistencia Keystone bloqueado
-	assert_true(sol_prog.invest_skill(&"hex1_5"), "hex1_0 unlocks hex1_5 (Mecánico)")
+	# Logística desde hex1_0 -> hex1_5 -> puente 3 pasos y cluster completo habilitados (reemplaza Construcción); Resistencia Keystone bloqueado
+	assert_true(sol_prog.invest_skill(&"hex1_5"), "hex1_0 unlocks hex1_5 (Logística)")
 	for m_sid: StringName in [&"zone_mec_3", &"zone_mec_2", &"zone_mec_1"]:
 		var st_m: Dictionary = sol_prog.get_skill_status(m_sid)
-		assert_true(bool(st_m["pending_warn"]) and bool(st_m["can_buy"]), "%s purchasable with warning" % String(m_sid))
-		assert_true(sol_prog.invest_skill(m_sid), "buys %s on Mechanic transit bridge" % String(m_sid))
-	for blk_sid: StringName in [&"zone_mec_ka", &"zone_res_ka"]:
-		var st_blk: Dictionary = sol_prog.get_skill_status(blk_sid)
-		assert_true(bool(st_blk["pending_blocked"]) and not bool(st_blk["can_buy"]), "%s visible but blocked as chain end" % String(blk_sid))
-		assert_false(sol_prog.invest_skill(blk_sid), "refuses investing blocked keystone %s" % String(blk_sid))
+		assert_false(bool(st_m["pending_warn"]), "%s Logistics node has no pending warning" % String(m_sid))
+		assert_true(bool(st_m["can_buy"]) and sol_prog.invest_skill(m_sid), "buys %s on Logistics transit bridge" % String(m_sid))
+	var log_eff: Dictionary = sol_prog.compute_effective_stats()
+	assert_eq(int(log_eff["carry_grid_rows"]), 6, "base roll 12 + Logistics +4 stat_pts_carry_capacity crosses 13 threshold (+1 row) and hex1_5")
+	var st_res_blk: Dictionary = sol_prog.get_skill_status(&"zone_res_ka")
+	assert_true(bool(st_res_blk["pending_blocked"]) and not bool(st_res_blk["can_buy"]), "zone_res_ka visible but blocked as chain end")
+	assert_false(sol_prog.invest_skill(&"zone_res_ka"), "refuses investing blocked keystone zone_res_ka")
 
-	# Médico desde puerta Hunter -> hilera derecha -> hex2_2 -> zone_med_1..2 -> cluster Médico (vía lateral pendiente a3) -> Medicina Intensiva
+	# Médico desde puerta Hunter -> hilera derecha -> hex2_2 -> zone_med_1..2 -> cluster Médico -> Medicina Intensiva (100% funcional)
 	var med_prog := CharacterProgressionLogic.new(&"c_med_tree")
 	for _lv: int in 12:
 		med_prog.add_xp(5000)
 	for msid: StringName in [&"start_hunter", &"hunter_r1", &"hunter_r2", &"hunter_r3", &"hex2_2", &"zone_med_1"]:
 		assert_true(med_prog.invest_skill(msid), "traverses Hunter origin and common right rail into Medic zone (%s)" % String(msid))
 	var st_med2: Dictionary = med_prog.get_skill_status(&"zone_med_2")
-	assert_true(bool(st_med2["pending_warn"]) and bool(st_med2["can_buy"]), "zone_med_2 purchasable with warning")
-	assert_true(med_prog.invest_skill(&"zone_med_2"), "buys zone_med_2 with warning")
+	assert_false(bool(st_med2["pending_warn"]), "zone_med_2 pure healing node is no longer pending")
+	assert_true(bool(st_med2["can_buy"]) and med_prog.invest_skill(&"zone_med_2"), "buys zone_med_2 cleanly")
 	assert_true(med_prog.invest_skill(&"zone_med_a1"), "enters Medic cluster")
-	var st_med_a3: Dictionary = med_prog.get_skill_status(&"zone_med_a3")
-	assert_true(bool(st_med_a3["pending_warn"]) and bool(st_med_a3["can_buy"]), "zone_med_a3 purchasable with warning")
-	assert_true(med_prog.invest_skill(&"zone_med_a3") and med_prog.invest_skill(&"zone_med_an") and med_prog.invest_skill(&"zone_med_ka"), "reaches Intensive Medicine keystone through lateral cluster ring")
+	assert_true(med_prog.invest_skill(&"zone_med_a3") and med_prog.invest_skill(&"zone_med_an") and med_prog.invest_skill(&"zone_med_ka"), "reaches Intensive Medicine keystone cleanly")
+	var med_eff: Dictionary = med_prog.compute_effective_stats()
+	assert_near(float(med_eff["base_heal_power"]), 48.0, 0.01, "sums pure healing base_heal_power across Medic nodes")
+	assert_near(float(med_eff["healing_efficiency_mult"]), 1.57, 0.01, "sums pure healing efficiency across Medic nodes")
+
+	# Verificación del signo positivo en zone_mel_a3 (reduce coste de stamina melee, no lo aumenta)
+	var mel_prog := CharacterProgressionLogic.new(&"c_mel_fix")
+	for _lv: int in 12:
+		mel_prog.add_xp(5000)
+	for mlsid: StringName in [&"start_raider", &"raider_r1", &"raider_r2", &"raider_r3", &"hex2_3", &"zone_mel_1", &"zone_mel_2", &"zone_mel_a1", &"zone_mel_a3"]:
+		assert_true(mel_prog.invest_skill(mlsid), "invests melee path (%s)" % String(mlsid))
+	var mel_eff: Dictionary = mel_prog.compute_effective_stats()
+	assert_near(float(mel_eff["melee_stamina_cost_mult"]), 0.88, 0.001, "zone_mel_a3 reduces melee stamina cost by 12%")
 
 	# 1b) ProgressionService: XP solo por zombie_common (30) y zombie_tank (130)
 	var prog_svc := ProgressionService.new()

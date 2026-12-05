@@ -2,22 +2,19 @@ class_name EffectiveStatsCalculator
 extends RefCounted
 
 ## Cálculo puro y determinista de estadísticas efectivas combinando:
-## - Tirada inicial 4d6 (`StatUpgradeLogic`)
+## - Tirada inicial 3..20 (`StatUpgradeLogic`)
+## - Puntos efectivos de atributo desde nodos comunes del árbol (`stat_pts_*`)
 ## - Puntos de mejora en atributos (`StatUpgradeLogic` + `ProgressionConfigData`)
-## - Nodos adquiridos del árbol compartido (`SkillTreeGraphLogic`)
+## - Especializaciones por categoría de arma y medicina (`SkillTreeGraphLogic`)
 ## - Bonos de equipamiento recibidos por evento
 
 const FLOAT_MULTIPLIER_KEYS: Array[String] = [
 	"melee_damage_mult",
 	"melee_speed_mult",
 	"melee_arc_mult",
-	"headshot_damage_mult",
 	"extra_ammo_mult",
 	"healing_efficiency_mult",
 	"heal_speed_mult",
-	"build_speed_mult",
-	"repair_efficiency_mult",
-	"improved_constructions_mult",
 ]
 
 const FLOAT_ADDITIVE_KEYS: Array[String] = [
@@ -42,7 +39,6 @@ const FLOAT_ADDITIVE_KEYS: Array[String] = [
 ]
 
 const INT_ADDITIVE_KEYS: Array[String] = [
-	"ranged_pierce_count",
 	"post_reload_empower_shots",
 	"post_dodge_empower_shots",
 ]
@@ -59,15 +55,63 @@ static func compute(
 
 	var skill_ranged_mult: float = float(acc["skill_ranged_mult"])
 	var skill_reload_mult: float = float(acc["skill_reload_mult"])
+	var skill_fire_rate_mult: float = float(acc["skill_fire_rate_mult"])
+	var skill_mag_mult: float = float(acc["skill_mag_mult"])
+	var skill_range_mult: float = float(acc["skill_range_mult"])
+	var skill_headshot_mult: float = float(acc["skill_headshot_mult"])
+	var skill_pierce_count: int = int(acc["skill_pierce_count"])
+
 	var cat_ranged_dmg_bonus: Dictionary = acc["cat_ranged_dmg_bonus"] as Dictionary
 	var cat_reload_bonus: Dictionary = acc["cat_reload_bonus"] as Dictionary
+	var cat_fire_rate_bonus: Dictionary = acc["cat_fire_rate_bonus"] as Dictionary
+	var cat_mag_bonus: Dictionary = acc["cat_mag_bonus"] as Dictionary
+	var cat_range_bonus: Dictionary = acc["cat_range_bonus"] as Dictionary
+	var cat_pellets_bonus: Dictionary = acc["cat_pellets_bonus"] as Dictionary
+	var cat_headshot_bonus: Dictionary = acc["cat_headshot_bonus"] as Dictionary
+	var cat_pierce_bonus: Dictionary = acc["cat_pierce_bonus"] as Dictionary
 
 	var ranged_category_damage_mult: Dictionary = {}
 	var ranged_category_reload_mult: Dictionary = {}
+	var ranged_category_fire_rate_mult: Dictionary = {}
+	var ranged_category_magazine_mult: Dictionary = {}
+	var ranged_category_range_mult: Dictionary = {}
+	var ranged_category_pellets_bonus: Dictionary = {}
+	var ranged_category_headshot_mult: Dictionary = {}
+	var ranged_category_pierce_count: Dictionary = {}
+
 	for cat_var: Variant in RangedWeaponData.WeaponCategory.values():
 		var cat: int = int(cat_var)
 		ranged_category_damage_mult[cat] = 1.0 + skill_ranged_mult + float(cat_ranged_dmg_bonus.get(cat, 0.0))
 		ranged_category_reload_mult[cat] = 1.0 + skill_reload_mult + float(cat_reload_bonus.get(cat, 0.0))
+		ranged_category_fire_rate_mult[cat] = clampf(
+			1.0 + skill_fire_rate_mult + float(cat_fire_rate_bonus.get(cat, 0.0)),
+			config.min_fire_rate_mult,
+			config.max_fire_rate_mult
+		)
+		ranged_category_magazine_mult[cat] = clampf(
+			1.0 + skill_mag_mult + float(cat_mag_bonus.get(cat, 0.0)),
+			config.min_magazine_mult,
+			config.max_magazine_mult
+		)
+		ranged_category_range_mult[cat] = clampf(
+			1.0 + skill_range_mult + float(cat_range_bonus.get(cat, 0.0)),
+			config.min_range_mult,
+			config.max_range_mult
+		)
+		ranged_category_pellets_bonus[cat] = clampi(
+			int(cat_pellets_bonus.get(cat, 0)),
+			0,
+			config.max_pellets_bonus
+		)
+		ranged_category_headshot_mult[cat] = maxf(
+			0.5,
+			1.0 + skill_headshot_mult + float(cat_headshot_bonus.get(cat, 0.0))
+		)
+		ranged_category_pierce_count[cat] = clampi(
+			skill_pierce_count + int(cat_pierce_bonus.get(cat, 0)),
+			0,
+			config.max_pierce_count
+		)
 
 	var eq_noise_bonus: float = float(equipment_bonuses.get(&"noise_mult_bonus", 0.0))
 
@@ -80,6 +124,18 @@ static func compute(
 	out["ranged_category_damage_mult"] = ranged_category_damage_mult
 	out["reload_speed_mult"] = 1.0 + skill_reload_mult
 	out["ranged_category_reload_mult"] = ranged_category_reload_mult
+	out["fire_rate_mult"] = clampf(1.0 + skill_fire_rate_mult, config.min_fire_rate_mult, config.max_fire_rate_mult)
+	out["ranged_category_fire_rate_mult"] = ranged_category_fire_rate_mult
+	out["magazine_size_mult"] = clampf(1.0 + skill_mag_mult, config.min_magazine_mult, config.max_magazine_mult)
+	out["ranged_category_magazine_mult"] = ranged_category_magazine_mult
+	out["max_range_mult"] = clampf(1.0 + skill_range_mult, config.min_range_mult, config.max_range_mult)
+	out["ranged_category_range_mult"] = ranged_category_range_mult
+	out["ranged_category_pellets_bonus"] = ranged_category_pellets_bonus
+	out["headshot_damage_mult"] = maxf(0.5, 1.0 + skill_headshot_mult)
+	out["ranged_category_headshot_mult"] = ranged_category_headshot_mult
+	out["ranged_pierce_count"] = clampi(skill_pierce_count, 0, config.max_pierce_count)
+	out["ranged_category_pierce_count"] = ranged_category_pierce_count
+
 	out["spread_mult"] = clampf(1.0 - float(acc["skill_spread_red"]), config.min_spread_mult, config.max_spread_mult)
 	out["recoil_mult"] = clampf(1.0 - float(acc["skill_recoil_red"]), config.min_recoil_mult, config.max_recoil_mult)
 	out["noise_mult"] = clampf(
@@ -101,7 +157,6 @@ static func compute(
 		out[k] = int(int_adds.get(k, 0))
 
 	out["unlocked_blueprints"] = acc["blueprints"]
-
 	return out
 
 
@@ -116,6 +171,15 @@ static func _accumulate_skill_bonuses(graph_logic: SkillTreeGraphLogic) -> Dicti
 	for k: String in INT_ADDITIVE_KEYS:
 		int_adds[k] = 0
 
+	var tree_attr_pts: Dictionary = {
+		StatDefinitionData.STAT_MAX_HP: 0,
+		StatDefinitionData.STAT_MAX_STAMINA: 0,
+		StatDefinitionData.STAT_STAMINA_REGEN: 0,
+		StatDefinitionData.STAT_MOBILITY: 0,
+		StatDefinitionData.STAT_DODGE_COOLDOWN: 0,
+		StatDefinitionData.STAT_CARRY_CAPACITY: 0,
+	}
+
 	var skill_max_hp_mult: float = 0.0
 	var skill_max_stam_mult: float = 0.0
 	var skill_regen_mult: float = 0.0
@@ -124,13 +188,28 @@ static func _accumulate_skill_bonuses(graph_logic: SkillTreeGraphLogic) -> Dicti
 	var skill_damage_red: float = 0.0
 	var skill_carry_rows: int = 0
 	var skill_melee_stam_red: float = 0.0
+
 	var skill_ranged_mult: float = 0.0
 	var skill_reload_mult: float = 0.0
+	var skill_fire_rate_mult: float = 0.0
+	var skill_mag_mult: float = 0.0
+	var skill_range_mult: float = 0.0
+	var skill_headshot_mult: float = 0.0
+	var skill_pierce_count: int = 0
+
 	var skill_spread_red: float = 0.0
 	var skill_recoil_red: float = 0.0
 	var skill_noise_red: float = 0.0
+
 	var cat_ranged_dmg_bonus: Dictionary = {}
 	var cat_reload_bonus: Dictionary = {}
+	var cat_fire_rate_bonus: Dictionary = {}
+	var cat_mag_bonus: Dictionary = {}
+	var cat_range_bonus: Dictionary = {}
+	var cat_pellets_bonus: Dictionary = {}
+	var cat_headshot_bonus: Dictionary = {}
+	var cat_pierce_bonus: Dictionary = {}
+
 	var blueprints: Array[StringName] = []
 
 	if graph_logic != null:
@@ -142,6 +221,14 @@ static func _accumulate_skill_bonuses(graph_logic: SkillTreeGraphLogic) -> Dicti
 				continue
 			var b: Dictionary = node.bonuses_per_rank
 			var r_f: float = float(rank)
+
+			# Puntos efectivos de atributo desde nodos comunes del árbol
+			tree_attr_pts[StatDefinitionData.STAT_MAX_HP] += int(b.get("stat_pts_max_hp", 0)) * rank
+			tree_attr_pts[StatDefinitionData.STAT_MAX_STAMINA] += int(b.get("stat_pts_max_stamina", 0)) * rank
+			tree_attr_pts[StatDefinitionData.STAT_STAMINA_REGEN] += int(b.get("stat_pts_stamina_regen", 0)) * rank
+			tree_attr_pts[StatDefinitionData.STAT_MOBILITY] += int(b.get("stat_pts_mobility", 0)) * rank
+			tree_attr_pts[StatDefinitionData.STAT_DODGE_COOLDOWN] += int(b.get("stat_pts_dodge_cooldown", 0)) * rank
+			tree_attr_pts[StatDefinitionData.STAT_CARRY_CAPACITY] += int(b.get("stat_pts_carry_capacity", 0)) * rank
 
 			skill_max_hp_mult += float(b.get("max_hp_mult", 0.0)) * r_f
 			skill_max_stam_mult += float(b.get("max_stamina_mult", 0.0)) * r_f
@@ -159,9 +246,20 @@ static func _accumulate_skill_bonuses(graph_logic: SkillTreeGraphLogic) -> Dicti
 				var cat: int = node.weapon_category
 				cat_ranged_dmg_bonus[cat] = float(cat_ranged_dmg_bonus.get(cat, 0.0)) + float(b.get("ranged_damage_mult", 0.0)) * r_f
 				cat_reload_bonus[cat] = float(cat_reload_bonus.get(cat, 0.0)) + float(b.get("reload_speed_mult", 0.0)) * r_f
+				cat_fire_rate_bonus[cat] = float(cat_fire_rate_bonus.get(cat, 0.0)) + float(b.get("fire_rate_mult", 0.0)) * r_f
+				cat_mag_bonus[cat] = float(cat_mag_bonus.get(cat, 0.0)) + float(b.get("magazine_size_mult", 0.0)) * r_f
+				cat_range_bonus[cat] = float(cat_range_bonus.get(cat, 0.0)) + float(b.get("max_range_mult", 0.0)) * r_f
+				cat_pellets_bonus[cat] = int(cat_pellets_bonus.get(cat, 0)) + int(b.get("pellets_bonus", 0)) * rank
+				cat_headshot_bonus[cat] = float(cat_headshot_bonus.get(cat, 0.0)) + float(b.get("headshot_damage_mult", 0.0)) * r_f
+				cat_pierce_bonus[cat] = int(cat_pierce_bonus.get(cat, 0)) + int(b.get("ranged_pierce_count", 0)) * rank
 			else:
 				skill_ranged_mult += float(b.get("ranged_damage_mult", 0.0)) * r_f
 				skill_reload_mult += float(b.get("reload_speed_mult", 0.0)) * r_f
+				skill_fire_rate_mult += float(b.get("fire_rate_mult", 0.0)) * r_f
+				skill_mag_mult += float(b.get("magazine_size_mult", 0.0)) * r_f
+				skill_range_mult += float(b.get("max_range_mult", 0.0)) * r_f
+				skill_headshot_mult += float(b.get("headshot_damage_mult", 0.0)) * r_f
+				skill_pierce_count += int(b.get("ranged_pierce_count", 0)) * rank
 
 			for k: String in FLOAT_MULTIPLIER_KEYS:
 				if b.has(k):
@@ -178,6 +276,7 @@ static func _accumulate_skill_bonuses(graph_logic: SkillTreeGraphLogic) -> Dicti
 					blueprints.append(bp)
 
 	return {
+		"tree_attr_pts": tree_attr_pts,
 		"skill_max_hp_mult": skill_max_hp_mult,
 		"skill_max_stam_mult": skill_max_stam_mult,
 		"skill_regen_mult": skill_regen_mult,
@@ -188,11 +287,22 @@ static func _accumulate_skill_bonuses(graph_logic: SkillTreeGraphLogic) -> Dicti
 		"skill_melee_stam_red": skill_melee_stam_red,
 		"skill_ranged_mult": skill_ranged_mult,
 		"skill_reload_mult": skill_reload_mult,
+		"skill_fire_rate_mult": skill_fire_rate_mult,
+		"skill_mag_mult": skill_mag_mult,
+		"skill_range_mult": skill_range_mult,
+		"skill_headshot_mult": skill_headshot_mult,
+		"skill_pierce_count": skill_pierce_count,
 		"skill_spread_red": skill_spread_red,
 		"skill_recoil_red": skill_recoil_red,
 		"skill_noise_red": skill_noise_red,
 		"cat_ranged_dmg_bonus": cat_ranged_dmg_bonus,
 		"cat_reload_bonus": cat_reload_bonus,
+		"cat_fire_rate_bonus": cat_fire_rate_bonus,
+		"cat_mag_bonus": cat_mag_bonus,
+		"cat_range_bonus": cat_range_bonus,
+		"cat_pellets_bonus": cat_pellets_bonus,
+		"cat_headshot_bonus": cat_headshot_bonus,
+		"cat_pierce_bonus": cat_pierce_bonus,
 		"float_mults": float_mults,
 		"float_adds": float_adds,
 		"int_adds": int_adds,
@@ -207,12 +317,23 @@ static func _compute_core_attributes(
 	equipment_bonuses: Dictionary
 ) -> Dictionary:
 	var neutral: int = config.stat_roll_neutral
-	var hp_roll: int = stat_logic.get_rolled_stat(StatDefinitionData.STAT_MAX_HP)
-	var stam_roll: int = stat_logic.get_rolled_stat(StatDefinitionData.STAT_MAX_STAMINA)
-	var regen_roll: int = stat_logic.get_rolled_stat(StatDefinitionData.STAT_STAMINA_REGEN)
-	var mob_roll: int = stat_logic.get_rolled_stat(StatDefinitionData.STAT_MOBILITY)
-	var carry_roll: int = stat_logic.get_rolled_stat(StatDefinitionData.STAT_CARRY_CAPACITY)
-	var dodge_roll: int = stat_logic.get_rolled_stat(StatDefinitionData.STAT_DODGE_COOLDOWN)
+	var tree_pts: Dictionary = acc["tree_attr_pts"] as Dictionary
+
+	var hp_roll: int = stat_logic.get_rolled_stat(StatDefinitionData.STAT_MAX_HP) + int(tree_pts.get(StatDefinitionData.STAT_MAX_HP, 0))
+	var stam_roll: int = stat_logic.get_rolled_stat(StatDefinitionData.STAT_MAX_STAMINA) + int(tree_pts.get(StatDefinitionData.STAT_MAX_STAMINA, 0))
+	var regen_roll: int = stat_logic.get_rolled_stat(StatDefinitionData.STAT_STAMINA_REGEN) + int(tree_pts.get(StatDefinitionData.STAT_STAMINA_REGEN, 0))
+	var mob_roll: int = stat_logic.get_rolled_stat(StatDefinitionData.STAT_MOBILITY) + int(tree_pts.get(StatDefinitionData.STAT_MOBILITY, 0))
+	var carry_roll: int = stat_logic.get_rolled_stat(StatDefinitionData.STAT_CARRY_CAPACITY) + int(tree_pts.get(StatDefinitionData.STAT_CARRY_CAPACITY, 0))
+	var dodge_roll: int = stat_logic.get_rolled_stat(StatDefinitionData.STAT_DODGE_COOLDOWN) + int(tree_pts.get(StatDefinitionData.STAT_DODGE_COOLDOWN, 0))
+
+	var eff_attr_points: Dictionary = {
+		StatDefinitionData.STAT_MAX_HP: hp_roll,
+		StatDefinitionData.STAT_MAX_STAMINA: stam_roll,
+		StatDefinitionData.STAT_STAMINA_REGEN: regen_roll,
+		StatDefinitionData.STAT_MOBILITY: mob_roll,
+		StatDefinitionData.STAT_CARRY_CAPACITY: carry_roll,
+		StatDefinitionData.STAT_DODGE_COOLDOWN: dodge_roll,
+	}
 
 	var eq_hp_bonus: float = float(equipment_bonuses.get(&"max_hp_bonus", 0.0))
 	var eq_stam_bonus: float = float(equipment_bonuses.get(&"max_stamina_bonus", 0.0))
@@ -251,7 +372,7 @@ static func _compute_core_attributes(
 	)
 
 	var carry_pts: int = stat_logic.get_clamped_upgrade_level(StatDefinitionData.STAT_CARRY_CAPACITY)
-	var carry_roll_bonus: int = 1 if carry_roll >= config.carry_roll_bonus_threshold else 0
+	var carry_roll_bonus: int = (1 if carry_roll >= config.carry_roll_bonus_threshold else 0) + (1 if carry_roll >= config.carry_roll_bonus_threshold_2 else 0)
 	var carry_pts_bonus: int = carry_pts / maxi(1, config.carry_points_per_row)
 	var clamped_skill_carry_rows: int = clampi(int(acc["skill_carry_rows"]), 0, config.max_carry_skill_rows)
 	var carry_stat_rows_bonus: int = carry_roll_bonus + carry_pts_bonus + clamped_skill_carry_rows
@@ -289,4 +410,6 @@ static func _compute_core_attributes(
 		"carry_stat_rows_bonus": carry_stat_rows_bonus,
 		"carry_grid_rows": carry_grid_rows,
 		"dodge_cooldown": dodge_cooldown,
+		"tree_attribute_points": tree_pts,
+		"effective_attribute_points": eff_attr_points,
 	}

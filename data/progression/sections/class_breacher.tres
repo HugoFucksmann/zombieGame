@@ -32,7 +32,7 @@ script = ExtResource("2_node")
 skill_id = &"breacher_l1"
 display_name = "Pecho de Hierro"
 branch_name = "Escopetas · Común"
-description = "+6% vida máxima (provisorio)."
+description = "+1 pt efectivo de Vida Máxima."
 tier = 1
 max_rank = 1
 node_type = 0
@@ -49,7 +49,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_hp_mult": 0.06
+"stat_pts_max_hp": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -58,7 +58,7 @@ script = ExtResource("2_node")
 skill_id = &"breacher_l2"
 display_name = "Guarda Pesada"
 branch_name = "Escopetas · Común"
-description = "+3% reducción de daño y +5% daño melee (provisorio)."
+description = "+3% mitigación de daño y +6% daño cuerpo a cuerpo."
 tier = 2
 max_rank = 1
 node_type = 1
@@ -76,7 +76,7 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "damage_reduction_pct": 0.03,
-"melee_damage_mult": 0.05
+"melee_damage_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -85,7 +85,7 @@ script = ExtResource("2_node")
 skill_id = &"breacher_l3"
 display_name = "Cinturón de Carga"
 branch_name = "Escopetas · Común"
-description = "+1 fila de capacidad de carga (provisorio)."
+description = "+2 pts efectivos de Capacidad de Carga."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -102,7 +102,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"carry_grid_rows": 1.0
+"stat_pts_carry_capacity": 2
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -111,7 +111,7 @@ script = ExtResource("2_node")
 skill_id = &"breacher_r1"
 display_name = "Manejo Robusto"
 branch_name = "Escopetas · Común"
-description = "-8% retroceso (provisorio)."
+description = "-8% retroceso en armas a distancia."
 tier = 1
 max_rank = 1
 node_type = 0
@@ -137,7 +137,7 @@ script = ExtResource("2_node")
 skill_id = &"breacher_r2"
 display_name = "Tubo Táctico"
 branch_name = "Escopetas · Común"
-description = "+6% recarga global y +5% daño a distancia global (provisorio)."
+description = "+8% velocidad de recarga y -6% dispersión."
 tier = 2
 max_rank = 1
 node_type = 0
@@ -154,8 +154,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"reload_speed_mult": 0.06,
-"ranged_damage_mult": 0.05
+"reload_speed_mult": 0.08,
+"spread_reduction_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -164,7 +164,7 @@ script = ExtResource("2_node")
 skill_id = &"breacher_r3"
 display_name = "Reserva de Cartuchos"
 branch_name = "Escopetas · Común"
-description = "+12% munición recogida y +5% vida máxima (provisorio)."
+description = "+12% munición encontrada y +1 pt efectivo de Vida."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -182,7 +182,7 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "extra_ammo_mult": 0.12,
-"max_hp_mult": 0.05
+"stat_pts_max_hp": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -191,7 +191,7 @@ script = ExtResource("2_node")
 skill_id = &"breacher_hub"
 display_name = "Carga de Choque"
 branch_name = "Escopetas · Unión"
-description = "+8% vida máxima, +3% reducción de daño y -8% retroceso (provisorio)."
+description = "+1 pt efectivo de Vida, +3% mitigación de daño y -8% retroceso."
 tier = 2
 max_rank = 1
 node_type = 1
@@ -208,7 +208,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_hp_mult": 0.08,
+"stat_pts_max_hp": 1,
 "damage_reduction_pct": 0.03,
 "recoil_reduction_mult": 0.08
 }
@@ -219,7 +219,7 @@ script = ExtResource("2_node")
 skill_id = &"breacher_a1"
 display_name = "Posta Pesada"
 branch_name = "Escopetas · Ariete de Plomo"
-description = "+8% daño con escopeta (provisorio)."
+description = "+8% daño con Escopetas."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -243,9 +243,9 @@ unlocked_blueprints = Array[StringName]([])
 [sub_resource type="Resource" id="Skill_10"]
 script = ExtResource("2_node")
 skill_id = &"breacher_a2"
-display_name = "Boca Estrecha"
+display_name = "Cañón Largo y Choke"
 branch_name = "Escopetas · Ariete de Plomo"
-description = "-12% dispersión con escopeta (provisorio)."
+description = "+22% alcance máximo y -14% dispersión con Escopetas."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -262,16 +262,17 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"spread_reduction_mult": 0.12
+"max_range_mult": 0.22,
+"spread_reduction_mult": 0.14
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_11"]
 script = ExtResource("2_node")
 skill_id = &"breacher_a3"
-display_name = "Perdigón Brutal"
+display_name = "Cartucho Doble Carga"
 branch_name = "Escopetas · Ariete de Plomo"
-description = "+12% desmembramiento y +10% derribo con escopeta (provisorio)."
+description = "+1 perdigón por disparo y +12% velocidad de recarga con Escopetas."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -288,17 +289,17 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"dismember_bonus": 0.12,
-"knockdown_bonus": 0.1
+"pellets_bonus": 1,
+"reload_speed_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_12"]
 script = ExtResource("2_node")
 skill_id = &"breacher_an"
-display_name = "Choke Cerrado"
+display_name = "Tubo Extendido"
 branch_name = "Escopetas · Ariete de Plomo"
-description = "+8% daño y +10% recarga con escopeta (provisorio)."
+description = "+8% daño, +25% capacidad de cargador y +15% derribo con Escopetas."
 tier = 4
 max_rank = 1
 node_type = 1
@@ -316,7 +317,8 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "ranged_damage_mult": 0.08,
-"reload_speed_mult": 0.1
+"magazine_size_mult": 0.25,
+"knockdown_bonus": 0.15
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -325,7 +327,7 @@ script = ExtResource("2_node")
 skill_id = &"breacher_ka"
 display_name = "Impacto Demoledor"
 branch_name = "Escopetas · Ariete de Plomo"
-description = "A quemarropa (<5 m) las escopetas hacen +30% daño y aplican derribo extra (provisorio)."
+description = "+2 perdigones adicionales por disparo, +30% daño a quemarropa y +25% desmembramiento."
 tier = 5
 max_rank = 1
 node_type = 2
@@ -342,8 +344,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
+"pellets_bonus": 2,
 "point_blank_damage_mult": 0.3,
-"knockdown_bonus": 0.3,
 "dismember_bonus": 0.25
 }
 unlocked_blueprints = Array[StringName]([])
@@ -353,7 +355,7 @@ script = ExtResource("2_node")
 skill_id = &"breacher_b1"
 display_name = "Cartucho de Choque"
 branch_name = "Escopetas · Vanguardia Blindada"
-description = "+7% daño con escopeta y +10% desmembramiento (provisorio)."
+description = "+8% daño y +12% desmembramiento con Escopetas."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -370,8 +372,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.07,
-"dismember_bonus": 0.1
+"ranged_damage_mult": 0.08,
+"dismember_bonus": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -380,7 +382,7 @@ script = ExtResource("2_node")
 skill_id = &"breacher_b2"
 display_name = "Chasis de Asalto"
 branch_name = "Escopetas · Vanguardia Blindada"
-description = "+8% vida máxima (provisorio)."
+description = "+2 pts efectivos de Vida Máxima."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -397,7 +399,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_hp_mult": 0.08
+"stat_pts_max_hp": 2
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -406,7 +408,7 @@ script = ExtResource("2_node")
 skill_id = &"breacher_b3"
 display_name = "Hombrera Pesada"
 branch_name = "Escopetas · Vanguardia Blindada"
-description = "+4% reducción de daño y +8% regeneración de stamina (provisorio)."
+description = "+4% mitigación de daño y +1 pt efectivo de Recuperación."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -424,7 +426,7 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "damage_reduction_pct": 0.04,
-"stamina_regen_mult": 0.08
+"stat_pts_stamina_regen": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -433,7 +435,7 @@ script = ExtResource("2_node")
 skill_id = &"breacher_bn"
 display_name = "Escudo Frontal"
 branch_name = "Escopetas · Vanguardia Blindada"
-description = "+8% vida máxima y +4% reducción de daño (provisorio)."
+description = "+2 pts efectivos de Vida y +4% mitigación de daño."
 tier = 4
 max_rank = 1
 node_type = 1
@@ -450,7 +452,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_hp_mult": 0.08,
+"stat_pts_max_hp": 2,
 "damage_reduction_pct": 0.04
 }
 unlocked_blueprints = Array[StringName]([])
@@ -460,7 +462,7 @@ script = ExtResource("2_node")
 skill_id = &"breacher_kb"
 display_name = "Coraza Reactiva"
 branch_name = "Escopetas · Vanguardia Blindada"
-description = "Recibís -20% de daño contra golpes cuerpo a cuerpo de zombis (provisorio)."
+description = "-20% daño cuerpo a cuerpo recibido y +4% mitigación de daño."
 tier = 5
 max_rank = 1
 node_type = 2

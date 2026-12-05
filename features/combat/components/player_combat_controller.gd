@@ -297,6 +297,7 @@ func _on_character_stats_updated(char_id: StringName, stats: Dictionary) -> void
 	_roster_state.apply_effective_stats_for_active(
 		char_id, stats, health_component.logic, stamina, _mods, dodge
 	)
+	_arsenal.apply_combat_stats(_mods)
 	EventBus.character_vitals_updated.emit(
 		entity_id, health_component.logic.current_hp, health_component.logic.max_hp
 	)

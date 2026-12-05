@@ -2,7 +2,7 @@ class_name CombatBallisticsUtils
 extends RefCounted
 
 ## Utilidades y constantes físicas compartidas de balística hitscan y proyectiles en core/.
-## Evita duplicar raycasts, eventos de impacto MID y parámetros físicos de virotes entre módulos.
+## Evita duplicar raycasts, eventos de impacto MID, perforación y parámetros de virotes entre módulos.
 
 const HITSCAN_COLLISION_MASK: int = 1 | 4 | 8
 
@@ -51,30 +51,60 @@ static func resolve_hitscan_ray(
 	shooter_id: StringName,
 	weapon_id: StringName,
 	damage: float,
-	emit_mid_shot: bool = true
+	emit_mid_shot: bool = true,
+	pierce_count: int = 0
 ) -> Dictionary:
 	var dir_norm: Vector3 = fire_dir.normalized()
 	var fire_end: Vector3 = fire_origin + dir_norm * max_range
-	var hit: Dictionary = ObstacleProbeUtils.cast_ray(
-		space_state, fire_origin, fire_end, exclude_rids, HITSCAN_COLLISION_MASK
-	)
+	var max_entity_hits: int = 1 + maxi(0, pierce_count)
 
-	var hit_any: bool = not hit.is_empty()
+	var local_excludes: Array[RID] = exclude_rids.duplicate()
+	var cur_origin: Vector3 = fire_origin
+	var hit_any: bool = false
 	var hit_entity: bool = false
 	var mid_hit: bool = false
 	var impact_pos: Vector3 = fire_end
-	var effective_mid_range: float = max_range
+	var entities_hit: int = 0
+	var blocked_by_geometry: bool = false
 
-	if hit_any:
+	while entities_hit < max_entity_hits:
+		var hit: Dictionary = ObstacleProbeUtils.cast_ray(
+			space_state, cur_origin, fire_end, local_excludes, HITSCAN_COLLISION_MASK
+		)
+		if hit.is_empty():
+			break
+
+		hit_any = true
 		impact_pos = hit["position"] as Vector3
-		effective_mid_range = fire_origin.distance_to(impact_pos)
 		var collider: Object = hit["collider"]
-		if collider != null and collider.has_meta(EntityTags.META_ENTITY_ID):
-			var target_id: StringName = collider.get_meta(EntityTags.META_ENTITY_ID)
-			if target_id != shooter_id:
-				hit_entity = true
-				EventBus.damage_requested.emit(target_id, damage, shooter_id, impact_pos, false)
+		if collider == null or not collider.has_meta(EntityTags.META_ENTITY_ID):
+			blocked_by_geometry = true
+			break
 
+		var target_id: StringName = collider.get_meta(EntityTags.META_ENTITY_ID)
+		if target_id != shooter_id:
+			hit_entity = true
+			entities_hit += 1
+			EventBus.damage_requested.emit(target_id, damage, shooter_id, impact_pos, false)
+
+		if entities_hit >= max_entity_hits:
+			break
+
+		var hit_rid_var: Variant = hit.get("rid", null)
+		if hit_rid_var is RID:
+			var hit_rid: RID = hit_rid_var as RID
+			if not local_excludes.has(hit_rid):
+				local_excludes.append(hit_rid)
+		elif collider is CollisionObject3D:
+			var co_rid: RID = (collider as CollisionObject3D).get_rid()
+			if not local_excludes.has(co_rid):
+				local_excludes.append(co_rid)
+
+		cur_origin = impact_pos + dir_norm * 0.08
+		if (cur_origin - fire_origin).dot(dir_norm) >= max_range:
+			break
+
+	var effective_mid_range: float = fire_origin.distance_to(impact_pos) if blocked_by_geometry else max_range
 	if emit_mid_shot and not hit_entity and effective_mid_range > 0.0:
 		var mid_state := {"hit": false, "pos": impact_pos}
 		var mid_cb := func(hit_shooter_id: StringName, mid_pos: Vector3) -> void:
@@ -95,4 +125,5 @@ static func resolve_hitscan_ray(
 		"hit_any": hit_any,
 		"hit_entity": hit_entity,
 		"mid_hit": mid_hit,
+		"entities_hit": entities_hit,
 	}

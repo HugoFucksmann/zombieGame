@@ -1,18 +1,20 @@
 class_name CrossbowBoltProjectile
 extends Node3D
 
-## Virote físico de ballesta/arco con caída balística leve y detección continua por raycast.
+## Virote físico de ballesta/arco con caída balística leve, perforación opcional y detección continua por raycast.
 
 var shooter_id: StringName = &""
 var damage: float = 78.0
 var speed: float = CombatBallisticsUtils.CROSSBOW_BOLT_SPEED
 var gravity: float = CombatBallisticsUtils.CROSSBOW_BOLT_GRAVITY
 var max_range: float = 90.0
+var pierce_count: int = 0
 var exclude_rids: Array[RID] = []
 
 var _velocity: Vector3 = Vector3.ZERO
 var _traveled: float = 0.0
 var _stuck: bool = false
+var _hits_remaining: int = 1
 var _life_timer: float = CombatBallisticsUtils.CROSSBOW_BOLT_MAX_LIFE
 var _mid_hit_received: bool = false
 var _mid_hit_pos: Vector3 = Vector3.ZERO
@@ -25,7 +27,8 @@ static func spawn(
 	p_shooter_id: StringName,
 	p_damage: float,
 	p_max_range: float,
-	p_exclude: Array[RID] = []
+	p_exclude: Array[RID] = [],
+	p_pierce_count: int = 0
 ) -> CrossbowBoltProjectile:
 	if parent == null:
 		return null
@@ -33,7 +36,9 @@ static func spawn(
 	bolt.shooter_id = p_shooter_id
 	bolt.damage = p_damage
 	bolt.max_range = p_max_range
-	bolt.exclude_rids = p_exclude
+	bolt.pierce_count = maxi(0, p_pierce_count)
+	bolt._hits_remaining = 1 + bolt.pierce_count
+	bolt.exclude_rids = p_exclude.duplicate()
 	bolt._velocity = direction.normalized() * bolt.speed
 	parent.add_child(bolt)
 	bolt.global_position = origin
@@ -103,20 +108,33 @@ func _physics_process(delta: float) -> void:
 		_mid_hit_pos = Vector3.ZERO
 		EventBus.projectile_segment_stepped.emit(get_instance_id(), shooter_id, prev_pos, seg_end, damage)
 		if _mid_hit_received:
-			global_position = _mid_hit_pos
-			_stuck = true
-			set_physics_process(false)
-			queue_free()
-			return
+			_hits_remaining -= 1
+			if _hits_remaining <= 0:
+				global_position = _mid_hit_pos
+				_stuck = true
+				set_physics_process(false)
+				queue_free()
+				return
 
 	if hit_any:
-		global_position = seg_end
-		_stuck = true
-		_life_timer = CombatBallisticsUtils.CROSSBOW_BOLT_STICK_LIFE
 		if hit_entity:
 			var collider_ent: Object = hit["collider"]
 			var target_id: StringName = collider_ent.get_meta(EntityTags.META_ENTITY_ID)
 			EventBus.damage_requested.emit(target_id, damage, shooter_id, seg_end, false)
+			_hits_remaining -= 1
+			if _hits_remaining > 0:
+				var hit_rid_var: Variant = hit.get("rid", null)
+				if hit_rid_var is RID:
+					exclude_rids.append(hit_rid_var as RID)
+				elif collider_ent is CollisionObject3D:
+					exclude_rids.append((collider_ent as CollisionObject3D).get_rid())
+				var dir_n: Vector3 = step_vec.normalized() if step_vec.length_squared() > 0.00001 else Vector3.FORWARD
+				global_position = seg_end + dir_n * 0.08
+				_traveled += seg_end.distance_to(prev_pos)
+				return
+		global_position = seg_end
+		_stuck = true
+		_life_timer = CombatBallisticsUtils.CROSSBOW_BOLT_STICK_LIFE
 		return
 
 	global_position = next_pos

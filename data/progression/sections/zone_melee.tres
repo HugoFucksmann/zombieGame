@@ -139,7 +139,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_mel_a3"
 display_name = "Golpe Incisivo"
 branch_name = "Melee"
-description = "-12% coste de stamina melee y +12% desmembramiento (provisorio)."
+description = "-12% coste de stamina cuerpo a cuerpo y +12% desmembramiento."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -156,7 +156,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"melee_stamina_cost_mult": -0.12,
+"melee_stamina_cost_mult": 0.12,
 "dismember_bonus": 0.12
 }
 unlocked_blueprints = Array[StringName]([])

@@ -4,9 +4,25 @@ extends Node
 ## Servicio de combate responsable de instanciar proyectiles físicos (p. ej. virotes de ballesta)
 ## desacoplado de los efectos puramente visuales (`CombatVfxService`) y de `community/`.
 
+var _shooter_stats: Dictionary = {} # char_id -> CombatStatsSnapshot
+
 
 func _ready() -> void:
 	EventBus.projectile_spawn_requested.connect(_on_projectile_spawn_requested)
+	EventBus.character_effective_stats_updated.connect(_on_character_effective_stats_updated)
+	EventBus.world_state_reset.connect(_on_world_state_reset)
+
+
+func _on_character_effective_stats_updated(char_id: StringName, stats_snapshot: Dictionary) -> void:
+	var snap: CombatStatsSnapshot = _shooter_stats.get(char_id, null) as CombatStatsSnapshot
+	if snap == null:
+		snap = CombatStatsSnapshot.new()
+		_shooter_stats[char_id] = snap
+	snap.apply(stats_snapshot)
+
+
+func _on_world_state_reset() -> void:
+	_shooter_stats.clear()
 
 
 func _on_projectile_spawn_requested(
@@ -25,6 +41,8 @@ func _on_projectile_spawn_requested(
 	if resolved_excludes.is_empty() and shooter_id != &"":
 		resolved_excludes = _find_shooter_exclude_rids(shooter_id)
 	if weapon_id == &"crossbow" or weapon_id == &"":
+		var snap: CombatStatsSnapshot = _shooter_stats.get(shooter_id, null) as CombatStatsSnapshot
+		var pierce: int = snap.get_pierce_count(RangedWeaponData.WeaponCategory.BOW_CROSSBOW) if snap != null else 0
 		CrossbowBoltProjectile.spawn(
 			scene_root,
 			origin,
@@ -32,7 +50,8 @@ func _on_projectile_spawn_requested(
 			shooter_id,
 			damage,
 			max_range,
-			resolved_excludes
+			resolved_excludes,
+			pierce
 		)
 
 

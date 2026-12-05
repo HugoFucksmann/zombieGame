@@ -6,9 +6,9 @@
 [sub_resource type="Resource" id="Skill_1"]
 script = ExtResource("2_node")
 skill_id = &"zone_dist_1"
-display_name = "Balística General"
+display_name = "Estabilización Base"
 branch_name = "Distancia"
-description = "+6% daño a distancia global (provisorio)."
+description = "-8% retroceso en todas las armas a distancia."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -25,7 +25,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.06
+"recoil_reduction_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -34,7 +34,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_dist_2"
 display_name = "Recarga Mecánica"
 branch_name = "Distancia"
-description = "+8% velocidad de recarga global y -6% retroceso (provisorio)."
+description = "+8% velocidad de recarga y -8% dispersión global."
 tier = 4
 max_rank = 1
 node_type = 1
@@ -52,16 +52,16 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "reload_speed_mult": 0.08,
-"recoil_reduction_mult": 0.06
+"spread_reduction_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_3"]
 script = ExtResource("2_node")
 skill_id = &"zone_dist_3"
-display_name = "Arma Secundaria"
+display_name = "Munición Seleccionada"
 branch_name = "Distancia"
-description = "+8% daño con pistola y -6% dispersión (provisorio)."
+description = "+12% munición encontrada y -8% dispersión global."
 tier = 4
 max_rank = 1
 node_type = 0
@@ -73,13 +73,13 @@ cluster_radius = 0.0
 graph_pos = Vector2(120.1, -312.7)
 neighbor_ids = Array[StringName]([&"zone_dist_2", &"hex1_0"])
 is_starting_node = false
-weapon_category = 2
+weapon_category = -1
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.08,
-"spread_reduction_mult": 0.06
+"extra_ammo_mult": 0.12,
+"spread_reduction_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -88,7 +88,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_dist_a1"
 display_name = "Ojo Calibrado"
 branch_name = "Distancia"
-description = "+6% daño a distancia global (provisorio)."
+description = "-8% retroceso y -8% dispersión en todas las armas a distancia."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -105,7 +105,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.06
+"recoil_reduction_mult": 0.08,
+"spread_reduction_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -114,7 +115,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_dist_a2"
 display_name = "Reserva de Cartuchos"
 branch_name = "Distancia"
-description = "+10% munición extra recogida (provisorio)."
+description = "+15% munición encontrada en el mundo."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -131,7 +132,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"extra_ammo_mult": 0.1
+"extra_ammo_mult": 0.15
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -140,7 +141,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_dist_a3"
 display_name = "Freno de Boca"
 branch_name = "Distancia"
-description = "-10% retroceso y -8% dispersión global (provisorio)."
+description = "+12% velocidad de recarga y -8% retroceso en todas las armas."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -157,8 +158,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"recoil_reduction_mult": 0.1,
-"spread_reduction_mult": 0.08
+"reload_speed_mult": 0.12,
+"recoil_reduction_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -167,7 +168,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_dist_an"
 display_name = "Mira Letal"
 branch_name = "Distancia"
-description = "+10% daño por headshot y +5% daño a distancia (provisorio)."
+description = "+10% daño a la cabeza y -10% dispersión en todas las armas."
 tier = 4
 max_rank = 1
 node_type = 1
@@ -185,16 +186,16 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "headshot_damage_mult": 0.1,
-"ranged_damage_mult": 0.05
+"spread_reduction_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_8"]
 script = ExtResource("2_node")
 skill_id = &"zone_dist_ka"
-display_name = "Disparo Perforante"
+display_name = "Precisión Magistral"
 branch_name = "Distancia"
-description = "Los proyectiles perforan +1 zombi en línea (provisorio)."
+description = "+15% daño en disparos a la cabeza y +8% daño a distancia global."
 tier = 5
 max_rank = 1
 node_type = 2
@@ -211,8 +212,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_pierce_count": 1,
-"ranged_damage_mult": 0.05
+"headshot_damage_mult": 0.15,
+"ranged_damage_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 

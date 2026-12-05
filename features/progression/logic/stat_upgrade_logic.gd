@@ -1,14 +1,14 @@
 class_name StatUpgradeLogic
 extends RefCounted
 
-## Gestión de tirada inicial 4d6 (fusiona el antiguo StatRollerLogic) y mejora de los 7 stats comunes.
+## Gestión de tirada inicial 3..20 con rareza y mejora directa de los 7 stats comunes.
 
 static var STAT_ORDER: Array[StringName] = StatDefinitionData.ROLLED_STAT_ORDER
 static var ALL_STAT_ORDER: Array[StringName] = StatDefinitionData.STAT_ORDER
 static var STAT_LABELS: Dictionary = StatDefinitionData.STAT_LABELS
 
 var config: ProgressionConfigData
-var rolled_base_stats: Dictionary = {} # StringName -> int (3..18 para los 6 tirados)
+var rolled_base_stats: Dictionary = {} # StringName -> int (3..20 para los 6 tirados)
 var stat_upgrade_levels: Dictionary = {} # StringName -> int
 
 
@@ -18,12 +18,12 @@ func _init(p_config: ProgressionConfigData = null, p_rolled_stats: Dictionary = 
 
 
 static func roll_all_stats(rng: RandomNumberGenerator = null) -> Dictionary:
-	return StatDefinitionData.roll_all_4d6(rng)
+	return StatDefinitionData.roll_all_3d6_rare_20(rng)
 
 
 static func roll_single_stat(rng: RandomNumberGenerator = null) -> int:
-	## 4d6 descartando el menor (rango 3..18, media ~12.2, clásico Baldur's Gate).
-	return StatDefinitionData.roll_4d6_drop_lowest(rng)
+	## 3d6 + impulso raro en tiradas altas (rango 3..20).
+	return StatDefinitionData.roll_3d6_rare_20(rng)
 
 
 static func get_total_score(rolled_stats: Dictionary) -> int:

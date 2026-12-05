@@ -20,6 +20,7 @@ var _ranged_catalog: Dictionary = {} # weapon_id -> RangedWeaponData
 var _melee_catalog: Dictionary = {} # weapon_id -> MeleeWeaponData
 var _slot_inventory_indices: Array[int] = []
 var _loadout_char_id: StringName = &""
+var _last_stats: CombatStatsSnapshot = null
 
 
 func setup(ranged_weapons: Array[RangedWeaponData], melee_weapons: Array[MeleeWeaponData]) -> void:
@@ -110,6 +111,21 @@ func invalidate_loadout() -> void:
 	_loadout_char_id = &""
 
 
+func apply_combat_stats(stats: CombatStatsSnapshot) -> void:
+	_last_stats = stats
+	if stats == null:
+		return
+	for wl: RangedWeaponLogic in ranged_slots:
+		if wl == null or wl.data == null:
+			continue
+		var cat: int = int(wl.data.category)
+		wl.apply_character_multipliers(
+			stats.get_fire_rate_mult(cat),
+			stats.get_magazine_size_mult(cat),
+			stats.get_max_range_mult(cat)
+		)
+
+
 func cycle_melee() -> bool:
 	if melee_slots.size() <= 1:
 		return false
@@ -158,6 +174,7 @@ func apply_loadout(loadout: Dictionary, char_id: StringName) -> Dictionary:
 		if melee_list_changed:
 			_rebuild_melee_slots(owned_melee_ids)
 		_select_from_loadout(loadout)
+		apply_combat_stats(_last_stats)
 		var cur_melee_w: MeleeWeaponLogic = active_melee()
 		var cur_melee: StringName = cur_melee_w.data.weapon_id if cur_melee_w != null else &""
 		# Añadir un arma melee a la lista no reemplaza la activa: no hace falta rehacer los visuales
@@ -176,6 +193,7 @@ func apply_loadout(loadout: Dictionary, char_id: StringName) -> Dictionary:
 	active_ranged_index = 0
 	active_melee_index = 0
 	_select_from_loadout(loadout)
+	apply_combat_stats(_last_stats)
 	return {"armor_changed": armor_changed, "refresh_weapons": true}
 
 

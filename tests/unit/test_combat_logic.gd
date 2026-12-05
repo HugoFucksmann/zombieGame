@@ -590,12 +590,38 @@ func _test_shared_core_weapon_and_loadout_utils() -> void:
 		var eff: Dictionary = pistol.compute_effective_stats([mod_ext], false)
 		assert_eq(int(eff["magazine_size"]), pistol.magazine_size + mod_ext.magazine_size_bonus, "RangedWeaponData applies magazine mod bonus")
 
-	# 2) CombatStatsSnapshot y CombatBallisticsUtils
+	# 2) CombatStatsSnapshot, RangedWeaponRuntime y CombatBallisticsUtils
 	var snap := CombatStatsSnapshot.new()
-	snap.apply({"ranged_damage_mult": 1.25, "ranged_category_damage_mult": {2: 1.4}, "noise_mult": 0.01})
+	snap.apply({
+		"ranged_damage_mult": 1.25,
+		"ranged_category_damage_mult": {2: 1.4},
+		"ranged_category_fire_rate_mult": {5: 1.25},
+		"ranged_category_magazine_mult": {4: 1.25},
+		"ranged_category_range_mult": {0: 1.22},
+		"ranged_category_pellets_bonus": {0: 3},
+		"ranged_category_headshot_mult": {1: 1.30},
+		"ranged_category_pierce_count": {4: 2, 1: 3},
+		"noise_mult": 0.01,
+	})
 	assert_near(snap.get_ranged_damage_mult(2), 1.4, 0.001, "category damage mult overrides generic ranged mult")
 	assert_near(snap.get_ranged_damage_mult(4), 1.25, 0.001, "falls back to generic ranged damage mult")
+	assert_near(snap.get_fire_rate_mult(5), 1.25, 0.001, "resolves category fire_rate_mult")
+	assert_near(snap.get_magazine_size_mult(4), 1.25, 0.001, "resolves category magazine_size_mult")
+	assert_near(snap.get_max_range_mult(0), 1.22, 0.001, "resolves category max_range_mult")
+	assert_eq(snap.get_pellets_bonus(0), 3, "resolves shotgun pellets_bonus")
+	assert_near(snap.get_headshot_damage_mult(1), 1.30, 0.001, "resolves sniper headshot_damage_mult")
+	assert_eq(snap.get_pierce_count(4), 2, "resolves rifle pierce count")
+	assert_eq(snap.get_pierce_count(2), 0, "pistol has 0 pierce by default")
 	assert_near(snap.get_effective_noise_mult(), 0.05, 0.001, "clamps minimum noise mult cleanly")
+
+	var rt := RangedWeaponRuntime.new()
+	rt.apply_effective_stats({"damage": 30.0, "fire_rate": 10.0, "magazine_size": 20, "max_range": 100.0}, false)
+	rt.apply_character_multipliers(1.20, 1.25, 1.15)
+	assert_near(rt.effective_fire_rate, 12.0, 0.01, "applies character fire_rate_mult")
+	assert_eq(rt.effective_magazine_size, 25, "applies character magazine_size_mult")
+	assert_near(rt.effective_max_range, 115.0, 0.01, "applies character max_range_mult")
+	rt.apply_effective_stats({"damage": 35.0, "fire_rate": 10.0, "magazine_size": 20, "max_range": 100.0}, false)
+	assert_eq(rt.effective_magazine_size, 25, "preserves character multipliers after mod recalculation")
 
 	var hp_adj: Dictionary = CombatStatsSnapshot.apply_max_hp_delta(130.0, 70.0, 100.0)
 	assert_near(float(hp_adj["current_hp"]), 100.0, 0.01, "max_hp increase adds delta to current_hp")
