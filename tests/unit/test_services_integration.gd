@@ -277,12 +277,14 @@ func _test_menu_router_windows_and_pause() -> void:
 	var inv_ctrl := Control.new()
 	var pause_ctrl := Control.new()
 	var safe_ctrl := Control.new()
-	var allow_safe: bool = false
+	var state := {
+		"allow_safe": false,
+		"inv_open_cb_calls": 0,
+		"inv_close_cb_calls": 0,
+	}
 	var open_events: Array[StringName] = []
 	var close_events: Array[StringName] = []
 	var denied_events: Array[StringName] = []
-	var inv_open_cb_calls: int = 0
-	var inv_close_cb_calls: int = 0
 
 	router.window_opened.connect(func(wid: StringName, _kind: int) -> void: open_events.append(wid))
 	router.window_closed.connect(func(wid: StringName, _kind: int) -> void: close_events.append(wid))
@@ -291,12 +293,12 @@ func _test_menu_router_windows_and_pause() -> void:
 	router.register_window(
 		&"inv", inv_ctrl, MenuRouter.WindowKind.LIVE_OVERLAY,
 		Callable(),
-		func() -> void: inv_open_cb_calls += 1,
-		func() -> void: inv_close_cb_calls += 1
+		func() -> void: state["inv_open_cb_calls"] = int(state["inv_open_cb_calls"]) + 1,
+		func() -> void: state["inv_close_cb_calls"] = int(state["inv_close_cb_calls"]) + 1
 	)
 	router.register_window(
 		&"safe_panel", safe_ctrl, MenuRouter.WindowKind.FULLSCREEN_SAFE,
-		func() -> bool: return allow_safe
+		func() -> bool: return bool(state["allow_safe"])
 	)
 	router.register_window(&"pause", pause_ctrl, MenuRouter.WindowKind.PAUSE_MODAL)
 
@@ -311,7 +313,7 @@ func _test_menu_router_windows_and_pause() -> void:
 	# Live overlay no pausa el árbol
 	assert_true(router.open_window(&"inv"), "opens live overlay window")
 	assert_true(inv_ctrl.visible and router.is_open(&"inv"), "marks live overlay visible and active")
-	assert_eq(inv_open_cb_calls, 1, "invokes on_open callback")
+	assert_eq(int(state["inv_open_cb_calls"]), 1, "invokes on_open callback")
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	if tree != null:
 		assert_false(tree.paused, "LIVE_OVERLAY does not pause SceneTree")
@@ -319,7 +321,7 @@ func _test_menu_router_windows_and_pause() -> void:
 	# Abrir otra ventana cierra la anterior y PAUSE_MODAL pausa el árbol
 	assert_true(router.open_window(&"pause"), "opens pause modal window")
 	assert_false(inv_ctrl.visible, "opening pause modal closes previous window")
-	assert_eq(inv_close_cb_calls, 1, "invokes on_close on previous window")
+	assert_eq(int(state["inv_close_cb_calls"]), 1, "invokes on_close on previous window")
 	assert_true(pause_ctrl.visible and router.get_active_kind() == MenuRouter.WindowKind.PAUSE_MODAL, "pause modal becomes active")
 	if tree != null:
 		assert_true(tree.paused, "PAUSE_MODAL pauses SceneTree")
@@ -330,7 +332,7 @@ func _test_menu_router_windows_and_pause() -> void:
 	if tree != null:
 		assert_false(tree.paused, "closing pause modal unpauses SceneTree")
 
-	allow_safe = true
+	state["allow_safe"] = true
 	assert_true(router.toggle_window(&"safe_panel"), "opens FULLSCREEN_SAFE once safety_check passes")
 	assert_eq(open_events, [&"inv", &"pause", &"safe_panel"], "emits window_opened sequence cleanly")
 	assert_eq(close_events, [&"inv", &"pause"], "emits window_closed sequence cleanly")

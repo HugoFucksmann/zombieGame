@@ -5,6 +5,14 @@ extends SceneTree
 
 
 func _initialize() -> void:
+	_run_all.call_deferred()
+
+
+func _run_all() -> void:
+	# Esperar un frame asegura que `root` y los autoloads (EventBus) estén dentro del árbol
+	# antes de montar servicios/nodos de integración y habilitar `get_tree()` / `_ready()`.
+	await process_frame
+
 	var suite_paths: Array[String] = [
 		"res://tests/unit/test_core.gd",
 		"res://tests/unit/test_combat_logic.gd",
@@ -29,6 +37,10 @@ func _initialize() -> void:
 		suite.run()
 		total_passed += suite.passed
 		all_failures.append_array(suite.failures)
+
+	# Vaciar nodos liberados con `queue_free()` durante las pruebas de integración antes de salir.
+	await process_frame
+	await process_frame
 
 	print("=== Tests completados: %d aserciones OK, %d fallos ===" % [total_passed, all_failures.size()])
 	for fail_msg: String in all_failures:
