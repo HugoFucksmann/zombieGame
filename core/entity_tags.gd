@@ -108,4 +108,7 @@ static func get_actor_aim_forward(node: Node3D) -> Vector3:
 	if node == null:
 		return Vector3.FORWARD
 	var dir_val: Variant = node.get(&"aim_forward_dir")
-	return (dir_val as Vector3) if (dir_val is Vector3) else (-node.global_basis.z)
+	if dir_val is Vector3:
+		return dir_val as Vector3
+	var basis_ref: Basis = node.global_basis if node.is_inside_tree() else node.basis
+	return -basis_ref.z
