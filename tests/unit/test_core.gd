@@ -132,6 +132,7 @@ func _test_game_settings_and_clamping() -> void:
 
 	var saved: Dictionary = GameSettings.save_settings({
 		"fps_limit": 99,
+		"gamma": 2.0,
 		"mouse_sensitivity": 10.0,
 		"aim_sensitivity": 0.01,
 		"invert_y": true,
@@ -144,6 +145,7 @@ func _test_game_settings_and_clamping() -> void:
 
 	GameSettings.apply_to_runtime(saved, null)
 	assert_eq(Engine.max_fps, GameSettings.FPS_CAPS[GameSettings.FPS_CAPS.size() - 1], "clamps fps_limit index to max cap")
+	assert_near(GameSettings.get_gamma(), 1.20, 0.001, "clamps gamma at 1.20")
 	assert_near(GameSettings.get_mouse_sensitivity(), 2.5, 0.001, "clamps mouse_sensitivity at 2.5")
 	assert_near(GameSettings.get_aim_sensitivity(), 0.2, 0.001, "clamps aim_sensitivity at 0.2")
 	assert_true(GameSettings.is_invert_y(), "applies invert_y flag")

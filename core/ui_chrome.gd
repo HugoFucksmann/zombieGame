@@ -269,3 +269,63 @@ static func make_icon_button(
 	return btn
 
 
+static func animate_panel_enter(
+	fade_target: Control,
+	card_target: Control = null,
+	duration: float = 0.16
+) -> void:
+	if fade_target == null:
+		return
+	var prev_var: Variant = fade_target.get_meta(&"_ui_enter_tween", null)
+	if prev_var is Tween and is_instance_valid(prev_var):
+		(prev_var as Tween).kill()
+	if not fade_target.is_inside_tree() or DisplayServer.get_name() == "headless":
+		fade_target.modulate.a = 1.0
+		if card_target != null:
+			card_target.scale = Vector2.ONE
+		return
+
+	fade_target.modulate.a = 0.0
+	var tw: Tween = fade_target.create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.set_parallel(true)
+	tw.set_ease(Tween.EASE_OUT)
+	tw.set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(fade_target, "modulate:a", 1.0, duration)
+	if card_target != null:
+		var sz: Vector2 = card_target.size if card_target.size.x > 1.0 else card_target.get_combined_minimum_size()
+		card_target.pivot_offset = sz * 0.5
+		card_target.scale = Vector2(0.975, 0.975)
+		tw.tween_property(card_target, "scale", Vector2.ONE, duration)
+	fade_target.set_meta(&"_ui_enter_tween", tw)
+
+
+static func wire_vertical_focus(controls: Array[Control], wrap: bool = true) -> void:
+	var active: Array[Control] = []
+	for ctrl: Control in controls:
+		if ctrl == null or not ctrl.visible:
+			continue
+		if ctrl is BaseButton and (ctrl as BaseButton).disabled:
+			continue
+		if ctrl.focus_mode == Control.FOCUS_NONE:
+			continue
+		active.append(ctrl)
+	var count: int = active.size()
+	if count == 0:
+		return
+	for i: int in count:
+		var cur: Control = active[i]
+		var prev_idx: int = posmod(i - 1, count) if wrap else maxi(0, i - 1)
+		var next_idx: int = posmod(i + 1, count) if wrap else mini(count - 1, i + 1)
+		cur.focus_neighbor_top = cur.get_path_to(active[prev_idx])
+		cur.focus_neighbor_bottom = cur.get_path_to(active[next_idx])
+
+
+static func format_duration(seconds: float) -> String:
+	var total: int = maxi(0, int(floorf(seconds)))
+	var hrs: int = int(total / 3600)
+	var mins: int = int((total % 3600) / 60)
+	var secs: int = total % 60
+	if hrs > 0:
+		return "%d:%02d:%02d" % [hrs, mins, secs]
+	return "%02d:%02d" % [mins, secs]

@@ -3,15 +3,24 @@ extends Control
 
 ## Capa superpuesta de banners temporales del HUD:
 ## - Feedback de golpes críticos melee (muerte instantánea, desmembramiento, derribo).
-## - Notificaciones del sistema centradas arriba.
+## - Cola FIFO con desvanecimiento suave para notificaciones del sistema (debajo de brújula/hora).
+
+const MAX_NOTIFY_QUEUE: int = 4
+const NOTIFY_FADE_IN_SEC: float = 0.14
+const NOTIFY_HOLD_SEC: float = 2.15
+const NOTIFY_FADE_OUT_SEC: float = 0.38
+const MELEE_TOTAL_SEC: float = 1.10
 
 var _melee_event_panel: PanelContainer
 var _melee_event_icon: TextureRect
 var _melee_event_label: Label
 var _melee_event_timer: float = 0.0
+
 var _notify_panel: PanelContainer
 var _notify_label: Label
-var _notify_timer: float = 0.0
+var _notify_elapsed: float = 0.0
+var _notify_active: bool = false
+var _notify_queue: Array[String] = []
 
 
 func _ready() -> void:
@@ -26,23 +35,36 @@ func _process(delta: float) -> void:
 		if _melee_event_timer <= 0.0 and _melee_event_panel != null:
 			_melee_event_panel.visible = false
 		elif _melee_event_panel != null:
-			_melee_event_panel.modulate.a = clampf(_melee_event_timer / 0.35, 0.0, 1.0)
-	if _notify_timer > 0.0:
-		_notify_timer -= delta
-		if _notify_timer <= 0.0 and _notify_panel != null:
+			var elapsed_m: float = MELEE_TOTAL_SEC - _melee_event_timer
+			var in_a: float = clampf(elapsed_m / 0.10, 0.0, 1.0)
+			var out_a: float = clampf(_melee_event_timer / 0.35, 0.0, 1.0)
+			_melee_event_panel.modulate.a = minf(in_a, out_a)
+
+	if _notify_active and _notify_panel != null:
+		_notify_elapsed += delta
+		var total_dur: float = NOTIFY_FADE_IN_SEC + NOTIFY_HOLD_SEC + NOTIFY_FADE_OUT_SEC
+		if _notify_elapsed >= total_dur:
+			_notify_active = false
 			_notify_panel.visible = false
-		elif _notify_panel != null:
-			_notify_panel.modulate.a = clampf(_notify_timer / 0.45, 0.0, 1.0)
+			_advance_notify_queue()
+		elif _notify_elapsed < NOTIFY_FADE_IN_SEC:
+			_notify_panel.modulate.a = clampf(_notify_elapsed / NOTIFY_FADE_IN_SEC, 0.0, 1.0)
+		elif _notify_elapsed > NOTIFY_FADE_IN_SEC + NOTIFY_HOLD_SEC:
+			var rem: float = total_dur - _notify_elapsed
+			_notify_panel.modulate.a = clampf(rem / NOTIFY_FADE_OUT_SEC, 0.0, 1.0)
+		else:
+			_notify_panel.modulate.a = 1.0
 
 
 func _build_panels() -> void:
 	_melee_event_panel = PanelContainer.new()
 	_melee_event_panel.theme = DarkThemeFactory.get_survival_theme()
 	_melee_event_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_melee_event_panel.offset_left = -150
-	_melee_event_panel.offset_top = 46
-	_melee_event_panel.offset_right = 150
+	_melee_event_panel.offset_left = -140
+	_melee_event_panel.offset_top = 48
+	_melee_event_panel.offset_right = 140
 	_melee_event_panel.offset_bottom = 78
+	_melee_event_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_melee_event_panel.visible = false
 	_melee_event_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_melee_event_panel.add_theme_stylebox_override(
@@ -77,10 +99,11 @@ func _build_panels() -> void:
 	_notify_panel = PanelContainer.new()
 	_notify_panel.theme = DarkThemeFactory.get_survival_theme()
 	_notify_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_notify_panel.offset_left = -240
-	_notify_panel.offset_top = 42
-	_notify_panel.offset_right = 240
-	_notify_panel.offset_bottom = 74
+	_notify_panel.offset_left = 0
+	_notify_panel.offset_top = 56
+	_notify_panel.offset_right = 0
+	_notify_panel.offset_bottom = 86
+	_notify_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_notify_panel.visible = false
 	_notify_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_notify_panel.add_theme_stylebox_override(
@@ -109,21 +132,51 @@ func show_melee_outcome(dismembered: bool, knocked_down: bool, instant_kill: boo
 	if _melee_event_icon != null:
 		_melee_event_icon.modulate = UiPalette.STATUS_DANGER if instant_kill else UiPalette.HORROR_EMBER
 	_melee_event_label.text = " · ".join(tags)
-	_melee_event_panel.modulate.a = 1.0
+	_melee_event_panel.modulate.a = 0.0
 	_melee_event_panel.visible = true
-	_melee_event_timer = 1.1
+	_melee_event_timer = MELEE_TOTAL_SEC
 
 
 func show_notification(message: String) -> void:
-	_notify_label.text = message
-	_notify_panel.modulate.a = 1.0
+	var clean: String = message.strip_edges()
+	if clean.is_empty():
+		return
+	if _notify_active and _notify_label != null and _notify_label.text == clean:
+		# Reinicia suavemente el hold del mensaje idéntico activo
+		_notify_elapsed = minf(_notify_elapsed, NOTIFY_FADE_IN_SEC)
+		return
+	if not _notify_queue.is_empty() and _notify_queue[_notify_queue.size() - 1] == clean:
+		return
+	if _notify_active:
+		if _notify_queue.size() >= MAX_NOTIFY_QUEUE:
+			_notify_queue.pop_front()
+		_notify_queue.append(clean)
+		return
+	_present_notification(clean)
+
+
+func _present_notification(clean: String) -> void:
+	if _notify_label == null or _notify_panel == null:
+		return
+	_notify_label.text = clean
+	_notify_panel.modulate.a = 0.0
 	_notify_panel.visible = true
-	_notify_timer = 2.6
+	_notify_elapsed = 0.0
+	_notify_active = true
+
+
+func _advance_notify_queue() -> void:
+	if _notify_queue.is_empty():
+		return
+	var next_msg: String = _notify_queue.pop_front()
+	_present_notification(next_msg)
 
 
 func reset() -> void:
 	_melee_event_timer = 0.0
-	_notify_timer = 0.0
+	_notify_elapsed = 0.0
+	_notify_active = false
+	_notify_queue.clear()
 	if _melee_event_panel != null:
 		_melee_event_panel.visible = false
 	if _notify_panel != null:

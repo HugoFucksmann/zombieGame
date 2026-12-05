@@ -72,6 +72,7 @@ func open_window(window_id: StringName) -> bool:
 	ctrl.visible = true
 	_active_id = window_id
 	_sync_runtime_state()
+	UiChrome.animate_panel_enter(ctrl, null, 0.14)
 
 	var on_open: Callable = entry["on_open"] as Callable
 	if on_open.is_valid():
@@ -100,6 +101,10 @@ func close_active() -> bool:
 	var entry: Dictionary = _entries[prev_id] as Dictionary
 	var ctrl: Control = entry["node"] as Control
 	var kind: int = int(entry["kind"])
+	var prev_tw: Variant = ctrl.get_meta(&"_ui_enter_tween", null)
+	if prev_tw is Tween and is_instance_valid(prev_tw):
+		(prev_tw as Tween).kill()
+	ctrl.modulate.a = 1.0
 	ctrl.visible = false
 	_active_id = &""
 	_sync_runtime_state()

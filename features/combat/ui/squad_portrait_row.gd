@@ -10,6 +10,8 @@ var _char_skins: Dictionary = {} # char_id -> StringName
 var _char_vitals: Dictionary = {}  # char_id -> Vector2(hp, max_hp)
 var _char_orders: Dictionary = {}  # char_id -> StringName
 var _badges: Dictionary = {} # char_id -> Dictionary {root, hp_ring, hp_lbl, order_lbl}
+var _critical_ids: Dictionary = {} # char_id -> bool
+var _pulse_time: float = 0.0
 
 
 func _init() -> void:
@@ -17,6 +19,22 @@ func _init() -> void:
 	alignment = BoxContainer.ALIGNMENT_BEGIN
 	size_flags_vertical = Control.SIZE_SHRINK_END
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_process(false)
+
+
+func _process(delta: float) -> void:
+	if _critical_ids.is_empty():
+		set_process(false)
+		return
+	_pulse_time += delta
+	var pulse_a: float = 0.74 + 0.26 * (0.5 + 0.5 * sin(_pulse_time * 6.5))
+	for cid_v: Variant in _critical_ids.keys():
+		var cid := StringName(str(cid_v))
+		if not _badges.has(cid):
+			continue
+		var ring := (_badges[cid] as Dictionary).get("ring") as UiPortraitRing
+		if ring != null:
+			ring.modulate = Color(1.0, 0.82, 0.82, pulse_a)
 
 
 func get_active_char_id() -> StringName:
@@ -64,6 +82,8 @@ func clear_all() -> void:
 	_char_skins.clear()
 	_char_vitals.clear()
 	_char_orders.clear()
+	_critical_ids.clear()
+	set_process(false)
 	_rebuild_badges()
 
 
@@ -82,6 +102,8 @@ func _rebuild_badges() -> void:
 	for c: Node in get_children():
 		c.queue_free()
 	_badges.clear()
+	_critical_ids.clear()
+	set_process(false)
 
 	if _active_char_id == &"":
 		return
@@ -179,7 +201,21 @@ func _apply_badge_vitals(char_id: StringName, hp: float, max_hp: float) -> void:
 	var lbl := badge.get("hp_lbl") as Label
 	var safe_max: float = maxf(1.0, max_hp)
 	var clamped_hp: float = clampf(hp, 0.0, safe_max)
+	var ratio: float = clamped_hp / safe_max
 	if ring != null:
 		ring.set_vitals(clamped_hp, safe_max)
+		if clamped_hp <= 0.0:
+			_critical_ids.erase(char_id)
+			ring.modulate = Color(0.48, 0.48, 0.52, 0.62)
+		elif ratio < 0.30:
+			_critical_ids[char_id] = true
+		else:
+			_critical_ids.erase(char_id)
+			ring.modulate = Color.WHITE
+	set_process(not _critical_ids.is_empty())
 	if lbl != null:
 		lbl.text = "%.0f" % clamped_hp
+		lbl.add_theme_color_override(
+			"font_color",
+			UiPalette.STATUS_DANGER if ratio < 0.30 else UiPalette.TEXT_TITLE
+		)

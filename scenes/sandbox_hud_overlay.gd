@@ -11,6 +11,9 @@ var _zone_icon: TextureRect
 var _status_label: Label
 var _hud_hints_row: HBoxContainer
 var _interact_prompt: PanelContainer
+const ALERT_FADE_IN_SEC: float = 0.14
+const ALERT_TOTAL_SEC: float = 3.0
+
 var _ui_alert_banner: PanelContainer
 var _ui_alert_label: Label
 var _ui_alert_timer: float = 0.0
@@ -38,8 +41,11 @@ func _process(delta: float) -> void:
 	if _ui_alert_timer <= 0.0:
 		_ui_alert_banner.visible = false
 		_ui_alert_banner.modulate.a = 1.0
-	elif _ui_alert_timer < 0.45:
-		_ui_alert_banner.modulate.a = clampf(_ui_alert_timer / 0.45, 0.0, 1.0)
+	else:
+		var elapsed: float = ALERT_TOTAL_SEC - _ui_alert_timer
+		var in_a: float = clampf(elapsed / ALERT_FADE_IN_SEC, 0.0, 1.0)
+		var out_a: float = clampf(_ui_alert_timer / 0.45, 0.0, 1.0)
+		_ui_alert_banner.modulate.a = minf(in_a, out_a)
 
 
 func update_status(active_name: String, active_lvl: int, in_base: bool) -> void:
@@ -76,9 +82,9 @@ func show_alert(message: String) -> void:
 	if clean.is_empty():
 		return
 	_ui_alert_label.text = clean
-	_ui_alert_banner.modulate.a = 1.0
+	_ui_alert_banner.modulate.a = 0.0
 	_ui_alert_banner.visible = true
-	_ui_alert_timer = 3.0
+	_ui_alert_timer = ALERT_TOTAL_SEC
 
 
 func hide_alert() -> void:
@@ -158,10 +164,11 @@ func _build_interact_prompt() -> void:
 	_interact_prompt = PanelContainer.new()
 	_interact_prompt.theme = DarkThemeFactory.get_survival_theme()
 	_interact_prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_interact_prompt.offset_left = -36
+	_interact_prompt.offset_left = 0
 	_interact_prompt.offset_top = -132
-	_interact_prompt.offset_right = 36
+	_interact_prompt.offset_right = 0
 	_interact_prompt.offset_bottom = -98
+	_interact_prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_interact_prompt.visible = false
 	_interact_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_interact_prompt.add_theme_stylebox_override(
@@ -170,12 +177,19 @@ func _build_interact_prompt() -> void:
 	)
 	add_child(_interact_prompt)
 
-	var chip: Dictionary = UiChrome.make_icon_key_chip(&"slot_stash", "E", "", 18.0)
+	var chip: Dictionary = UiChrome.make_icon_key_chip(&"slot_stash", "E", "", 16.0)
 	var row := chip["row"] as HBoxContainer
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 6)
 	var ico := chip["icon"] as TextureRect
 	ico.modulate = Color(0.98, 0.86, 0.45, 1.0)
+	var prompt_lbl := Label.new()
+	prompt_lbl.text = "Alijo"
+	prompt_lbl.add_theme_font_size_override("font_size", 11)
+	prompt_lbl.add_theme_color_override("font_color", UiPalette.TEXT_TITLE)
+	DarkThemeFactory.apply_text_outline(prompt_lbl, 3)
+	prompt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(prompt_lbl)
 	_interact_prompt.add_child(row)
 	_interact_prompt.add_child(UiCornerReticleFrame.new(5.0, UiPalette.HORROR_EMBER))
 
@@ -184,10 +198,11 @@ func _build_alert_banner() -> void:
 	_ui_alert_banner = PanelContainer.new()
 	_ui_alert_banner.theme = DarkThemeFactory.get_survival_theme()
 	_ui_alert_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_ui_alert_banner.offset_left = -210
-	_ui_alert_banner.offset_top = 42
-	_ui_alert_banner.offset_right = 210
-	_ui_alert_banner.offset_bottom = 76
+	_ui_alert_banner.offset_left = 0
+	_ui_alert_banner.offset_top = 92
+	_ui_alert_banner.offset_right = 0
+	_ui_alert_banner.offset_bottom = 124
+	_ui_alert_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_ui_alert_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui_alert_banner.visible = false
 	_ui_alert_banner.add_theme_stylebox_override(

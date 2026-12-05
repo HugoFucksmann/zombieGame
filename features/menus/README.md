@@ -19,4 +19,4 @@ Orquestador agnóstico de ventanas y menús del juego, aislado según `CLAUDE.md
 - `options_form_builder.gd` (`OptionsFormBuilder`): constructor desacoplado de pestañas, filas cíclicas, interruptores y deslizadores tácticos consumido por `OptionsMenuPanel`.
 - `confirm_dialog_modal.gd` (`ConfirmDialogModal`): modal compacto de confirmación con estética horror glass (`CONFIRMAR`, `CANCELAR [ESC]`).
 - `pause_menu_panel.gd` (`PauseMenuPanel`): columna ahumada de pausa (`REANUDAR`, `GUARDAR`, `CARGAR`, `OPCIONES`, `REINICIAR`, `MENÚ PRINCIPAL`, `SALIR`).
-- `game_over_panel.gd` (`GameOverPanel`): pantalla modal de extinción de comunidad con atmósfera carmesí, carga rápida, reinicio o retorno al menú principal.
+- `game_over_panel.gd` (`GameOverPanel`): pantalla modal de extinción de comunidad con atmósfera carmesí, resumen de supervivencia, carga del último guardado o retorno al menú principal.

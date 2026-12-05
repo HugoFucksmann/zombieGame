@@ -8,7 +8,6 @@ const WINDOW_MODE_OPTIONS: Array[String] = ["Pantalla completa", "Sin bordes", "
 const RESOLUTION_OPTIONS: Array[String] = ["1280×720", "1600×900", "1920×1080", "2560×1440"]
 const FPS_OPTIONS: Array[String] = ["60 FPS", "120 FPS", "144 FPS", "Sin límite"]
 const QUALITY_OPTIONS: Array[String] = ["Baja", "Media", "Alta", "Ultra"]
-const LANGUAGE_OPTIONS: Array[String] = ["Español", "English"]
 
 const CONTROL_BINDINGS_SPEC: Array[Dictionary] = [
 	{"label": "Moverse", "keys": ["W", "A", "S", "D"]},
@@ -76,7 +75,6 @@ func build_gameplay_tab(parent: Control) -> Control:
 	box.add_child(_make_toggle_row("Invertir eje Y", "invert_y"))
 	box.add_child(_make_toggle_row("Sacudida de cámara", "camera_shake"))
 	box.add_child(_make_toggle_row("Atajos en HUD", "show_hud_hints"))
-	box.add_child(_make_cycle_row("Idioma", "language", LANGUAGE_OPTIONS))
 	return box.get_parent() as Control
 
 
@@ -157,6 +155,7 @@ func _make_cycle_row(title_text: String, key: String, options: Array[String]) ->
 	row.add_child(_make_row_label(title_text))
 
 	var prev_btn: Button = UiChrome.make_icon_button(&"chevron_left", "Anterior", Vector2(32.0, 28.0), false)
+	prev_btn.focus_mode = Control.FOCUS_ALL
 	row.add_child(prev_btn)
 
 	var val_lbl := Label.new()
@@ -167,7 +166,11 @@ func _make_cycle_row(title_text: String, key: String, options: Array[String]) ->
 	row.add_child(val_lbl)
 
 	var next_btn: Button = UiChrome.make_icon_button(&"chevron_right", "Siguiente", Vector2(32.0, 28.0), false)
+	next_btn.focus_mode = Control.FOCUS_ALL
 	row.add_child(next_btn)
+
+	prev_btn.focus_neighbor_right = prev_btn.get_path_to(next_btn)
+	next_btn.focus_neighbor_left = next_btn.get_path_to(prev_btn)
 
 	var sync_fn: Callable = func() -> void:
 		var idx: int = clampi(int(_draft.get(key, 0)), 0, maxi(0, options.size() - 1))
@@ -201,7 +204,7 @@ func _make_toggle_row(title_text: String, key: String) -> PanelContainer:
 
 	var toggle_btn := Button.new()
 	toggle_btn.custom_minimum_size = Vector2(96.0, 28.0)
-	toggle_btn.focus_mode = Control.FOCUS_NONE
+	toggle_btn.focus_mode = Control.FOCUS_ALL
 	toggle_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	row.add_child(toggle_btn)
 

@@ -136,6 +136,13 @@ func get_spread_rad(spread_mult: float = 1.0, min_deg: float = 0.02) -> float:
 	return deg_to_rad(maxf(min_deg, effective_spread_deg * maxf(0.15, spread_mult)))
 
 
+func get_reload_progress() -> float:
+	if not is_reloading:
+		return 0.0
+	var total: float = maxf(0.1, effective_reload_time)
+	return clampf(1.0 - (reload_timer / total), 0.0, 1.0)
+
+
 func is_quiet(noise_mult: float, noise_threshold: float = 15.0) -> bool:
 	if is_silent:
 		return true

@@ -11,7 +11,9 @@ var _reload_icon: TextureRect
 var _melee_icon: TextureRect
 var _ammo_main_label: Label
 var _ammo_sub_label: Label
+var _slot_index_label: Label
 var _slot_hint_badge: PanelContainer
+var _reload_progress_bar: ProgressBar
 var _melee_key_badge: PanelContainer
 var _medkit_label: Label
 var _medkit_key_badge: PanelContainer
@@ -80,9 +82,31 @@ func _build_ui() -> void:
 	_ammo_sub_label.size_flags_vertical = Control.SIZE_SHRINK_END
 	ammo_stack.add_child(_ammo_sub_label)
 
+	_slot_index_label = _make_outlined_label("", 10, UiPalette.TEXT_MUTED, 2)
+	_slot_index_label.size_flags_vertical = Control.SIZE_SHRINK_END
+	_slot_index_label.visible = false
+	ranged_row.add_child(_slot_index_label)
+
 	_slot_hint_badge = UiChrome.make_keycap_badge("TAB", 9)
 	_slot_hint_badge.size_flags_vertical = Control.SIZE_SHRINK_END
 	ranged_row.add_child(_slot_hint_badge)
+
+	# Micro-barra de recarga (solo visible durante recarga)
+	_reload_progress_bar = ProgressBar.new()
+	_reload_progress_bar.min_value = 0.0
+	_reload_progress_bar.max_value = 1.0
+	_reload_progress_bar.value = 0.0
+	_reload_progress_bar.show_percentage = false
+	_reload_progress_bar.custom_minimum_size = Vector2(0.0, 2.0)
+	_reload_progress_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_reload_progress_bar.visible = false
+	var rb_bg := StyleBoxFlat.new()
+	rb_bg.bg_color = Color(0.08, 0.09, 0.11, 0.75)
+	var rb_fill := StyleBoxFlat.new()
+	rb_fill.bg_color = UiPalette.HORROR_EMBER
+	_reload_progress_bar.add_theme_stylebox_override("background", rb_bg)
+	_reload_progress_bar.add_theme_stylebox_override("fill", rb_fill)
+	root_v.add_child(_reload_progress_bar)
 
 	# 2. Barra segmentada de stamina con ícono SVG
 	var stam_row := HBoxContainer.new()
@@ -201,7 +225,7 @@ func set_hints_visible(show_hints: bool) -> void:
 
 func _apply_hint_visibility() -> void:
 	if _slot_hint_badge != null:
-		_slot_hint_badge.visible = _show_hints and _last_slot_count > 0
+		_slot_hint_badge.visible = _show_hints and _last_slot_count > 1
 	if _melee_key_badge != null:
 		_melee_key_badge.visible = _show_hints and _has_multiple_melee
 	if _medkit_key_badge != null:
@@ -246,31 +270,57 @@ func update_combat_readout(
 	ranged_slot_count: int,
 	reloading: bool,
 	ranged_id: StringName,
-	melee_id: StringName
+	melee_id: StringName,
+	max_ammo: int = 0,
+	reload_progress: float = 0.0,
+	active_ranged_slot: int = 0
 ) -> void:
 	_last_slot_count = ranged_slot_count
 	if _stamina_bar != null:
 		_stamina_bar.set_values(0.0, maxf(1.0, max_stamina), stamina, UiPalette.STAMINA_BAR_FILL, 5)
 
+	var show_reload: bool = reloading and ranged_slot_count > 0
 	if _reload_icon != null:
-		_reload_icon.visible = reloading and ranged_slot_count > 0
+		_reload_icon.visible = show_reload
+	if _reload_progress_bar != null:
+		_reload_progress_bar.visible = show_reload
+		_reload_progress_bar.value = clampf(reload_progress, 0.0, 1.0)
 
 	if _ammo_main_label != null:
 		if ranged_slot_count <= 0:
 			_ammo_main_label.text = "—"
 			_ammo_main_label.add_theme_color_override("font_color", UiPalette.TEXT_MUTED)
 			_ammo_sub_label.text = ""
+			if _slot_index_label != null:
+				_slot_index_label.visible = false
 		else:
 			_ammo_main_label.text = "%d" % ammo
-			_ammo_main_label.add_theme_color_override(
-				"font_color",
-				UiPalette.HORROR_EMBER if reloading else Color(0.97, 0.94, 0.84, 1.0)
-			)
+			var ammo_col := Color(0.97, 0.94, 0.84, 1.0)
+			if reloading:
+				ammo_col = UiPalette.HORROR_EMBER
+			elif ammo <= 0:
+				ammo_col = UiPalette.STATUS_DANGER
+			elif max_ammo > 0 and float(ammo) / float(max_ammo) <= 0.25:
+				ammo_col = UiPalette.STATUS_WARN
+			_ammo_main_label.add_theme_color_override("font_color", ammo_col)
+
 			_ammo_sub_label.text = "/ %d" % reserve_ammo
+			_ammo_sub_label.add_theme_color_override(
+				"font_color",
+				UiPalette.STATUS_DANGER if reserve_ammo <= 0 else Color(0.76, 0.78, 0.74, 0.90)
+			)
+
+			if _slot_index_label != null:
+				if ranged_slot_count > 1 and active_ranged_slot >= 0:
+					_slot_index_label.text = "[%d/%d]" % [active_ranged_slot + 1, ranged_slot_count]
+					_slot_index_label.visible = true
+				else:
+					_slot_index_label.visible = false
+
 			if _slot_hint_badge != null:
 				var lbl := _slot_hint_badge.get_child(0) as Label
 				if lbl != null:
-					lbl.text = "TAB" if ranged_slot_count <= 1 else "1-%d" % ranged_slot_count
+					lbl.text = "1-%d" % ranged_slot_count
 
 	_apply_hint_visibility()
 	if _medkit_label != null:

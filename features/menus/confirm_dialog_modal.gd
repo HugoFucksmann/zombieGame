@@ -13,6 +13,7 @@ var _title_label: Label
 var _message_label: Label
 var _confirm_btn: Button
 var _cancel_btn: Button
+var _card: PanelContainer
 var _reticle_frame: UiCornerReticleFrame
 
 
@@ -46,17 +47,17 @@ func _build_ui() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 
-	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(400.0, 0.0)
-	card.add_theme_stylebox_override(
+	_card = PanelContainer.new()
+	_card.custom_minimum_size = Vector2(400.0, 0.0)
+	_card.add_theme_stylebox_override(
 		"panel",
 		DarkThemeFactory.make_dark_glass_style(0.92, UiPalette.BORDER_MAIN, 22)
 	)
-	center.add_child(card)
+	center.add_child(_card)
 
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 12)
-	card.add_child(vbox)
+	_card.add_child(vbox)
 
 	var hdr := HBoxContainer.new()
 	hdr.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -119,8 +120,13 @@ func _build_ui() -> void:
 	_confirm_btn.pressed.connect(_on_confirm_pressed)
 	btn_row.add_child(_confirm_btn)
 
+	_cancel_btn.focus_neighbor_right = _cancel_btn.get_path_to(_confirm_btn)
+	_cancel_btn.focus_neighbor_left = _cancel_btn.get_path_to(_confirm_btn)
+	_confirm_btn.focus_neighbor_left = _confirm_btn.get_path_to(_cancel_btn)
+	_confirm_btn.focus_neighbor_right = _confirm_btn.get_path_to(_cancel_btn)
+
 	_reticle_frame = UiCornerReticleFrame.new(10.0, UiPalette.BRACKET_ACCENT)
-	card.add_child(_reticle_frame)
+	_card.add_child(_reticle_frame)
 
 
 func open_confirm(
@@ -154,7 +160,8 @@ func open_confirm(
 		_reticle_frame.bracket_color = UiPalette.BRACKET_ACCENT
 	_reticle_frame.queue_redraw()
 	visible = true
-	_cancel_btn.grab_focus()
+	UiChrome.animate_panel_enter(self, _card, 0.12)
+	_cancel_btn.call_deferred("grab_focus")
 
 
 func close_silent() -> void:

@@ -12,6 +12,7 @@ signal settings_changed()
 const CONFIRM_RESTART: StringName = &"restart_match"
 const CONFIRM_MAIN_MENU: StringName = &"return_main_menu"
 const CONFIRM_QUIT: StringName = &"quit_app"
+const CONFIRM_DISCARD_OPTIONS: StringName = &"discard_options"
 
 var _save: SaveService
 var _menu_router: MenuRouter
@@ -26,9 +27,26 @@ var _game_over_panel: GameOverPanel
 var _options_panel: OptionsMenuPanel
 var _confirm_modal: ConfirmDialogModal
 
+var _current_day: int = 1
+var _zombies_killed: int = 0
+var _survivors_lost: int = 0
+
 
 func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _exit_tree() -> void:
+	if EventBus == null:
+		return
+	if EventBus.world_time_updated.is_connected(_on_world_time_updated):
+		EventBus.world_time_updated.disconnect(_on_world_time_updated)
+	if EventBus.entity_died.is_connected(_on_entity_died):
+		EventBus.entity_died.disconnect(_on_entity_died)
+	if EventBus.character_died_permanently.is_connected(_on_character_died_permanently):
+		EventBus.character_died_permanently.disconnect(_on_character_died_permanently)
+	if EventBus.world_state_reset.is_connected(_on_world_state_reset):
+		EventBus.world_state_reset.disconnect(_on_world_state_reset)
 
 
 func setup(
@@ -74,12 +92,22 @@ func hide_all_modals() -> void:
 	if _creator_panel != null:
 		_creator_panel.visible = false
 	if _options_panel != null:
-		_options_panel.visible = false
+		_options_panel.close_immediately()
 	if _confirm_modal != null:
 		_confirm_modal.close_silent()
 	if _game_over_panel != null:
 		_game_over_panel.clear_load_error()
 		_game_over_panel.visible = false
+
+
+func _format_save_summary(info_res: Dictionary) -> String:
+	var s: Dictionary = info_res.get("summary", {}) as Dictionary
+	var aname: String = str(s.get("active_name", ""))
+	if aname.is_empty():
+		return ""
+	var lvl: int = int(s.get("level", 1))
+	var alive: int = int(s.get("alive_count", 0))
+	return "%s Nv.%d · %d sup." % [aname, lvl, alive]
 
 
 func update_main_menu_continue_state() -> void:
@@ -93,24 +121,29 @@ func update_main_menu_continue_state() -> void:
 	if not bool(info_res.get("ok", false)):
 		_main_menu_panel.set_continue_incompatible(str(info_res.get("error", "Partida guardada incompatible.")))
 		return
-	var s: Dictionary = info_res.get("summary", {}) as Dictionary
-	var aname: String = str(s.get("active_name", ""))
-	var lvl: int = int(s.get("level", 1))
-	var alive: int = int(s.get("alive_count", 0))
-	var info: String = ""
-	if not aname.is_empty():
-		info = "%s Nv.%d · %d sup." % [aname, lvl, alive]
-	_main_menu_panel.set_continue_available(true, info)
+	_main_menu_panel.set_continue_available(true, _format_save_summary(info_res))
 
 
-func refresh_pause_load_state() -> void:
-	if _pause_panel != null and _save != null:
-		var info: Dictionary = _save.inspect_save("quicksave")
-		var ok: bool = bool(info.get("exists", false)) and bool(info.get("ok", false))
-		_pause_panel.set_load_available(ok, "")
+func refresh_pause_load_state(note_text: String = "") -> void:
+	if _pause_panel == null or _save == null:
+		return
+	var info: Dictionary = _save.inspect_save("quicksave")
+	var exists: bool = bool(info.get("exists", false))
+	var ok: bool = exists and bool(info.get("ok", false))
+	var summary_txt: String = "Sin guardado rápido"
+	if ok:
+		var formatted: String = _format_save_summary(info)
+		summary_txt = "Guardado: %s" % formatted if not formatted.is_empty() else "Guardado disponible"
+	elif exists:
+		summary_txt = "Guardado incompatible"
+	_pause_panel.set_load_available(ok, note_text, summary_txt)
 
 
 func show_game_over() -> void:
+	if _game_over_panel == null:
+		return
+	var playtime: float = _save.playtime_sec if _save != null else 0.0
+	_game_over_panel.set_run_summary(_current_day, playtime, _zombies_killed, _survivors_lost)
 	var save_info: Dictionary = _save.inspect_save("quicksave") if _save != null else {"exists": false, "ok": false, "error": ""}
 	if bool(save_info.get("exists", false)):
 		if bool(save_info.get("ok", false)):
@@ -172,6 +205,11 @@ func _build_modal_layers() -> void:
 
 
 func _wire_signals() -> void:
+	EventBus.world_time_updated.connect(_on_world_time_updated)
+	EventBus.entity_died.connect(_on_entity_died)
+	EventBus.character_died_permanently.connect(_on_character_died_permanently)
+	EventBus.world_state_reset.connect(_on_world_state_reset)
+
 	_main_menu_panel.continue_requested.connect(func() -> void:
 		if _save != null:
 			_save.load_game("quicksave")
@@ -179,6 +217,7 @@ func _wire_signals() -> void:
 	_main_menu_panel.new_game_requested.connect(func() -> void:
 		_main_menu_panel.visible = false
 		_creator_panel.visible = true
+		UiChrome.animate_panel_enter(_creator_panel, null, 0.16)
 	)
 	_main_menu_panel.options_requested.connect(func() -> void:
 		_options_panel.open_options()
@@ -207,7 +246,7 @@ func _wire_signals() -> void:
 		_pause_panel.quick_save_requested.connect(func() -> void:
 			if _save != null:
 				if _save.save_game("quicksave"):
-					_pause_panel.set_load_available(true, "Guardado")
+					refresh_pause_load_state("Partida guardada")
 				else:
 					refresh_pause_load_state()
 					_pause_panel.show_load_error("Error al guardar")
@@ -254,10 +293,6 @@ func _wire_signals() -> void:
 		if _save != null:
 			_save.load_game("quicksave")
 	)
-	_game_over_panel.retry_requested.connect(func() -> void:
-		get_tree().paused = false
-		get_tree().reload_current_scene()
-	)
 	_game_over_panel.main_menu_requested.connect(func() -> void:
 		get_tree().paused = false
 		get_tree().reload_current_scene()
@@ -271,10 +306,26 @@ func _wire_signals() -> void:
 		GameSettings.save_and_apply(GameSettings.DEFAULT_SETTINGS, get_tree())
 		settings_changed.emit()
 	)
-	_options_panel.close_requested.connect(func() -> void:
-		_options_panel.visible = false
-	)
+	_options_panel.close_requested.connect(_on_options_close_requested)
 	_confirm_modal.confirmed.connect(_on_confirm_modal_accepted)
+	_confirm_modal.cancelled.connect(_on_confirm_modal_cancelled)
+
+
+func _on_options_close_requested() -> void:
+	if _options_panel == null:
+		return
+	if _options_panel.has_unsaved_changes():
+		_confirm_modal.open_confirm(
+			CONFIRM_DISCARD_OPTIONS,
+			"CAMBIOS SIN APLICAR",
+			"¿Cerrar opciones y descartar los cambios sin aplicar?",
+			"DESCARTAR",
+			"SEGUIR EDITANDO",
+			false
+		)
+		return
+	_options_panel.close_immediately()
+	_restore_underlying_focus()
 
 
 func _return_to_main_menu_from_creator() -> void:
@@ -287,9 +338,46 @@ func _return_to_main_menu_from_creator() -> void:
 
 func _on_confirm_modal_accepted(action_id: StringName) -> void:
 	match action_id:
+		CONFIRM_DISCARD_OPTIONS:
+			if _options_panel != null:
+				_options_panel.discard_and_close()
+			_restore_underlying_focus()
 		CONFIRM_RESTART, CONFIRM_MAIN_MENU:
 			get_tree().paused = false
 			get_tree().reload_current_scene()
 		CONFIRM_QUIT:
 			get_tree().paused = false
 			get_tree().quit()
+
+
+func _on_confirm_modal_cancelled(action_id: StringName) -> void:
+	if action_id == CONFIRM_DISCARD_OPTIONS and _options_panel != null and _options_panel.visible:
+		_options_panel.focus_default()
+		return
+	_restore_underlying_focus()
+
+
+func _restore_underlying_focus() -> void:
+	if _menu_router != null and _menu_router.is_open(&"pause") and _pause_panel != null:
+		_pause_panel.focus_default()
+	elif _main_menu_panel != null and _main_menu_panel.visible:
+		_main_menu_panel.focus_default()
+
+
+func _on_world_time_updated(_hours: float, _phase_id: StringName, day_count: int) -> void:
+	_current_day = maxi(1, day_count)
+
+
+func _on_entity_died(_entity_id: StringName, entity_type: StringName, _pos: Vector3) -> void:
+	if not EntityTags.NON_XP_TYPES.has(entity_type):
+		_zombies_killed += 1
+
+
+func _on_character_died_permanently(_char_id: StringName, _community_id: StringName) -> void:
+	_survivors_lost += 1
+
+
+func _on_world_state_reset() -> void:
+	_current_day = 1
+	_zombies_killed = 0
+	_survivors_lost = 0

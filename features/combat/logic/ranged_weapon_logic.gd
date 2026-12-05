@@ -94,5 +94,9 @@ func start_reload(reserve_available: int = -1) -> bool:
 	return runtime.start_reload(reserve_available)
 
 
+func get_reload_progress() -> float:
+	return runtime.get_reload_progress()
+
+
 func get_spread_rad(spread_mult: float = 1.0) -> float:
 	return runtime.get_spread_rad(spread_mult)

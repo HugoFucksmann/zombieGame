@@ -57,6 +57,8 @@ func evaluate_player_snapshot(
 	var max_ammo_cnt: int = weapon.effective_magazine_size if weapon != null else 0
 	var res: int = arsenal.get_reserve(weapon.data.weapon_id) if weapon != null else 0
 	var reloading_now: bool = weapon.is_reloading if weapon != null else false
+	var reload_prog: float = weapon.get_reload_progress() if weapon != null else 0.0
+	var active_slot: int = arsenal.active_ranged_index if arsenal.has_ranged_equipped() else -1
 	var reticle_val: int = weapon.data.reticle_type if weapon != null else 0
 	var ranged_name_val: String = weapon.data.display_name if weapon != null else ""
 	var melee_name_val: String = melee.data.display_name if melee != null else ""
@@ -73,7 +75,9 @@ func evaluate_player_snapshot(
 		res,
 		arsenal.medkits,
 		arsenal.ranged_slots.size(),
+		active_slot,
 		reloading_now,
+		int(roundf(reload_prog * 50.0)),
 		aiming_active,
 		reticle_val,
 		ranged_name_val,
@@ -94,7 +98,9 @@ func evaluate_player_snapshot(
 		"reserve_ammo": res,
 		"medkits": arsenal.medkits,
 		"ranged_slot_count": arsenal.ranged_slots.size(),
+		"active_ranged_slot": active_slot,
 		"is_reloading": reloading_now,
+		"reload_progress": reload_prog,
 		"is_aiming": aiming_active,
 		"reticle_type": reticle_val,
 		"ranged_name": ranged_name_val,

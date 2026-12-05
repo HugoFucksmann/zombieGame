@@ -387,6 +387,16 @@ func _test_player_hud_emitter_throttling() -> void:
 	assert_true(bool(snap["emit_hud"]) and bool(snap["emit_stance"]), "player snapshot emits on first evaluation")
 	assert_near(float(snap["current_hp"]), 85.0, 0.001, "player snapshot preserves hp")
 	assert_true(bool(snap["is_aiming"]), "player snapshot preserves aiming state when ranged weapon active")
+	assert_near(float(snap["reload_progress"]), 0.0, 0.001, "reload_progress starts at 0 when idle")
+	assert_eq(int(snap["active_ranged_slot"]), 0, "reports active_ranged_slot index")
+	var rw: RangedWeaponLogic = a.active_ranged()
+	if rw != null:
+		rw.current_ammo = maxi(0, rw.effective_magazine_size - 1)
+		rw.start_reload(10)
+		rw.step_with_reserve(rw.effective_reload_time * 0.5, 1.0, 10)
+		var snap_reloading: Dictionary = emitter.evaluate_player_snapshot(&"c1", h, s, d, a, false, false, true, 0.016)
+		assert_true(bool(snap_reloading["emit_hud"]), "reload progress change triggers immediate hud emit")
+		assert_near(float(snap_reloading["reload_progress"]), 0.5, 0.06, "reports normalized reload_progress")
 
 
 func _test_arsenal_unarmed_ranged_clears_slots() -> void:

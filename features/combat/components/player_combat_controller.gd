@@ -24,7 +24,9 @@ signal hud_updated(
 	is_aiming: bool,
 	reticle_type: int,
 	ranged_name: String,
-	melee_name: String
+	melee_name: String,
+	reload_progress: float,
+	active_ranged_slot: int
 )
 
 @export var ranged_weapons: Array[RangedWeaponData] = []
@@ -371,7 +373,9 @@ func _emit_hud_snapshot(delta: float = 0.0) -> void:
 			bool(snap["is_aiming"]),
 			int(snap["reticle_type"]),
 			str(snap["ranged_name"]),
-			str(snap["melee_name"])
+			str(snap["melee_name"]),
+			float(snap["reload_progress"]),
+			int(snap["active_ranged_slot"])
 		)
 	if bool(snap["emit_stance"]):
 		stance_updated.emit(

@@ -123,6 +123,10 @@ static func apply_to_runtime(values: Dictionary, tree: SceneTree = null) -> void
 			Viewport.MSAA_8X,
 		]
 		tree.root.msaa_3d = msaa_modes[q_idx]
+		var world_env := tree.root.find_child("WorldEnvironment", true, false) as WorldEnvironment
+		if world_env != null and world_env.environment != null:
+			world_env.environment.adjustment_enabled = true
+			world_env.environment.adjustment_brightness = get_gamma()
 
 
 static func _apply_audio_bus(bus_name: StringName, pct: float) -> void:
@@ -133,6 +137,10 @@ static func _apply_audio_bus(bus_name: StringName, pct: float) -> void:
 	AudioServer.set_bus_mute(bus_idx, norm <= 0.005)
 	if norm > 0.005:
 		AudioServer.set_bus_volume_db(bus_idx, linear_to_db(norm))
+
+
+static func get_gamma() -> float:
+	return clampf(float(_current.get("gamma", 1.0)), 0.80, 1.20)
 
 
 static func get_mouse_sensitivity() -> float:

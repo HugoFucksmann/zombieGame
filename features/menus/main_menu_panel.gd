@@ -12,6 +12,8 @@ signal quit_requested()
 
 var _continue_btn: UiHorrorMenuButton
 var _new_game_btn: UiHorrorMenuButton
+var _options_btn: UiHorrorMenuButton
+var _quit_btn: UiHorrorMenuButton
 var _save_chip: HBoxContainer
 var _save_dot: ColorRect
 var _save_info_label: Label
@@ -28,12 +30,23 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	_rewire_focus()
 	_focus_default_button()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and visible:
+		UiChrome.animate_panel_enter(self, null, 0.18)
+		_rewire_focus()
 		_focus_default_button()
+
+
+func _rewire_focus() -> void:
+	UiChrome.wire_vertical_focus([_continue_btn, _new_game_btn, _options_btn, _quit_btn])
+
+
+func focus_default() -> void:
+	_focus_default_button()
 
 
 func _focus_default_button() -> void:
@@ -180,15 +193,15 @@ func _build_ui() -> void:
 	_new_game_btn.pressed.connect(func() -> void: new_game_requested.emit())
 	nav_v.add_child(_new_game_btn)
 
-	var options_btn := UiHorrorMenuButton.new("OPCIONES", &"action_options", false, "", 44.0)
-	options_btn.pressed.connect(func() -> void: options_requested.emit())
-	nav_v.add_child(options_btn)
+	_options_btn = UiHorrorMenuButton.new("OPCIONES", &"action_options", false, "", 44.0)
+	_options_btn.pressed.connect(func() -> void: options_requested.emit())
+	nav_v.add_child(_options_btn)
 
 	nav_v.add_child(UiChrome.make_divider_rule(0.30))
 
-	var quit_btn := UiHorrorMenuButton.new("SALIR", &"action_quit", false, "", 44.0)
-	quit_btn.pressed.connect(func() -> void: quit_requested.emit())
-	nav_v.add_child(quit_btn)
+	_quit_btn = UiHorrorMenuButton.new("SALIR", &"action_quit", false, "", 44.0)
+	_quit_btn.pressed.connect(func() -> void: quit_requested.emit())
+	nav_v.add_child(_quit_btn)
 
 	var bottom_spacer := Control.new()
 	bottom_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -198,11 +211,12 @@ func _build_ui() -> void:
 
 	# 3. Pie mínimo
 	var footer := HBoxContainer.new()
-	footer.add_theme_constant_override("separation", 12)
+	footer.add_theme_constant_override("separation", 14)
 	footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_v.add_child(footer)
 
-	footer.add_child(UiChrome.make_keycap_hint("Clic", "Seleccionar"))
+	footer.add_child(UiChrome.make_keycap_hint("↑/↓", "Navegar"))
+	footer.add_child(UiChrome.make_keycap_hint("Enter / Clic", "Seleccionar"))
 
 	var ver_lbl := Label.new()
 	ver_lbl.text = "PC  ·  4.7"
@@ -229,6 +243,7 @@ func set_continue_available(available: bool, info_text: String = "") -> void:
 		_save_info_label.modulate = UiPalette.TEXT_SECONDARY
 	if available:
 		clear_save_error()
+	_rewire_focus()
 	_focus_default_button()
 
 
@@ -245,6 +260,7 @@ func set_continue_incompatible(error_text: String) -> void:
 		_save_info_label.text = "Archivo incompatible"
 		_save_info_label.modulate = UiPalette.STATUS_DANGER
 	show_save_error(error_text)
+	_rewire_focus()
 	_focus_default_button()
 
 
