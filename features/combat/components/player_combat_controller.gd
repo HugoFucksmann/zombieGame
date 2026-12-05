@@ -102,6 +102,25 @@ func _ready() -> void:
 	_emit_hud_snapshot()
 
 
+func _exit_tree() -> void:
+	if EventBus == null:
+		return
+	if EventBus.character_switched.is_connected(_on_character_switched):
+		EventBus.character_switched.disconnect(_on_character_switched)
+	if EventBus.character_effective_stats_updated.is_connected(_on_character_stats_updated):
+		EventBus.character_effective_stats_updated.disconnect(_on_character_stats_updated)
+	if EventBus.character_loadout_updated.is_connected(_on_character_loadout_updated):
+		EventBus.character_loadout_updated.disconnect(_on_character_loadout_updated)
+	if EventBus.character_vitals_updated.is_connected(_on_character_vitals_updated):
+		EventBus.character_vitals_updated.disconnect(_on_character_vitals_updated)
+	if EventBus.character_healed.is_connected(_on_character_healed):
+		EventBus.character_healed.disconnect(_on_character_healed)
+	if EventBus.character_died_permanently.is_connected(_on_character_died_permanently):
+		EventBus.character_died_permanently.disconnect(_on_character_died_permanently)
+	if EventBus.world_state_reset.is_connected(_on_world_state_reset):
+		EventBus.world_state_reset.disconnect(_on_world_state_reset)
+
+
 func _load_default_weapons() -> void:
 	if melee_weapons.is_empty():
 		melee_weapons = GameDataCatalog.load_melee_weapons()

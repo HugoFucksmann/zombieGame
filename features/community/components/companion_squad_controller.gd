@@ -231,7 +231,12 @@ func import_states(data: Dictionary) -> void:
 	var comp_pos_dict: Dictionary = comp_pos_raw as Dictionary if comp_pos_raw is Dictionary else {}
 	var comp_ord_dict: Dictionary = comp_ord_raw as Dictionary if comp_ord_raw is Dictionary else {}
 	for cid: StringName in nodes.keys():
-		var comp_n := nodes[cid] as CompanionFollower3D
+		var raw_node: Variant = nodes[cid]
+		if not is_instance_valid(raw_node):
+			continue
+		var comp_n := raw_node as CompanionFollower3D
+		if comp_n == null:
+			continue
 		var pos_var: Variant = comp_pos_dict.get(String(cid), null)
 		if pos_var is Array and (pos_var as Array).size() >= 3:
 			var p_arr := pos_var as Array

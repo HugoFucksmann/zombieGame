@@ -47,4 +47,4 @@ static func resolve_hits(
 			outcomes["instant_kill"],
 			hit_pos
 		)
-		EventBus.damage_requested.emit(target_id, dmg, attacker_id, hit_pos, true)
+		EventBus.damage_requested.emit(target_id, dmg, attacker_id, hit_pos, true, melee.data.weapon_id)

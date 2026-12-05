@@ -33,12 +33,17 @@ func _ready() -> void:
 	EventBus.damage_requested.connect(_on_damage_requested)
 
 
+func _exit_tree() -> void:
+	if EventBus != null and EventBus.damage_requested.is_connected(_on_damage_requested):
+		EventBus.damage_requested.disconnect(_on_damage_requested)
+
+
 func reset_full() -> void:
 	if logic != null:
 		logic.reset_full()
 
 
-func _on_damage_requested(target_id: StringName, amount: float, source_id: StringName, hit_position: Vector3, _is_melee: bool) -> void:
+func _on_damage_requested(target_id: StringName, amount: float, source_id: StringName, hit_position: Vector3, _is_melee: bool, _weapon_id: StringName = &"") -> void:
 	if target_id != entity_id or logic == null or logic.is_dead:
 		return
 	var applied: float = logic.apply_damage(amount, source_id)

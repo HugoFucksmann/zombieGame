@@ -630,12 +630,12 @@ func _test_shared_core_weapon_and_loadout_utils() -> void:
 	assert_near(snap.get_effective_noise_mult(), 0.05, 0.001, "clamps minimum noise mult cleanly")
 
 	var rt := RangedWeaponRuntime.new()
-	rt.apply_effective_stats({"damage": 30.0, "fire_rate": 10.0, "magazine_size": 20, "max_range": 100.0}, false)
+	rt.apply_effective_stats({"damage": 30.0, "fire_rate": 10.0, "magazine_size": 20, "max_range": 100.0})
 	rt.apply_character_multipliers(1.20, 1.25, 1.15)
 	assert_near(rt.effective_fire_rate, 12.0, 0.01, "applies character fire_rate_mult")
 	assert_eq(rt.effective_magazine_size, 25, "applies character magazine_size_mult")
 	assert_near(rt.effective_max_range, 115.0, 0.01, "applies character max_range_mult")
-	rt.apply_effective_stats({"damage": 35.0, "fire_rate": 10.0, "magazine_size": 20, "max_range": 100.0}, false)
+	rt.apply_effective_stats({"damage": 35.0, "fire_rate": 10.0, "magazine_size": 20, "max_range": 100.0})
 	assert_eq(rt.effective_magazine_size, 25, "preserves character multipliers after mod recalculation")
 
 	var hp_adj: Dictionary = CombatStatsSnapshot.apply_max_hp_delta(130.0, 70.0, 100.0)

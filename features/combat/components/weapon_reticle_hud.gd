@@ -116,6 +116,37 @@ func _connect_events() -> void:
 	EventBus.world_state_reset.connect(_on_world_state_reset)
 
 
+func _exit_tree() -> void:
+	if EventBus == null:
+		return
+	if EventBus.aim_state_changed.is_connected(_on_aim_state_changed):
+		EventBus.aim_state_changed.disconnect(_on_aim_state_changed)
+	if EventBus.damage_requested.is_connected(_on_damage_requested):
+		EventBus.damage_requested.disconnect(_on_damage_requested)
+	if EventBus.melee_outcome_triggered.is_connected(_on_melee_outcome_triggered):
+		EventBus.melee_outcome_triggered.disconnect(_on_melee_outcome_triggered)
+	if EventBus.system_notification.is_connected(_on_system_notification):
+		EventBus.system_notification.disconnect(_on_system_notification)
+	if EventBus.character_recruited.is_connected(_on_character_recruited):
+		EventBus.character_recruited.disconnect(_on_character_recruited)
+	if EventBus.character_switched.is_connected(_on_character_switched):
+		EventBus.character_switched.disconnect(_on_character_switched)
+	if EventBus.expedition_squad_changed.is_connected(_on_expedition_squad_changed):
+		EventBus.expedition_squad_changed.disconnect(_on_expedition_squad_changed)
+	if EventBus.companion_order_changed.is_connected(_on_companion_order_changed):
+		EventBus.companion_order_changed.disconnect(_on_companion_order_changed)
+	if EventBus.character_vitals_updated.is_connected(_on_character_vitals_updated):
+		EventBus.character_vitals_updated.disconnect(_on_character_vitals_updated)
+	if EventBus.character_weapons_sync.is_connected(_on_character_weapons_sync):
+		EventBus.character_weapons_sync.disconnect(_on_character_weapons_sync)
+	if EventBus.character_loadout_updated.is_connected(_on_character_loadout_updated):
+		EventBus.character_loadout_updated.disconnect(_on_character_loadout_updated)
+	if EventBus.character_died_permanently.is_connected(_on_character_died_permanently):
+		EventBus.character_died_permanently.disconnect(_on_character_died_permanently)
+	if EventBus.world_state_reset.is_connected(_on_world_state_reset):
+		EventBus.world_state_reset.disconnect(_on_world_state_reset)
+
+
 func _process(delta: float) -> void:
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam != null and _compass_bar != null:
@@ -242,7 +273,7 @@ func _on_aim_state_changed(entity_id: StringName, is_aiming: bool, weapon_id: St
 
 
 ## Marcador de impacto: solo cuando el golpe lo da el personaje activo (no los de acompañantes ni el daño recibido).
-func _on_damage_requested(target_id: StringName, amount: float, source_id: StringName, _hit_pos: Vector3, _is_melee: bool) -> void:
+func _on_damage_requested(target_id: StringName, amount: float, source_id: StringName, _hit_pos: Vector3, _is_melee: bool, _weapon_id: StringName = &"") -> void:
 	if amount <= 0.0 or target_id == source_id:
 		return
 	if source_id == &"" or not _is_player_entity(source_id):

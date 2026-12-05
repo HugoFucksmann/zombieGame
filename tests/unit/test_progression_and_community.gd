@@ -681,7 +681,7 @@ func _test_community_supply_and_save_logic() -> void:
 	tight_inv.equip_ranged(&"pistol")
 	# Llenamos toda la grilla salvo 1 celda ocupada parcialmente por 35/50 balas (solo caben 15 más)
 	for r: int in tight_inv.backpack.unlocked_rows:
-		for c: int in GridInventoryLogic.GRID_COLS:
+		for c: int in GridInventoryLogic.DEFAULT_COLUMNS:
 			if r == 0 and c == 0:
 				continue
 			tight_inv.backpack.add_item(ItemInstanceLogic.new(id_gen.next_id(&"itm"), &"ammo_pistol", 50), templates)

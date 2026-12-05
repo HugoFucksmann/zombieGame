@@ -85,7 +85,7 @@ static func resolve_hitscan_ray(
 		if target_id != shooter_id:
 			hit_entity = true
 			entities_hit += 1
-			EventBus.damage_requested.emit(target_id, damage, shooter_id, impact_pos, false)
+			EventBus.damage_requested.emit(target_id, damage, shooter_id, impact_pos, false, weapon_id)
 
 		if entities_hit >= max_entity_hits:
 			break

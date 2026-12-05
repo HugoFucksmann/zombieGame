@@ -167,7 +167,7 @@ func perform_melee(char_id: StringName, attacker_pos: Vector3, target: Node3D, d
 		bool(outcomes["instant_kill"]),
 		hit_pos
 	)
-	EventBus.damage_requested.emit(target_id, dmg, char_id, hit_pos, true)
+	EventBus.damage_requested.emit(target_id, dmg, char_id, hit_pos, true, melee_data.weapon_id)
 	EventBus.noise_emitted.emit(attacker_pos, 5.5 * stats.get_effective_noise_mult(), char_id, &"melee")
 
 

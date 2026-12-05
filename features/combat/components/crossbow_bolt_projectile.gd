@@ -4,6 +4,7 @@ extends Node3D
 ## Virote físico de ballesta/arco con caída balística leve, perforación opcional y detección continua por raycast.
 
 var shooter_id: StringName = &""
+var weapon_id: StringName = &""
 var damage: float = 78.0
 var speed: float = CombatBallisticsUtils.CROSSBOW_BOLT_SPEED
 var gravity: float = CombatBallisticsUtils.CROSSBOW_BOLT_GRAVITY
@@ -28,12 +29,14 @@ static func spawn(
 	p_damage: float,
 	p_max_range: float,
 	p_exclude: Array[RID] = [],
-	p_pierce_count: int = 0
+	p_pierce_count: int = 0,
+	p_weapon_id: StringName = &""
 ) -> CrossbowBoltProjectile:
 	if parent == null:
 		return null
 	var bolt := CrossbowBoltProjectile.new()
 	bolt.shooter_id = p_shooter_id
+	bolt.weapon_id = p_weapon_id
 	bolt.damage = p_damage
 	bolt.max_range = p_max_range
 	bolt.pierce_count = maxi(0, p_pierce_count)
@@ -106,7 +109,7 @@ func _physics_process(delta: float) -> void:
 	if not hit_entity:
 		_mid_hit_received = false
 		_mid_hit_pos = Vector3.ZERO
-		EventBus.projectile_segment_stepped.emit(get_instance_id(), shooter_id, prev_pos, seg_end, damage)
+		EventBus.projectile_segment_stepped.emit(get_instance_id(), shooter_id, prev_pos, seg_end, damage, weapon_id)
 		if _mid_hit_received:
 			_hits_remaining -= 1
 			if _hits_remaining <= 0:
@@ -120,7 +123,7 @@ func _physics_process(delta: float) -> void:
 		if hit_entity:
 			var collider_ent: Object = hit["collider"]
 			var target_id: StringName = collider_ent.get_meta(EntityTags.META_ENTITY_ID)
-			EventBus.damage_requested.emit(target_id, damage, shooter_id, seg_end, false)
+			EventBus.damage_requested.emit(target_id, damage, shooter_id, seg_end, false, weapon_id)
 			_hits_remaining -= 1
 			if _hits_remaining > 0:
 				var hit_rid_var: Variant = hit.get("rid", null)

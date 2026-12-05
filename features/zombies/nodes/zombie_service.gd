@@ -173,7 +173,8 @@ func _physics_process(delta: float) -> void:
 			float(atk["damage"]),
 			atk["zombie_id"],
 			atk["position"],
-			true
+			true,
+			&""
 		)
 
 	_sync_near_pool(delta)
@@ -309,7 +310,7 @@ func _on_melee_outcome_triggered(target_id: StringName, dismembered: bool, knock
 		EventBus.entity_died.emit(target_id, arch.entity_type, rec.position)
 
 
-func _on_damage_requested(target_id: StringName, amount: float, source_id: StringName, hit_position: Vector3, is_melee: bool) -> void:
+func _on_damage_requested(target_id: StringName, amount: float, source_id: StringName, hit_position: Vector3, is_melee: bool, weapon_id: StringName = &"") -> void:
 	var rec: ZombieRecord = sim.records.get(target_id, null) as ZombieRecord
 	if rec == null or rec.is_dead or amount <= 0.0:
 		return
@@ -328,7 +329,7 @@ func _on_damage_requested(target_id: StringName, amount: float, source_id: Strin
 			arch.body_height,
 			rec.is_dismembered
 		)
-		var hs_mult: float = _get_shooter_headshot_mult(source_id)
+		var hs_mult: float = _get_shooter_headshot_mult(source_id, weapon_id)
 		var z_res: Dictionary = sim.apply_zonal_damage(target_id, amount, hit_zone, source_id, hit_position, hs_mult)
 		applied_dmg = float(z_res["damage_applied"])
 		killed = bool(z_res["killed"])
@@ -357,11 +358,11 @@ func _on_shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3,
 	if not ObstacleProbeUtils.has_line_of_sight(space_state, origin, hit_pos, [], 1 | 4 | 8):
 		return
 
-	if _apply_mid_zombie_hit(mid_hit["zombie_id"] as StringName, shooter_id, hit_pos, damage):
+	if _apply_mid_zombie_hit(mid_hit["zombie_id"] as StringName, shooter_id, hit_pos, damage, weapon_id):
 		EventBus.mid_shot_hit.emit(shooter_id, hit_pos)
 
 
-func _on_projectile_segment_stepped(projectile_id: int, shooter_id: StringName, from_pos: Vector3, to_pos: Vector3, damage: float) -> void:
+func _on_projectile_segment_stepped(projectile_id: int, shooter_id: StringName, from_pos: Vector3, to_pos: Vector3, damage: float, weapon_id: StringName = &"") -> void:
 	var seg: Vector3 = to_pos - from_pos
 	var seg_len: float = seg.length()
 	if seg_len <= 0.0001 or damage <= 0.0:
@@ -373,7 +374,7 @@ func _on_projectile_segment_stepped(projectile_id: int, shooter_id: StringName, 
 		return
 	var mid_id: StringName = mid_hit["zombie_id"] as StringName
 	var hit_pos: Vector3 = mid_hit["position"]
-	if _apply_mid_zombie_hit(mid_id, shooter_id, hit_pos, damage):
+	if _apply_mid_zombie_hit(mid_id, shooter_id, hit_pos, damage, weapon_id):
 		_record_pierced_mid(projectile_id, mid_id)
 		EventBus.projectile_mid_hit.emit(projectile_id, hit_pos)
 
@@ -399,7 +400,7 @@ func _record_pierced_mid(projectile_id: int, zombie_id: StringName) -> void:
 		existing.append(zombie_id)
 
 
-func _apply_mid_zombie_hit(z_id: StringName, shooter_id: StringName, hit_pos: Vector3, damage: float) -> bool:
+func _apply_mid_zombie_hit(z_id: StringName, shooter_id: StringName, hit_pos: Vector3, damage: float, weapon_id: StringName = &"") -> bool:
 	var rec: ZombieRecord = sim.records.get(z_id, null) as ZombieRecord
 	if rec == null or rec.is_dead:
 		return false
@@ -410,7 +411,7 @@ func _apply_mid_zombie_hit(z_id: StringName, shooter_id: StringName, hit_pos: Ve
 		arch.body_height,
 		rec.is_dismembered
 	)
-	var hs_mult: float = _get_shooter_headshot_mult(shooter_id)
+	var hs_mult: float = _get_shooter_headshot_mult(shooter_id, weapon_id)
 	var z_res: Dictionary = sim.apply_zonal_damage(z_id, damage, hit_zone, shooter_id, hit_pos, hs_mult)
 	var applied_dmg: float = float(z_res["damage_applied"])
 	var killed: bool = bool(z_res["killed"])
@@ -475,10 +476,14 @@ func _record_shooter_weapon(char_id: StringName, weapon_id: StringName) -> void:
 		_shooter_weapon_category[char_id] = int(rw.category)
 
 
-func _get_shooter_headshot_mult(shooter_id: StringName) -> float:
+func _get_shooter_headshot_mult(shooter_id: StringName, weapon_id: StringName = &"") -> float:
 	var snap: CombatStatsSnapshot = _shooter_stats.get(shooter_id, null) as CombatStatsSnapshot
 	if snap == null:
 		return 1.0
+	if weapon_id != &"":
+		var rw: RangedWeaponData = _ranged_catalog.get(weapon_id, null) as RangedWeaponData
+		if rw != null:
+			return snap.get_headshot_damage_mult(int(rw.category))
 	var cat: int = int(_shooter_weapon_category.get(shooter_id, -1))
 	if cat >= 0:
 		return snap.get_headshot_damage_mult(cat)

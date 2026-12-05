@@ -64,6 +64,16 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_set_aiming_emitted(false)
+	if EventBus == null:
+		return
+	if EventBus.damage_requested.is_connected(_on_damage_requested):
+		EventBus.damage_requested.disconnect(_on_damage_requested)
+	if EventBus.character_healed.is_connected(_on_character_healed):
+		EventBus.character_healed.disconnect(_on_character_healed)
+	if EventBus.character_effective_stats_updated.is_connected(_on_effective_stats_updated):
+		EventBus.character_effective_stats_updated.disconnect(_on_effective_stats_updated)
+	if EventBus.character_loadout_updated.is_connected(_on_loadout_updated):
+		EventBus.character_loadout_updated.disconnect(_on_loadout_updated)
 
 
 func _build_visuals() -> void:
@@ -439,7 +449,7 @@ func _is_threat_valid(node: Node3D) -> bool:
 	return node != null and is_instance_valid(node) and node.is_inside_tree() and node.visible and node.is_in_group(EntityTags.GROUP_ZOMBIE)
 
 
-func _on_damage_requested(target_id: StringName, amount: float, _source_id: StringName, hit_pos: Vector3, _is_melee: bool) -> void:
+func _on_damage_requested(target_id: StringName, amount: float, _source_id: StringName, hit_pos: Vector3, _is_melee: bool, _weapon_id: StringName = &"") -> void:
 	if target_id != char_id or is_dead or amount <= 0.0:
 		return
 	var mitigated: float = amount * (1.0 - clampf(_combat.damage_reduction, 0.0, 0.70))

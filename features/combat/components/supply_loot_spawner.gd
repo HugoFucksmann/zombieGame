@@ -96,6 +96,17 @@ func _ready() -> void:
 	EventBus.world_state_reset.connect(_on_world_state_reset)
 
 
+func _exit_tree() -> void:
+	if EventBus == null:
+		return
+	if EventBus.entity_died.is_connected(_on_entity_died):
+		EventBus.entity_died.disconnect(_on_entity_died)
+	if EventBus.loot_pickup_resolved.is_connected(_on_loot_pickup_resolved):
+		EventBus.loot_pickup_resolved.disconnect(_on_loot_pickup_resolved)
+	if EventBus.world_state_reset.is_connected(_on_world_state_reset):
+		EventBus.world_state_reset.disconnect(_on_world_state_reset)
+
+
 func _on_world_state_reset() -> void:
 	for raw_node: Variant in _pickups_by_id.values():
 		if is_instance_valid(raw_node):

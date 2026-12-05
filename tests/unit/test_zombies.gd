@@ -32,6 +32,7 @@ func run() -> void:
 	_test_vault_cancel_clears_graceful_and_mid_air_height()
 	_test_blind_chase_updates_target_pos_on_own_noise()
 	_test_post_refactor_zombie_edge_cases()
+	_test_projectile_weapon_id_headshot_no_race()
 
 
 func _test_mid_zombies_respect_move_blocker() -> void:
@@ -1207,5 +1208,43 @@ func _test_post_refactor_zombie_edge_cases() -> void:
 		]
 	})
 	assert_true(sim_arr.records.has(&"z_legacy"), "from_dict supports legacy array format for records")
+
+
+func _test_projectile_weapon_id_headshot_no_race() -> void:
+	var zs := ZombieService.new()
+	zs._ranged_catalog = GameDataCatalog.load_ranged_weapon_map()
+	var arch: ZombieArchetypeData = _make_common_arch()
+	arch.max_hp = 500.0
+	arch.instant_kill_resistance = 1.0
+	zs.sim.register_archetype(arch)
+
+	zs._on_character_effective_stats_updated(&"p1", {
+		"ranged_category_headshot_mult": {
+			int(RangedWeaponData.WeaponCategory.BOW_CROSSBOW): 1.8,
+			int(RangedWeaponData.WeaponCategory.PISTOL): 1.0,
+		}
+	})
+	# Simulamos que el tirador cambió a pistola antes de que impacte el virote de ballesta
+	zs._on_character_weapons_sync(&"p1", &"pistol", &"", 0)
+	assert_near(zs._get_shooter_headshot_mult(&"p1", &"crossbow"), 1.8, 0.001, "resolves crossbow headshot mult by weapon_id despite active pistol")
+	assert_near(zs._get_shooter_headshot_mult(&"p1", &"pistol"), 1.0, 0.001, "resolves pistol headshot mult by weapon_id")
+
+	var head_y: float = arch.body_height * 0.9
+	var z_near := zs.sim.spawn_zombie(&"z_near_hs", &"common", Vector3(0.0, 0.0, -5.0))
+	var z_pistol := zs.sim.spawn_zombie(&"z_pistol_hs", &"common", Vector3(2.0, 0.0, -5.0))
+	zs._on_damage_requested(z_near.zombie_id, 50.0, &"p1", Vector3(0.0, head_y, -5.0), false, &"crossbow")
+	zs._on_damage_requested(z_pistol.zombie_id, 50.0, &"p1", Vector3(2.0, head_y, -5.0), false, &"pistol")
+	var dmg_crossbow: float = z_near.max_hp - z_near.hp
+	var dmg_pistol: float = z_pistol.max_hp - z_pistol.hp
+	assert_near(dmg_crossbow, dmg_pistol * 1.8, 0.01, "crossbow damage_requested applies 1.8x headshot bonus after switching to pistol")
+
+	var z_mid := zs.sim.spawn_zombie(&"z_mid_hs", &"common", Vector3(0.0, 0.0, -60.0))
+	z_mid.lod_tier = SimLod.Tier.MID
+	zs._on_projectile_segment_stepped(901, &"p1", Vector3(0.0, head_y, -59.4), Vector3(0.0, head_y, -60.6), 50.0, &"crossbow")
+	var dmg_mid_crossbow: float = z_mid.max_hp - z_mid.hp
+	assert_near(dmg_mid_crossbow, dmg_pistol * 1.8, 0.01, "MID projectile_segment_stepped applies crossbow headshot bonus after switching to pistol")
+
+	zs.free()
+
 
 

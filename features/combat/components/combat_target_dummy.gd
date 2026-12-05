@@ -65,6 +65,11 @@ func _ready() -> void:
 	EventBus.melee_outcome_triggered.connect(_on_melee_outcome)
 
 
+func _exit_tree() -> void:
+	if EventBus != null and EventBus.melee_outcome_triggered.is_connected(_on_melee_outcome):
+		EventBus.melee_outcome_triggered.disconnect(_on_melee_outcome)
+
+
 func _process(delta: float) -> void:
 	if _flash_timer > 0.0:
 		_flash_timer = maxf(0.0, _flash_timer - delta)

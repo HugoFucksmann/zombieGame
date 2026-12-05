@@ -15,6 +15,17 @@ func _ready() -> void:
 	EventBus.world_state_reset.connect(_on_world_state_reset)
 
 
+func _exit_tree() -> void:
+	if EventBus == null:
+		return
+	if EventBus.projectile_spawn_requested.is_connected(_on_projectile_spawn_requested):
+		EventBus.projectile_spawn_requested.disconnect(_on_projectile_spawn_requested)
+	if EventBus.character_effective_stats_updated.is_connected(_on_character_effective_stats_updated):
+		EventBus.character_effective_stats_updated.disconnect(_on_character_effective_stats_updated)
+	if EventBus.world_state_reset.is_connected(_on_world_state_reset):
+		EventBus.world_state_reset.disconnect(_on_world_state_reset)
+
+
 func _on_character_effective_stats_updated(char_id: StringName, stats_snapshot: Dictionary) -> void:
 	var snap: CombatStatsSnapshot = _shooter_stats.get(char_id, null) as CombatStatsSnapshot
 	if snap == null:
@@ -57,7 +68,8 @@ func _on_projectile_spawn_requested(
 		damage,
 		max_range,
 		resolved_excludes,
-		pierce
+		pierce,
+		weapon_id
 	)
 
 
