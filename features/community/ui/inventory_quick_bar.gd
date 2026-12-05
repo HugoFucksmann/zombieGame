@@ -5,9 +5,12 @@ extends PanelContainer
 ## muestra el ítem inspeccionado, sus acciones rápidas de un clic y resuelve doble clic.
 
 signal armor_equip_requested(char_id: StringName, instance_id: StringName)
+signal armor_unequip_requested(char_id: StringName, slot_key: int)
 signal ranged_equip_requested(char_id: StringName, instance_id: StringName, slot_idx: int)
+signal ranged_unequip_requested(char_id: StringName, slot_idx: int)
 signal melee_equip_requested(char_id: StringName, instance_id: StringName)
 signal mod_attach_requested(char_id: StringName, slot_idx: int, mod_instance_id: StringName)
+signal mod_detach_requested(char_id: StringName, slot_idx: int, mod_slot_type: int)
 signal medicine_use_requested(char_id: StringName, instance_id: StringName)
 signal stash_deposit_requested(char_id: StringName, instance_id: StringName, target_cell: Vector2i)
 signal stash_withdraw_requested(char_id: StringName, instance_id: StringName, target_cell: Vector2i)
@@ -90,7 +93,7 @@ func refresh_by_id(
 	elif src_kind == SRC_STASH and base_stash != null:
 		inst = base_stash.grid.items.get(inst_id, null) as ItemInstanceLogic
 	elif src_kind == SRC_EQUIPPED and inv != null:
-		inst = _find_equipped_instance(inv, inst_id)
+		inst = find_equipped_instance(inv, inst_id)
 	refresh_instance(char_id, inv, in_base, show_stash_mode, inst, src_kind)
 
 
@@ -122,6 +125,10 @@ func refresh_instance(
 		_add_quick_icon_btn(&"tab_inventory", "Mover a mochila", true, func() -> void:
 			stash_withdraw_requested.emit(char_id, inst.instance_id, NO_CELL)
 		)
+		return
+
+	if src_kind == SRC_EQUIPPED:
+		_add_equipped_unequip_btn(char_id, inv, inst)
 		return
 
 	if src_kind != SRC_BACKPACK:
@@ -166,7 +173,37 @@ func refresh_instance(
 		)
 
 
-func _find_equipped_instance(inv: CharacterInventoryLogic, inst_id: StringName) -> ItemInstanceLogic:
+func _add_equipped_unequip_btn(char_id: StringName, inv: CharacterInventoryLogic, inst: ItemInstanceLogic) -> void:
+	for slot_key_v: Variant in inv.equipped_armor.keys():
+		var eq_item := inv.equipped_armor[slot_key_v] as ItemInstanceLogic
+		if eq_item != null and eq_item.instance_id == inst.instance_id:
+			var s_key: int = int(slot_key_v)
+			_add_quick_icon_btn(&"tab_inventory", "Guardar en mochila", false, func() -> void:
+				armor_unequip_requested.emit(char_id, s_key)
+			)
+			return
+	for r_idx: int in [0, 1]:
+		var w_inst: ItemInstanceLogic = inv.get_ranged_slot(r_idx)
+		if w_inst == null:
+			continue
+		if w_inst.instance_id == inst.instance_id:
+			var slot_i: int = r_idx
+			_add_quick_icon_btn(&"tab_inventory", "Guardar en mochila", false, func() -> void:
+				ranged_unequip_requested.emit(char_id, slot_i)
+			)
+			return
+		for m_type_v: Variant in w_inst.installed_mods.keys():
+			var m_item := w_inst.installed_mods[m_type_v] as ItemInstanceLogic
+			if m_item != null and m_item.instance_id == inst.instance_id:
+				var slot_i: int = r_idx
+				var m_type: int = int(m_type_v)
+				_add_quick_icon_btn(&"tab_inventory", "Desacoplar a mochila", false, func() -> void:
+					mod_detach_requested.emit(char_id, slot_i, m_type)
+				)
+				return
+
+
+static func find_equipped_instance(inv: CharacterInventoryLogic, inst_id: StringName) -> ItemInstanceLogic:
 	if inv == null or inst_id == &"":
 		return null
 	for eq_inst: Variant in inv.equipped_armor.values():

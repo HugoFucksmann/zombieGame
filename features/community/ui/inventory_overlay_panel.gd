@@ -59,12 +59,19 @@ func _build() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
-	# Velo periférico muy sutil para mantener el mundo 3D vivo legible alrededor y detrás
+	# Velo periférico muy sutil; clic fuera del marco flotante cierra el inventario
 	var outer_veil := ColorRect.new()
 	outer_veil.set_anchors_preset(Control.PRESET_FULL_RECT)
 	outer_veil.color = Color(0.008, 0.012, 0.016, 0.18)
 	outer_veil.mouse_filter = Control.MOUSE_FILTER_STOP
+	outer_veil.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				close_requested.emit()
+	)
 	add_child(outer_veil)
+	visibility_changed.connect(_on_visibility_changed)
 
 	var center_wrap := CenterContainer.new()
 	center_wrap.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -192,7 +199,7 @@ func _build() -> void:
 	var stash_scroll := ScrollContainer.new()
 	stash_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stash_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	stash_scroll.custom_minimum_size = Vector2(296.0, 234.0)
+	stash_scroll.custom_minimum_size = Vector2(304.0, 244.0)
 	_stash_side_box.add_child(stash_scroll)
 
 	_stash_grid_view = InventoryGridView.new()
@@ -200,6 +207,11 @@ func _build() -> void:
 	_connect_grid_signals(_stash_grid_view)
 
 	_window_frame.add_child(UiCornerReticleFrame.new(10.0, Color(0.62, 0.68, 0.76, 0.36)))
+
+
+func _on_visibility_changed() -> void:
+	if visible and _window_frame != null:
+		UiChrome.animate_panel_enter(self, _window_frame, 0.16)
 
 
 func _make_compact_grid_header(icon_id: StringName, tip_text: String, badge_text: String) -> Dictionary:
@@ -285,14 +297,23 @@ func _connect_quick_bar_signals() -> void:
 	_quick_bar.armor_equip_requested.connect(func(char_id: StringName, inst_id: StringName) -> void:
 		armor_equip_requested.emit(char_id, inst_id)
 	)
+	_quick_bar.armor_unequip_requested.connect(func(char_id: StringName, slot_key: int) -> void:
+		armor_unequip_requested.emit(char_id, slot_key, NO_CELL)
+	)
 	_quick_bar.ranged_equip_requested.connect(func(char_id: StringName, inst_id: StringName, slot_idx: int) -> void:
 		ranged_equip_requested.emit(char_id, inst_id, slot_idx)
+	)
+	_quick_bar.ranged_unequip_requested.connect(func(char_id: StringName, slot_idx: int) -> void:
+		ranged_unequip_requested.emit(char_id, slot_idx, NO_CELL)
 	)
 	_quick_bar.melee_equip_requested.connect(func(char_id: StringName, inst_id: StringName) -> void:
 		melee_equip_requested.emit(char_id, inst_id)
 	)
 	_quick_bar.mod_attach_requested.connect(func(char_id: StringName, slot_idx: int, mod_inst_id: StringName) -> void:
 		mod_attach_requested.emit(char_id, slot_idx, mod_inst_id)
+	)
+	_quick_bar.mod_detach_requested.connect(func(char_id: StringName, slot_idx: int, mod_slot_type: int) -> void:
+		mod_detach_requested.emit(char_id, slot_idx, mod_slot_type, NO_CELL)
 	)
 	_quick_bar.medicine_use_requested.connect(func(char_id: StringName, inst_id: StringName) -> void:
 		medicine_use_requested.emit(char_id, inst_id)
@@ -315,6 +336,14 @@ func _connect_grid_signals(grid_view: InventoryGridView) -> void:
 	grid_view.item_quick_action.connect(func(inst_id: StringName, src_kind: StringName) -> void:
 		if _quick_bar != null:
 			_quick_bar.perform_quick_action(_active_char_id, _last_inv, inst_id, src_kind)
+	)
+	grid_view.item_transfer_requested.connect(func(inst_id: StringName, src_kind: StringName) -> void:
+		if not _last_in_base or not _show_stash_mode:
+			return
+		if src_kind == SRC_BACKPACK:
+			stash_deposit_requested.emit(_active_char_id, inst_id, NO_CELL)
+		elif src_kind == SRC_STASH:
+			stash_withdraw_requested.emit(_active_char_id, inst_id, NO_CELL)
 	)
 	grid_view.item_move_requested.connect(func(src_kind: StringName, inst_id: StringName, target_cell: Vector2i) -> void:
 		if src_kind == SRC_BACKPACK:
@@ -359,7 +388,8 @@ func _apply_right_pane_mode() -> void:
 		)
 	var bp_scroll: Control = _backpack_grid_view.get_parent() as Control
 	if bp_scroll != null:
-		bp_scroll.custom_minimum_size = Vector2(bp_cell * float(GridInventoryLogic.DEFAULT_COLUMNS) + 12.0, 234.0)
+		var bp_h: float = 244.0 if _show_stash_mode else 266.0
+		bp_scroll.custom_minimum_size = Vector2(bp_cell * float(GridInventoryLogic.DEFAULT_COLUMNS) + 14.0, bp_h)
 
 
 func refresh(
@@ -375,6 +405,7 @@ func refresh(
 	if _active_char_id != roster.active_char_id:
 		_active_char_id = roster.active_char_id
 		_selected_item_id = &""
+		_selected_item_source = SRC_BACKPACK
 
 	var rec: Dictionary = roster.members.get(_active_char_id, {})
 	if not rec.is_empty():
@@ -392,14 +423,38 @@ func refresh(
 	if inv == null:
 		return
 
+	_sync_selected_item_source()
+
 	var char_stats: Dictionary = stats_cache.get(_active_char_id, {}) as Dictionary
 	_paper_doll.refresh(_active_char_id, inv, char_stats, inv.templates)
 	if _grid_size_badge != null:
 		_grid_size_badge.text = "%d×%d" % [inv.backpack.columns, inv.backpack.unlocked_rows]
 
 	if base_stash != null:
-		_stash_grid_view.configure(SRC_STASH, base_stash.grid, inv.templates, _active_char_id, 29.0, not in_base, _selected_item_id)
+		_stash_grid_view.configure(SRC_STASH, base_stash.grid, inv.templates, _active_char_id, 30.0, not in_base, _selected_item_id)
 
 	_apply_right_pane_mode()
 	if _quick_bar != null:
 		_quick_bar.refresh_by_id(_active_char_id, _last_inv, _last_stash, _last_in_base, _show_stash_mode, _selected_item_id, _selected_item_source)
+
+
+func _sync_selected_item_source() -> void:
+	if _selected_item_id == &"" or _last_inv == null:
+		return
+	var stash_visible: bool = _show_stash_mode and _last_stash != null
+	if _selected_item_source == SRC_BACKPACK and _last_inv.backpack.items.has(_selected_item_id):
+		return
+	if _selected_item_source == SRC_STASH and stash_visible and _last_stash.grid.items.has(_selected_item_id):
+		return
+	if _selected_item_source == SRC_EQUIPPED and InventoryQuickBar.find_equipped_instance(_last_inv, _selected_item_id) != null:
+		return
+
+	if _last_inv.backpack.items.has(_selected_item_id):
+		_selected_item_source = SRC_BACKPACK
+	elif stash_visible and _last_stash.grid.items.has(_selected_item_id):
+		_selected_item_source = SRC_STASH
+	elif InventoryQuickBar.find_equipped_instance(_last_inv, _selected_item_id) != null:
+		_selected_item_source = SRC_EQUIPPED
+	else:
+		_selected_item_id = &""
+		_selected_item_source = SRC_BACKPACK

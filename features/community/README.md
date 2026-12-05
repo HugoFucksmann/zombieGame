@@ -15,7 +15,7 @@ Gestión de la comunidad (hasta 8 miembros), expediciones con acompañantes, rel
 - `logic/`: `CommunityRosterLogic`, `CommunitySupplyLogic`, `CommunitySaveLogic`, `CharacterInventoryLogic`, `InventoryArmorLogic`, `InventoryWeaponsLogic`, `InventorySerializationLogic`, `GridInventoryLogic`, `BaseStashLogic`, `ItemInstanceLogic`, `CompanionStateMachine`, `CompanionTacticsLogic`, `CompanionSteeringLogic`.
 - `components/`: `CompanionSquadController`, `CompanionObstacleSensor`, `CompanionCombatExecutor`.
 - `nodes/`: `CommunityService` (`export_state`/`import_state`), `CompanionFollower3D`, `BaseStashChest3D` (objeto físico interactuable `[E]` en campamento).
-- `ui/`: `CharacterCreatorPanel`, `CampfireDiorama3D`, `InventoryOverlayPanel` (ventana flotante transparente y compacta en vivo `[I]` / `[E]`), `InventoryQuickBar`, `CommunityPanel` (mando `[C]` en zona segura), `CommunityRosterTab`, `InventoryGridView`, `InventoryItemVisuals`, `PaperDollPreview`, `EquipDropSlot`.
+- `ui/`: `CharacterCreatorPanel`, `CampfireDiorama3D`, `InventoryOverlayPanel` (ventana flotante transparente y compacta en vivo `[I]` / `[E]`, cierre por clic exterior y `Shift+Clic` entre mochila y baúl), `InventoryQuickBar` (acciones rápidas, equipamiento y desequipado), `CommunityPanel` (mando `[C]` en zona segura), `CommunityRosterTab`, `InventoryGridView`, `InventoryItemVisuals`, `PaperDollPreview`, `EquipDropSlot`.
 
 ## Eventos (`EventBus`)
 

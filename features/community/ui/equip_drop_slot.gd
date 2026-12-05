@@ -75,6 +75,10 @@ func bind_state(
 func _get_tooltip(_at_position: Vector2) -> String:
 	if bound_inst != null:
 		var base_tip: String = InventoryItemVisuals.build_item_tooltip(bound_inst, templates)
+		if slot_kind == &"melee_slot":
+			return base_tip + "\n[Arma cuerpo a cuerpo siempre equipada]"
+		if slot_kind == &"ranged_slot":
+			return base_tip + "\n[Clic: activar · Arrastrar o clic derecho: quitar]"
 		return base_tip + "\n[Arrastrar o clic derecho para quitar]"
 	if slot_kind == &"melee_slot":
 		return "Melee · Solo armas cuerpo a cuerpo"
