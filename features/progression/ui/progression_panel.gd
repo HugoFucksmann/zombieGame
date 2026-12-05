@@ -25,7 +25,6 @@ var _tree_canvas: SkillTreeCanvas
 
 var _current_char_id: StringName = &""
 var _selected_skill_id: StringName = &""
-var _last_prog: CharacterProgressionLogic
 var _view_mode: int = ViewMode.SKILL_TREE
 
 
@@ -144,7 +143,6 @@ func refresh(prog: CharacterProgressionLogic, char_name: String, _is_active: boo
 	if prog == null:
 		return
 	var char_changed: bool = (_current_char_id != prog.char_id)
-	_last_prog = prog
 	_current_char_id = prog.char_id
 	var cap_tag: String = " (MÁX)" if prog.level >= prog.get_max_level() else ""
 	_header_label.text = "%s · Nv.%d%s" % [

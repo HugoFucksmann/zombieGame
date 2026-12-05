@@ -50,10 +50,10 @@ static func _draw_backdrop_and_guides(
 			SkillTreePalette.WATERMARK_COLOR
 		)
 
-	var cfg: SkillTreeLayoutConfig = cache.layout_config
+	var cfg: SkillTreeLayoutConfig = cache.layout_config if cache.layout_config != null else SkillTreeLayoutConfig.get_default()
 	var origin: Vector2 = camera.world_to_screen(Vector2.ZERO, vp_size)
-	var ring_radii: Array[float] = cfg.ring_radii if cfg != null else ([185.0, 415.0, 525.0, 650.0, 795.0, 895.0, 958.0, 1072.0, 1255.0, 1425.0] as Array[float])
-	var hex_radii: Array[float] = cfg.hex_ring_radii if cfg != null else ([185.0, 525.0, 1072.0] as Array[float])
+	var ring_radii: Array[float] = cfg.ring_radii
+	var hex_radii: Array[float] = cfg.hex_ring_radii
 
 	for r_world: float in ring_radii:
 		var r_px: float = r_world * camera.zoom
@@ -65,23 +65,20 @@ static func _draw_backdrop_and_guides(
 		var ring_col: Color = SkillTreePalette.GUIDE_HEX_RING_COLOR if is_hex_r else SkillTreePalette.GUIDE_OUTER_RING_COLOR
 		canvas.draw_arc(origin, r_px, 0.0, TAU, 96, ring_col, 1.0, true)
 
-	var arm_count: int = cfg.arm_count if cfg != null else 6
-	var arm_start_deg: float = cfg.arm_start_deg if cfg != null else -90.0
-	var arm_radius: float = cfg.arm_radius if cfg != null else 1465.0
-	var total_spokes: int = maxi(1, arm_count) * 2
+	var total_spokes: int = maxi(1, cfg.arm_count) * 2
 	var spoke_step_deg: float = 360.0 / float(total_spokes)
+	var minor_spoke_end_r: float = cfg.get_outer_hex_radius()
 	for spoke_idx: int in total_spokes:
-		var ang: float = deg_to_rad(arm_start_deg + float(spoke_idx) * spoke_step_deg)
+		var ang: float = deg_to_rad(cfg.arm_start_deg + float(spoke_idx) * spoke_step_deg)
 		var dir := Vector2(cos(ang), sin(ang))
 		var is_major_spoke: bool = (spoke_idx % 2 == 0)
-		var end_r: float = arm_radius if is_major_spoke else 1072.0
+		var end_r: float = cfg.arm_radius if is_major_spoke else minor_spoke_end_r
 		var p_start: Vector2 = camera.world_to_screen(dir * 90.0, vp_size)
 		var p_end: Vector2 = camera.world_to_screen(dir * end_r, vp_size)
 		var line_c: Color = SkillTreePalette.GUIDE_ARM_COLOR if is_major_spoke else Color(SkillTreePalette.GUIDE_ARM_COLOR.r, SkillTreePalette.GUIDE_ARM_COLOR.g, SkillTreePalette.GUIDE_ARM_COLOR.b, 0.045)
 		canvas.draw_line(p_start, p_end, line_c, 1.0, true)
 
-	var min_lbl_zoom: float = cfg.min_label_zoom if cfg != null else 0.14
-	if camera.zoom >= min_lbl_zoom and font != null:
+	if camera.zoom >= cfg.min_label_zoom and font != null:
 		var fsize: int = clampi(int(roundf(16.0 * clampf(camera.zoom * 1.45, 0.55, 1.15))), 10, 16)
 		for spec: Dictionary in cache.section_labels:
 			var sp: Vector2 = camera.world_to_screen(spec["pos"] as Vector2, vp_size)

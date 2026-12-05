@@ -8,7 +8,6 @@ extends RefCounted
 const BG_TOP_COLOR := Color(0.112, 0.132, 0.165, 1.0)
 const BG_EDGE_COLOR := Color(0.056, 0.068, 0.088, 1.0)
 const WATERMARK_COLOR := Color(0.040, 0.050, 0.068, 0.42)
-const CANVAS_BORDER_COLOR := Color(0.20, 0.23, 0.28, 0.0)
 
 # Guías radiales y títulos flotantes
 const GUIDE_HEX_RING_COLOR := Color(0.68, 0.74, 0.84, 0.11)
@@ -28,7 +27,6 @@ const SUB_RING_ARC_OWNED_COLOR := Color(0.80, 0.84, 0.90, 0.32)
 
 # Conexiones entre nodos (marfil en rutas activas, pizarra apagada en bloqueadas)
 const EDGE_DEFAULT_COLOR := Color(0.27, 0.31, 0.38, 0.68)
-const EDGE_CLUSTER_LERP_COLOR := Color(0.28, 0.32, 0.40, 1.0)
 const EDGE_OWNED_COLOR := Color(0.88, 0.90, 0.94, 0.96)
 const EDGE_BUYABLE_COLOR := Color(0.84, 0.76, 0.58, 0.90)
 const EDGE_BLOCKED_ACTIVE_COLOR := Color(0.56, 0.30, 0.30, 0.74)
@@ -37,7 +35,6 @@ const EDGE_KEYSTONE_COLOR := Color(0.44, 0.42, 0.40, 0.72)
 const EDGE_SHADOW_COLOR := Color(0.035, 0.044, 0.058, 0.92)
 
 # Medallones de nodos (fondo disco + aro + tinte del ícono vectorial interno)
-const NODE_BASE_FILL := Color(0.090, 0.108, 0.140, 0.98)
 const NODE_OWNED_FILL := Color(0.88, 0.90, 0.93, 1.0)
 const NODE_OWNED_RIM := Color(0.97, 0.98, 1.0, 1.0)
 const NODE_OWNED_ICON := Color(0.08, 0.10, 0.14, 1.0)
@@ -78,7 +75,6 @@ const RING_SELECTED_COLOR := Color(0.99, 0.99, 1.0, 1.0)
 const RING_GAP_BG := Color(0.06, 0.075, 0.10, 0.96)
 
 const BADGE_WARN_BG := Color(0.84, 0.58, 0.34, 0.96)
-const BADGE_WARN_TEXT := Color(0.08, 0.06, 0.03, 1.0)
 const CAPTION_BG_COLOR := Color(0.055, 0.068, 0.088, 0.86)
 
 # Colores editoriales del inspector flotante y contador inferior
@@ -93,24 +89,6 @@ const INSPECTOR_DESC_COLOR := Color(0.80, 0.83, 0.87, 0.94)
 
 const POINTS_ACCENT_COPPER := Color(0.84, 0.58, 0.42, 1.0)
 const POINTS_SUB_LABEL := Color(0.62, 0.65, 0.70, 0.92)
-
-
-static func get_cluster_theme_label(theme: SkillNodeData.ClusterTheme) -> String:
-	match theme:
-		SkillNodeData.ClusterTheme.DAMAGE: return "Daño"
-		SkillNodeData.ClusterTheme.DEFENSE: return "Defensa"
-		SkillNodeData.ClusterTheme.MOBILITY: return "Movilidad"
-		SkillNodeData.ClusterTheme.UTILITY: return "Utilidad"
-	return "General"
-
-
-static func get_cluster_theme_color(theme: SkillNodeData.ClusterTheme) -> Color:
-	match theme:
-		SkillNodeData.ClusterTheme.DAMAGE: return Color(0.86, 0.54, 0.44, 1.0)
-		SkillNodeData.ClusterTheme.DEFENSE: return Color(0.52, 0.68, 0.86, 1.0)
-		SkillNodeData.ClusterTheme.MOBILITY: return Color(0.48, 0.80, 0.76, 1.0)
-		SkillNodeData.ClusterTheme.UTILITY: return Color(0.76, 0.66, 0.86, 1.0)
-	return Color(0.68, 0.70, 0.74, 1.0)
 
 
 static func get_node_world_radius(node: SkillNodeData) -> float:

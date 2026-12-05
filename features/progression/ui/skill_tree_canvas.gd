@@ -10,11 +10,6 @@ signal node_selected(skill_id: StringName)
 signal node_activate_requested(skill_id: StringName)
 signal test_xp_requested()
 
-const ZOOM_MIN: float = SkillTreeCamera.ZOOM_MIN
-const ZOOM_MAX: float = SkillTreeCamera.ZOOM_MAX
-const ZOOM_STEP: float = SkillTreeCamera.ZOOM_STEP
-const DRAG_THRESHOLD: float = SkillTreeCamera.DRAG_THRESHOLD
-
 var prog: CharacterProgressionLogic
 var selected_skill_id: StringName = &""
 var hovered_skill_id: StringName = &""
@@ -139,11 +134,11 @@ func _build_bottom_right_controls() -> void:
 		_controls_bar.add_child(xp_btn)
 
 	var btn_zoom_out := _make_overlay_btn("-", "Alejar árbol")
-	btn_zoom_out.pressed.connect(func() -> void: _zoom_at(size * 0.5, 1.0 / ZOOM_STEP))
+	btn_zoom_out.pressed.connect(func() -> void: _zoom_at(size * 0.5, 1.0 / SkillTreeCamera.ZOOM_STEP))
 	_controls_bar.add_child(btn_zoom_out)
 
 	var btn_zoom_in := _make_overlay_btn("+", "Acercar árbol")
-	btn_zoom_in.pressed.connect(func() -> void: _zoom_at(size * 0.5, ZOOM_STEP))
+	btn_zoom_in.pressed.connect(func() -> void: _zoom_at(size * 0.5, SkillTreeCamera.ZOOM_STEP))
 	_controls_bar.add_child(btn_zoom_in)
 
 	var btn_fit := _make_overlay_btn("Todo", "Ver el círculo 360° completo")

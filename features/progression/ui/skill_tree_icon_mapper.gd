@@ -25,21 +25,11 @@ static func resolve_icon_id(node: SkillNodeData) -> StringName:
 
 static func _resolve_keystone_icon(node: SkillNodeData) -> StringName:
 	var bonuses: Dictionary = node.bonuses_per_rank
-	if bonuses.has("ranged_pierce_count"):
-		return &"skill_pierce"
 	if bonuses.has("pellets_bonus"):
 		return &"skill_shotgun"
-	if bonuses.has("instant_kill_bonus") or bonuses.has("dismember_bonus"):
-		return &"skill_execute"
-	if bonuses.has("healing_efficiency_mult") or bonuses.has("base_heal_power"):
-		return &"skill_heal"
-	if bonuses.has("not_sprinting_dr_pct") or bonuses.has("sprint_dodge_dr_pct"):
-		return &"skill_armor"
-	if bonuses.has("post_dodge_damage_mult") or bonuses.has("on_kill_mobility_boost"):
+	if bonuses.has("on_kill_mobility_boost"):
 		return &"skill_dodge"
-	if bonuses.has("post_reload_damage_mult"):
-		return &"skill_reload"
-	if bonuses.has("full_hp_target_headshot_mult") or bonuses.has("unalerted_damage_mult"):
+	if bonuses.has("unalerted_damage_mult"):
 		return &"skill_headshot"
 	return _resolve_bonus_icon(node, &"skill_star")
 

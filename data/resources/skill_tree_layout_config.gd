@@ -12,3 +12,15 @@ extends Resource
 @export var start_focus_height_ref: float = 1440.0
 @export var start_focus_world_scale: float = 0.64
 @export var min_label_zoom: float = 0.14
+
+static var _default_instance: SkillTreeLayoutConfig
+
+
+static func get_default() -> SkillTreeLayoutConfig:
+	if _default_instance == null:
+		_default_instance = SkillTreeLayoutConfig.new()
+	return _default_instance
+
+
+func get_outer_hex_radius() -> float:
+	return float(hex_ring_radii[hex_ring_radii.size() - 1]) if not hex_ring_radii.is_empty() else arm_radius

@@ -4,8 +4,6 @@ extends RefCounted
 ## Gestión de tirada inicial 3..20 con rareza y mejora directa de los 7 stats comunes.
 
 static var STAT_ORDER: Array[StringName] = StatDefinitionData.ROLLED_STAT_ORDER
-static var ALL_STAT_ORDER: Array[StringName] = StatDefinitionData.STAT_ORDER
-static var STAT_LABELS: Dictionary = StatDefinitionData.STAT_LABELS
 
 var config: ProgressionConfigData
 var rolled_base_stats: Dictionary = {} # StringName -> int (3..20 para los 6 tirados)
@@ -31,10 +29,6 @@ static func get_total_score(rolled_stats: Dictionary) -> int:
 	for stat_id: StringName in STAT_ORDER:
 		total += int(rolled_stats.get(stat_id, 10))
 	return total
-
-
-static func get_stat_label(stat_id: StringName) -> String:
-	return StatDefinitionData.get_stat_label(stat_id)
 
 
 func get_stat_max_points(stat_id: StringName) -> int:

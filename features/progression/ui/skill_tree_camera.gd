@@ -68,9 +68,10 @@ func center_on_start(
 	viewport_size: Vector2,
 	layout_cfg: SkillTreeLayoutConfig = null
 ) -> void:
+	var cfg: SkillTreeLayoutConfig = layout_cfg if layout_cfg != null else SkillTreeLayoutConfig.get_default()
 	var view_h: float = maxf(260.0, viewport_size.y)
-	var height_ref: float = layout_cfg.start_focus_height_ref if layout_cfg != null else 1440.0
-	var arm_r: float = layout_cfg.arm_radius if layout_cfg != null else 1465.0
+	var height_ref: float = cfg.start_focus_height_ref
+	var arm_r: float = cfg.arm_radius
 	if start_node == null:
 		if nodes.is_empty():
 			fit_tree(nodes, viewport_size)
@@ -88,9 +89,8 @@ func center_on_start(
 		pan_offset = -focus_world * zoom
 		return
 
-	var world_scale: float = layout_cfg.start_focus_world_scale if layout_cfg != null else 0.64
 	zoom = clampf(view_h / maxf(1.0, height_ref), 0.28, 0.72)
-	var legacy_focus: Vector2 = start_node.graph_pos * world_scale
+	var legacy_focus: Vector2 = start_node.graph_pos * cfg.start_focus_world_scale
 	pan_offset = -legacy_focus * zoom
 
 

@@ -17,7 +17,7 @@ Progresión por personaje: tirada inicial `3d6` con overdrive (`3..20`), árbol 
 
 - `logic/`: `XpLevelLogic`, `StatUpgradeLogic` (incluye tirada `3..20` con rareza + mejoras), `SkillTreeGraphLogic`, `EffectiveStatsCalculator`, `ProgressionSerializer` (`to_dict`/`from_dict`), `CharacterProgressionLogic` (fachada).
 - `nodes/`: `ProgressionService` (`export_state`/`import_state`).
-- `ui/`: `ProgressionPanel`, `SkillTreeCanvas` (orquestador 360° con contador y controles integrados), `SkillTreeCamera`, `SkillTreePalette`, `SkillTreeIconMapper`, `SkillTreeRenderCache`, `SkillTreeRenderer`, `SkillNodeInspector` (flotante), `ProgressionAttributesView`.
+- `ui/`: `ProgressionPanel`, `SkillTreeCanvas` (orquestador 360° con contador y controles integrados), `SkillTreeCamera`, `SkillTreePalette`, `SkillTreeIconMapper`, `SkillTreeSubRingDetector`, `SkillTreeRenderCache`, `SkillTreeRenderer`, `SkillNodeInspector` (flotante), `ProgressionAttributesView`.
 
 ## Eventos (`EventBus`)
 

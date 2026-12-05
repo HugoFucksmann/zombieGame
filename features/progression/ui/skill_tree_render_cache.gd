@@ -101,7 +101,9 @@ func sync_topology(tree: SkillTreeData) -> void:
 			"nodes": summary["nodes"] as Array[SkillNodeData],
 		})
 
-	var sub_ring_by_edge: Dictionary = _detect_geometric_sub_rings(tree)
+	var detected: Dictionary = SkillTreeSubRingDetector.detect(tree, nodes)
+	sub_rings = detected["sub_rings"] as Array[Dictionary]
+	var sub_ring_by_edge: Dictionary = detected["edge_map"] as Dictionary
 
 	var seen_edges: Dictionary = {}
 	for node_a: SkillNodeData in nodes:
@@ -109,7 +111,7 @@ func sync_topology(tree: SkillTreeData) -> void:
 			continue
 		var id_a: StringName = node_a.skill_id
 		for id_b: StringName in tree.get_neighbors(id_a):
-			var key: String = "%s|%s" % [String(id_a), String(id_b)] if String(id_a) < String(id_b) else "%s|%s" % [String(id_b), String(id_a)]
+			var key: String = SkillTreeSubRingDetector.make_edge_key(id_a, id_b)
 			if seen_edges.has(key):
 				continue
 			seen_edges[key] = true
@@ -198,42 +200,24 @@ func sync_progression(prog: CharacterProgressionLogic) -> void:
 		node_draw_states[sid] = _build_node_draw_state(node, st, icon_id)
 
 	for cl: Dictionary in clusters:
-		var owned_cnt: int = 0
-		var has_buyable: bool = false
-		for cn: SkillNodeData in (cl["nodes"] as Array[SkillNodeData]):
-			if cn == null:
-				continue
-			if int(prog.skill_ranks.get(cn.skill_id, 0)) > 0:
-				owned_cnt += 1
-			elif bool((status_by_id.get(cn.skill_id, {}) as Dictionary).get("can_buy", false)):
-				has_buyable = true
-		var arc_col: Color = SkillTreePalette.CLUSTER_ARC_IDLE_COLOR
-		if owned_cnt > 0:
-			arc_col = SkillTreePalette.CLUSTER_ARC_OWNED_COLOR
-		elif has_buyable:
-			arc_col = SkillTreePalette.CLUSTER_ARC_BUYABLE_COLOR
-		cluster_draw_states.append({
-			"owned_cnt": owned_cnt,
-			"has_buyable": has_buyable,
-			"arc_col": arc_col,
-		})
+		cluster_draw_states.append(_resolve_ring_arc_state(
+			cl["nodes"] as Array[SkillNodeData],
+			prog.skill_ranks,
+			status_by_id,
+			SkillTreePalette.CLUSTER_ARC_IDLE_COLOR,
+			SkillTreePalette.CLUSTER_ARC_OWNED_COLOR,
+			SkillTreePalette.CLUSTER_ARC_BUYABLE_COLOR
+		))
 
 	for sr: Dictionary in sub_rings:
-		var owned_cnt: int = 0
-		var has_buyable: bool = false
-		for cn: SkillNodeData in (sr["nodes"] as Array[SkillNodeData]):
-			if cn == null:
-				continue
-			if int(prog.skill_ranks.get(cn.skill_id, 0)) > 0:
-				owned_cnt += 1
-			elif bool((status_by_id.get(cn.skill_id, {}) as Dictionary).get("can_buy", false)):
-				has_buyable = true
-		var arc_col: Color = SkillTreePalette.SUB_RING_ARC_IDLE_COLOR
-		if owned_cnt > 0:
-			arc_col = SkillTreePalette.SUB_RING_ARC_OWNED_COLOR
-		elif has_buyable:
-			arc_col = SkillTreePalette.SUB_RING_ARC_BUYABLE_COLOR
-		sub_ring_draw_states.append({"arc_col": arc_col})
+		sub_ring_draw_states.append(_resolve_ring_arc_state(
+			sr["nodes"] as Array[SkillNodeData],
+			prog.skill_ranks,
+			status_by_id,
+			SkillTreePalette.SUB_RING_ARC_IDLE_COLOR,
+			SkillTreePalette.SUB_RING_ARC_OWNED_COLOR,
+			SkillTreePalette.SUB_RING_ARC_BUYABLE_COLOR
+		))
 
 	for edge: Dictionary in edges:
 		var id_a: StringName = edge["id_a"] as StringName
@@ -308,123 +292,29 @@ func find_node_at(screen_pos: Vector2, zoom: float) -> StringName:
 	return best_id
 
 
-func _detect_geometric_sub_rings(tree: SkillTreeData) -> Dictionary:
-	## Detecta anillos circulares simétricos de 4 o 6 nodos en los brazos comunes (p -> laterales -> m)
-	## para curvar sus conexiones en arco limpio y trazar un aro guía discreto sin alterar SkillTreeData.
-	var edge_map: Dictionary = {}
-	var used_pairs: Dictionary = {}
-	for entry: SkillNodeData in nodes:
-		if entry == null or entry.cluster_id != &"":
+static func _resolve_ring_arc_state(
+	ring_nodes: Array[SkillNodeData],
+	skill_ranks: Dictionary,
+	status_map: Dictionary,
+	idle_col: Color,
+	owned_col: Color,
+	buyable_col: Color
+) -> Dictionary:
+	var owned_cnt: int = 0
+	var has_buyable: bool = false
+	for cn: SkillNodeData in ring_nodes:
+		if cn == null:
 			continue
-		var eid: StringName = entry.skill_id
-		var entry_nbs: Array[StringName] = tree.get_neighbors(eid)
-
-		var ring_nodes: Array[SkillNodeData] = []
-		var ring_edges: Array = []
-		var exit_node: SkillNodeData = null
-
-		# Caso 1: anillo de 4 nodos (entry -> d_a, d_b -> exit), incluso si d_a/d_b enlazan hacia una zona lateral
-		var nbs_no_cluster: Array[SkillNodeData] = []
-		for nb_id: StringName in entry_nbs:
-			var nb: SkillNodeData = tree.find_node(nb_id)
-			if nb != null and nb.cluster_id == &"":
-				nbs_no_cluster.append(nb)
-
-		for ia: int in nbs_no_cluster.size():
-			if exit_node != null:
-				break
-			var d_a: SkillNodeData = nbs_no_cluster[ia]
-			var na_ids: Array[StringName] = tree.get_neighbors(d_a.skill_id)
-			for ib: int in range(ia + 1, nbs_no_cluster.size()):
-				var d_b: SkillNodeData = nbs_no_cluster[ib]
-				var nb_ids: Array[StringName] = tree.get_neighbors(d_b.skill_id)
-				for cand_exit_id: StringName in na_ids:
-					if cand_exit_id == eid or not nb_ids.has(cand_exit_id):
-						continue
-					var cand_exit: SkillNodeData = tree.find_node(cand_exit_id)
-					if cand_exit == null or cand_exit.cluster_id != &"":
-						continue
-					if entry.graph_pos.length_squared() >= cand_exit.graph_pos.length_squared():
-						continue
-					if d_a.graph_pos.length_squared() <= entry.graph_pos.length_squared() or d_b.graph_pos.length_squared() <= entry.graph_pos.length_squared():
-						continue
-					var c4: Vector2 = (entry.graph_pos + cand_exit.graph_pos) * 0.5
-					var r4: float = entry.graph_pos.distance_to(cand_exit.graph_pos) * 0.5
-					if r4 <= 10.0 or d_a.graph_pos.distance_to(d_b.graph_pos) < r4 * 1.5:
-						continue
-					if absf(d_a.graph_pos.distance_to(c4) - r4) <= 2.5 and absf(d_b.graph_pos.distance_to(c4) - r4) <= 2.5:
-						exit_node = cand_exit
-						ring_nodes = [entry, d_a, d_b, exit_node]
-						ring_edges = [[eid, d_a.skill_id], [eid, d_b.skill_id], [d_a.skill_id, exit_node.skill_id], [d_b.skill_id, exit_node.skill_id]]
-						break
-				if exit_node != null:
-					break
-
-		# Caso 2: anillo de 6 nodos (entry -> d_a -> next_a -> exit, entry -> d_b -> next_b -> exit)
-		if exit_node == null:
-			var cand_nbs: Array[SkillNodeData] = []
-			for nb: SkillNodeData in nbs_no_cluster:
-				if tree.get_neighbors(nb.skill_id).size() == 2:
-					cand_nbs.append(nb)
-			if cand_nbs.size() == 2:
-				var d_a: SkillNodeData = cand_nbs[0]
-				var d_b: SkillNodeData = cand_nbs[1]
-				var next_a: SkillNodeData = _other_neighbor(tree, d_a.skill_id, eid)
-				var next_b: SkillNodeData = _other_neighbor(tree, d_b.skill_id, eid)
-				if (
-					next_a != null and next_b != null
-					and next_a != next_b
-					and next_a.cluster_id == &"" and next_b.cluster_id == &""
-					and tree.get_neighbors(next_a.skill_id).size() == 2
-					and tree.get_neighbors(next_b.skill_id).size() == 2
-				):
-					var end_a: SkillNodeData = _other_neighbor(tree, next_a.skill_id, d_a.skill_id)
-					var end_b: SkillNodeData = _other_neighbor(tree, next_b.skill_id, d_b.skill_id)
-					if end_a != null and end_a == end_b and end_a.cluster_id == &"" and entry.graph_pos.length_squared() < end_a.graph_pos.length_squared():
-						exit_node = end_a
-						ring_nodes = [entry, d_a, next_a, d_b, next_b, exit_node]
-						ring_edges = [
-							[eid, d_a.skill_id], [d_a.skill_id, next_a.skill_id], [next_a.skill_id, exit_node.skill_id],
-							[eid, d_b.skill_id], [d_b.skill_id, next_b.skill_id], [next_b.skill_id, exit_node.skill_id],
-						]
-
-		if exit_node == null:
-			continue
-
-		var center: Vector2 = (entry.graph_pos + exit_node.graph_pos) * 0.5
-		var radius: float = entry.graph_pos.distance_to(exit_node.graph_pos) * 0.5
-		if radius <= 10.0:
-			continue
-		var on_circle: bool = true
-		for rn: SkillNodeData in ring_nodes:
-			if absf(rn.graph_pos.distance_to(center) - radius) > 2.5:
-				on_circle = false
-				break
-		if not on_circle:
-			continue
-
-		var ring_ids: Array[String] = []
-		for rn: SkillNodeData in ring_nodes:
-			ring_ids.append(String(rn.skill_id))
-		ring_ids.sort()
-		var ring_key: String = "|".join(ring_ids)
-		if used_pairs.has(ring_key):
-			continue
-		used_pairs[ring_key] = true
-		sub_rings.append({"center": center, "radius": radius, "nodes": ring_nodes})
-		for ep: Array in ring_edges:
-			var sa: StringName = ep[0] as StringName
-			var sb: StringName = ep[1] as StringName
-			var ek: String = "%s|%s" % [String(sa), String(sb)] if String(sa) < String(sb) else "%s|%s" % [String(sb), String(sa)]
-			edge_map[ek] = {"center": center, "radius": radius}
-	return edge_map
-
-
-static func _other_neighbor(tree: SkillTreeData, node_id: StringName, exclude_id: StringName) -> SkillNodeData:
-	for nb_id: StringName in tree.get_neighbors(node_id):
-		if nb_id != exclude_id:
-			return tree.find_node(nb_id)
-	return null
+		if int(skill_ranks.get(cn.skill_id, 0)) > 0:
+			owned_cnt += 1
+		elif bool((status_map.get(cn.skill_id, {}) as Dictionary).get("can_buy", false)):
+			has_buyable = true
+	var arc_col: Color = idle_col
+	if owned_cnt > 0:
+		arc_col = owned_col
+	elif has_buyable:
+		arc_col = buyable_col
+	return {"arc_col": arc_col}
 
 
 static func _build_node_draw_state(node: SkillNodeData, st: Dictionary, icon_id: StringName) -> Dictionary:
