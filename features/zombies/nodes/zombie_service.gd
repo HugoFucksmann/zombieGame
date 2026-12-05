@@ -189,15 +189,12 @@ func _collect_targets() -> Array[Dictionary]:
 			var n3: Node3D = node as Node3D
 			if n3 == null or not n3.has_meta(EntityTags.META_ENTITY_ID):
 				continue
-			var dead_val: Variant = n3.get("is_dead")
-			if dead_val is bool and dead_val:
+			if EntityTags.is_actor_dead(n3):
 				continue
-			var vis_val: Variant = n3.get(&"stealth_visibility_mult")
-			var vis_mult: float = float(vis_val) if (vis_val is float or vis_val is int) else 1.0
 			result.append({
 				"id": n3.get_meta(EntityTags.META_ENTITY_ID) as StringName,
 				"pos": n3.global_position,
-				"visibility_mult": vis_mult,
+				"visibility_mult": EntityTags.get_actor_stealth_visibility(n3),
 			})
 	return result
 
@@ -346,8 +343,9 @@ func _on_damage_requested(target_id: StringName, amount: float, source_id: Strin
 
 
 func _on_shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3, weapon_id: StringName, max_range: float, damage: float) -> void:
-	# La ballesta usa proyectil físico CrossbowBoltProjectile (se resuelve en _on_projectile_segment_stepped)
-	if weapon_id == &"crossbow" or max_range <= 0.0:
+	# Armas con proyectil físico se resuelven en _on_projectile_segment_stepped
+	var rw: RangedWeaponData = _ranged_catalog.get(weapon_id, null) as RangedWeaponData
+	if (rw != null and rw.uses_projectile) or max_range <= 0.0:
 		return
 	_record_shooter_weapon(shooter_id, weapon_id)
 	# Soporta disparos a larga distancia contra zombis MID (sin collider físico)
@@ -498,9 +496,7 @@ func _refresh_aim_focuses() -> void:
 			var sid: StringName = n3.get_meta(EntityTags.META_ENTITY_ID) as StringName
 			if not _aiming_shooters.has(sid):
 				continue
-			var dir_val: Variant = n3.get(&"aim_forward_dir")
-			var aim_dir: Vector3 = (dir_val as Vector3) if (dir_val is Vector3) else (-n3.global_basis.z)
-			sim.set_aim_focus(sid, n3.global_position, aim_dir)
+			sim.set_aim_focus(sid, n3.global_position, EntityTags.get_actor_aim_forward(n3))
 
 
 func _on_world_state_reset() -> void:

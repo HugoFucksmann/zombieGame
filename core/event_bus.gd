@@ -18,33 +18,13 @@ signal damage_requested(target_id: StringName, amount: float, source_id: StringN
 signal hit_confirmed(target_id: StringName, amount: float, killed: bool, hit_position: Vector3)
 signal entity_died(entity_id: StringName, entity_type: StringName, position: Vector3)
 signal noise_emitted(origin: Vector3, radius: float, source_id: StringName, noise_type: StringName)
-signal dodge_performed(entity_id: StringName, direction: Vector3)
-signal player_stance_updated(entity_id: StringName, is_crouching: bool, flashlight_on: bool, dodge_ready_ratio: float)
 signal zombie_state_changed(zombie_id: StringName, ai_state: int, is_dismembered: bool)
-signal combat_hud_updated(
-	entity_id: StringName,
-	hp: float,
-	max_hp: float,
-	stamina: float,
-	max_stamina: float,
-	ammo: int,
-	max_ammo: int,
-	reserve_ammo: int,
-	medkits: int,
-	ranged_slot_count: int,
-	reloading: bool,
-	is_aiming: bool,
-	reticle_type: int,
-	ranged_name: String,
-	melee_name: String
-)
 
 # --- Comunidad ---
 signal character_recruited(char_id: StringName, community_id: StringName, skin_id: StringName)
 signal character_switched(new_active_id: StringName, previous_active_id: StringName)
 signal character_died_permanently(char_id: StringName, community_id: StringName)
 signal expedition_squad_changed(community_id: StringName, active_id: StringName, companion_ids: Array[StringName])
-signal companion_order_requested(target_char_id: StringName, order_id: StringName, world_pos: Vector3)
 signal companion_order_changed(char_id: StringName, order_id: StringName)
 
 # --- Progresión ---

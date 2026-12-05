@@ -2,8 +2,10 @@ class_name EntityTags
 extends RefCounted
 
 ## Contrato compartido entre módulos para identificar entidades sin referenciar sus scripts:
-## grupos de escena, clave de metadato con el ID y tipos de entidad que viajan en `EventBus.entity_died`.
-## Los valores de TYPE_ZOMBIE_* deben coincidir con `entity_type` de los ZombieArchetypeData (data/zombies/).
+## - Grupos de escena y claves de metadato (`META_*`).
+## - Propiedades de contrato esperadas en actores aliados (`GROUP_PLAYER` / `GROUP_COMPANION`):
+##   `is_dead: bool`, `stealth_visibility_mult: float`, `aim_forward_dir: Vector3`.
+## - Tipos de entidad que viajan en `EventBus.entity_died` (TYPE_ZOMBIE_* coincide con ZombieArchetypeData).
 
 # Grupos de escena
 const GROUP_PLAYER: StringName = &"player"
@@ -86,3 +88,24 @@ static func compute_footstep_noise_radius(is_crouching: bool, is_sprinting: bool
 	if is_sprinting:
 		return FOOTSTEP_NOISE_SPRINT
 	return FOOTSTEP_NOISE_CROUCH if is_crouching else FOOTSTEP_NOISE_WALK
+
+
+static func is_actor_dead(node: Node) -> bool:
+	if node == null:
+		return false
+	var dead_val: Variant = node.get(&"is_dead")
+	return bool(dead_val) if dead_val is bool else false
+
+
+static func get_actor_stealth_visibility(node: Node) -> float:
+	if node == null:
+		return 1.0
+	var vis_val: Variant = node.get(&"stealth_visibility_mult")
+	return float(vis_val) if (vis_val is float or vis_val is int) else 1.0
+
+
+static func get_actor_aim_forward(node: Node3D) -> Vector3:
+	if node == null:
+		return Vector3.FORWARD
+	var dir_val: Variant = node.get(&"aim_forward_dir")
+	return (dir_val as Vector3) if (dir_val is Vector3) else (-node.global_basis.z)

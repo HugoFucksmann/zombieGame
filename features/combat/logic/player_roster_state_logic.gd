@@ -55,7 +55,7 @@ func apply_effective_stats_for_active(
 	stats: Dictionary,
 	health: HealthLogic,
 	stamina: StaminaLogic,
-	mods: PlayerCombatStatsLogic,
+	mods: CombatStatsSnapshot,
 	dodge: DodgeLogic
 ) -> void:
 	var old_max_hp: float = health.max_hp

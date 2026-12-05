@@ -9,6 +9,8 @@ static func build_loadout_snapshot(inv: CharacterInventoryLogic, member_rec: Dic
 	var snap: Dictionary = inv.to_snapshot()
 	if member_rec.has("tint_color"):
 		snap["tint_color"] = member_rec["tint_color"]
+	if member_rec.has("skin_id"):
+		snap["skin_id"] = member_rec["skin_id"]
 	return snap
 
 

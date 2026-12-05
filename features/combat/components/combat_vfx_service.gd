@@ -5,17 +5,25 @@ extends Node
 
 var active_player_id: StringName = &""
 var _last_muzzle_frame_by_shooter: Dictionary = {} # shooter_id -> int (physics frame)
+var _ranged_catalog: Dictionary = {} # weapon_id -> RangedWeaponData
 
 
 func _ready() -> void:
+	_ranged_catalog = GameDataCatalog.load_ranged_weapon_map()
 	EventBus.character_switched.connect(_on_character_switched)
 	EventBus.shot_visual_requested.connect(_on_shot_visual_requested)
 	EventBus.melee_attack_performed.connect(_on_melee_attack_performed)
 	EventBus.hit_confirmed.connect(_on_hit_confirmed)
 	EventBus.melee_outcome_triggered.connect(_on_melee_outcome_triggered)
-	EventBus.dodge_performed.connect(_on_dodge_performed)
 	EventBus.noise_emitted.connect(_on_noise_emitted)
 	EventBus.world_state_reset.connect(_on_world_state_reset)
+
+
+func bind_player(player: PlayerCombatController) -> void:
+	if player == null:
+		return
+	if not player.dodge_performed.is_connected(_on_dodge_performed):
+		player.dodge_performed.connect(_on_dodge_performed)
 
 
 func _on_world_state_reset() -> void:
@@ -56,7 +64,8 @@ func _on_noise_emitted(origin: Vector3, radius: float, _source_id: StringName, n
 
 
 func _spawn_companion_muzzle_once(scene_root: Node, shooter_id: StringName, origin: Vector3, direction: Vector3, weapon_id: StringName) -> void:
-	if weapon_id == &"crossbow":
+	var rw: RangedWeaponData = _ranged_catalog.get(weapon_id, null) as RangedWeaponData
+	if rw != null and rw.uses_projectile:
 		return
 	var frame: int = Engine.get_physics_frames()
 	if int(_last_muzzle_frame_by_shooter.get(shooter_id, -1)) == frame:

@@ -10,7 +10,6 @@ extends RefCounted
 ## - `ProgressionSerializer`: serialización y saneado (`to_dict`/`from_dict`).
 
 var char_id: StringName
-var skin_id: StringName = GameDataCatalog.DEFAULT_SKIN_ID
 var config: ProgressionConfigData
 var skill_tree: SkillTreeData
 var equipment_bonuses: Dictionary = {} # StringName -> float (modificadores de equipo recibidos por evento)
@@ -56,11 +55,9 @@ func _init(
 	p_char_id: StringName,
 	p_rolled_stats: Dictionary = {},
 	p_config: ProgressionConfigData = null,
-	p_skill_tree: SkillTreeData = null,
-	p_skin_id: StringName = &""
+	p_skill_tree: SkillTreeData = null
 ) -> void:
 	char_id = p_char_id
-	skin_id = p_skin_id if p_skin_id != &"" else GameDataCatalog.DEFAULT_SKIN_ID
 	config = p_config if p_config != null else GameDataCatalog.load_progression_config()
 	skill_tree = p_skill_tree if p_skill_tree != null else GameDataCatalog.load_skill_tree()
 	_xp_logic = XpLevelLogic.new(config)

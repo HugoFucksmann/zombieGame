@@ -31,15 +31,16 @@ func _ready() -> void:
 	ensure_built()
 
 
-func configure_model(model_path: String, fallback_tint: Color = Color(0.24, 0.33, 0.42, 1.0)) -> void:
+func configure_model(model_path: String, fallback_tint: Color = Color(0.24, 0.33, 0.42, 1.0)) -> bool:
 	_base_tint = fallback_tint
 	if _built and _built_model_path == model_path and (model_path.is_empty() or _skeletal != null):
 		apply_tint(fallback_tint)
-		return
+		return false
 	_model_path = model_path
 	if _built:
 		_clear_rig()
 	ensure_built()
+	return true
 
 
 func ensure_built() -> void:

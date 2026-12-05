@@ -43,6 +43,7 @@ static func get_category_label(cat: WeaponCategory) -> String:
 @export var damage: float = 34.0
 @export var fire_rate: float = 8.0
 @export var is_automatic: bool = true
+@export var uses_projectile: bool = false
 @export var pellets: int = 1
 @export var max_range: float = 120.0
 @export var spread_deg: float = 0.6
@@ -75,6 +76,7 @@ func to_runtime_base_stats() -> Dictionary:
 		"aim_fov": aim_fov,
 		"is_automatic": is_automatic,
 		"is_silent": is_silent,
+		"uses_projectile": uses_projectile,
 	}
 
 

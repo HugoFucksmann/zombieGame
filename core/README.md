@@ -22,7 +22,7 @@ Zombis y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esce
 ## Archivos
 
 - `event_bus.gd` (Autoload `EventBus`): bus global de señales entre módulos.
-- `entity_tags.gd` (`EntityTags`): grupos de escena (`GROUP_TRANSIENT_FX`, obstáculos, actores), metadatos (`entity_id`, `alerted`, `attacking`, `threat_id`, `obstacle_kind`), tipos en `entity_died`, órdenes de acompañantes y métricas compartidas de postura/sigilo/pasos.
+- `entity_tags.gd` (`EntityTags`): grupos de escena (`GROUP_TRANSIENT_FX`, obstáculos, actores), metadatos (`entity_id`, `alerted`, `attacking`, `threat_id`, `obstacle_kind`), lectores tipados del contrato de actores (`is_actor_dead`, `get_actor_stealth_visibility`, `get_actor_aim_forward`), tipos en `entity_died`, órdenes de acompañantes y métricas compartidas de postura/sigilo/pasos.
 - `id_generator.gd` (`IdGenerator`): generador de IDs únicos por prefijo con serialización para guardado.
 - `sim_lod.gd` (`SimLod`): clasificación de simulación en 3 niveles (`NEAR`, `MID`, `FAR`) con histéresis.
 - `player_input_frame.gd` (`PlayerInputFrame`): instantánea de entrada desacoplada de `Input` y serializable.

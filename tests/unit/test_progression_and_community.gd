@@ -166,6 +166,9 @@ func _test_progression_7_stats_dr_and_skill_tree() -> void:
 
 func _test_catalog_skins_equipment_mods_medicines_ammo() -> void:
 	assert_eq(GameDataCatalog.SURVIVOR_SKINS.size(), 6, "6 optional cosmetic skins defined")
+	assert_eq(GameDataCatalog.get_skin_model_path(&"survivor_01"), "res://assets/models_v3/characters/breacher_rigged.glb", "maps survivor_01 to breacher model")
+	assert_eq(GameDataCatalog.get_skin_model_path(&"survivor_06"), "res://assets/models_v3/characters/woman_rigged.glb", "maps survivor_06 to woman model")
+	assert_eq(GameDataCatalog.get_skin_model_path(&"unknown_skin"), GameDataCatalog.DEFAULT_CHARACTER_MODEL_PATH, "falls back to default character model")
 	assert_eq(GameDataCatalog.STARTER_RANGED_ID, &"pistol", "common starter ranged weapon is pistol")
 	assert_eq(GameDataCatalog.STARTER_MELEE_ID, &"combat_knife", "common starter melee weapon is combat_knife")
 	assert_eq(GameDataCatalog.COMPANION_STARTER_MELEE_ID, &"crowbar", "starter companion melee override is crowbar")
@@ -627,9 +630,10 @@ func _test_community_supply_and_save_logic() -> void:
 	var inv0 := CharacterInventoryLogic.new(c0, templates, id_gen)
 	var inv1 := CharacterInventoryLogic.new(c1, templates, id_gen, true, GameDataCatalog.COMPANION_STARTER_MELEE_ID)
 
-	# 1) Snapshot de loadout incluye tint_color
+	# 1) Snapshot de loadout incluye tint_color y skin_id
 	var snap: Dictionary = CommunitySupplyLogic.build_loadout_snapshot(inv0, roster.members[c0])
 	assert_eq(snap.get("tint_color"), Color.CYAN, "loadout snapshot injects member tint_color")
+	assert_eq(snap.get("skin_id"), &"survivor_01", "loadout snapshot injects member skin_id")
 
 	# 2) Validación y cálculo de medicina: bloquea con vida llena y escala con base_heal_power y healing_efficiency_mult
 	assert_eq(inv0.add_item_to_backpack(&"med_medkit", 1), 1, "adds medkit")
@@ -788,7 +792,6 @@ func _test_progression_and_community_edge_cases() -> void:
 
 	var clamped_prog: CharacterProgressionLogic = CharacterProgressionLogic.from_dict({
 		"char_id": "c_clamp",
-		"skin_id": "survivor_03",
 		"level": 99,
 		"rolled_base_stats": {
 			String(StatDefinitionData.STAT_MAX_HP): 1,
@@ -804,7 +807,6 @@ func _test_progression_and_community_edge_cases() -> void:
 		},
 	})
 	assert_eq(clamped_prog.level, clamped_prog.get_max_level(), "from_dict clamps level to max_level")
-	assert_eq(clamped_prog.skin_id, &"survivor_03", "from_dict preserves skin_id")
 	assert_eq(int(clamped_prog.rolled_base_stats[StatDefinitionData.STAT_MAX_HP]), 3, "from_dict clamps min stat roll to 3")
 	assert_eq(int(clamped_prog.rolled_base_stats[StatDefinitionData.STAT_MOBILITY]), 20, "from_dict clamps max stat roll to 20")
 	assert_false(clamped_prog.skill_ranks.has(&"start_breacher"), "from_dict does not inject free origin nodes")
@@ -900,7 +902,7 @@ func _test_progression_and_community_edge_cases() -> void:
 
 	# 1b) ProgressionService: XP solo por zombie_common (30) y zombie_tank (130)
 	var prog_svc := ProgressionService.new()
-	var svc_prog: CharacterProgressionLogic = prog_svc.register_character(&"c_xp", &"survivor_01")
+	var svc_prog: CharacterProgressionLogic = prog_svc.register_character(&"c_xp")
 	prog_svc.active_char_id = &"c_xp"
 	prog_svc._on_entity_died(&"z_1", EntityTags.TYPE_ZOMBIE_COMMON, Vector3.ZERO)
 	assert_eq(svc_prog.xp, 30, "zombie_common awards 30 XP to active character")

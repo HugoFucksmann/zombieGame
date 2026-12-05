@@ -12,7 +12,7 @@ static func fire(
 	facing_forward: Vector3,
 	weapon: RangedWeaponLogic,
 	shooter_id: StringName,
-	stats: PlayerCombatStatsLogic
+	stats: CombatStatsSnapshot
 ) -> void:
 	var space_state: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
 	var scene_root: Node = body.get_tree().current_scene
@@ -27,7 +27,7 @@ static func fire(
 	var pierce_count: int = stats.get_pierce_count(cat)
 	var exclude_rids: Array[RID] = [body.get_rid()]
 
-	if weapon.data.category == RangedWeaponData.WeaponCategory.BOW_CROSSBOW:
+	if weapon.data.uses_projectile:
 		var cam_ray: Dictionary = camera_rig.get_aim_ray(spread_rad, chest_pos)
 		var cam_origin: Vector3 = cam_ray["origin"]
 		var cam_dir: Vector3 = cam_ray["direction"]

@@ -45,6 +45,7 @@ func _ready() -> void:
 	reticle_hud.name = "WeaponReticleHud"
 	reticle_hud.visible = false
 	add_child(reticle_hud)
+	reticle_hud.bind_player(_player)
 
 	_community.bind_player_node(_player)
 
@@ -56,6 +57,7 @@ func _ready() -> void:
 	var vfx_service := CombatVfxService.new()
 	vfx_service.name = "CombatVfxService"
 	add_child(vfx_service)
+	vfx_service.bind_player(_player)
 
 	var projectile_service := CombatProjectileService.new()
 	projectile_service.name = "CombatProjectileService"
@@ -113,10 +115,10 @@ func _on_main_character_confirmed(display_name: String, skin_id: StringName, rol
 	var safe_skin: StringName = skin_id if skin_id != &"" else GameDataCatalog.DEFAULT_SKIN_ID
 	var main_tint: Color = GameDataCatalog.get_skin_tint(safe_skin)
 	var main_id: StringName = _community.recruit_survivor(display_name, safe_skin, rolled_stats, main_tint)
-	_progression.register_character(main_id, safe_skin, rolled_stats)
+	_progression.register_character(main_id, rolled_stats)
 
 	# Comunidad inicial: protagonista + 1 acompañante con kit común y arma melee distinta
-	var comp_skin: StringName = GameDataCatalog.pick_random_skin_id(safe_skin)
+	var comp_skin: StringName = &"survivor_06" if safe_skin != &"survivor_06" else GameDataCatalog.pick_random_skin_id(safe_skin)
 	var comp_tint: Color = GameDataCatalog.get_skin_tint(comp_skin)
 	var comp_stats: Dictionary = StatUpgradeLogic.roll_all_stats()
 	var comp_id: StringName = _community.recruit_survivor(
@@ -126,7 +128,7 @@ func _on_main_character_confirmed(display_name: String, skin_id: StringName, rol
 		comp_tint,
 		GameDataCatalog.COMPANION_STARTER_MELEE_ID
 	)
-	_progression.register_character(comp_id, comp_skin, comp_stats)
+	_progression.register_character(comp_id, comp_stats)
 	_community.toggle_companion(comp_id)
 
 	_seed_starter_base_stash()

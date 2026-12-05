@@ -89,12 +89,20 @@ func _build_hud_layers() -> void:
 	add_child(_banner_overlay)
 
 
+func bind_player(player: PlayerCombatController) -> void:
+	if player == null:
+		return
+	if not player.hud_updated.is_connected(_on_combat_hud_updated):
+		player.hud_updated.connect(_on_combat_hud_updated)
+	if not player.stance_updated.is_connected(_on_player_stance_updated):
+		player.stance_updated.connect(_on_player_stance_updated)
+	player.emit_hud_now()
+
+
 func _connect_events() -> void:
 	EventBus.aim_state_changed.connect(_on_aim_state_changed)
 	EventBus.damage_requested.connect(_on_damage_requested)
 	EventBus.melee_outcome_triggered.connect(_on_melee_outcome_triggered)
-	EventBus.combat_hud_updated.connect(_on_combat_hud_updated)
-	EventBus.player_stance_updated.connect(_on_player_stance_updated)
 	EventBus.system_notification.connect(_on_system_notification)
 
 	EventBus.character_recruited.connect(_on_character_recruited)
@@ -203,7 +211,7 @@ func _on_world_state_reset() -> void:
 		_reticle_canvas.queue_redraw()
 
 
-## True si el ID es el del personaje que controla el jugador (el que emite `combat_hud_updated`);
+## True si el ID es el del personaje que controla el jugador (el que emite `hud_updated`);
 ## mientras no se conozca, se usa el personaje activo del retrato.
 func _is_player_entity(entity_id: StringName) -> bool:
 	if _last_entity_id != &"":

@@ -114,7 +114,10 @@ func set_order(
 			elif player_node != null:
 				hold_pos = player_node.global_position
 		orders[cid] = order_id
-		EventBus.companion_order_requested.emit(cid, order_id, hold_pos)
+		if nodes.has(cid):
+			var comp_target := nodes[cid] as CompanionFollower3D
+			if comp_target != null and is_instance_valid(comp_target):
+				comp_target.apply_order(order_id, hold_pos)
 
 	if notify:
 		var label: String = order_display_name(order_id)
@@ -189,6 +192,8 @@ func sync_nodes(
 			elif player_node != null:
 				comp_node.global_position = player_node.global_position + Vector3(-2.1 + float(i) * 4.2, 0.0, 2.2)
 
+		if orders.has(cid):
+			comp_node.current_order = get_order(cid)
 		comp_node.set_ai_config(ai_config)
 		comp_node.configure(
 			cid,

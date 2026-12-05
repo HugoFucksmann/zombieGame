@@ -95,6 +95,7 @@ const BLUEPRINT_DISPLAY_NAMES: Dictionary = {
 
 const DEFAULT_SURVIVOR_TINT: Color = Color(0.24, 0.36, 0.52, 1.0)
 const DEFAULT_SKIN_ID: StringName = &"survivor_01"
+const DEFAULT_CHARACTER_MODEL_PATH: String = "res://assets/models_v3/characters/breacher_rigged.glb"
 
 const STARTER_RANGED_ID: StringName = &"pistol"
 const STARTER_MELEE_ID: StringName = &"combat_knife"
@@ -108,12 +109,42 @@ const STARTER_MEDICINES: Dictionary = {
 }
 
 const SURVIVOR_SKINS: Array[Dictionary] = [
-	{"id": &"survivor_01", "label": "Azul Acero", "tint": Color(0.24, 0.36, 0.52, 1.0)},
-	{"id": &"survivor_02", "label": "Óxido", "tint": Color(0.55, 0.32, 0.24, 1.0)},
-	{"id": &"survivor_03", "label": "Pizarra", "tint": Color(0.38, 0.34, 0.52, 1.0)},
-	{"id": &"survivor_04", "label": "Musgo", "tint": Color(0.28, 0.45, 0.28, 1.0)},
-	{"id": &"survivor_05", "label": "Ocre", "tint": Color(0.52, 0.44, 0.22, 1.0)},
-	{"id": &"survivor_06", "label": "Petróleo", "tint": Color(0.24, 0.44, 0.48, 1.0)},
+	{
+		"id": &"survivor_01",
+		"label": "Azul Acero",
+		"tint": Color(0.24, 0.36, 0.52, 1.0),
+		"model": "res://assets/models_v3/characters/breacher_rigged.glb",
+	},
+	{
+		"id": &"survivor_02",
+		"label": "Óxido",
+		"tint": Color(0.55, 0.32, 0.24, 1.0),
+		"model": "res://assets/models_v3/characters/man_rigged.glb",
+	},
+	{
+		"id": &"survivor_03",
+		"label": "Pizarra",
+		"tint": Color(0.38, 0.34, 0.52, 1.0),
+		"model": "res://assets/models_v3/characters/man_rigged.glb",
+	},
+	{
+		"id": &"survivor_04",
+		"label": "Musgo",
+		"tint": Color(0.28, 0.45, 0.28, 1.0),
+		"model": "res://assets/models_v3/characters/man_rigged.glb",
+	},
+	{
+		"id": &"survivor_05",
+		"label": "Ocre",
+		"tint": Color(0.52, 0.44, 0.22, 1.0),
+		"model": "res://assets/models_v3/characters/breacher_rigged.glb",
+	},
+	{
+		"id": &"survivor_06",
+		"label": "Petróleo",
+		"tint": Color(0.24, 0.44, 0.48, 1.0),
+		"model": "res://assets/models_v3/characters/woman_rigged.glb",
+	},
 ]
 
 
@@ -310,6 +341,13 @@ static func get_skin_tint(skin_id: StringName) -> Color:
 		if entry["id"] == skin_id:
 			return entry["tint"] as Color
 	return DEFAULT_SURVIVOR_TINT
+
+
+static func get_skin_model_path(skin_id: StringName) -> String:
+	for entry: Dictionary in SURVIVOR_SKINS:
+		if entry["id"] == skin_id:
+			return str(entry.get("model", DEFAULT_CHARACTER_MODEL_PATH))
+	return DEFAULT_CHARACTER_MODEL_PATH
 
 
 static func pick_random_skin_id(exclude_id: StringName = &"") -> StringName:

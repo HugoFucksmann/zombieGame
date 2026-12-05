@@ -12,7 +12,7 @@ static func resolve_hits(
 	attacker_id: StringName,
 	forward: Vector3,
 	origin: Vector3,
-	stats: PlayerCombatStatsLogic
+	stats: CombatStatsSnapshot
 ) -> void:
 	var space_state: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
 	var params := PhysicsShapeQueryParameters3D.new()

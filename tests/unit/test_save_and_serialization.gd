@@ -140,7 +140,7 @@ func _test_character_progression_json_roundtrip() -> void:
 		StatDefinitionData.STAT_CARRY_CAPACITY: 16,
 		StatDefinitionData.STAT_DODGE_COOLDOWN: 10,
 	}
-	var prog := CharacterProgressionLogic.new(&"c1", rolled, null, null, &"survivor_04")
+	var prog := CharacterProgressionLogic.new(&"c1", rolled, null, null)
 	prog.add_xp(140)
 	assert_true(prog.invest_skill(&"start_breacher"), "opens start_breacher origin node")
 	assert_true(prog.invest_skill(&"breacher_l1"), "invests connected breacher_l1 skill")
@@ -154,7 +154,6 @@ func _test_character_progression_json_roundtrip() -> void:
 
 	var restored := CharacterProgressionLogic.from_dict(raw)
 	assert_eq(restored.char_id, &"c1", "preserves progression char_id")
-	assert_eq(restored.skin_id, &"survivor_04", "preserves progression skin_id")
 	assert_eq(restored.level, prog.level, "preserves level")
 	assert_eq(restored.xp, prog.xp, "preserves remainder XP")
 	assert_eq(int(restored.skill_ranks.get(&"start_breacher", 0)), 1, "preserves chosen breacher starting node")
@@ -165,20 +164,10 @@ func _test_character_progression_json_roundtrip() -> void:
 	assert_eq(int(restored.rolled_base_stats.get(StatDefinitionData.STAT_CARRY_CAPACITY, 0)), 16, "preserves rolled base stat")
 
 	# Guardado de nivel 1 sin ningún nodo comprado no debe autoinyectar nodos START
-	var empty_prog := CharacterProgressionLogic.new(&"c_empty", rolled, null, null, &"survivor_05")
+	var empty_prog := CharacterProgressionLogic.new(&"c_empty", rolled, null, null)
 	var empty_restored := CharacterProgressionLogic.from_dict(_json_roundtrip(empty_prog.to_dict()))
 	assert_true(empty_restored.skill_ranks.is_empty(), "empty level-1 save stays with 0 owned skill nodes")
 	assert_eq(empty_restored.available_skill_points, 1, "empty level-1 save keeps 1 skill point")
-
-	# Guardado sin skin_id usa DEFAULT_SKIN_ID directamente
-	var no_skin_prog := CharacterProgressionLogic.from_dict({
-		"char_id": "c_leg",
-		"level": 1,
-		"available_skill_points": 1,
-		"available_stat_points": 2,
-		"skill_ranks": {},
-	})
-	assert_eq(no_skin_prog.skin_id, GameDataCatalog.DEFAULT_SKIN_ID, "defaults missing progression skin_id to DEFAULT_SKIN_ID")
 
 
 func _test_zombie_record_and_sim_json_roundtrip() -> void:

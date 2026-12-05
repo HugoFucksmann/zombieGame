@@ -25,6 +25,7 @@ func _ready() -> void:
 	var hud := WeaponReticleHud.new()
 	hud.name = "WeaponReticleHud"
 	add_child(hud)
+	hud.bind_player(player)
 
 	_spawn_target_dummies()
 

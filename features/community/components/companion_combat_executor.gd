@@ -208,7 +208,7 @@ func perform_shot(
 	var pierce_count: int = stats.get_pierce_count(cat)
 	var exclude_rids: Array[RID] = [exclude_rid]
 
-	if ranged_data.category == RangedWeaponData.WeaponCategory.BOW_CROSSBOW:
+	if ranged_data.uses_projectile:
 		var bolt_dir: Vector3 = CombatBallisticsUtils.compute_gravity_compensated_direction(fire_origin, aim_pt)
 		bolt_dir = CombatBallisticsUtils.add_spread_jitter(bolt_dir, spread_rad, 0.8, 0.003, 0.5, rng)
 		EventBus.projectile_spawn_requested.emit(

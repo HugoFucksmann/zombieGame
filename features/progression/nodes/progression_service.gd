@@ -34,9 +34,8 @@ func _get_skill_tree() -> SkillTreeData:
 	return skill_tree
 
 
-func register_character(char_id: StringName, skin_id: StringName = GameDataCatalog.DEFAULT_SKIN_ID, rolled_stats: Dictionary = {}) -> CharacterProgressionLogic:
-	var resolved_skin: StringName = skin_id if skin_id != &"" else GameDataCatalog.DEFAULT_SKIN_ID
-	var prog := CharacterProgressionLogic.new(char_id, rolled_stats, _get_config(), _get_skill_tree(), resolved_skin)
+func register_character(char_id: StringName, rolled_stats: Dictionary = {}) -> CharacterProgressionLogic:
+	var prog := CharacterProgressionLogic.new(char_id, rolled_stats, _get_config(), _get_skill_tree())
 	if _equipment_cache.has(char_id):
 		prog.set_equipment_bonuses(_equipment_cache[char_id])
 	profiles[char_id] = prog

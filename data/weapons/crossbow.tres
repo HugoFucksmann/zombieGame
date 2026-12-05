@@ -13,6 +13,7 @@ noise_radius = 4.0
 damage = 78.0
 fire_rate = 1.1
 is_automatic = false
+uses_projectile = true
 pellets = 1
 max_range = 90.0
 spread_deg = 0.25

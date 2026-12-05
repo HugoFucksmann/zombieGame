@@ -5,7 +5,7 @@ extends HumanoidActorVisual3D
 ## - Usa el modelo `.glb` `breacher_rigged.glb` con fallback al rig procedural.
 ## - Añade y controla el haz de linterna (`SpotLight3D`) anclado al pecho.
 
-const SKELETAL_MODEL_PATH: String = "res://assets/models_v3/characters/breacher_rigged.glb"
+const SKELETAL_MODEL_PATH: String = GameDataCatalog.DEFAULT_CHARACTER_MODEL_PATH
 
 var _flashlight: SpotLight3D
 
@@ -15,7 +15,7 @@ func _init() -> void:
 
 
 func _on_rig_rebuilt() -> void:
-	if _flashlight != null and is_instance_valid(_flashlight):
+	if _flashlight != null and is_instance_valid(_flashlight) and not _flashlight.is_queued_for_deletion():
 		_flashlight.queue_free()
 	_flashlight = _make_flashlight()
 	var mount: Node3D = get_flashlight_mount()

@@ -9,7 +9,7 @@ var is_aiming: bool = false
 
 var _body: CharacterBody3D
 var _arsenal: PlayerArsenalLogic
-var _mods: PlayerCombatStatsLogic
+var _mods: CombatStatsSnapshot
 var _stamina: StaminaLogic
 var _health_component: HealthComponent
 var _camera_rig: CombatCameraRig
@@ -23,7 +23,7 @@ var _no_ammo_hint_cooldown: float = 0.0
 func setup(
 	p_body: CharacterBody3D,
 	p_arsenal: PlayerArsenalLogic,
-	p_mods: PlayerCombatStatsLogic,
+	p_mods: CombatStatsSnapshot,
 	p_stamina: StaminaLogic,
 	p_health_component: HealthComponent,
 	p_camera_rig: CombatCameraRig,
@@ -123,12 +123,21 @@ func step_swing_t(delta: float) -> float:
 
 func apply_loadout(loadout: Dictionary, entity_id: StringName) -> void:
 	var result: Dictionary = _arsenal.apply_loadout(loadout, entity_id)
-	if bool(result["armor_changed"]) and _visual_rig != null:
+	var rig_rebuilt: bool = false
+	if _visual_rig != null:
+		var has_tint: bool = loadout.has("tint_color") and loadout["tint_color"] is Color
+		var tint_col: Color = (loadout["tint_color"] as Color) if has_tint else GameDataCatalog.DEFAULT_SURVIVOR_TINT
+		if loadout.has("skin_id"):
+			var sid := StringName(str(loadout["skin_id"]))
+			if not has_tint:
+				tint_col = GameDataCatalog.get_skin_tint(sid)
+			rig_rebuilt = _visual_rig.configure_model(GameDataCatalog.get_skin_model_path(sid), tint_col)
+		elif has_tint:
+			_visual_rig.apply_tint(tint_col)
+	if (bool(result["armor_changed"]) or rig_rebuilt) and _visual_rig != null:
 		_visual_rig.apply_armor(_arsenal.equipped_armor_ids)
-	if loadout.has("tint_color") and loadout["tint_color"] is Color and _visual_rig != null:
-		_visual_rig.apply_tint(loadout["tint_color"] as Color)
 	sync_melee_shape()
-	if bool(result["refresh_weapons"]):
+	if bool(result["refresh_weapons"]) or rig_rebuilt:
 		var aw: RangedWeaponLogic = active_ranged()
 		if aw != null:
 			aw.cancel_reload()

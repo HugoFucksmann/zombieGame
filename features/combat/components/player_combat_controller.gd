@@ -7,6 +7,26 @@ extends CharacterBody3D
 ##   y serialización a PlayerCombatSaveLogic.
 ## - Orquesta CharacterBody3D, PlayerVisualRig, CombatCameraRig y EventBus.
 
+signal dodge_performed(entity_id: StringName, direction: Vector3)
+signal stance_updated(entity_id: StringName, is_crouching: bool, flashlight_on: bool, dodge_ready_ratio: float)
+signal hud_updated(
+	entity_id: StringName,
+	hp: float,
+	max_hp: float,
+	stamina: float,
+	max_stamina: float,
+	ammo: int,
+	max_ammo: int,
+	reserve_ammo: int,
+	medkits: int,
+	ranged_slot_count: int,
+	reloading: bool,
+	is_aiming: bool,
+	reticle_type: int,
+	ranged_name: String,
+	melee_name: String
+)
+
 @export var ranged_weapons: Array[RangedWeaponData] = []
 @export var melee_weapons: Array[MeleeWeaponData] = []
 @export var base_walk_speed: float = 5.2
@@ -21,7 +41,7 @@ var health_component: HealthComponent
 var stamina: StaminaLogic = StaminaLogic.new(100.0)
 var dodge: DodgeLogic = DodgeLogic.new()
 var _arsenal: PlayerArsenalLogic = PlayerArsenalLogic.new()
-var _mods: PlayerCombatStatsLogic = PlayerCombatStatsLogic.new()
+var _mods: CombatStatsSnapshot = CombatStatsSnapshot.new()
 var _locomotion: PlayerLocomotionLogic = PlayerLocomotionLogic.new()
 var _roster_state: PlayerRosterStateLogic = PlayerRosterStateLogic.new()
 var _hud_emitter: PlayerHudEmitterLogic = PlayerHudEmitterLogic.new()
@@ -154,7 +174,7 @@ func _step_movement_and_noise(frame: PlayerInputFrame, delta: float) -> Dictiona
 	if frame.dodge_pressed:
 		if dodge.try_start_dodge(wish_dir, _visual_rig.get_forward_dir(), _mods.dodge_cooldown):
 			is_crouching = false
-			EventBus.dodge_performed.emit(entity_id, dodge.dodge_direction)
+			dodge_performed.emit(entity_id, dodge.dodge_direction)
 			health_component.logic.invulnerable = true
 
 	var is_aiming: bool = _weapons.is_aiming
@@ -302,8 +322,6 @@ func _on_character_stats_updated(char_id: StringName, stats: Dictionary) -> void
 	EventBus.character_vitals_updated.emit(
 		entity_id, health_component.logic.current_hp, health_component.logic.max_hp
 	)
-	if stats.has("tint_color") and _visual_rig != null:
-		_visual_rig.apply_tint(stats["tint_color"] as Color)
 
 
 func _emit_hud_snapshot(delta: float = 0.0) -> void:
@@ -319,7 +337,7 @@ func _emit_hud_snapshot(delta: float = 0.0) -> void:
 		delta
 	)
 	if bool(snap["emit_hud"]):
-		EventBus.combat_hud_updated.emit(
+		hud_updated.emit(
 			entity_id,
 			float(snap["current_hp"]),
 			float(snap["max_hp"]),
@@ -337,9 +355,16 @@ func _emit_hud_snapshot(delta: float = 0.0) -> void:
 			str(snap["melee_name"])
 		)
 	if bool(snap["emit_stance"]):
-		EventBus.player_stance_updated.emit(
+		stance_updated.emit(
 			entity_id, is_crouching, flashlight_on, float(snap["dodge_ready_ratio"])
 		)
+
+
+func emit_hud_now() -> void:
+	if health_component == null:
+		return
+	_hud_emitter.force_next_emit()
+	_emit_hud_snapshot(0.0)
 
 
 func _on_world_state_reset() -> void:

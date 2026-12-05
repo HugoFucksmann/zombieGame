@@ -20,6 +20,7 @@ func run() -> void:
 	_test_player_locomotion_roster_state_and_save()
 	_test_combat_submodules_edge_cases()
 	_test_shared_core_weapon_and_loadout_utils()
+	_test_projectile_flag_and_entity_actor_contract()
 
 
 func _test_health_and_stamina() -> void:
@@ -193,7 +194,7 @@ func _test_camera_crouch_sprint_and_bob_attenuation() -> void:
 
 
 func _test_player_combat_stats_defaults_and_apply() -> void:
-	var mods := PlayerCombatStatsLogic.new()
+	var mods := CombatStatsSnapshot.new()
 	assert_near(mods.mobility_mult, 1.0, 0.001, "default mobility multiplier is 1")
 	assert_near(mods.dodge_cooldown, 2.4, 0.001, "default dodge cooldown is 2.4")
 
@@ -458,7 +459,7 @@ func _test_player_locomotion_roster_state_and_save() -> void:
 	var roster_state := PlayerRosterStateLogic.new()
 	var health := HealthLogic.new(100.0)
 	var stamina := StaminaLogic.new(100.0)
-	var mods := PlayerCombatStatsLogic.new()
+	var mods := CombatStatsSnapshot.new()
 	var dodge := DodgeLogic.new()
 
 	roster_state.apply_effective_stats_for_active(
@@ -528,7 +529,7 @@ func _test_combat_submodules_edge_cases() -> void:
 
 	var hp := HealthLogic.new(100.0)
 	var stam := StaminaLogic.new(100.0)
-	var mods := PlayerCombatStatsLogic.new()
+	var mods := CombatStatsSnapshot.new()
 	var dodge := DodgeLogic.new()
 	rs.apply_effective_stats_for_active(&"c_1", {"max_hp": 100.0, "max_stamina": 100.0}, hp, stam, mods, dodge)
 	hp.apply_damage(40.0, &"z") # hp.current_hp = 60
@@ -660,4 +661,28 @@ func _test_shared_core_weapon_and_loadout_utils() -> void:
 	assert_eq((sel["mods"] as Dictionary).get(1, &""), &"mod_choke", "resolves mods for active slot")
 	assert_eq(LoadoutSnapshotUtils.resolve_slot_mag_ammo(sample_loadout, int(sel["list_idx"]), &"shotgun", 0), 4, "resolves slot mag ammo")
 	assert_eq(LoadoutSnapshotUtils.resolve_total_medicines(sample_loadout, 0), 4, "resolves total medicines")
+
+
+func _test_projectile_flag_and_entity_actor_contract() -> void:
+	var ranged_map: Dictionary = GameDataCatalog.load_ranged_weapon_map()
+	var crossbow: RangedWeaponData = ranged_map.get(&"crossbow", null) as RangedWeaponData
+	var pistol: RangedWeaponData = ranged_map.get(&"pistol", null) as RangedWeaponData
+	assert_true(crossbow != null and crossbow.uses_projectile, "crossbow declares uses_projectile=true")
+	assert_true(pistol != null and not pistol.uses_projectile, "hitscan pistol declares uses_projectile=false")
+	if crossbow != null:
+		assert_true(bool(crossbow.to_runtime_base_stats().get("uses_projectile", false)), "base stats dictionary propagates uses_projectile")
+
+	var bare_node := Node3D.new()
+	assert_false(EntityTags.is_actor_dead(bare_node), "bare Node3D defaults to alive in actor contract")
+	assert_near(EntityTags.get_actor_stealth_visibility(bare_node), 1.0, 0.001, "bare Node3D defaults to 1.0 stealth visibility")
+	assert_true(EntityTags.get_actor_aim_forward(bare_node).is_equal_approx(Vector3.FORWARD), "bare Node3D falls back to -global_basis.z aim forward")
+
+	var player_stub := PlayerCombatController.new()
+	player_stub.stealth_visibility_mult = 0.55
+	player_stub.aim_forward_dir = Vector3.RIGHT
+	assert_false(EntityTags.is_actor_dead(player_stub), "unmounted player controller reports alive via contract")
+	assert_near(EntityTags.get_actor_stealth_visibility(player_stub), 0.55, 0.001, "reads stealth_visibility_mult via EntityTags contract")
+	assert_true(EntityTags.get_actor_aim_forward(player_stub).is_equal_approx(Vector3.RIGHT), "reads aim_forward_dir via EntityTags contract")
+	bare_node.free()
+	player_stub.free()
 

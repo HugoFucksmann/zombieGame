@@ -44,11 +44,6 @@ var _base_tint: Color = Color(0.3, 0.5, 0.4, 1.0)
 var _leader_node: Node3D
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
-const COMPANION_MODELS: Array[String] = [
-	"res://assets/models_v3/characters/man_rigged.glb",
-	"res://assets/models_v3/characters/woman_rigged.glb",
-]
-
 
 func _ready() -> void:
 	add_to_group(EntityTags.GROUP_COMPANION)
@@ -65,7 +60,6 @@ func _ready() -> void:
 	EventBus.character_healed.connect(_on_character_healed)
 	EventBus.character_effective_stats_updated.connect(_on_effective_stats_updated)
 	EventBus.character_loadout_updated.connect(_on_loadout_updated)
-	EventBus.companion_order_requested.connect(_on_companion_order_requested)
 
 
 func _exit_tree() -> void:
@@ -147,8 +141,9 @@ func configure(
 	char_id = p_char_id
 	set_meta(EntityTags.META_ENTITY_ID, char_id)
 	_base_tint = tint
-	var model_path: String = COMPANION_MODELS[posmod(slot_index, COMPANION_MODELS.size())]
-	_visual_rig.configure_model(model_path, tint)
+	var skin_id := StringName(str(loadout.get("skin_id", "")))
+	var model_path: String = GameDataCatalog.get_skin_model_path(skin_id)
+	var rig_rebuilt: bool = _visual_rig.configure_model(model_path, tint)
 	formation_offset = Vector3(-2.1, 0.0, 2.2) if slot_index == 0 else Vector3(2.1, 0.0, 2.4)
 
 	max_hp = maxf(1.0, p_max_hp)
@@ -162,7 +157,7 @@ func configure(
 	max_hp = float(next_v["max_hp"])
 	_combat.ranged_data = ranged_data
 	_combat.melee_data = melee_data
-	var need_rebuild: bool = _combat.apply_loadout(loadout, _visual_rig.get_rig_dict())
+	var need_rebuild: bool = _combat.apply_loadout(loadout, _visual_rig.get_rig_dict()) or rig_rebuilt
 	_combat.rebuild_weapon_meshes(
 		_visual_rig.get_hand_mount(),
 		_visual_rig.get_back_mount(),
@@ -491,7 +486,11 @@ func _on_effective_stats_updated(p_char_id: StringName, stats: Dictionary) -> vo
 
 func _on_loadout_updated(p_char_id: StringName, loadout: Dictionary) -> void:
 	if p_char_id == char_id:
-		var need_rebuild: bool = _combat.apply_loadout(loadout, _visual_rig.get_rig_dict())
+		var rig_rebuilt: bool = false
+		if loadout.has("skin_id"):
+			var sid := StringName(str(loadout["skin_id"]))
+			rig_rebuilt = _visual_rig.configure_model(GameDataCatalog.get_skin_model_path(sid), _base_tint)
+		var need_rebuild: bool = _combat.apply_loadout(loadout, _visual_rig.get_rig_dict()) or rig_rebuilt
 		if need_rebuild:
 			_combat.rebuild_weapon_meshes(
 				_visual_rig.get_hand_mount(),
@@ -503,8 +502,8 @@ func _on_loadout_updated(p_char_id: StringName, loadout: Dictionary) -> void:
 			)
 
 
-func _on_companion_order_requested(target_char_id: StringName, order_id: StringName, world_pos: Vector3) -> void:
-	if is_dead or (target_char_id != &"" and target_char_id != char_id):
+func apply_order(order_id: StringName, world_pos: Vector3 = Vector3.ZERO) -> void:
+	if is_dead:
 		return
 	if not EntityTags.is_valid_companion_order(order_id):
 		return
