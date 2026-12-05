@@ -1,0 +1,524 @@
+[gd_resource type="Resource" script_class="SkillTreeSectionData" load_steps=21 format=3]
+
+[ext_resource type="Script" path="res://data/resources/skill_tree_section_data.gd" id="1_sec"]
+[ext_resource type="Script" path="res://data/resources/skill_node_data.gd" id="2_node"]
+
+[sub_resource type="Resource" id="Skill_1"]
+script = ExtResource("2_node")
+skill_id = &"hex3_0_l"
+display_name = "Cargador Rápido"
+branch_name = "Anillo Exterior"
+description = "+8% velocidad de recarga global y +12% munición encontrada."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(398.1, -995.3)
+neighbor_ids = Array[StringName]([&"soldier_bm2", &"hex3_0_c"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"reload_speed_mult": 0.08,
+"extra_ammo_mult": 0.12
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_2"]
+script = ExtResource("2_node")
+skill_id = &"hex3_0_c"
+display_name = "Vínculo Balístico Exterior"
+branch_name = "Anillo Exterior"
+description = "+6% daño a distancia, +10% recarga global y +1 pt efectivo de Capacidad de Carga."
+tier = 5
+max_rank = 1
+node_type = 1
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(536.0, -928.4)
+neighbor_ids = Array[StringName]([&"hex3_0_l", &"hex3_0_r"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.06,
+"reload_speed_mult": 0.1,
+"stat_pts_carry_capacity": 1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_3"]
+script = ExtResource("2_node")
+skill_id = &"hex3_0_r"
+display_name = "Cadencia Sostenida"
+branch_name = "Anillo Exterior"
+description = "+8% cadencia global y -8% retroceso en todas las armas."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(662.9, -842.4)
+neighbor_ids = Array[StringName]([&"hex3_0_c", &"raider_am2"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"fire_rate_mult": 0.08,
+"recoil_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_4"]
+script = ExtResource("2_node")
+skill_id = &"hex3_1_l"
+display_name = "Paso Feroz"
+branch_name = "Anillo Exterior"
+description = "+8% daño melee y +5% movilidad global."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(1061.0, -152.9)
+neighbor_ids = Array[StringName]([&"raider_bm2", &"hex3_1_c"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"melee_damage_mult": 0.08,
+"mobility_mult": 0.05
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_5"]
+script = ExtResource("2_node")
+skill_id = &"hex3_1_c"
+display_name = "Asalto Sin Tregua"
+branch_name = "Anillo Exterior"
+description = "+10% velocidad de ataque melee, +6% daño a distancia y +6 stamina al matar."
+tier = 5
+max_rank = 1
+node_type = 1
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(1072.0, 0.0)
+neighbor_ids = Array[StringName]([&"hex3_1_l", &"hex3_1_r"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"melee_speed_mult": 0.1,
+"ranged_damage_mult": 0.06,
+"stamina_on_own_kill": 6.0
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_6"]
+script = ExtResource("2_node")
+skill_id = &"hex3_1_r"
+display_name = "Impacto Cercano"
+branch_name = "Anillo Exterior"
+description = "+8% daño a corta distancia y +8% daño melee."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(1061.0, 152.9)
+neighbor_ids = Array[StringName]([&"hex3_1_c", &"breacher_am2"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"close_range_damage_mult": 0.08,
+"melee_damage_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_7"]
+script = ExtResource("2_node")
+skill_id = &"hex3_2_l"
+display_name = "Fibras Densas"
+branch_name = "Anillo Exterior"
+description = "+6% Vida Máxima y +3% mitigación de daño."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(662.9, 842.4)
+neighbor_ids = Array[StringName]([&"breacher_bm2", &"hex3_2_c"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"max_hp_mult": 0.06,
+"damage_reduction_pct": 0.03
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_8"]
+script = ExtResource("2_node")
+skill_id = &"hex3_2_c"
+display_name = "Bastión Exterior"
+branch_name = "Anillo Exterior"
+description = "+5% mitigación de daño, +25% resistencia a interrupción y +1 pt efectivo de Vida Máxima."
+tier = 5
+max_rank = 1
+node_type = 1
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(536.0, 928.4)
+neighbor_ids = Array[StringName]([&"hex3_2_l", &"hex3_2_r"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"damage_reduction_pct": 0.05,
+"interruption_resistance": 0.25,
+"stat_pts_max_hp": 1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_9"]
+script = ExtResource("2_node")
+skill_id = &"hex3_2_r"
+display_name = "Temple Inalterable"
+branch_name = "Anillo Exterior"
+description = "+6% mitigación sin esprintar y -8% retroceso."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(398.1, 995.3)
+neighbor_ids = Array[StringName]([&"hex3_2_c", &"gunslinger_am2"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"not_sprinting_dr_pct": 0.06,
+"recoil_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_10"]
+script = ExtResource("2_node")
+skill_id = &"hex3_3_l"
+display_name = "Zancada Ágil"
+branch_name = "Anillo Exterior"
+description = "+6% movilidad global y -8% enfriamiento de esquive."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-398.1, 995.3)
+neighbor_ids = Array[StringName]([&"gunslinger_bm2", &"hex3_3_c"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"mobility_mult": 0.06,
+"dodge_cooldown_reduction": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_11"]
+script = ExtResource("2_node")
+skill_id = &"hex3_3_c"
+display_name = "Flujo Evasivo"
+branch_name = "Anillo Exterior"
+description = "+8% movilidad global, -10% enfriamiento de esquive y +8% velocidad tras matar."
+tier = 5
+max_rank = 1
+node_type = 1
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-536.0, 928.4)
+neighbor_ids = Array[StringName]([&"hex3_3_l", &"hex3_3_r"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"mobility_mult": 0.08,
+"dodge_cooldown_reduction": 0.1,
+"on_kill_mobility_boost": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_12"]
+script = ExtResource("2_node")
+skill_id = &"hex3_3_r"
+display_name = "Pulmón Ligero"
+branch_name = "Anillo Exterior"
+description = "+10% regeneración de stamina y +8% Stamina Máxima."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-662.9, 842.4)
+neighbor_ids = Array[StringName]([&"hex3_3_c", &"hunter_am2"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"stamina_regen_mult": 0.1,
+"max_stamina_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_13"]
+script = ExtResource("2_node")
+skill_id = &"hex3_4_l"
+display_name = "Torniquete Rápido"
+branch_name = "Anillo Exterior"
+description = "+12% velocidad de curación y +10% eficacia curativa."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-1061.0, 152.9)
+neighbor_ids = Array[StringName]([&"hunter_bm2", &"hex3_4_c"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"heal_speed_mult": 0.12,
+"healing_efficiency_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_14"]
+script = ExtResource("2_node")
+skill_id = &"hex3_4_c"
+display_name = "Pulso Quirúrgico"
+branch_name = "Anillo Exterior"
+description = "+12 curación base, +14% eficacia curativa y +1 pt efectivo de Vida Máxima."
+tier = 5
+max_rank = 1
+node_type = 1
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-1072.0, 0.0)
+neighbor_ids = Array[StringName]([&"hex3_4_l", &"hex3_4_r"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"base_heal_power": 12.0,
+"healing_efficiency_mult": 0.14,
+"stat_pts_max_hp": 1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_15"]
+script = ExtResource("2_node")
+skill_id = &"hex3_4_r"
+display_name = "Calma Clínica"
+branch_name = "Anillo Exterior"
+description = "-10% ruido al disparar y +8% regeneración de stamina."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-1061.0, -152.9)
+neighbor_ids = Array[StringName]([&"hex3_4_c", &"sniper_am2"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"noise_reduction_mult": 0.1,
+"stamina_regen_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_16"]
+script = ExtResource("2_node")
+skill_id = &"hex3_5_l"
+display_name = "Fijación Óptica"
+branch_name = "Anillo Exterior"
+description = "-10% dispersión y +8% alcance máximo en todas las armas."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-662.9, -842.4)
+neighbor_ids = Array[StringName]([&"sniper_bm2", &"hex3_5_c"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"spread_reduction_mult": 0.1,
+"max_range_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_17"]
+script = ExtResource("2_node")
+skill_id = &"hex3_5_c"
+display_name = "Óptica de Largo Alcance"
+branch_name = "Anillo Exterior"
+description = "+12% daño a la cabeza, +10% alcance máximo y +8% daño al permanecer quieto."
+tier = 5
+max_rank = 1
+node_type = 1
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-536.0, -928.4)
+neighbor_ids = Array[StringName]([&"hex3_5_l", &"hex3_5_r"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"headshot_damage_mult": 0.12,
+"max_range_mult": 0.1,
+"stationary_damage_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_18"]
+script = ExtResource("2_node")
+skill_id = &"hex3_5_r"
+display_name = "Compensador Fino"
+branch_name = "Anillo Exterior"
+description = "-10% retroceso y +8% daño a la cabeza global."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-398.1, -995.3)
+neighbor_ids = Array[StringName]([&"hex3_5_c", &"soldier_am2"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"recoil_reduction_mult": 0.1,
+"headshot_damage_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[resource]
+script = ExtResource("1_sec")
+section_id = &"outer_hex3"
+section_title = "Anillo Exterior Compartido"
+section_kind = 1
+label_text = ""
+label_pos = Vector2(0.0, 0.0)
+nodes = Array[ExtResource("2_node")]([
+SubResource("Skill_1"),
+SubResource("Skill_2"),
+SubResource("Skill_3"),
+SubResource("Skill_4"),
+SubResource("Skill_5"),
+SubResource("Skill_6"),
+SubResource("Skill_7"),
+SubResource("Skill_8"),
+SubResource("Skill_9"),
+SubResource("Skill_10"),
+SubResource("Skill_11"),
+SubResource("Skill_12"),
+SubResource("Skill_13"),
+SubResource("Skill_14"),
+SubResource("Skill_15"),
+SubResource("Skill_16"),
+SubResource("Skill_17"),
+SubResource("Skill_18")
+])

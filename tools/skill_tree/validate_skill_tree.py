@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Validador offline del árbol compartido modularizado (Centro -> Afuera, 366 nodos).
+"""Validador offline del árbol compartido modularizado (Centro -> Afuera en 3 anillos, 318 nodos).
 
 Comprueba:
-1. Carga del árbol raíz `data/progression/shared_skill_tree.tres` y sus 14 secciones `.tres` (fuente de verdad).
+1. Carga del árbol raíz `data/progression/shared_skill_tree.tres` y sus 15 secciones `.tres` (fuente de verdad).
 2. Conteos exactos, IDs únicos, simetría bidireccional de aristas y estructura de los 18 clusters.
 3. Topología Centro -> Afuera: 6 START centrales desconectados entre sí, cero nodos pendientes/bloqueados,
-   claves de bono implementadas, separación mínima >= 72 px y presupuesto máximo (1 final = 20 pts, 2 finales >= 36 > 35).
+   claves de bono implementadas, separación mínima >= 84 px y presupuesto máximo (1 final = 16 pts, cualquier par de finales de arma >= 25 > 24).
 4. Equivalencia 1:1 campo por campo contra `tools/skill_tree/golden_skill_tree_snapshot.json`.
-5. Parámetros de `data/progression/progression_config.tres` (incluido max_level = 35) y `data/progression/tree_layout_config.tres`.
+5. Parámetros de `data/progression/progression_config.tres` (incluido max_level = 24) y `data/progression/tree_layout_config.tres`.
 """
 
 from __future__ import annotations
@@ -25,11 +25,11 @@ SNAPSHOT_PATH = Path(__file__).resolve().parent / "golden_skill_tree_snapshot.js
 PROG_CFG_PATH = ROOT / "data" / "progression" / "progression_config.tres"
 LAYOUT_CFG_PATH = ROOT / "data" / "progression" / "tree_layout_config.tres"
 
-EXPECTED_SECTION_COUNT = 14
-EXPECTED_NODE_COUNT = 366
+EXPECTED_SECTION_COUNT = 15
+EXPECTED_NODE_COUNT = 318
 EXPECTED_CLUSTER_COUNT = 18
-EXPECTED_MAX_LEVEL = 35
-MIN_NODE_DISTANCE_PX = 78.0
+EXPECTED_MAX_LEVEL = 24
+MIN_NODE_DISTANCE_PX = 84.0
 
 IMPLEMENTED_BONUS_KEYS = {
     "stat_pts_max_hp",
@@ -69,6 +69,20 @@ IMPLEMENTED_BONUS_KEYS = {
     "instant_kill_bonus",
     "base_heal_power",
     "interruption_resistance",
+    "post_reload_damage_mult",
+    "not_sprinting_dr_pct",
+    "full_hp_target_headshot_mult",
+    "stationary_damage_mult",
+    "unalerted_damage_mult",
+    "on_kill_mobility_boost",
+    "close_range_damage_mult",
+    "sprint_dodge_dr_pct",
+    "point_blank_damage_mult",
+    "melee_incoming_dr_pct",
+    "low_mag_damage_mult",
+    "post_dodge_damage_mult",
+    "post_reload_empower_shots",
+    "post_dodge_empower_shots",
 }
 
 
@@ -198,8 +212,8 @@ def validate_all() -> list[str]:
         errors.append(f"Falta {LAYOUT_CFG_PATH}")
     else:
         l_txt = LAYOUT_CFG_PATH.read_text(encoding="utf-8")
-        if "arm_radius = 1720.0" not in l_txt:
-            errors.append("tree_layout_config.tres: se esperaba arm_radius = 1720.0")
+        if "arm_radius = 1465.0" not in l_txt:
+            errors.append("tree_layout_config.tres: se esperaba arm_radius = 1465.0")
 
     if not PROG_CFG_PATH.exists():
         errors.append(f"Falta {PROG_CFG_PATH}")
@@ -216,11 +230,14 @@ def validate_all() -> list[str]:
     if len(sections_meta) != EXPECTED_SECTION_COUNT:
         errors.append(f"Se esperaban {EXPECTED_SECTION_COUNT} secciones, encontradas {len(sections_meta)}")
 
-    # Validar conteos por section_kind (Centro -> Afuera: 6, 12, 51, 7)
+    # Validar conteos por section_kind (Centro -> Afuera 3 anillos: 6, 12/18, 40, 7)
     for sm in sections_meta:
         k = sm["section_kind"]
         c = sm["node_count"]
-        expected = {0: 6, 1: 12, 2: 51, 3: 7}.get(k, -1)
+        if k == 1:
+            expected = 18 if sm["section_id"] == "outer_hex3" else 12
+        else:
+            expected = {0: 6, 2: 40, 3: 7}.get(k, -1)
         if c != expected:
             errors.append(f"Sección {sm['section_id']} (kind={k}): se esperaban {expected} nodos, hay {c}")
 
@@ -269,10 +286,10 @@ def validate_all() -> list[str]:
             if nb_id in start_ids:
                 errors.append(f"Los nodos START centrales deben estar desconectados entre sí: {sid} -> {nb_id}")
 
-    expected_types = {0: 270, 1: 72, 2: 18, 3: 6}
+    expected_types = {0: 222, 1: 72, 2: 18, 3: 6}
     if type_counts != expected_types:
         errors.append(f"Conteo por node_type distinto: actual={type_counts}, esperado={expected_types}")
-    expected_scopes = {0: 276, 1: 90}
+    expected_scopes = {0: 228, 1: 90}
     if scope_counts != expected_scopes:
         errors.append(f"Conteo por node_scope distinto: actual={scope_counts}, esperado={expected_scopes}")
     if len(clusters) != EXPECTED_CLUSTER_COUNT:
@@ -297,17 +314,41 @@ def validate_all() -> list[str]:
                     f"{node_list[i]['skill_id']} y {node_list[j]['skill_id']}"
                 )
 
-    # Presupuesto: 1 final por 20 pts, 2 finales del mismo arma >= 36 > 35 max pts
-    for cls_key in ("soldier", "raider", "breacher", "gunslinger", "hunter", "sniper"):
+    # Presupuesto: 1 final por 16 pts, cualquier par de keystones de arma > 24 max pts
+    classes = ("soldier", "raider", "breacher", "gunslinger", "hunter", "sniper")
+    for cls_key in classes:
         s_id = f"start_{cls_key}"
         ka_id = f"{cls_key}_ka"
         kb_id = f"{cls_key}_kb"
         pa = _bfs_path(by_id, s_id, ka_id)
         pb = _bfs_path(by_id, s_id, kb_id)
-        if len(pa) != 20 or len(pb) != 20:
-            errors.append(f"Sector {cls_key}: distancia BFS a finales esperada (20, 20), actual ({len(pa)}, {len(pb)})")
-        elif len(set(pa) | set(pb)) <= EXPECTED_MAX_LEVEL:
-            errors.append(f"Sector {cls_key}: ambos finales caben en {EXPECTED_MAX_LEVEL} pts ({len(set(pa) | set(pb))})")
+        if len(pa) != 16 or len(pb) != 16:
+            errors.append(f"Sector {cls_key}: distancia BFS a finales esperada (16, 16), actual ({len(pa)}, {len(pb)})")
+
+    # Verificar coste Steiner mínimo entre cualquier par de keystones finales de arma (66 pares) desde cualquier START
+    def _bfs_dists(src: str) -> dict[str, int]:
+        dist = {src: 0}
+        q = deque([src])
+        while q:
+            u = q.popleft()
+            for nb in by_id[u]["neighbor_ids"]:
+                if nb not in dist:
+                    dist[nb] = dist[u] + 1
+                    q.append(nb)
+        return dist
+
+    all_dists = {sid: _bfs_dists(sid) for sid in by_id}
+    weapon_finals = [f"{c}_k{arm}" for c in classes for arm in ("a", "b")]
+    for i in range(len(weapon_finals)):
+        for j in range(i + 1, len(weapon_finals)):
+            t1, t2 = weapon_finals[i], weapon_finals[j]
+            best_cost = min(
+                all_dists[s][m] + all_dists[m][t1] + all_dists[m][t2] + 1
+                for s in start_ids
+                for m in by_id
+            )
+            if best_cost <= EXPECTED_MAX_LEVEL:
+                errors.append(f"Doble keystone de arma alcanzable dentro de {EXPECTED_MAX_LEVEL} pts: {t1} + {t2} = {best_cost}")
 
     # Comparación 1:1 contra golden_skill_tree_snapshot.json
     if not SNAPSHOT_PATH.exists():
@@ -346,7 +387,7 @@ def main() -> int:
         return 1
     print(
         f"[OK] Árbol modularizado validado: {EXPECTED_SECTION_COUNT} secciones, {EXPECTED_NODE_COUNT} nodos, "
-        f"{EXPECTED_CLUSTER_COUNT} clusters, simetría 100%, presupuesto (20 pts / >{EXPECTED_MAX_LEVEL} doble final) "
+        f"{EXPECTED_CLUSTER_COUNT} clusters, simetría 100%, presupuesto (16 pts / >{EXPECTED_MAX_LEVEL} doble final) "
         f"y paridad exacta contra golden_skill_tree_snapshot.json."
     )
     return 0

@@ -5,7 +5,7 @@ extends Resource
 ## Fuente única compartida de reglas y topes en `data/`.
 
 @export_group("Niveles y Puntos")
-@export var max_level: int = 35
+@export var max_level: int = 24
 @export var skill_points_per_level: int = 1
 @export var stat_points_per_level: int = 2
 

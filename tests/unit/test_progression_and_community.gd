@@ -53,7 +53,7 @@ func _test_progression_7_stats_dr_and_skill_tree() -> void:
 		StatDefinitionData.STAT_DODGE_COOLDOWN: 12,
 	}
 	var prog := CharacterProgressionLogic.new(&"char_000001", base_stats)
-	assert_eq(prog.get_max_level(), 35, "max level configured to 35")
+	assert_eq(prog.get_max_level(), 24, "max level configured to 24")
 	assert_eq(prog.available_skill_points, 1, "starts with 1 skill point at level 1")
 	assert_eq(prog.available_stat_points, 2, "starts with 2 stat points at level 1")
 	assert_true(prog.skill_ranks.is_empty(), "level 1 starts with 0 owned skill nodes")
@@ -158,10 +158,10 @@ func _test_progression_7_stats_dr_and_skill_tree() -> void:
 	var elite_carry_prog := CharacterProgressionLogic.new(&"char_carry_18", elite_carry_stats)
 	assert_eq(int(elite_carry_prog.compute_effective_stats()["carry_grid_rows"]), 6, "effective carry >= 18 grants +2 base rows (6)")
 
-	# Respeta tope de nivel 35
-	for _i: int in 45:
+	# Respeta tope de nivel 24
+	for _i: int in 35:
 		prog.add_xp(5000)
-	assert_eq(prog.level, prog.get_max_level(), "caps at max_level (35)")
+	assert_eq(prog.level, prog.get_max_level(), "caps at max_level (24)")
 
 
 func _test_catalog_skins_equipment_mods_medicines_ammo() -> void:
@@ -197,7 +197,7 @@ func _test_catalog_skins_equipment_mods_medicines_ammo() -> void:
 
 	var shared_tree: SkillTreeData = GameDataCatalog.load_skill_tree()
 	assert_true(shared_tree != null, "shared skill tree resource loads cleanly")
-	assert_eq(shared_tree.nodes.size(), 366, "shared skill tree has exactly 366 nodes (6 center starts + 360 purchasable)")
+	assert_eq(shared_tree.nodes.size(), 318, "shared skill tree has exactly 318 nodes (6 center starts + 312 purchasable)")
 	var start_count: int = 0
 	var center_count: int = 0
 	var notable_count: int = 0
@@ -225,9 +225,9 @@ func _test_catalog_skins_equipment_mods_medicines_ammo() -> void:
 			assert_true(nb != null and nb.neighbor_ids.has(n.skill_id), "edge %s <-> %s is symmetric" % [String(n.skill_id), String(nb_id)])
 	assert_eq(start_count, 6, "shared skill tree has exactly 6 disconnected center origin START doors")
 	assert_eq(center_count, 0, "legacy CENTER ring nodes replaced by disconnected center START origins")
-	assert_eq(notable_count, 72, "shared skill tree includes 72 notables across hubs, arms, mid-ring and cluster rims")
+	assert_eq(notable_count, 72, "shared skill tree includes 72 notables across hubs, bridges, arms, mid/outer rings and cluster rims")
 	assert_eq(keystone_count, 18, "shared skill tree has 18 keystone nodes (12 outer branch + 6 mid-ring utility clusters)")
-	assert_eq(common_count, 276, "shared skill tree has 276 COMMON start/travel/hub/hexagon nodes")
+	assert_eq(common_count, 228, "shared skill tree has 228 COMMON start/travel/hub/bridge/ring nodes")
 	assert_eq(special_count, 90, "shared skill tree has 90 SPECIAL nodes across 18 clusters")
 
 	var clusters: Array[Dictionary] = shared_tree.get_cluster_summaries()
@@ -251,13 +251,17 @@ func _test_catalog_skins_equipment_mods_medicines_ammo() -> void:
 			assert_false(start_ids.has(nb_id), "center START %s stays disconnected from other START (%s)" % [String(start_id), String(nb_id)])
 	var sol_hub: SkillNodeData = shared_tree.find_node(&"soldier_hub")
 	assert_true(sol_hub != null and sol_hub.node_type == SkillNodeData.NodeType.NOTABLE and sol_hub.node_scope == SkillNodeData.NodeScope.COMMON, "branch union hub is NOTABLE and COMMON")
+	var sol_bridge: SkillNodeData = shared_tree.find_node(&"soldier_bridge")
+	assert_true(sol_bridge != null and sol_bridge.node_type == SkillNodeData.NodeType.NOTABLE and sol_bridge.neighbor_ids.has(&"soldier_am1") and sol_bridge.neighbor_ids.has(&"soldier_bm1"), "soldier_bridge connects Arm A and Arm B internally")
 	var h2_0: SkillNodeData = shared_tree.find_node(&"hex2_0")
 	assert_true(h2_0 != null and h2_0.neighbor_ids.has(&"soldier_r3") and h2_0.neighbor_ids.has(&"raider_l3") and h2_0.neighbor_ids.has(&"zone_mec_l") and h2_0.neighbor_ids.has(&"zone_mec_r"), "hex2_0 connects Soldier right rail, Raider left rail and Logística")
 	var h2_5: SkillNodeData = shared_tree.find_node(&"hex2_5")
 	assert_true(h2_5 != null and h2_5.neighbor_ids.has(&"sniper_r3") and h2_5.neighbor_ids.has(&"soldier_l3") and h2_5.neighbor_ids.has(&"zone_dist_l") and h2_5.neighbor_ids.has(&"zone_dist_r"), "hex2_5 connects Sniper right rail, Soldier left rail and Distancia")
+	var h3_0_c: SkillNodeData = shared_tree.find_node(&"hex3_0_c")
+	assert_true(h3_0_c != null and h3_0_c.node_type == SkillNodeData.NodeType.NOTABLE and h3_0_c.neighbor_ids.has(&"hex3_0_l") and h3_0_c.neighbor_ids.has(&"hex3_0_r"), "outer_hex3 bridges Soldier bm2 to Raider am2")
 
 	var prog_cfg: ProgressionConfigData = GameDataCatalog.load_progression_config()
-	assert_eq(prog_cfg.max_level, 35, "ProgressionConfigData max_level is 35")
+	assert_eq(prog_cfg.max_level, 24, "ProgressionConfigData max_level is 24")
 
 
 func _test_d2_grid_capacity_and_stacking() -> void:
@@ -817,7 +821,7 @@ func _test_progression_and_community_edge_cases() -> void:
 	assert_false(clamped_prog.skill_ranks.has(&"ghost_skill"), "from_dict ignores unknown skill IDs")
 	assert_false(clamped_prog.stat_upgrade_levels.has(&"invalid_stat"), "from_dict ignores unknown stat IDs")
 
-	# 1b) Árbol compartido (366 nodos Centro -> Afuera, tope 35 pts): final único por presupuesto + aislamiento + zonas compartidas
+	# 1b) Árbol compartido (318 nodos Centro -> Afuera en 3 anillos, tope 24 pts): final único por presupuesto + aislamiento + puentes
 	var sol_prog := CharacterProgressionLogic.new(&"c_sol_tree", {
 		StatDefinitionData.STAT_MAX_HP: 10,
 		StatDefinitionData.STAT_MAX_STAMINA: 10,
@@ -826,45 +830,55 @@ func _test_progression_and_community_edge_cases() -> void:
 		StatDefinitionData.STAT_CARRY_CAPACITY: 12,
 		StatDefinitionData.STAT_DODGE_COOLDOWN: 10,
 	})
-	for _lv: int in 34:
+	for _lv: int in 23:
 		sol_prog.add_xp(5000)
-	assert_eq(sol_prog.available_skill_points, 35, "max level 35 grants exact 35 skill points budget")
+	assert_eq(sol_prog.available_skill_points, 24, "max level 24 grants exact 24 skill points budget")
 
 	var arm_a_path: Array[StringName] = [
 		&"start_soldier", &"soldier_l1", &"soldier_l2", &"soldier_hub",
 		&"soldier_ap1", &"soldier_ad1a", &"soldier_am1",
 		&"soldier_ap2", &"soldier_ad2a", &"soldier_ad3a", &"soldier_am2",
-		&"soldier_ap3", &"soldier_ad4a", &"soldier_ad5a", &"soldier_am3",
-		&"soldier_ap4", &"soldier_a1", &"soldier_a2", &"soldier_an", &"soldier_ka",
+		&"soldier_ap3", &"soldier_a1", &"soldier_a2", &"soldier_an", &"soldier_ka",
 	]
 	for sid: StringName in arm_a_path:
-		assert_true(sol_prog.invest_skill(sid), "reaches Soldier arm A final (%s) within 20 points" % String(sid))
-	assert_eq(sol_prog.available_skill_points, 15, "reaching 1 outer keystone consumes 20 pts and leaves 15 pts")
+		assert_true(sol_prog.invest_skill(sid), "reaches Soldier arm A final (%s) within 16 points" % String(sid))
+	assert_eq(sol_prog.available_skill_points, 8, "reaching 1 outer keystone consumes 16 pts and leaves 8 pts")
 
 	var sol_eff: Dictionary = sol_prog.compute_effective_stats()
 	var sol_cat_dmg: Dictionary = sol_eff["ranged_category_damage_mult"] as Dictionary
 	var sol_cat_rof: Dictionary = sol_eff["ranged_category_fire_rate_mult"] as Dictionary
 	var sol_cat_pierce: Dictionary = sol_eff["ranged_category_pierce_count"] as Dictionary
 	var sol_tree_pts: Dictionary = sol_eff["tree_attribute_points"] as Dictionary
-	assert_near(float(sol_cat_dmg[RangedWeaponData.WeaponCategory.ASSAULT_RIFLE]), 1.82, 0.001, "rifle gets isolated arm A + cluster damage (+82%)")
+	assert_near(float(sol_cat_dmg[RangedWeaponData.WeaponCategory.ASSAULT_RIFLE]), 1.80, 0.001, "rifle gets isolated arm A + cluster damage (+80%)")
 	assert_near(float(sol_cat_dmg[RangedWeaponData.WeaponCategory.PISTOL]), 1.0, 0.001, "pistol stays at 1.0x without rifle leak")
 	assert_near(float(sol_cat_rof[RangedWeaponData.WeaponCategory.ASSAULT_RIFLE]), 1.24, 0.001, "arm A grants +24% assault rifle fire rate")
 	assert_eq(int(sol_cat_pierce[RangedWeaponData.WeaponCategory.ASSAULT_RIFLE]), 3, "soldier_an + soldier_ka grant +3 pierce exclusively to rifles")
 	assert_eq(int(sol_cat_pierce[RangedWeaponData.WeaponCategory.PISTOL]), 0, "pistol does not inherit rifle pierce")
 	assert_eq(int(sol_tree_pts[StatDefinitionData.STAT_MAX_HP]), 3, "start_soldier + l1 + hub grant +3 effective max_hp points")
 
-	# Presupuesto de 35 pts impide alcanzar simultáneamente el segundo Keystone final del mismo arma (20 + 16 = 36 > 35)
+	# Presupuesto de 24 pts impide alcanzar simultáneamente el segundo Keystone final del mismo arma incluso por el puente interno (16 + 11 = 27 > 24)
 	var arm_b_branch: Array[StringName] = [
-		&"soldier_bp1", &"soldier_bd1a", &"soldier_bm1",
+		&"soldier_bridge", &"soldier_bm1",
 		&"soldier_bp2", &"soldier_bd2a", &"soldier_bd3a", &"soldier_bm2",
-		&"soldier_bp3", &"soldier_bd4a", &"soldier_bd5a", &"soldier_bm3",
-		&"soldier_bp4", &"soldier_b1", &"soldier_b2", &"soldier_bn",
+		&"soldier_bp3", &"soldier_b1",
 	]
 	for sid_b: StringName in arm_b_branch:
-		assert_true(sol_prog.invest_skill(sid_b), "spends remaining 15 pts advancing arm B (%s)" % String(sid_b))
-	assert_eq(sol_prog.available_skill_points, 0, "all 35 skill points spent before reaching second keystone")
-	assert_false(sol_prog.can_invest_skill(&"soldier_kb"), "35-point budget blocks reaching both outer keystones of same weapon")
+		assert_true(sol_prog.invest_skill(sid_b), "spends remaining 8 pts via soldier_bridge toward arm B (%s)" % String(sid_b))
+	assert_eq(sol_prog.available_skill_points, 0, "all 24 skill points spent before reaching second keystone")
+	assert_false(sol_prog.can_invest_skill(&"soldier_kb"), "24-point budget blocks reaching both outer keystones of same weapon")
 	assert_false(sol_prog.invest_skill(&"soldier_kb"), "cannot buy second outer keystone soldier_kb at cap")
+
+	# Cruce de anillo exterior (outer_hex3) sin pasar por el centro + acceso lateral directo desde Arm B Circle 1 a Logística
+	var hex3_prog := CharacterProgressionLogic.new(&"c_hex3_tree")
+	for _lv: int in 14:
+		hex3_prog.add_xp(5000)
+	for hsid: StringName in [
+		&"start_soldier", &"soldier_l1", &"soldier_l2", &"soldier_hub",
+		&"soldier_bp1", &"soldier_bd1b", &"soldier_bm1", &"soldier_bp2",
+		&"soldier_bd2b", &"soldier_bd3b", &"soldier_bm2",
+		&"hex3_0_l", &"hex3_0_c", &"hex3_0_r", &"raider_am2",
+	]:
+		assert_true(hex3_prog.invest_skill(hsid), "traverses outer_hex3 cross-bridge cleanly (%s)" % String(hsid))
 
 	# Cruce de anillo medio sin clases + Logística (carry rows) + Resistencia desbloqueada
 	var cross_prog := CharacterProgressionLogic.new(&"c_cross_tree", {
@@ -875,7 +889,7 @@ func _test_progression_and_community_edge_cases() -> void:
 		StatDefinitionData.STAT_CARRY_CAPACITY: 12,
 		StatDefinitionData.STAT_DODGE_COOLDOWN: 10,
 	})
-	for _lv: int in 34:
+	for _lv: int in 23:
 		cross_prog.add_xp(5000)
 	for sid: StringName in [&"start_soldier", &"soldier_r1", &"soldier_r2", &"soldier_r3", &"hex2_0"]:
 		assert_true(cross_prog.invest_skill(sid), "reaches middle ring vertex hex2_0 from center origin (%s)" % String(sid))

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="SkillTreeSectionData" load_steps=54 format=3]
+[gd_resource type="Resource" script_class="SkillTreeSectionData" load_steps=43 format=3]
 
 [ext_resource type="Script" path="res://data/resources/skill_tree_section_data.gd" id="1_sec"]
 [ext_resource type="Script" path="res://data/resources/skill_node_data.gd" id="2_node"]
@@ -17,7 +17,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(63.0, 272.8)
+graph_pos = Vector2(50.7, 273.3)
 neighbor_ids = Array[StringName]([&"start_gunslinger", &"gunslinger_l2"])
 is_starting_node = false
 weapon_category = -1
@@ -43,7 +43,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(103.4, 360.5)
+graph_pos = Vector2(86.8, 361.7)
 neighbor_ids = Array[StringName]([&"gunslinger_l1", &"gunslinger_hub", &"gunslinger_l3"])
 is_starting_node = false
 weapon_category = -1
@@ -70,7 +70,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(180.5, 425.3)
+graph_pos = Vector2(163.1, 414.0)
 neighbor_ids = Array[StringName]([&"gunslinger_l2", &"hex2_2"])
 is_starting_node = false
 weapon_category = -1
@@ -97,7 +97,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(-63.0, 272.8)
+graph_pos = Vector2(-50.7, 273.3)
 neighbor_ids = Array[StringName]([&"start_gunslinger", &"gunslinger_r2"])
 is_starting_node = false
 weapon_category = -1
@@ -123,7 +123,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(-103.4, 360.5)
+graph_pos = Vector2(-86.8, 361.7)
 neighbor_ids = Array[StringName]([&"gunslinger_r1", &"gunslinger_hub", &"gunslinger_r3"])
 is_starting_node = false
 weapon_category = -1
@@ -150,7 +150,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(-180.5, 425.3)
+graph_pos = Vector2(-163.1, 414.0)
 neighbor_ids = Array[StringName]([&"gunslinger_r2", &"hex2_3"])
 is_starting_node = false
 weapon_category = -1
@@ -177,7 +177,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(0.0, 450.0)
+graph_pos = Vector2(0.0, 415.0)
 neighbor_ids = Array[StringName]([&"gunslinger_l2", &"gunslinger_r2", &"gunslinger_ap1", &"gunslinger_bp1"])
 is_starting_node = false
 weapon_category = -1
@@ -193,10 +193,38 @@ unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_8"]
 script = ExtResource("2_node")
+skill_id = &"gunslinger_bridge"
+display_name = "Mano Veloz"
+branch_name = "Pistolas · Común"
+description = "+12% velocidad de recarga global, -10% enfriamiento de esquive y +8% daño a la cabeza."
+tier = 3
+max_rank = 1
+node_type = 1
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(0.0, 715.0)
+neighbor_ids = Array[StringName]([&"gunslinger_am1", &"gunslinger_bm1"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"reload_speed_mult": 0.12,
+"dodge_cooldown_reduction": 0.1,
+"headshot_damage_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_9"]
+script = ExtResource("2_node")
 skill_id = &"gunslinger_ap1"
 display_name = "Munición de Pistolas"
 branch_name = "Pistolas · Doble Tap"
-description = "+6% daño con Pistolas."
+description = "+10% daño con Pistolas."
 tier = 2
 max_rank = 1
 node_type = 0
@@ -205,7 +233,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(107.7, 581.1)
+graph_pos = Vector2(121.8, 573.2)
 neighbor_ids = Array[StringName]([&"gunslinger_hub", &"gunslinger_ad1a", &"gunslinger_ad1b"])
 is_starting_node = false
 weapon_category = 2
@@ -213,11 +241,11 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.06
+"ranged_damage_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_9"]
+[sub_resource type="Resource" id="Skill_10"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_ad1a"
 display_name = "Puntería Fina"
@@ -231,7 +259,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(56.5, 655.7)
+graph_pos = Vector2(72.5, 649.1)
 neighbor_ids = Array[StringName]([&"gunslinger_ap1", &"gunslinger_am1"])
 is_starting_node = false
 weapon_category = 2
@@ -243,7 +271,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_10"]
+[sub_resource type="Resource" id="Skill_11"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_ad1b"
 display_name = "Carga Rápida"
@@ -257,8 +285,8 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(182.3, 632.3)
-neighbor_ids = Array[StringName]([&"gunslinger_ap1", &"gunslinger_am1"])
+graph_pos = Vector2(197.7, 622.5)
+neighbor_ids = Array[StringName]([&"gunslinger_ap1", &"gunslinger_am1", &"zone_res_r"])
 is_starting_node = false
 weapon_category = 2
 is_pending = false
@@ -269,7 +297,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_11"]
+[sub_resource type="Resource" id="Skill_12"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_am1"
 display_name = "Gatillo Ligero"
@@ -283,8 +311,8 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(131.1, 706.9)
-neighbor_ids = Array[StringName]([&"gunslinger_ad1a", &"gunslinger_ad1b", &"gunslinger_ap2"])
+graph_pos = Vector2(148.4, 698.4)
+neighbor_ids = Array[StringName]([&"gunslinger_ad1a", &"gunslinger_ad1b", &"gunslinger_ap2", &"gunslinger_bridge"])
 is_starting_node = false
 weapon_category = 2
 is_pending = false
@@ -296,7 +324,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_12"]
+[sub_resource type="Resource" id="Skill_13"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_ap2"
 display_name = "Control de Tiro"
@@ -310,7 +338,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(161.5, 793.7)
+graph_pos = Vector2(167.0, 785.4)
 neighbor_ids = Array[StringName]([&"gunslinger_am1", &"gunslinger_ad2a", &"gunslinger_ad2b"])
 is_starting_node = false
 weapon_category = -1
@@ -322,12 +350,12 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_13"]
+[sub_resource type="Resource" id="Skill_14"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_ad2a"
 display_name = "Calibre Reforzado"
 branch_name = "Pistolas · Doble Tap"
-description = "+6% daño con Pistolas."
+description = "+10% daño con Pistolas."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -336,7 +364,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(94.1, 853.3)
+graph_pos = Vector2(98.6, 847.0)
 neighbor_ids = Array[StringName]([&"gunslinger_ap2", &"gunslinger_ad3a"])
 is_starting_node = false
 weapon_category = 2
@@ -344,11 +372,11 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.06
+"ranged_damage_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_14"]
+[sub_resource type="Resource" id="Skill_15"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_ad2b"
 display_name = "Muelle Ligero"
@@ -362,7 +390,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(246.8, 822.3)
+graph_pos = Vector2(254.5, 813.8)
 neighbor_ids = Array[StringName]([&"gunslinger_ap2", &"gunslinger_ad3b"])
 is_starting_node = false
 weapon_category = 2
@@ -374,7 +402,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_15"]
+[sub_resource type="Resource" id="Skill_16"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_ad3a"
 display_name = "Ojo Letal"
@@ -388,7 +416,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(112.0, 941.5)
+graph_pos = Vector2(117.7, 937.0)
 neighbor_ids = Array[StringName]([&"gunslinger_ad2a", &"gunslinger_am2"])
 is_starting_node = false
 weapon_category = 2
@@ -400,7 +428,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_16"]
+[sub_resource type="Resource" id="Skill_17"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_ad3b"
 display_name = "Cañón Estabilizado"
@@ -414,7 +442,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(264.7, 910.5)
+graph_pos = Vector2(273.6, 903.8)
 neighbor_ids = Array[StringName]([&"gunslinger_ad2b", &"gunslinger_am2"])
 is_starting_node = false
 weapon_category = -1
@@ -426,12 +454,12 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_17"]
+[sub_resource type="Resource" id="Skill_18"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_am2"
 display_name = "Ojo de Duelo"
 branch_name = "Pistolas · Doble Tap"
-description = "+15% daño a la cabeza y -8% dispersión con Pistolas."
+description = "+18% daño a la cabeza con Pistolas y -10% dispersión."
 tier = 4
 max_rank = 1
 node_type = 1
@@ -440,51 +468,25 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(197.3, 970.1)
-neighbor_ids = Array[StringName]([&"gunslinger_ad3a", &"gunslinger_ad3b", &"gunslinger_ap3"])
+graph_pos = Vector2(205.2, 965.4)
+neighbor_ids = Array[StringName]([&"gunslinger_ad3a", &"gunslinger_ad3b", &"gunslinger_ap3", &"hex3_2_r"])
 is_starting_node = false
 weapon_category = 2
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"headshot_damage_mult": 0.15,
-"spread_reduction_mult": 0.08
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_18"]
-script = ExtResource("2_node")
-skill_id = &"gunslinger_ap3"
-display_name = "Reserva Balística"
-branch_name = "Pistolas · Doble Tap"
-description = "+12% munición encontrada al explorar."
-tier = 4
-max_rank = 1
-node_type = 0
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(227.9, 1053.7)
-neighbor_ids = Array[StringName]([&"gunslinger_am2", &"gunslinger_ad4a", &"gunslinger_ad4b"])
-is_starting_node = false
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"extra_ammo_mult": 0.12
+"headshot_damage_mult": 0.18,
+"spread_reduction_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_19"]
 script = ExtResource("2_node")
-skill_id = &"gunslinger_ad4a"
-display_name = "Impacto Directo"
+skill_id = &"gunslinger_ap3"
+display_name = "Preparación Letal"
 branch_name = "Pistolas · Doble Tap"
-description = "+7% daño con Pistolas."
+description = "+10% daño, +10% recarga y +8% cadencia con Pistolas."
 tier = 4
 max_rank = 1
 node_type = 0
@@ -493,112 +495,8 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(159.7, 1115.5)
-neighbor_ids = Array[StringName]([&"gunslinger_ap3", &"gunslinger_ad5a"])
-is_starting_node = false
-weapon_category = 2
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"ranged_damage_mult": 0.07
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_20"]
-script = ExtResource("2_node")
-skill_id = &"gunslinger_ad4b"
-display_name = "Tambor Ampliado"
-branch_name = "Pistolas · Doble Tap"
-description = "+15% capacidad de cargador con Pistolas."
-tier = 4
-max_rank = 1
-node_type = 0
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(315.5, 1081.8)
-neighbor_ids = Array[StringName]([&"gunslinger_ap3", &"gunslinger_ad5b"])
-is_starting_node = false
-weapon_category = 2
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"magazine_size_mult": 0.15
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_21"]
-script = ExtResource("2_node")
-skill_id = &"gunslinger_ad5a"
-display_name = "Mira de Combate"
-branch_name = "Pistolas · Doble Tap"
-description = "+12% alcance máximo con Pistolas."
-tier = 4
-max_rank = 1
-node_type = 0
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(179.1, 1205.4)
-neighbor_ids = Array[StringName]([&"gunslinger_ad4a", &"gunslinger_am3"])
-is_starting_node = false
-weapon_category = 2
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"max_range_mult": 0.12
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_22"]
-script = ExtResource("2_node")
-skill_id = &"gunslinger_ad5b"
-display_name = "Gatillo Suave"
-branch_name = "Pistolas · Doble Tap"
-description = "+8% cadencia de disparo con Pistolas."
-tier = 4
-max_rank = 1
-node_type = 0
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(334.9, 1171.7)
-neighbor_ids = Array[StringName]([&"gunslinger_ad4b", &"gunslinger_am3"])
-is_starting_node = false
-weapon_category = 2
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"fire_rate_mult": 0.08
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_23"]
-script = ExtResource("2_node")
-skill_id = &"gunslinger_am3"
-display_name = "Calibre de Precisión"
-branch_name = "Pistolas · Doble Tap"
-description = "+10% daño y +12% alcance con Pistolas."
-tier = 4
-max_rank = 1
-node_type = 1
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(266.7, 1233.5)
-neighbor_ids = Array[StringName]([&"gunslinger_ad5a", &"gunslinger_ad5b", &"gunslinger_ap4"])
+graph_pos = Vector2(225.0, 1058.4)
+neighbor_ids = Array[StringName]([&"gunslinger_am2", &"gunslinger_a1"])
 is_starting_node = false
 weapon_category = 2
 is_pending = false
@@ -606,38 +504,12 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "ranged_damage_mult": 0.1,
-"max_range_mult": 0.12
+"reload_speed_mult": 0.1,
+"fire_rate_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_24"]
-script = ExtResource("2_node")
-skill_id = &"gunslinger_ap4"
-display_name = "Preparación Letal"
-branch_name = "Pistolas · Doble Tap"
-description = "+6% daño y +6% recarga con Pistolas."
-tier = 4
-max_rank = 1
-node_type = 0
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(298.4, 1313.5)
-neighbor_ids = Array[StringName]([&"gunslinger_am3", &"gunslinger_a1"])
-is_starting_node = false
-weapon_category = 2
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"ranged_damage_mult": 0.06,
-"reload_speed_mult": 0.06
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_25"]
+[sub_resource type="Resource" id="Skill_20"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_a1"
 display_name = "Foco Ofensivo"
@@ -649,10 +521,10 @@ node_type = 0
 node_scope = 1
 cluster_id = &"cluster_gunslinger_a"
 cluster_theme = 1
-cluster_center = Vector2(334.5, 1472.5)
-cluster_radius = 78.0
-graph_pos = Vector2(317.2, 1396.4)
-neighbor_ids = Array[StringName]([&"gunslinger_ap4", &"gunslinger_a2", &"gunslinger_a3"])
+cluster_center = Vector2(260.9, 1227.6)
+cluster_radius = 82.0
+graph_pos = Vector2(243.9, 1147.4)
+neighbor_ids = Array[StringName]([&"gunslinger_ap3", &"gunslinger_a2", &"gunslinger_a3"])
 is_starting_node = false
 weapon_category = 2
 is_pending = false
@@ -663,7 +535,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_26"]
+[sub_resource type="Resource" id="Skill_21"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_a2"
 display_name = "Precisión Crítica"
@@ -675,9 +547,9 @@ node_type = 0
 node_scope = 1
 cluster_id = &"cluster_gunslinger_a"
 cluster_theme = 1
-cluster_center = Vector2(334.5, 1472.5)
-cluster_radius = 78.0
-graph_pos = Vector2(258.4, 1489.8)
+cluster_center = Vector2(260.9, 1227.6)
+cluster_radius = 82.0
+graph_pos = Vector2(180.7, 1244.6)
 neighbor_ids = Array[StringName]([&"gunslinger_a1", &"gunslinger_an"])
 is_starting_node = false
 weapon_category = 2
@@ -689,7 +561,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_27"]
+[sub_resource type="Resource" id="Skill_22"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_a3"
 display_name = "Cargador de Asalto"
@@ -701,9 +573,9 @@ node_type = 0
 node_scope = 1
 cluster_id = &"cluster_gunslinger_a"
 cluster_theme = 1
-cluster_center = Vector2(334.5, 1472.5)
-cluster_radius = 78.0
-graph_pos = Vector2(410.6, 1455.2)
+cluster_center = Vector2(260.9, 1227.6)
+cluster_radius = 82.0
+graph_pos = Vector2(341.1, 1210.6)
 neighbor_ids = Array[StringName]([&"gunslinger_a1", &"gunslinger_an"])
 is_starting_node = false
 weapon_category = 2
@@ -716,7 +588,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_28"]
+[sub_resource type="Resource" id="Skill_23"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_an"
 display_name = "Tiro a la Sien"
@@ -728,9 +600,9 @@ node_type = 1
 node_scope = 1
 cluster_id = &"cluster_gunslinger_a"
 cluster_theme = 1
-cluster_center = Vector2(334.5, 1472.5)
-cluster_radius = 78.0
-graph_pos = Vector2(351.8, 1548.6)
+cluster_center = Vector2(260.9, 1227.6)
+cluster_radius = 82.0
+graph_pos = Vector2(277.9, 1307.8)
 neighbor_ids = Array[StringName]([&"gunslinger_a2", &"gunslinger_a3", &"gunslinger_ka"])
 is_starting_node = false
 weapon_category = 2
@@ -743,7 +615,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_29"]
+[sub_resource type="Resource" id="Skill_24"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_ka"
 display_name = "Ejecución Precisa"
@@ -755,9 +627,9 @@ node_type = 2
 node_scope = 1
 cluster_id = &"cluster_gunslinger_a"
 cluster_theme = 1
-cluster_center = Vector2(334.5, 1472.5)
-cluster_radius = 78.0
-graph_pos = Vector2(375.5, 1652.9)
+cluster_center = Vector2(260.9, 1227.6)
+cluster_radius = 82.0
+graph_pos = Vector2(296.3, 1393.9)
 neighbor_ids = Array[StringName]([&"gunslinger_an"])
 is_starting_node = false
 weapon_category = 2
@@ -771,12 +643,12 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_30"]
+[sub_resource type="Resource" id="Skill_25"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_bp1"
 display_name = "Desenfundo Ágil"
 branch_name = "Pistolas · Sombra Rápida"
-description = "+6% daño con Pistolas."
+description = "+10% daño con Pistolas."
 tier = 2
 max_rank = 1
 node_type = 0
@@ -785,7 +657,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(-107.7, 581.1)
+graph_pos = Vector2(-121.8, 573.2)
 neighbor_ids = Array[StringName]([&"gunslinger_hub", &"gunslinger_bd1a", &"gunslinger_bd1b"])
 is_starting_node = false
 weapon_category = 2
@@ -793,11 +665,11 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.06
+"ranged_damage_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_31"]
+[sub_resource type="Resource" id="Skill_26"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_bd1a"
 display_name = "Zancada Ligera"
@@ -811,7 +683,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(-56.5, 655.7)
+graph_pos = Vector2(-72.5, 649.1)
 neighbor_ids = Array[StringName]([&"gunslinger_bp1", &"gunslinger_bm1"])
 is_starting_node = false
 weapon_category = -1
@@ -823,7 +695,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_32"]
+[sub_resource type="Resource" id="Skill_27"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_bd1b"
 display_name = "Esquive Corto"
@@ -837,8 +709,8 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(-182.3, 632.3)
-neighbor_ids = Array[StringName]([&"gunslinger_bp1", &"gunslinger_bm1"])
+graph_pos = Vector2(-197.7, 622.5)
+neighbor_ids = Array[StringName]([&"gunslinger_bp1", &"gunslinger_bm1", &"zone_mob_l"])
 is_starting_node = false
 weapon_category = -1
 is_pending = false
@@ -849,7 +721,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_33"]
+[sub_resource type="Resource" id="Skill_28"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_bm1"
 display_name = "Finta Constante"
@@ -863,8 +735,8 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(-131.1, 706.9)
-neighbor_ids = Array[StringName]([&"gunslinger_bd1a", &"gunslinger_bd1b", &"gunslinger_bp2"])
+graph_pos = Vector2(-148.4, 698.4)
+neighbor_ids = Array[StringName]([&"gunslinger_bd1a", &"gunslinger_bd1b", &"gunslinger_bp2", &"gunslinger_bridge"])
 is_starting_node = false
 weapon_category = -1
 is_pending = false
@@ -876,7 +748,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_34"]
+[sub_resource type="Resource" id="Skill_29"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_bp2"
 display_name = "Manejo Dinámico"
@@ -890,7 +762,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(-161.5, 793.7)
+graph_pos = Vector2(-167.0, 785.4)
 neighbor_ids = Array[StringName]([&"gunslinger_bm1", &"gunslinger_bd2a", &"gunslinger_bd2b"])
 is_starting_node = false
 weapon_category = 2
@@ -902,7 +774,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_35"]
+[sub_resource type="Resource" id="Skill_30"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_bd2a"
 display_name = "Carrera Fluida"
@@ -916,7 +788,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(-94.1, 853.3)
+graph_pos = Vector2(-98.6, 847.0)
 neighbor_ids = Array[StringName]([&"gunslinger_bp2", &"gunslinger_bd3a"])
 is_starting_node = false
 weapon_category = -1
@@ -928,7 +800,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_36"]
+[sub_resource type="Resource" id="Skill_31"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_bd2b"
 display_name = "Tiro en Movimiento"
@@ -942,7 +814,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(-246.8, 822.3)
+graph_pos = Vector2(-254.5, 813.8)
 neighbor_ids = Array[StringName]([&"gunslinger_bp2", &"gunslinger_bd3b"])
 is_starting_node = false
 weapon_category = -1
@@ -954,7 +826,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_37"]
+[sub_resource type="Resource" id="Skill_32"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_bd3a"
 display_name = "Finta Rápida"
@@ -968,7 +840,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(-112.0, 941.5)
+graph_pos = Vector2(-117.7, 937.0)
 neighbor_ids = Array[StringName]([&"gunslinger_bd2a", &"gunslinger_bm2"])
 is_starting_node = false
 weapon_category = -1
@@ -980,7 +852,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_38"]
+[sub_resource type="Resource" id="Skill_33"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_bd3b"
 display_name = "Disparo Veloz"
@@ -994,7 +866,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(-264.7, 910.5)
+graph_pos = Vector2(-273.6, 903.8)
 neighbor_ids = Array[StringName]([&"gunslinger_bd2b", &"gunslinger_bm2"])
 is_starting_node = false
 weapon_category = 2
@@ -1006,12 +878,12 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_39"]
+[sub_resource type="Resource" id="Skill_34"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_bm2"
 display_name = "Cargador Ligero"
 branch_name = "Pistolas · Sombra Rápida"
-description = "+20% cargador y +10% velocidad de recarga con Pistolas."
+description = "+24% cargador y +12% velocidad de recarga con Pistolas."
 tier = 4
 max_rank = 1
 node_type = 1
@@ -1020,25 +892,25 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(-197.3, 970.1)
-neighbor_ids = Array[StringName]([&"gunslinger_bd3a", &"gunslinger_bd3b", &"gunslinger_bp3"])
+graph_pos = Vector2(-205.2, 965.4)
+neighbor_ids = Array[StringName]([&"gunslinger_bd3a", &"gunslinger_bd3b", &"gunslinger_bp3", &"hex3_3_l"])
 is_starting_node = false
 weapon_category = 2
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"magazine_size_mult": 0.2,
-"reload_speed_mult": 0.1
+"magazine_size_mult": 0.24,
+"reload_speed_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_40"]
+[sub_resource type="Resource" id="Skill_35"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_bp3"
-display_name = "Aliento Continuo"
+display_name = "Ritmo Imparable"
 branch_name = "Pistolas · Sombra Rápida"
-description = "+8% recuperación de stamina."
+description = "+8% movilidad global y +10% recarga con Pistolas."
 tier = 4
 max_rank = 1
 node_type = 0
@@ -1047,177 +919,20 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(-227.9, 1053.7)
-neighbor_ids = Array[StringName]([&"gunslinger_bm2", &"gunslinger_bd4a", &"gunslinger_bd4b"])
-is_starting_node = false
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"stamina_regen_mult": 0.08
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_41"]
-script = ExtResource("2_node")
-skill_id = &"gunslinger_bd4a"
-display_name = "Velocidad Táctica"
-branch_name = "Pistolas · Sombra Rápida"
-description = "+7% velocidad de movimiento."
-tier = 4
-max_rank = 1
-node_type = 0
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(-159.7, 1115.5)
-neighbor_ids = Array[StringName]([&"gunslinger_bp3", &"gunslinger_bd5a"])
-is_starting_node = false
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"mobility_mult": 0.07
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_42"]
-script = ExtResource("2_node")
-skill_id = &"gunslinger_bd4b"
-display_name = "Cargador Ágil"
-branch_name = "Pistolas · Sombra Rápida"
-description = "+10% velocidad de recarga con Pistolas."
-tier = 4
-max_rank = 1
-node_type = 0
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(-315.5, 1081.8)
-neighbor_ids = Array[StringName]([&"gunslinger_bp3", &"gunslinger_bd5b"])
+graph_pos = Vector2(-225.0, 1058.4)
+neighbor_ids = Array[StringName]([&"gunslinger_bm2", &"gunslinger_b1"])
 is_starting_node = false
 weapon_category = 2
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
+"mobility_mult": 0.08,
 "reload_speed_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_43"]
-script = ExtResource("2_node")
-skill_id = &"gunslinger_bd5a"
-display_name = "Giro Instantáneo"
-branch_name = "Pistolas · Sombra Rápida"
-description = "-9% cooldown de esquive."
-tier = 4
-max_rank = 1
-node_type = 0
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(-179.1, 1205.4)
-neighbor_ids = Array[StringName]([&"gunslinger_bd4a", &"gunslinger_bm3"])
-is_starting_node = false
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"dodge_cooldown_reduction": 0.09
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_44"]
-script = ExtResource("2_node")
-skill_id = &"gunslinger_bd5b"
-display_name = "Calibre Ligero"
-branch_name = "Pistolas · Sombra Rápida"
-description = "+7% daño con Pistolas."
-tier = 4
-max_rank = 1
-node_type = 0
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(-334.9, 1171.7)
-neighbor_ids = Array[StringName]([&"gunslinger_bd4b", &"gunslinger_bm3"])
-is_starting_node = false
-weapon_category = 2
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"ranged_damage_mult": 0.07
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_45"]
-script = ExtResource("2_node")
-skill_id = &"gunslinger_bm3"
-display_name = "Cadencia Evasiva"
-branch_name = "Pistolas · Sombra Rápida"
-description = "+10% movilidad y -10% cooldown de esquive."
-tier = 4
-max_rank = 1
-node_type = 1
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(-266.7, 1233.5)
-neighbor_ids = Array[StringName]([&"gunslinger_bd5a", &"gunslinger_bd5b", &"gunslinger_bp4"])
-is_starting_node = false
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"mobility_mult": 0.1,
-"dodge_cooldown_reduction": 0.1
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_46"]
-script = ExtResource("2_node")
-skill_id = &"gunslinger_bp4"
-display_name = "Ritmo Imparable"
-branch_name = "Pistolas · Sombra Rápida"
-description = "+6% movilidad y +6% recarga con Pistolas."
-tier = 4
-max_rank = 1
-node_type = 0
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(-298.4, 1313.5)
-neighbor_ids = Array[StringName]([&"gunslinger_bm3", &"gunslinger_b1"])
-is_starting_node = false
-weapon_category = 2
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"mobility_mult": 0.06,
-"reload_speed_mult": 0.06
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_47"]
+[sub_resource type="Resource" id="Skill_36"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_b1"
 display_name = "Asalto Ligero"
@@ -1229,10 +944,10 @@ node_type = 0
 node_scope = 1
 cluster_id = &"cluster_gunslinger_b"
 cluster_theme = 3
-cluster_center = Vector2(-334.5, 1472.5)
-cluster_radius = 78.0
-graph_pos = Vector2(-317.2, 1396.4)
-neighbor_ids = Array[StringName]([&"gunslinger_bp4", &"gunslinger_b2", &"gunslinger_b3"])
+cluster_center = Vector2(-260.9, 1227.6)
+cluster_radius = 82.0
+graph_pos = Vector2(-243.9, 1147.4)
+neighbor_ids = Array[StringName]([&"gunslinger_bp3", &"gunslinger_b2", &"gunslinger_b3"])
 is_starting_node = false
 weapon_category = 2
 is_pending = false
@@ -1243,7 +958,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_48"]
+[sub_resource type="Resource" id="Skill_37"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_b2"
 display_name = "Paso Evasivo"
@@ -1255,9 +970,9 @@ node_type = 0
 node_scope = 1
 cluster_id = &"cluster_gunslinger_b"
 cluster_theme = 3
-cluster_center = Vector2(-334.5, 1472.5)
-cluster_radius = 78.0
-graph_pos = Vector2(-258.4, 1489.8)
+cluster_center = Vector2(-260.9, 1227.6)
+cluster_radius = 82.0
+graph_pos = Vector2(-180.7, 1244.6)
 neighbor_ids = Array[StringName]([&"gunslinger_b1", &"gunslinger_bn"])
 is_starting_node = false
 weapon_category = -1
@@ -1270,7 +985,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_49"]
+[sub_resource type="Resource" id="Skill_38"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_b3"
 display_name = "Recarga en Marcha"
@@ -1282,9 +997,9 @@ node_type = 0
 node_scope = 1
 cluster_id = &"cluster_gunslinger_b"
 cluster_theme = 3
-cluster_center = Vector2(-334.5, 1472.5)
-cluster_radius = 78.0
-graph_pos = Vector2(-410.6, 1455.2)
+cluster_center = Vector2(-260.9, 1227.6)
+cluster_radius = 82.0
+graph_pos = Vector2(-341.1, 1210.6)
 neighbor_ids = Array[StringName]([&"gunslinger_b1", &"gunslinger_bn"])
 is_starting_node = false
 weapon_category = 2
@@ -1297,7 +1012,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_50"]
+[sub_resource type="Resource" id="Skill_39"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_bn"
 display_name = "Tambor Veloz"
@@ -1309,9 +1024,9 @@ node_type = 1
 node_scope = 1
 cluster_id = &"cluster_gunslinger_b"
 cluster_theme = 3
-cluster_center = Vector2(-334.5, 1472.5)
-cluster_radius = 78.0
-graph_pos = Vector2(-351.8, 1548.6)
+cluster_center = Vector2(-260.9, 1227.6)
+cluster_radius = 82.0
+graph_pos = Vector2(-277.9, 1307.8)
 neighbor_ids = Array[StringName]([&"gunslinger_b2", &"gunslinger_b3", &"gunslinger_kb"])
 is_starting_node = false
 weapon_category = 2
@@ -1324,7 +1039,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_51"]
+[sub_resource type="Resource" id="Skill_40"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_kb"
 display_name = "Desenfundo Ágil"
@@ -1336,9 +1051,9 @@ node_type = 2
 node_scope = 1
 cluster_id = &"cluster_gunslinger_b"
 cluster_theme = 3
-cluster_center = Vector2(-334.5, 1472.5)
-cluster_radius = 78.0
-graph_pos = Vector2(-375.5, 1652.9)
+cluster_center = Vector2(-260.9, 1227.6)
+cluster_radius = 82.0
+graph_pos = Vector2(-296.3, 1393.9)
 neighbor_ids = Array[StringName]([&"gunslinger_bn"])
 is_starting_node = false
 weapon_category = 2
@@ -1358,7 +1073,7 @@ section_id = &"class_gunslinger"
 section_title = "Rama Pistolas"
 section_kind = 2
 label_text = "PISTOLAS"
-label_pos = Vector2(0.0, 1795.0)
+label_pos = Vector2(0.0, 1495.0)
 nodes = Array[ExtResource("2_node")]([
 SubResource("Skill_1"),
 SubResource("Skill_2"),
@@ -1399,16 +1114,5 @@ SubResource("Skill_36"),
 SubResource("Skill_37"),
 SubResource("Skill_38"),
 SubResource("Skill_39"),
-SubResource("Skill_40"),
-SubResource("Skill_41"),
-SubResource("Skill_42"),
-SubResource("Skill_43"),
-SubResource("Skill_44"),
-SubResource("Skill_45"),
-SubResource("Skill_46"),
-SubResource("Skill_47"),
-SubResource("Skill_48"),
-SubResource("Skill_49"),
-SubResource("Skill_50"),
-SubResource("Skill_51")
+SubResource("Skill_40")
 ])

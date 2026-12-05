@@ -1,14 +1,14 @@
 extends SceneTree
 
-## Validador headless en Godot del árbol compartido modularizado (Centro → Afuera, 366 nodos).
+## Validador headless en Godot del árbol compartido modularizado (Centro → Afuera en 3 anillos, 318 nodos).
 ## Ejecutar con:
 ##   godot --headless --script res://tools/skill_tree/validate_skill_tree.gd
 
-const EXPECTED_SECTION_COUNT: int = 14
-const EXPECTED_NODE_COUNT: int = 366
+const EXPECTED_SECTION_COUNT: int = 15
+const EXPECTED_NODE_COUNT: int = 318
 const EXPECTED_CLUSTER_COUNT: int = 18
-const EXPECTED_MAX_LEVEL: int = 35
-const MIN_NODE_DISTANCE_PX: float = 78.0
+const EXPECTED_MAX_LEVEL: int = 24
+const MIN_NODE_DISTANCE_PX: float = 84.0
 
 
 func _init() -> void:

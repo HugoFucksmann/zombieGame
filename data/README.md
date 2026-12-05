@@ -6,9 +6,9 @@ Definiciones basadas en `Resource` personalizados (`.gd`) e instancias editables
 
 - `ranged_weapon_data.gd` (`RangedWeaponData`): 6 familias de armas a distancia, miras y perfil de cámara.
 - `melee_weapon_data.gd` (`MeleeWeaponData`): armas cuerpo a cuerpo y probabilidades de desmembrar, derribar o muerte instantánea.
-- `skill_node_data.gd` (`SkillNodeData`), `skill_tree_section_data.gd` (`SkillTreeSectionData`), `skill_tree_layout_config.gd` (`SkillTreeLayoutConfig`) y `skill_tree_data.gd` (`SkillTreeData`): nodos, secciones editables y árbol compartido de 366 nodos (Centro → Afuera).
+- `skill_node_data.gd` (`SkillNodeData`), `skill_tree_section_data.gd` (`SkillTreeSectionData`), `skill_tree_layout_config.gd` (`SkillTreeLayoutConfig`) y `skill_tree_data.gd` (`SkillTreeData`): nodos, secciones editables y árbol compartido de 318 nodos (Centro → Afuera en 3 anillos).
 - `stat_definition_data.gd` (`StatDefinitionData`): los 7 atributos del personaje (6 base tirados con `3d6` + overdrive `3..20` y `damage_reduction` iniciando en `0%`, con `mobility` unificada).
-- `progression_config_data.gd` (`ProgressionConfigData`): fuente única de verdad para nivel máximo (`35`), puntos por nivel, curva de XP (`100 + 40 × (nivel − 1)`), recompensas por tipo de zombi, factores de tirada, clamps de combate/movilidad, topes de stats (`9` en carga, `10` en el resto) y filas base/máximas de mochila (`4..13`).
+- `progression_config_data.gd` (`ProgressionConfigData`): fuente única de verdad para nivel máximo (`24`), puntos por nivel, curva de XP (`100 + 40 × (nivel − 1)`), recompensas por tipo de zombi, factores de tirada, clamps de combate/movilidad, topes de stats (`9` en carga, `10` en el resto) y filas base/máximas de mochila (`4..13`).
 - `equipment_data.gd` (`EquipmentData`): piezas de equipo por zona (`HEAD`, `BODY`, `FEET`), bonos de stats (`mobility_mult_bonus`, etc.) y filas extra de mochila.
 - `weapon_mod_data.gd` (`WeaponModData`): accesorios acoplables por ranura (`MUZZLE`, `OPTIC`, `MAGAZINE`, `UNDERBARREL`) y armas compatibles.
 - `medicine_data.gd` (`MedicineData`) y `ammo_type_data.gd` (`AmmoTypeData`): consumibles apilables de curación y munición.
@@ -19,7 +19,7 @@ Definiciones basadas en `Resource` personalizados (`.gd`) e instancias editables
 
 ## Instancias (`.tres`)
 
-- `progression/`: `progression_config.tres`, `tree_layout_config.tres`, `shared_skill_tree.tres` (ensambla 14 secciones) y `sections/*.tres` (fuente de verdad por sección: `center_hex1`, `outer_hex2`, 6 ramas de especialización por arma y 6 zonas de utilidad).
+- `progression/`: `progression_config.tres`, `tree_layout_config.tres`, `shared_skill_tree.tres` (ensambla 15 secciones) y `sections/*.tres` (fuente de verdad por sección: `center_hex1`, `outer_hex2`, `outer_hex3`, 6 ramas de especialización por arma y 6 zonas de utilidad).
 - `weapons/`: **6** armas a distancia y **5** armas melee.
 - `equipment/`: **12** piezas de armadura/ropa (3 por cada zona corporal).
 - `mods/`: **11** mods de arma.

@@ -69,8 +69,8 @@ func center_on_start(
 	layout_cfg: SkillTreeLayoutConfig = null
 ) -> void:
 	var view_h: float = maxf(260.0, viewport_size.y)
-	var height_ref: float = layout_cfg.start_focus_height_ref if layout_cfg != null else 1620.0
-	var arm_r: float = layout_cfg.arm_radius if layout_cfg != null else 1720.0
+	var height_ref: float = layout_cfg.start_focus_height_ref if layout_cfg != null else 1440.0
+	var arm_r: float = layout_cfg.arm_radius if layout_cfg != null else 1465.0
 	if start_node == null:
 		if nodes.is_empty():
 			fit_tree(nodes, viewport_size)

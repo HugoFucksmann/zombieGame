@@ -1,15 +1,16 @@
 class_name SkillTreeSectorTemplate
 extends RefCounted
 
-## Plantilla estructural y de validación para un sector de arma (51 nodos, Centro → Afuera):
+## Plantilla estructural y de validación para un sector de arma (40 nodos, Centro → Afuera en 3 anillos):
 ## - Zona interior (7 nodos COMMON): 3 riel izq + 3 riel der + 1 unión Notable (`*_hub`).
-## - Dos brazos divergentes A y B (22 nodos c/u): 17 nodos COMMON de recorrido (con 3 Notables `am1..3`/`bm1..3`)
+## - Puente interno de brazos (1 nodo Notable COMMON `*_bridge` entre `am1` y `bm1`).
+## - Dos brazos divergentes A y B (16 nodos c/u): 11 nodos COMMON (anillo de 4 + anillo de 6 + puerta `ap3`/`bp3`)
 ##   + 1 cluster final PoE SPECIAL de 5 nodos (`*1, *2, *3, *n, *ka`/`*kb`).
 
-const EXPECTED_SECTION_NODES: int = 51
-const EXPECTED_COMMON_COUNT: int = 41
+const EXPECTED_SECTION_NODES: int = 40
+const EXPECTED_COMMON_COUNT: int = 30
 const EXPECTED_SPECIAL_COUNT: int = 10
-const EXPECTED_NOTABLE_COUNT: int = 10
+const EXPECTED_NOTABLE_COUNT: int = 9
 const EXPECTED_KEYSTONE_COUNT: int = 2
 
 
@@ -31,6 +32,7 @@ static func validate_section(section: SkillTreeSectionData) -> Array[String]:
 	var notable_count: int = 0
 	var keystone_count: int = 0
 	var hub_count: int = 0
+	var bridge_count: int = 0
 	for n: SkillNodeData in section.nodes:
 		if n == null:
 			errors.append("Sector '%s': nodo nulo." % String(section.section_id))
@@ -43,8 +45,11 @@ static func validate_section(section: SkillTreeSectionData) -> Array[String]:
 			])
 		if n.node_scope == SkillNodeData.NodeScope.COMMON:
 			common_count += 1
-			if n.node_type == SkillNodeData.NodeType.NOTABLE and String(n.skill_id).ends_with("_hub"):
-				hub_count += 1
+			if n.node_type == SkillNodeData.NodeType.NOTABLE:
+				if String(n.skill_id).ends_with("_hub"):
+					hub_count += 1
+				elif String(n.skill_id).ends_with("_bridge"):
+					bridge_count += 1
 		else:
 			special_count += 1
 		if n.node_type == SkillNodeData.NodeType.NOTABLE:
@@ -66,4 +71,6 @@ static func validate_section(section: SkillTreeSectionData) -> Array[String]:
 		])
 	if hub_count != 1:
 		errors.append("Sector '%s': debe tener 1 nodo *_hub NOTABLE COMMON." % String(section.section_id))
+	if bridge_count != 1:
+		errors.append("Sector '%s': debe tener 1 nodo *_bridge NOTABLE COMMON." % String(section.section_id))
 	return errors

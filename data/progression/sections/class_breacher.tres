@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="SkillTreeSectionData" load_steps=54 format=3]
+[gd_resource type="Resource" script_class="SkillTreeSectionData" load_steps=43 format=3]
 
 [ext_resource type="Script" path="res://data/resources/skill_tree_section_data.gd" id="1_sec"]
 [ext_resource type="Script" path="res://data/resources/skill_node_data.gd" id="2_node"]
@@ -17,7 +17,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(267.8, 81.9)
+graph_pos = Vector2(262.1, 92.8)
 neighbor_ids = Array[StringName]([&"start_breacher", &"breacher_l2"])
 is_starting_node = false
 weapon_category = -1
@@ -43,7 +43,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(363.9, 90.7)
+graph_pos = Vector2(356.7, 105.7)
 neighbor_ids = Array[StringName]([&"breacher_l1", &"breacher_hub", &"breacher_l3"])
 is_starting_node = false
 weapon_category = -1
@@ -70,7 +70,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(458.6, 56.3)
+graph_pos = Vector2(440.1, 65.8)
 neighbor_ids = Array[StringName]([&"breacher_l2", &"hex2_1"])
 is_starting_node = false
 weapon_category = -1
@@ -96,7 +96,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(204.8, 191.0)
+graph_pos = Vector2(211.4, 180.5)
 neighbor_ids = Array[StringName]([&"start_breacher", &"breacher_r2"])
 is_starting_node = false
 weapon_category = -1
@@ -122,7 +122,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(260.5, 269.8)
+graph_pos = Vector2(269.8, 256.1)
 neighbor_ids = Array[StringName]([&"breacher_r1", &"breacher_hub", &"breacher_r3"])
 is_starting_node = false
 weapon_category = -1
@@ -149,7 +149,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(278.0, 369.0)
+graph_pos = Vector2(277.0, 348.3)
 neighbor_ids = Array[StringName]([&"breacher_r2", &"hex2_2"])
 is_starting_node = false
 weapon_category = -1
@@ -176,7 +176,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(389.7, 225.0)
+graph_pos = Vector2(359.4, 207.5)
 neighbor_ids = Array[StringName]([&"breacher_l2", &"breacher_r2", &"breacher_ap1", &"breacher_bp1"])
 is_starting_node = false
 weapon_category = -1
@@ -192,10 +192,38 @@ unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_8"]
 script = ExtResource("2_node")
+skill_id = &"breacher_bridge"
+display_name = "Frente Blindado"
+branch_name = "Escopetas · Común"
+description = "+4% mitigación de daño, +8% Vida Máxima y -8% retroceso."
+tier = 3
+max_rank = 1
+node_type = 1
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(619.2, 357.5)
+neighbor_ids = Array[StringName]([&"breacher_am1", &"breacher_bm1"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"damage_reduction_pct": 0.04,
+"max_hp_mult": 0.08,
+"recoil_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_9"]
+script = ExtResource("2_node")
 skill_id = &"breacher_ap1"
 display_name = "Munición de Escopetas"
 branch_name = "Escopetas · Ariete de Plomo"
-description = "+6% daño con Escopetas."
+description = "+10% daño con Escopetas."
 tier = 2
 max_rank = 1
 node_type = 0
@@ -204,7 +232,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(557.1, 197.2)
+graph_pos = Vector2(557.3, 181.1)
 neighbor_ids = Array[StringName]([&"breacher_hub", &"breacher_ad1a", &"breacher_ad1b"])
 is_starting_node = false
 weapon_category = 0
@@ -212,11 +240,11 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.06
+"ranged_damage_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_9"]
+[sub_resource type="Resource" id="Skill_10"]
 script = ExtResource("2_node")
 skill_id = &"breacher_ad1a"
 display_name = "Puntería Fina"
@@ -230,7 +258,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(596.0, 278.9)
+graph_pos = Vector2(598.4, 261.8)
 neighbor_ids = Array[StringName]([&"breacher_ap1", &"breacher_am1"])
 is_starting_node = false
 weapon_category = 0
@@ -242,7 +270,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_10"]
+[sub_resource type="Resource" id="Skill_11"]
 script = ExtResource("2_node")
 skill_id = &"breacher_ad1b"
 display_name = "Carga Rápida"
@@ -256,8 +284,8 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(638.8, 158.3)
-neighbor_ids = Array[StringName]([&"breacher_ap1", &"breacher_am1"])
+graph_pos = Vector2(638.0, 140.0)
+neighbor_ids = Array[StringName]([&"breacher_ap1", &"breacher_am1", &"zone_mel_r"])
 is_starting_node = false
 weapon_category = 0
 is_pending = false
@@ -268,7 +296,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_11"]
+[sub_resource type="Resource" id="Skill_12"]
 script = ExtResource("2_node")
 skill_id = &"breacher_am1"
 display_name = "Choke Cerrado"
@@ -282,8 +310,8 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(677.7, 240.0)
-neighbor_ids = Array[StringName]([&"breacher_ad1a", &"breacher_ad1b", &"breacher_ap2"])
+graph_pos = Vector2(679.1, 220.7)
+neighbor_ids = Array[StringName]([&"breacher_ad1a", &"breacher_ad1b", &"breacher_ap2", &"breacher_bridge"])
 is_starting_node = false
 weapon_category = 0
 is_pending = false
@@ -295,7 +323,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_12"]
+[sub_resource type="Resource" id="Skill_13"]
 script = ExtResource("2_node")
 skill_id = &"breacher_ap2"
 display_name = "Control de Tiro"
@@ -309,7 +337,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(768.2, 257.0)
+graph_pos = Vector2(763.7, 248.2)
 neighbor_ids = Array[StringName]([&"breacher_am1", &"breacher_ad2a", &"breacher_ad2b"])
 is_starting_node = false
 weapon_category = -1
@@ -321,12 +349,12 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_13"]
+[sub_resource type="Resource" id="Skill_14"]
 script = ExtResource("2_node")
 skill_id = &"breacher_ad2a"
 display_name = "Calibre Reforzado"
 branch_name = "Escopetas · Ariete de Plomo"
-description = "+6% daño con Escopetas."
+description = "+10% daño con Escopetas."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -335,7 +363,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(786.1, 345.2)
+graph_pos = Vector2(782.8, 338.2)
 neighbor_ids = Array[StringName]([&"breacher_ap2", &"breacher_ad3a"])
 is_starting_node = false
 weapon_category = 0
@@ -343,11 +371,11 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.06
+"ranged_damage_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_14"]
+[sub_resource type="Resource" id="Skill_15"]
 script = ExtResource("2_node")
 skill_id = &"breacher_ad2b"
 display_name = "Muelle Ligero"
@@ -361,7 +389,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(835.6, 197.4)
+graph_pos = Vector2(832.1, 186.6)
 neighbor_ids = Array[StringName]([&"breacher_ap2", &"breacher_ad3b"])
 is_starting_node = false
 weapon_category = 0
@@ -373,7 +401,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_15"]
+[sub_resource type="Resource" id="Skill_16"]
 script = ExtResource("2_node")
 skill_id = &"breacher_ad3a"
 display_name = "Ojo Letal"
@@ -387,7 +415,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(871.4, 373.8)
+graph_pos = Vector2(870.3, 366.6)
 neighbor_ids = Array[StringName]([&"breacher_ad2a", &"breacher_am2"])
 is_starting_node = false
 weapon_category = 0
@@ -399,7 +427,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_16"]
+[sub_resource type="Resource" id="Skill_17"]
 script = ExtResource("2_node")
 skill_id = &"breacher_ad3b"
 display_name = "Cañón Estabilizado"
@@ -413,7 +441,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(920.9, 226.0)
+graph_pos = Vector2(919.6, 215.0)
 neighbor_ids = Array[StringName]([&"breacher_ad2b", &"breacher_am2"])
 is_starting_node = false
 weapon_category = -1
@@ -425,12 +453,12 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_17"]
+[sub_resource type="Resource" id="Skill_18"]
 script = ExtResource("2_node")
 skill_id = &"breacher_am2"
 display_name = "Cartucho Reforzado"
 branch_name = "Escopetas · Ariete de Plomo"
-description = "+1 perdigón por disparo y +8% daño con Escopetas."
+description = "+1 perdigón por disparo y +12% daño con Escopetas."
 tier = 4
 max_rank = 1
 node_type = 1
@@ -439,8 +467,8 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(938.8, 314.2)
-neighbor_ids = Array[StringName]([&"breacher_ad3a", &"breacher_ad3b", &"breacher_ap3"])
+graph_pos = Vector2(938.7, 305.0)
+neighbor_ids = Array[StringName]([&"breacher_ad3a", &"breacher_ad3b", &"breacher_ap3", &"hex3_1_r"])
 is_starting_node = false
 weapon_category = 0
 is_pending = false
@@ -448,42 +476,16 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "pellets_bonus": 1,
-"ranged_damage_mult": 0.08
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_18"]
-script = ExtResource("2_node")
-skill_id = &"breacher_ap3"
-display_name = "Reserva Balística"
-branch_name = "Escopetas · Ariete de Plomo"
-description = "+12% munición encontrada al explorar."
-tier = 4
-max_rank = 1
-node_type = 0
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(1026.4, 329.6)
-neighbor_ids = Array[StringName]([&"breacher_am2", &"breacher_ad4a", &"breacher_ad4b"])
-is_starting_node = false
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"extra_ammo_mult": 0.12
+"ranged_damage_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_19"]
 script = ExtResource("2_node")
-skill_id = &"breacher_ad4a"
-display_name = "Impacto Directo"
+skill_id = &"breacher_ap3"
+display_name = "Preparación Letal"
 branch_name = "Escopetas · Ariete de Plomo"
-description = "+7% daño con Escopetas."
+description = "+10% daño, +10% recarga y +12% alcance con Escopetas."
 tier = 4
 max_rank = 1
 node_type = 0
@@ -492,151 +494,21 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(1045.8, 419.5)
-neighbor_ids = Array[StringName]([&"breacher_ap3", &"breacher_ad5a"])
+graph_pos = Vector2(1029.0, 334.4)
+neighbor_ids = Array[StringName]([&"breacher_am2", &"breacher_a1"])
 is_starting_node = false
 weapon_category = 0
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.07
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_20"]
-script = ExtResource("2_node")
-skill_id = &"breacher_ad4b"
-display_name = "Tambor Ampliado"
-branch_name = "Escopetas · Ariete de Plomo"
-description = "+15% capacidad de cargador con Escopetas."
-tier = 4
-max_rank = 1
-node_type = 0
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(1094.6, 267.8)
-neighbor_ids = Array[StringName]([&"breacher_ap3", &"breacher_ad5b"])
-is_starting_node = false
-weapon_category = 0
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"magazine_size_mult": 0.15
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_21"]
-script = ExtResource("2_node")
-skill_id = &"breacher_ad5a"
-display_name = "Mira de Combate"
-branch_name = "Escopetas · Ariete de Plomo"
-description = "+12% alcance máximo con Escopetas."
-tier = 4
-max_rank = 1
-node_type = 0
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(1133.4, 447.6)
-neighbor_ids = Array[StringName]([&"breacher_ad4a", &"breacher_am3"])
-is_starting_node = false
-weapon_category = 0
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
+"ranged_damage_mult": 0.1,
+"reload_speed_mult": 0.1,
 "max_range_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_22"]
-script = ExtResource("2_node")
-skill_id = &"breacher_ad5b"
-display_name = "Gatillo Suave"
-branch_name = "Escopetas · Ariete de Plomo"
-description = "+8% cadencia de disparo con Escopetas."
-tier = 4
-max_rank = 1
-node_type = 0
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(1182.2, 295.9)
-neighbor_ids = Array[StringName]([&"breacher_ad4b", &"breacher_am3"])
-is_starting_node = false
-weapon_category = 0
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"fire_rate_mult": 0.08
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_23"]
-script = ExtResource("2_node")
-skill_id = &"breacher_am3"
-display_name = "Recarga de Combate"
-branch_name = "Escopetas · Ariete de Plomo"
-description = "+15% velocidad de recarga y +10% daño con Escopetas."
-tier = 4
-max_rank = 1
-node_type = 1
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(1201.6, 385.8)
-neighbor_ids = Array[StringName]([&"breacher_ad5a", &"breacher_ad5b", &"breacher_ap4"])
-is_starting_node = false
-weapon_category = 0
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"reload_speed_mult": 0.15,
-"ranged_damage_mult": 0.1
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_24"]
-script = ExtResource("2_node")
-skill_id = &"breacher_ap4"
-display_name = "Preparación Letal"
-branch_name = "Escopetas · Ariete de Plomo"
-description = "+6% daño y +6% recarga con Escopetas."
-tier = 4
-max_rank = 1
-node_type = 0
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(1286.8, 398.3)
-neighbor_ids = Array[StringName]([&"breacher_am3", &"breacher_a1"])
-is_starting_node = false
-weapon_category = 0
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"ranged_damage_mult": 0.06,
-"reload_speed_mult": 0.06
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_25"]
+[sub_resource type="Resource" id="Skill_20"]
 script = ExtResource("2_node")
 skill_id = &"breacher_a1"
 display_name = "Foco Ofensivo"
@@ -648,10 +520,10 @@ node_type = 0
 node_scope = 1
 cluster_id = &"cluster_breacher_a"
 cluster_theme = 1
-cluster_center = Vector2(1442.5, 446.5)
-cluster_radius = 78.0
-graph_pos = Vector2(1368.0, 423.4)
-neighbor_ids = Array[StringName]([&"breacher_ap4", &"breacher_a2", &"breacher_a3"])
+cluster_center = Vector2(1193.6, 387.8)
+cluster_radius = 82.0
+graph_pos = Vector2(1115.6, 362.5)
+neighbor_ids = Array[StringName]([&"breacher_ap3", &"breacher_a2", &"breacher_a3"])
 is_starting_node = false
 weapon_category = 0
 is_pending = false
@@ -662,7 +534,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_26"]
+[sub_resource type="Resource" id="Skill_21"]
 script = ExtResource("2_node")
 skill_id = &"breacher_a2"
 display_name = "Precisión Crítica"
@@ -674,9 +546,9 @@ node_type = 0
 node_scope = 1
 cluster_id = &"cluster_breacher_a"
 cluster_theme = 1
-cluster_center = Vector2(1442.5, 446.5)
-cluster_radius = 78.0
-graph_pos = Vector2(1419.4, 521.0)
+cluster_center = Vector2(1193.6, 387.8)
+cluster_radius = 82.0
+graph_pos = Vector2(1168.3, 465.8)
 neighbor_ids = Array[StringName]([&"breacher_a1", &"breacher_an"])
 is_starting_node = false
 weapon_category = 0
@@ -688,7 +560,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_27"]
+[sub_resource type="Resource" id="Skill_22"]
 script = ExtResource("2_node")
 skill_id = &"breacher_a3"
 display_name = "Cargador de Asalto"
@@ -700,9 +572,9 @@ node_type = 0
 node_scope = 1
 cluster_id = &"cluster_breacher_a"
 cluster_theme = 1
-cluster_center = Vector2(1442.5, 446.5)
-cluster_radius = 78.0
-graph_pos = Vector2(1465.6, 372.0)
+cluster_center = Vector2(1193.6, 387.8)
+cluster_radius = 82.0
+graph_pos = Vector2(1218.9, 309.8)
 neighbor_ids = Array[StringName]([&"breacher_a1", &"breacher_an"])
 is_starting_node = false
 weapon_category = 0
@@ -715,7 +587,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_28"]
+[sub_resource type="Resource" id="Skill_23"]
 script = ExtResource("2_node")
 skill_id = &"breacher_an"
 display_name = "Tubo Extendido"
@@ -727,9 +599,9 @@ node_type = 1
 node_scope = 1
 cluster_id = &"cluster_breacher_a"
 cluster_theme = 1
-cluster_center = Vector2(1442.5, 446.5)
-cluster_radius = 78.0
-graph_pos = Vector2(1517.0, 469.6)
+cluster_center = Vector2(1193.6, 387.8)
+cluster_radius = 82.0
+graph_pos = Vector2(1271.6, 413.1)
 neighbor_ids = Array[StringName]([&"breacher_a2", &"breacher_a3", &"breacher_ka"])
 is_starting_node = false
 weapon_category = 0
@@ -742,7 +614,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_29"]
+[sub_resource type="Resource" id="Skill_24"]
 script = ExtResource("2_node")
 skill_id = &"breacher_ka"
 display_name = "Salva Devastadora"
@@ -754,9 +626,9 @@ node_type = 2
 node_scope = 1
 cluster_id = &"cluster_breacher_a"
 cluster_theme = 1
-cluster_center = Vector2(1442.5, 446.5)
-cluster_radius = 78.0
-graph_pos = Vector2(1619.2, 501.2)
+cluster_center = Vector2(1193.6, 387.8)
+cluster_radius = 82.0
+graph_pos = Vector2(1355.3, 440.3)
 neighbor_ids = Array[StringName]([&"breacher_an"])
 is_starting_node = false
 weapon_category = 0
@@ -770,12 +642,12 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_30"]
+[sub_resource type="Resource" id="Skill_25"]
 script = ExtResource("2_node")
 skill_id = &"breacher_bp1"
 display_name = "Postura Sólida"
 branch_name = "Escopetas · Vanguardia Blindada"
-description = "+6% daño con Escopetas."
+description = "+10% daño con Escopetas."
 tier = 2
 max_rank = 1
 node_type = 0
@@ -784,7 +656,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(449.4, 383.8)
+graph_pos = Vector2(435.4, 392.1)
 neighbor_ids = Array[StringName]([&"breacher_hub", &"breacher_bd1a", &"breacher_bd1b"])
 is_starting_node = false
 weapon_category = 0
@@ -792,11 +664,11 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.06
+"ranged_damage_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_31"]
+[sub_resource type="Resource" id="Skill_26"]
 script = ExtResource("2_node")
 skill_id = &"breacher_bd1a"
 display_name = "Placa Pectoral"
@@ -810,7 +682,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(539.7, 376.7)
+graph_pos = Vector2(525.8, 387.3)
 neighbor_ids = Array[StringName]([&"breacher_bp1", &"breacher_bm1"])
 is_starting_node = false
 weapon_category = -1
@@ -822,7 +694,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_32"]
+[sub_resource type="Resource" id="Skill_27"]
 script = ExtResource("2_node")
 skill_id = &"breacher_bd1b"
 display_name = "Empuñadura Pesada"
@@ -836,8 +708,8 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(456.5, 474.1)
-neighbor_ids = Array[StringName]([&"breacher_bp1", &"breacher_bm1"])
+graph_pos = Vector2(440.2, 482.5)
+neighbor_ids = Array[StringName]([&"breacher_bp1", &"breacher_bm1", &"zone_res_l"])
 is_starting_node = false
 weapon_category = -1
 is_pending = false
@@ -848,7 +720,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_33"]
+[sub_resource type="Resource" id="Skill_28"]
 script = ExtResource("2_node")
 skill_id = &"breacher_bm1"
 display_name = "Armadura de Asalto"
@@ -862,8 +734,8 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(546.8, 467.0)
-neighbor_ids = Array[StringName]([&"breacher_bd1a", &"breacher_bd1b", &"breacher_bp2"])
+graph_pos = Vector2(530.6, 477.7)
+neighbor_ids = Array[StringName]([&"breacher_bd1a", &"breacher_bd1b", &"breacher_bp2", &"breacher_bridge"])
 is_starting_node = false
 weapon_category = -1
 is_pending = false
@@ -875,7 +747,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_34"]
+[sub_resource type="Resource" id="Skill_29"]
 script = ExtResource("2_node")
 skill_id = &"breacher_bp2"
 display_name = "Templanza"
@@ -889,7 +761,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(606.7, 536.8)
+graph_pos = Vector2(596.7, 537.3)
 neighbor_ids = Array[StringName]([&"breacher_bm1", &"breacher_bd2a", &"breacher_bd2b"])
 is_starting_node = false
 weapon_category = -1
@@ -901,7 +773,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_35"]
+[sub_resource type="Resource" id="Skill_30"]
 script = ExtResource("2_node")
 skill_id = &"breacher_bd2a"
 display_name = "Chasis Reforzado"
@@ -915,7 +787,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(692.0, 508.2)
+graph_pos = Vector2(684.2, 508.9)
 neighbor_ids = Array[StringName]([&"breacher_bp2", &"breacher_bd3a"])
 is_starting_node = false
 weapon_category = -1
@@ -927,7 +799,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_36"]
+[sub_resource type="Resource" id="Skill_31"]
 script = ExtResource("2_node")
 skill_id = &"breacher_bd2b"
 display_name = "Fuego de Cobertura"
@@ -941,7 +813,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(588.8, 625.0)
+graph_pos = Vector2(577.6, 627.3)
 neighbor_ids = Array[StringName]([&"breacher_bp2", &"breacher_bd3b"])
 is_starting_node = false
 weapon_category = 0
@@ -953,7 +825,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_37"]
+[sub_resource type="Resource" id="Skill_32"]
 script = ExtResource("2_node")
 skill_id = &"breacher_bd3a"
 display_name = "Fibra Balística"
@@ -967,7 +839,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(759.4, 567.8)
+graph_pos = Vector2(752.6, 570.5)
 neighbor_ids = Array[StringName]([&"breacher_bd2a", &"breacher_bm2"])
 is_starting_node = false
 weapon_category = -1
@@ -979,7 +851,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_38"]
+[sub_resource type="Resource" id="Skill_33"]
 script = ExtResource("2_node")
 skill_id = &"breacher_bd3b"
 display_name = "Recarga Firme"
@@ -993,7 +865,7 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(656.2, 684.6)
+graph_pos = Vector2(646.0, 688.9)
 neighbor_ids = Array[StringName]([&"breacher_bd2b", &"breacher_bm2"])
 is_starting_node = false
 weapon_category = 0
@@ -1005,12 +877,12 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_39"]
+[sub_resource type="Resource" id="Skill_34"]
 script = ExtResource("2_node")
 skill_id = &"breacher_bm2"
 display_name = "Posta de Impacto"
 branch_name = "Escopetas · Vanguardia Blindada"
-description = "+10% daño con Escopetas y -8% retroceso."
+description = "+14% daño con Escopetas y -10% retroceso."
 tier = 4
 max_rank = 1
 node_type = 1
@@ -1019,182 +891,25 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(741.5, 656.0)
-neighbor_ids = Array[StringName]([&"breacher_bd3a", &"breacher_bd3b", &"breacher_bp3"])
+graph_pos = Vector2(733.5, 660.5)
+neighbor_ids = Array[StringName]([&"breacher_bd3a", &"breacher_bd3b", &"breacher_bp3", &"hex3_2_l"])
 is_starting_node = false
 weapon_category = 0
 is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.1,
-"recoil_reduction_mult": 0.08
+"ranged_damage_mult": 0.14,
+"recoil_reduction_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_40"]
+[sub_resource type="Resource" id="Skill_35"]
 script = ExtResource("2_node")
 skill_id = &"breacher_bp3"
-display_name = "Respiración Profunda"
-branch_name = "Escopetas · Vanguardia Blindada"
-description = "+2 pts efectivos de Recuperación de Stamina."
-tier = 4
-max_rank = 1
-node_type = 0
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(798.5, 724.1)
-neighbor_ids = Array[StringName]([&"breacher_bm2", &"breacher_bd4a", &"breacher_bd4b"])
-is_starting_node = false
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"stat_pts_stamina_regen": 2
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_41"]
-script = ExtResource("2_node")
-skill_id = &"breacher_bd4a"
-display_name = "Hombrera Reforzada"
-branch_name = "Escopetas · Vanguardia Blindada"
-description = "+7% Vida Máxima."
-tier = 4
-max_rank = 1
-node_type = 0
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(886.1, 696.0)
-neighbor_ids = Array[StringName]([&"breacher_bp3", &"breacher_bd5a"])
-is_starting_node = false
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"max_hp_mult": 0.07
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_42"]
-script = ExtResource("2_node")
-skill_id = &"breacher_bd4b"
-display_name = "Cañón Reforzado"
-branch_name = "Escopetas · Vanguardia Blindada"
-description = "+7% daño con Escopetas."
-tier = 4
-max_rank = 1
-node_type = 0
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(779.1, 814.0)
-neighbor_ids = Array[StringName]([&"breacher_bp3", &"breacher_bd5b"])
-is_starting_node = false
-weapon_category = 0
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"ranged_damage_mult": 0.07
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_43"]
-script = ExtResource("2_node")
-skill_id = &"breacher_bd5a"
-display_name = "Capa Protectora"
-branch_name = "Escopetas · Vanguardia Blindada"
-description = "+4% mitigación de daño recibida."
-tier = 4
-max_rank = 1
-node_type = 0
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(954.3, 757.8)
-neighbor_ids = Array[StringName]([&"breacher_bd4a", &"breacher_bm3"])
-is_starting_node = false
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"damage_reduction_pct": 0.04
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_44"]
-script = ExtResource("2_node")
-skill_id = &"breacher_bd5b"
-display_name = "Cargador Robusto"
-branch_name = "Escopetas · Vanguardia Blindada"
-description = "+15% capacidad de cargador con Escopetas."
-tier = 4
-max_rank = 1
-node_type = 0
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(847.3, 875.8)
-neighbor_ids = Array[StringName]([&"breacher_bd4b", &"breacher_bm3"])
-is_starting_node = false
-weapon_category = 0
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"magazine_size_mult": 0.15
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_45"]
-script = ExtResource("2_node")
-skill_id = &"breacher_bm3"
-display_name = "Blindaje Pesado"
-branch_name = "Escopetas · Vanguardia Blindada"
-description = "+10% Vida Máxima y +4% mitigación de daño."
-tier = 4
-max_rank = 1
-node_type = 1
-node_scope = 0
-cluster_id = &""
-cluster_theme = 0
-cluster_center = Vector2(0.0, 0.0)
-cluster_radius = 0.0
-graph_pos = Vector2(934.9, 847.7)
-neighbor_ids = Array[StringName]([&"breacher_bd5a", &"breacher_bd5b", &"breacher_bp4"])
-is_starting_node = false
-weapon_category = -1
-is_pending = false
-pending_blocks_purchase = false
-pending_note = ""
-bonuses_per_rank = {
-"max_hp_mult": 0.1,
-"damage_reduction_pct": 0.04
-}
-unlocked_blueprints = Array[StringName]([])
-
-[sub_resource type="Resource" id="Skill_46"]
-script = ExtResource("2_node")
-skill_id = &"breacher_bp4"
 display_name = "Paso Seguro"
 branch_name = "Escopetas · Vanguardia Blindada"
-description = "+1 pt efectivo de Vida y +6% daño con Escopetas."
+description = "+1 pt efectivo de Vida Máxima y +10% daño con Escopetas."
 tier = 4
 max_rank = 1
 node_type = 0
@@ -1203,8 +918,8 @@ cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
 cluster_radius = 0.0
-graph_pos = Vector2(988.3, 915.2)
-neighbor_ids = Array[StringName]([&"breacher_bm3", &"breacher_b1"])
+graph_pos = Vector2(804.1, 724.0)
+neighbor_ids = Array[StringName]([&"breacher_bm2", &"breacher_b1"])
 is_starting_node = false
 weapon_category = 0
 is_pending = false
@@ -1212,11 +927,11 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "stat_pts_max_hp": 1,
-"ranged_damage_mult": 0.06
+"ranged_damage_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_47"]
+[sub_resource type="Resource" id="Skill_36"]
 script = ExtResource("2_node")
 skill_id = &"breacher_b1"
 display_name = "Guardia Armada"
@@ -1228,10 +943,10 @@ node_type = 0
 node_scope = 1
 cluster_id = &"cluster_breacher_b"
 cluster_theme = 2
-cluster_center = Vector2(1107.9, 1026.0)
-cluster_radius = 78.0
-graph_pos = Vector2(1050.7, 973.0)
-neighbor_ids = Array[StringName]([&"breacher_bp4", &"breacher_b2", &"breacher_b3"])
+cluster_center = Vector2(932.6, 839.8)
+cluster_radius = 82.0
+graph_pos = Vector2(871.7, 784.9)
+neighbor_ids = Array[StringName]([&"breacher_bp3", &"breacher_b2", &"breacher_b3"])
 is_starting_node = false
 weapon_category = 0
 is_pending = false
@@ -1242,7 +957,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_48"]
+[sub_resource type="Resource" id="Skill_37"]
 script = ExtResource("2_node")
 skill_id = &"breacher_b2"
 display_name = "Armadura Interna"
@@ -1254,9 +969,9 @@ node_type = 0
 node_scope = 1
 cluster_id = &"cluster_breacher_b"
 cluster_theme = 2
-cluster_center = Vector2(1107.9, 1026.0)
-cluster_radius = 78.0
-graph_pos = Vector2(1160.9, 968.8)
+cluster_center = Vector2(932.6, 839.8)
+cluster_radius = 82.0
+graph_pos = Vector2(987.5, 778.9)
 neighbor_ids = Array[StringName]([&"breacher_b1", &"breacher_bn"])
 is_starting_node = false
 weapon_category = -1
@@ -1268,7 +983,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_49"]
+[sub_resource type="Resource" id="Skill_38"]
 script = ExtResource("2_node")
 skill_id = &"breacher_b3"
 display_name = "Blindaje Táctico"
@@ -1280,9 +995,9 @@ node_type = 0
 node_scope = 1
 cluster_id = &"cluster_breacher_b"
 cluster_theme = 2
-cluster_center = Vector2(1107.9, 1026.0)
-cluster_radius = 78.0
-graph_pos = Vector2(1054.9, 1083.2)
+cluster_center = Vector2(932.6, 839.8)
+cluster_radius = 82.0
+graph_pos = Vector2(877.7, 900.7)
 neighbor_ids = Array[StringName]([&"breacher_b1", &"breacher_bn"])
 is_starting_node = false
 weapon_category = -1
@@ -1295,7 +1010,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_50"]
+[sub_resource type="Resource" id="Skill_39"]
 script = ExtResource("2_node")
 skill_id = &"breacher_bn"
 display_name = "Escudo de Brecha"
@@ -1307,9 +1022,9 @@ node_type = 1
 node_scope = 1
 cluster_id = &"cluster_breacher_b"
 cluster_theme = 2
-cluster_center = Vector2(1107.9, 1026.0)
-cluster_radius = 78.0
-graph_pos = Vector2(1165.1, 1079.0)
+cluster_center = Vector2(932.6, 839.8)
+cluster_radius = 82.0
+graph_pos = Vector2(993.5, 894.7)
 neighbor_ids = Array[StringName]([&"breacher_b2", &"breacher_b3", &"breacher_kb"])
 is_starting_node = false
 weapon_category = 0
@@ -1322,7 +1037,7 @@ bonuses_per_rank = {
 }
 unlocked_blueprints = Array[StringName]([])
 
-[sub_resource type="Resource" id="Skill_51"]
+[sub_resource type="Resource" id="Skill_40"]
 script = ExtResource("2_node")
 skill_id = &"breacher_kb"
 display_name = "Coraza de Choque"
@@ -1334,9 +1049,9 @@ node_type = 2
 node_scope = 1
 cluster_id = &"cluster_breacher_b"
 cluster_theme = 2
-cluster_center = Vector2(1107.9, 1026.0)
-cluster_radius = 78.0
-graph_pos = Vector2(1243.6, 1151.7)
+cluster_center = Vector2(932.6, 839.8)
+cluster_radius = 82.0
+graph_pos = Vector2(1059.0, 953.5)
 neighbor_ids = Array[StringName]([&"breacher_bn"])
 is_starting_node = false
 weapon_category = 0
@@ -1356,7 +1071,7 @@ section_id = &"class_breacher"
 section_title = "Rama Escopetas"
 section_kind = 2
 label_text = "ESCOPETAS"
-label_pos = Vector2(1554.5, 897.5)
+label_pos = Vector2(1294.7, 747.5)
 nodes = Array[ExtResource("2_node")]([
 SubResource("Skill_1"),
 SubResource("Skill_2"),
@@ -1397,16 +1112,5 @@ SubResource("Skill_36"),
 SubResource("Skill_37"),
 SubResource("Skill_38"),
 SubResource("Skill_39"),
-SubResource("Skill_40"),
-SubResource("Skill_41"),
-SubResource("Skill_42"),
-SubResource("Skill_43"),
-SubResource("Skill_44"),
-SubResource("Skill_45"),
-SubResource("Skill_46"),
-SubResource("Skill_47"),
-SubResource("Skill_48"),
-SubResource("Skill_49"),
-SubResource("Skill_50"),
-SubResource("Skill_51")
+SubResource("Skill_40")
 ])

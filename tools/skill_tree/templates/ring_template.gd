@@ -3,10 +3,12 @@ extends RefCounted
 
 ## Plantilla estructural y de validación para los anillos del árbol (Centro → Afuera):
 ## - Núcleo central (`CENTER_RING`): 6 nodos START desconectados entre sí (`start_*`).
-## - Anillo medio hexagonal (`OUTER_RING`): 12 nodos COMMON en ciclo cerrado (6 vértices + 6 puntos medios).
+## - Anillo medio hexagonal (`OUTER_RING`, outer_hex2): 12 nodos COMMON en ciclo cerrado (6 vértices + 6 puntos medios).
+## - Anillo exterior compartido (`OUTER_RING`, outer_hex3): 18 nodos COMMON (6 arcos de 3 nodos entre brazos adyacentes).
 
 const EXPECTED_CENTER_NODES: int = 6
-const EXPECTED_OUTER_NODES: int = 12
+const EXPECTED_HEX2_NODES: int = 12
+const EXPECTED_HEX3_NODES: int = 18
 
 
 static func validate_center_ring(section: SkillTreeSectionData) -> Array[String]:
@@ -49,9 +51,10 @@ static func validate_outer_ring(section: SkillTreeSectionData) -> Array[String]:
 		return ["Sección exterior nula."]
 	if section.section_kind != SkillTreeSectionData.SectionKind.OUTER_RING:
 		errors.append("Sección '%s' debe ser OUTER_RING." % String(section.section_id))
-	if section.nodes.size() != EXPECTED_OUTER_NODES:
-		errors.append("Anillo medio '%s': se esperaban %d nodos, encontrados %d." % [
-			String(section.section_id), EXPECTED_OUTER_NODES, section.nodes.size()
+	var expected_nodes: int = EXPECTED_HEX3_NODES if section.section_id == &"outer_hex3" else EXPECTED_HEX2_NODES
+	if section.nodes.size() != expected_nodes:
+		errors.append("Anillo '%s': se esperaban %d nodos, encontrados %d." % [
+			String(section.section_id), expected_nodes, section.nodes.size()
 		])
 	for n: SkillNodeData in section.nodes:
 		if n == null:

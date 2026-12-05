@@ -1,7 +1,7 @@
 class_name SkillTreeData
 extends Resource
 
-## Árbol compartido de 366 nodos (6 inicios centrales + 360 nodos de progresión Centro → Afuera).
+## Árbol compartido de 318 nodos (6 inicios centrales + 312 nodos de progresión Centro → Afuera en 3 anillos).
 ## Fuente única en `data/progression/shared_skill_tree.tres`, ensamblada desde `data/progression/sections/*.tres`.
 
 @export var tree_id: StringName = &"shared_sanctuary_tree"
@@ -12,7 +12,7 @@ extends Resource
 		_rebuild_from_sections()
 
 ## Colección aplanada derivada de `sections` (o asignable directamente en tests unitarios).
-## No se exporta para evitar duplicar los 366 nodos dentro de `shared_skill_tree.tres`.
+## No se exporta para evitar duplicar los 318 nodos dentro de `shared_skill_tree.tres`.
 var _nodes_backing: Array[SkillNodeData] = []
 var nodes: Array[SkillNodeData]:
 	get:
