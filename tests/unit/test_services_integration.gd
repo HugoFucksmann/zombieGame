@@ -127,7 +127,7 @@ func _test_community_service_lifecycle_and_events() -> void:
 
 	# Recolección de botín vía EventBus
 	var inv2: CharacterInventoryLogic = cs.get_inventory(cid2)
-	var ammo_before: int = inv2.backpack.count_item(&"ammo_pistol")
+	var ammo_before: int = inv2.backpack.get_total_count(&"ammo_pistol")
 	var resolved_rem: Array[int] = []
 	var loot_cb := func(p_id: StringName, rem: int) -> void:
 		if p_id == &"loot_test_1":
@@ -136,7 +136,7 @@ func _test_community_service_lifecycle_and_events() -> void:
 	EventBus.loot_pickup_requested.emit(&"loot_test_1", cid2, &"ammo_pistol", 15)
 	EventBus.loot_pickup_resolved.disconnect(loot_cb)
 	assert_eq(resolved_rem, [0], "loot_pickup_requested resolves remaining amount 0")
-	assert_eq(inv2.backpack.count_item(&"ammo_pistol"), ammo_before + 15, "adds picked-up ammo to survivor backpack")
+	assert_eq(inv2.backpack.get_total_count(&"ammo_pistol"), ammo_before + 15, "adds picked-up ammo to survivor backpack")
 
 	# Uso de medicina vía EventBus y curación en base
 	player_dummy.global_position = Vector3.ZERO
