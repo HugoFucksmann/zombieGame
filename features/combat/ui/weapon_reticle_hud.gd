@@ -53,6 +53,7 @@ func _ready() -> void:
 	_index_weapon_names()
 	_build_hud_layers()
 	_connect_events()
+	visibility_changed.connect(_on_visibility_changed)
 	sync_settings()
 
 
@@ -84,8 +85,8 @@ func set_radial_context(
 		_refresh_radial_data()
 
 
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_VISIBILITY_CHANGED and not visible:
+func _on_visibility_changed() -> void:
+	if not visible:
 		close_radial_wheel()
 
 
