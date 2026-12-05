@@ -14,6 +14,7 @@ func _initialize() -> void:
 		"res://tests/unit/test_animation_clips.gd",
 		"res://tests/unit/test_save_and_serialization.gd",
 		"res://tests/unit/test_world_cycle.gd",
+		"res://tests/unit/test_services_integration.gd",
 	]
 
 	var total_passed: int = 0

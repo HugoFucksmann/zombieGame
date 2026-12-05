@@ -9,6 +9,8 @@ func run() -> void:
 	_test_math_utils()
 	_test_companion_order_contract()
 	_test_steering_nav_utils()
+	_test_game_settings_and_clamping()
+	_test_humanoid_motion_driver()
 
 
 func _test_id_generator_and_persistence() -> void:
@@ -117,3 +119,92 @@ func _test_steering_nav_utils() -> void:
 
 	var arc_mid: Vector3 = SteeringNavUtils.compute_vault_arc_position(Vector3.ZERO, Vector3(0.0, 0.0, -2.0), 1.5, 0.5)
 	assert_true(arc_mid.is_equal_approx(Vector3(0.0, 1.5, -1.0)), "vault_arc reaches peak_y at midpoint")
+
+
+func _test_game_settings_and_clamping() -> void:
+	var prev_exists: bool = FileAccess.file_exists(GameSettings.USER_SETTINGS_PATH)
+	var prev_text: String = ""
+	if prev_exists:
+		var rf: FileAccess = FileAccess.open(GameSettings.USER_SETTINGS_PATH, FileAccess.READ)
+		if rf != null:
+			prev_text = rf.get_as_text()
+			rf.close()
+
+	var saved: Dictionary = GameSettings.save_settings({
+		"fps_limit": 99,
+		"mouse_sensitivity": 10.0,
+		"aim_sensitivity": 0.01,
+		"invert_y": true,
+		"camera_shake": false,
+		"show_hud_hints": false,
+		"unknown_extra_key": 123,
+	})
+	assert_false(saved.has("unknown_extra_key"), "save_settings filters out unknown keys")
+	assert_true(saved.has("master_volume"), "save_settings keeps default keys when omitted")
+
+	GameSettings.apply_to_runtime(saved, null)
+	assert_eq(Engine.max_fps, GameSettings.FPS_CAPS[GameSettings.FPS_CAPS.size() - 1], "clamps fps_limit index to max cap")
+	assert_near(GameSettings.get_mouse_sensitivity(), 2.5, 0.001, "clamps mouse_sensitivity at 2.5")
+	assert_near(GameSettings.get_aim_sensitivity(), 0.2, 0.001, "clamps aim_sensitivity at 0.2")
+	assert_true(GameSettings.is_invert_y(), "applies invert_y flag")
+	assert_false(GameSettings.is_camera_shake_enabled(), "applies camera_shake flag")
+	assert_false(GameSettings.should_show_hud_hints(), "applies show_hud_hints flag")
+
+	var reloaded: Dictionary = GameSettings.load_settings()
+	assert_true(bool(reloaded["invert_y"]), "load_settings reads saved settings from ConfigFile")
+	assert_false(bool(reloaded["camera_shake"]), "load_settings reads camera_shake=false")
+
+	# Restaurar estado previo del usuario
+	if prev_exists:
+		var wf: FileAccess = FileAccess.open(GameSettings.USER_SETTINGS_PATH, FileAccess.WRITE)
+		if wf != null:
+			wf.store_string(prev_text)
+			wf.close()
+	elif FileAccess.file_exists(GameSettings.USER_SETTINGS_PATH):
+		DirAccess.remove_absolute(GameSettings.USER_SETTINGS_PATH)
+	GameSettings.load_and_apply(null)
+
+
+func _test_humanoid_motion_driver() -> void:
+	var rig_root := Node3D.new()
+	var rig: Dictionary = HumanoidRigBuilder.build_survivor_rig(rig_root, Color(0.3, 0.4, 0.5, 1.0))
+	var driver := HumanoidMotionDriver.new()
+	driver.set_base_tint(Color(0.3, 0.4, 0.5, 1.0))
+
+	# Agachado baja torso y piernas respecto a postura erguida
+	for _i: int in 15:
+		driver.step(rig, 0.05, {"is_crouching": true, "flat_speed": 0.0})
+	var torso := rig["torso"] as Node3D
+	var left_leg := rig["left_leg"] as Node3D
+	assert_true(torso.position.y < HumanoidMotionDriver.BASE_TORSO_Y - 0.15, "crouching lowers torso.position.y")
+	assert_true(left_leg.position.y < HumanoidMotionDriver.BASE_LEG_Y - 0.15, "crouching lowers leg.position.y")
+
+	# Caminata continua dispara evento visual de pisada al cruzar cero de fase
+	var footsteps: int = 0
+	for _i: int in 25:
+		driver.step(rig, 0.05, {"flat_speed": 5.2, "is_crouching": false})
+		if driver.footstep_triggered:
+			footsteps += 1
+	assert_true(footsteps >= 1, "walking stride triggers footstep_triggered")
+
+	# Esquive suprime pisadas incluso a alta velocidad
+	var dodge_footsteps: int = 0
+	for _i: int in 10:
+		driver.step(rig, 0.05, {"flat_speed": 8.0, "is_dodging": true, "local_vel_x": 4.0})
+		if driver.footstep_triggered:
+			dodge_footsteps += 1
+	assert_eq(dodge_footsteps, 0, "dodging suppresses footstep_triggered")
+
+	# Retroceso de disparo y stagger decaen con el tiempo y apuntado eleva brazos
+	driver.trigger_shot_recoil(1.0)
+	driver.trigger_stagger(1.0)
+	assert_true(driver.shot_recoil > 0.3 and driver.hurt_stagger > 0.5 and driver.hurt_flash_timer > 0.0, "triggers recoil, stagger and hurt flash")
+	for _i: int in 10:
+		driver.step(rig, 0.05, {"is_aiming": true, "flat_speed": 0.0})
+	assert_near(driver.shot_recoil, 0.0, 0.01, "shot_recoil decays to zero")
+	assert_near(driver.hurt_stagger, 0.0, 0.01, "hurt_stagger decays to zero")
+	assert_near(driver.hurt_flash_timer, 0.0, 0.01, "hurt_flash_timer decays cleanly")
+	var right_arm := rig["right_arm"] as Node3D
+	assert_true(right_arm.rotation.x > 0.8, "aiming raises right_arm pitch toward weapon sight")
+
+	rig_root.free()

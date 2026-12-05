@@ -34,6 +34,7 @@ func run() -> void:
 	_test_post_refactor_zombie_edge_cases()
 	_test_projectile_weapon_id_headshot_no_race()
 	_test_zombie_ballistics_tracker()
+	_test_zombie_service_mid_pierce_and_state_roundtrip()
 
 
 func _test_mid_zombies_respect_move_blocker() -> void:
@@ -1283,6 +1284,57 @@ func _test_zombie_ballistics_tracker() -> void:
 	tracker.clear_all()
 	assert_true(tracker.shooter_stats.is_empty(), "clear_all wipes shooter stats")
 	assert_true(tracker.shooter_weapon_category.is_empty(), "clear_all wipes recorded categories")
+
+
+func _test_zombie_service_mid_pierce_and_state_roundtrip() -> void:
+	var zs := ZombieService.new()
+	zs._ranged_catalog = GameDataCatalog.load_ranged_weapon_map()
+	var arch: ZombieArchetypeData = _make_common_arch()
+	arch.max_hp = 300.0
+	arch.instant_kill_resistance = 1.0
+	zs.sim.register_archetype(arch)
+
+	var z_m1 := zs.sim.spawn_zombie(&"zm_p1", &"common", Vector3(0.0, 0.0, -60.0))
+	var z_m2 := zs.sim.spawn_zombie(&"zm_p2", &"common", Vector3(0.0, 0.0, -61.5))
+	z_m1.lod_tier = SimLod.Tier.MID
+	z_m2.lod_tier = SimLod.Tier.MID
+
+	var mid_hits: Array[Vector3] = []
+	var hit_cb := func(proj_id: int, pos: Vector3) -> void:
+		if proj_id == 77:
+			mid_hits.append(pos)
+	EventBus.projectile_mid_hit.connect(hit_cb)
+
+	# Primer segmento impacta al primer zombi MID y lo registra como perforado para el proyectil 77
+	zs._on_projectile_segment_stepped(77, &"p1", Vector3(0.0, 1.0, -59.0), Vector3(0.0, 1.0, -62.5), 40.0, &"crossbow")
+	assert_true(z_m1.hp < z_m1.max_hp, "first MID step damages front zombie zm_p1")
+	assert_near(z_m2.hp, z_m2.max_hp, 0.01, "first MID step stops after hitting zm_p1")
+
+	# Segundo segmento del mismo proyectil perforante omite zm_p1 y alcanza zm_p2
+	zs._on_projectile_segment_stepped(77, &"p1", Vector3(0.0, 1.0, -59.0), Vector3(0.0, 1.0, -62.5), 40.0, &"crossbow")
+	assert_true(z_m2.hp < z_m2.max_hp, "second MID step skips pierced zm_p1 and hits zm_p2")
+
+	# Tercer segmento con ambos perforados ya no genera más impactos
+	zs._on_projectile_segment_stepped(77, &"p1", Vector3(0.0, 1.0, -59.0), Vector3(0.0, 1.0, -62.5), 40.0, &"crossbow")
+	assert_eq(mid_hits.size(), 2, "only emits projectile_mid_hit once per newly pierced MID zombie")
+
+	EventBus.projectile_mid_hit.disconnect(hit_cb)
+
+	# Exportar, resetear e importar conserva estado e id_gen sin colisiones
+	var spawned_id: StringName = zs.spawn_zombie(&"common", Vector3(4.0, 0.0, -10.0))
+	var saved_state: Dictionary = zs.export_state()
+	zs._on_world_state_reset()
+	assert_eq(zs.sim.records.size(), 0, "world_state_reset clears ZombieService sim records")
+	assert_true(zs._ballistics.get_pierced_mid(77).is_empty(), "world_state_reset clears piercing tracker")
+
+	zs.import_state(saved_state)
+	assert_true(zs.sim.records.has(&"zm_p1") and zs.sim.records.has(spawned_id), "import_state restores zombies")
+	var restored_m1: ZombieRecord = zs.sim.records[&"zm_p1"] as ZombieRecord
+	assert_near(restored_m1.hp, z_m1.hp, 0.01, "import_state preserves damaged zombie HP")
+	var next_id: StringName = zs.spawn_zombie(&"common", Vector3(6.0, 0.0, -12.0))
+	assert_true(next_id != spawned_id, "import_state restores id_gen counter without ID collisions")
+
+	zs.free()
 
 
 

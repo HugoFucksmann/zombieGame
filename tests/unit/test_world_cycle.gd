@@ -58,3 +58,31 @@ func run() -> void:
 	# Compatibilidad con guardados antiguos (payload vacío)
 	restored.from_dict({})
 	assert_eq(restored.day_count, 1, "Payload vacío reinicia limpiamente al valor inicial")
+
+	# Todas las fases del día y wrapping en set_time_hours
+	logic.set_time_hours(18.5)
+	assert_eq(logic.get_phase_id(), WorldCycleLogic.PHASE_DUSK, "18:30 es atardecer (dusk)")
+	logic.set_time_hours(-2.0)
+	assert_near(logic.time_of_day_hours, 22.0, 0.001, "Hora negativa envuelve a 22:00")
+	assert_eq(logic.get_phase_id(), WorldCycleLogic.PHASE_NIGHT, "22:00 es noche")
+	logic.set_time_hours(27.5)
+	assert_near(logic.time_of_day_hours, 3.5, 0.001, "Hora >= 24 envuelve a 03:30")
+
+	# Transición automática de clima al vencer weather_timer_sec y cruce en blend >= 0.5
+	logic.set_weather(WorldAtmosphereConfigData.WEATHER_CLEAR_HAZE, true)
+	logic.weather_timer_sec = 0.2
+	logic.step(0.3)
+	assert_true(logic.target_weather != WorldAtmosphereConfigData.WEATHER_CLEAR_HAZE, "Al vencer weather_timer_sec selecciona nuevo clima objetivo")
+	assert_eq(logic.get_effective_weather_id(), WorldAtmosphereConfigData.WEATHER_CLEAR_HAZE, "Antes de 0.5 blend mantiene clima anterior")
+	var expected_next: StringName = logic.target_weather
+	logic.step(2.5) # 2.5 / 4.0 > 0.5
+	assert_eq(logic.get_effective_weather_id(), expected_next, "Al cruzar blend >= 0.5 publica nuevo clima")
+	logic.step(2.0)
+	assert_eq(logic.current_weather, expected_next, "Completa transición automática de clima")
+
+	# reset() restaura hora, día e inicialización limpia
+	logic.reset()
+	assert_eq(logic.day_count, 1, "reset() vuelve al día 1")
+	assert_near(logic.time_of_day_hours, 23.0, 0.001, "reset() restaura start_time_hours")
+	assert_eq(logic.current_weather, cfg.initial_weather, "reset() restaura initial_weather")
+	assert_near(logic.weather_blend, 1.0, 0.001, "reset() deja blend completo")

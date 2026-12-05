@@ -644,6 +644,19 @@ func _test_shared_core_weapon_and_loadout_utils() -> void:
 
 	var flat_dir: Vector3 = CombatBallisticsUtils.compute_gravity_compensated_direction(Vector3.ZERO, Vector3(0.0, 0.0, -68.0))
 	assert_true(flat_dir.y > 0.02 and flat_dir.z < -0.9, "crossbow compensation aims slightly upward over long distance")
+	assert_true(
+		CombatBallisticsUtils.add_spread_jitter(Vector3(0.0, 0.0, -2.0), 0.0, 1.0, 0.0).is_equal_approx(Vector3.FORWARD),
+		"zero spread jitter normalizes direction without deviation"
+	)
+	var rng_a := RandomNumberGenerator.new()
+	rng_a.seed = 4242
+	var rng_b := RandomNumberGenerator.new()
+	rng_b.seed = 4242
+	var jit_a: Vector3 = CombatBallisticsUtils.add_spread_jitter(Vector3.FORWARD, 0.08, 1.0, 0.0, 0.5, rng_a)
+	var jit_b: Vector3 = CombatBallisticsUtils.add_spread_jitter(Vector3.FORWARD, 0.08, 1.0, 0.0, 0.5, rng_b)
+	assert_true(jit_a.is_equal_approx(jit_b), "seeded add_spread_jitter is deterministic")
+	assert_near(jit_a.length(), 1.0, 0.001, "add_spread_jitter returns normalized direction")
+	assert_true(jit_a.dot(Vector3.FORWARD) > 0.95, "add_spread_jitter stays near forward cone")
 
 	# 3) LoadoutSnapshotUtils
 	var sample_loadout: Dictionary = {
