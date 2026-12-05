@@ -53,14 +53,6 @@ static func compute(
 	var acc: Dictionary = _accumulate_skill_bonuses(graph_logic)
 	var out: Dictionary = _compute_core_attributes(config, stat_logic, acc, equipment_bonuses)
 
-	var skill_ranged_mult: float = float(acc["skill_ranged_mult"])
-	var skill_reload_mult: float = float(acc["skill_reload_mult"])
-	var skill_fire_rate_mult: float = float(acc["skill_fire_rate_mult"])
-	var skill_mag_mult: float = float(acc["skill_mag_mult"])
-	var skill_range_mult: float = float(acc["skill_range_mult"])
-	var skill_headshot_mult: float = float(acc["skill_headshot_mult"])
-	var skill_pierce_count: int = int(acc["skill_pierce_count"])
-
 	var cat_ranged_dmg_bonus: Dictionary = acc["cat_ranged_dmg_bonus"] as Dictionary
 	var cat_reload_bonus: Dictionary = acc["cat_reload_bonus"] as Dictionary
 	var cat_fire_rate_bonus: Dictionary = acc["cat_fire_rate_bonus"] as Dictionary
@@ -69,6 +61,14 @@ static func compute(
 	var cat_pellets_bonus: Dictionary = acc["cat_pellets_bonus"] as Dictionary
 	var cat_headshot_bonus: Dictionary = acc["cat_headshot_bonus"] as Dictionary
 	var cat_pierce_bonus: Dictionary = acc["cat_pierce_bonus"] as Dictionary
+
+	var skill_ranged_mult: float = float(cat_ranged_dmg_bonus.get(-1, 0.0))
+	var skill_reload_mult: float = float(cat_reload_bonus.get(-1, 0.0))
+	var skill_fire_rate_mult: float = float(cat_fire_rate_bonus.get(-1, 0.0))
+	var skill_mag_mult: float = float(cat_mag_bonus.get(-1, 0.0))
+	var skill_range_mult: float = float(cat_range_bonus.get(-1, 0.0))
+	var skill_headshot_mult: float = float(cat_headshot_bonus.get(-1, 0.0))
+	var skill_pierce_count: int = int(cat_pierce_bonus.get(-1, 0))
 
 	var ranged_category_damage_mult: Dictionary = {}
 	var ranged_category_reload_mult: Dictionary = {}
@@ -189,14 +189,6 @@ static func _accumulate_skill_bonuses(graph_logic: SkillTreeGraphLogic) -> Dicti
 	var skill_carry_rows: int = 0
 	var skill_melee_stam_red: float = 0.0
 
-	var skill_ranged_mult: float = 0.0
-	var skill_reload_mult: float = 0.0
-	var skill_fire_rate_mult: float = 0.0
-	var skill_mag_mult: float = 0.0
-	var skill_range_mult: float = 0.0
-	var skill_headshot_mult: float = 0.0
-	var skill_pierce_count: int = 0
-
 	var skill_spread_red: float = 0.0
 	var skill_recoil_red: float = 0.0
 	var skill_noise_red: float = 0.0
@@ -242,24 +234,16 @@ static func _accumulate_skill_bonuses(graph_logic: SkillTreeGraphLogic) -> Dicti
 			skill_recoil_red += float(b.get("recoil_reduction_mult", 0.0)) * r_f
 			skill_noise_red += float(b.get("noise_reduction_mult", 0.0)) * r_f
 
-			if node.weapon_category >= 0:
-				var cat: int = node.weapon_category
-				cat_ranged_dmg_bonus[cat] = float(cat_ranged_dmg_bonus.get(cat, 0.0)) + float(b.get("ranged_damage_mult", 0.0)) * r_f
-				cat_reload_bonus[cat] = float(cat_reload_bonus.get(cat, 0.0)) + float(b.get("reload_speed_mult", 0.0)) * r_f
-				cat_fire_rate_bonus[cat] = float(cat_fire_rate_bonus.get(cat, 0.0)) + float(b.get("fire_rate_mult", 0.0)) * r_f
-				cat_mag_bonus[cat] = float(cat_mag_bonus.get(cat, 0.0)) + float(b.get("magazine_size_mult", 0.0)) * r_f
-				cat_range_bonus[cat] = float(cat_range_bonus.get(cat, 0.0)) + float(b.get("max_range_mult", 0.0)) * r_f
-				cat_pellets_bonus[cat] = int(cat_pellets_bonus.get(cat, 0)) + int(b.get("pellets_bonus", 0)) * rank
-				cat_headshot_bonus[cat] = float(cat_headshot_bonus.get(cat, 0.0)) + float(b.get("headshot_damage_mult", 0.0)) * r_f
-				cat_pierce_bonus[cat] = int(cat_pierce_bonus.get(cat, 0)) + int(b.get("ranged_pierce_count", 0)) * rank
-			else:
-				skill_ranged_mult += float(b.get("ranged_damage_mult", 0.0)) * r_f
-				skill_reload_mult += float(b.get("reload_speed_mult", 0.0)) * r_f
-				skill_fire_rate_mult += float(b.get("fire_rate_mult", 0.0)) * r_f
-				skill_mag_mult += float(b.get("magazine_size_mult", 0.0)) * r_f
-				skill_range_mult += float(b.get("max_range_mult", 0.0)) * r_f
-				skill_headshot_mult += float(b.get("headshot_damage_mult", 0.0)) * r_f
-				skill_pierce_count += int(b.get("ranged_pierce_count", 0)) * rank
+			var ranged_bucket: int = node.weapon_category if node.weapon_category >= 0 else -1
+			cat_ranged_dmg_bonus[ranged_bucket] = float(cat_ranged_dmg_bonus.get(ranged_bucket, 0.0)) + float(b.get("ranged_damage_mult", 0.0)) * r_f
+			cat_reload_bonus[ranged_bucket] = float(cat_reload_bonus.get(ranged_bucket, 0.0)) + float(b.get("reload_speed_mult", 0.0)) * r_f
+			cat_fire_rate_bonus[ranged_bucket] = float(cat_fire_rate_bonus.get(ranged_bucket, 0.0)) + float(b.get("fire_rate_mult", 0.0)) * r_f
+			cat_mag_bonus[ranged_bucket] = float(cat_mag_bonus.get(ranged_bucket, 0.0)) + float(b.get("magazine_size_mult", 0.0)) * r_f
+			cat_range_bonus[ranged_bucket] = float(cat_range_bonus.get(ranged_bucket, 0.0)) + float(b.get("max_range_mult", 0.0)) * r_f
+			cat_headshot_bonus[ranged_bucket] = float(cat_headshot_bonus.get(ranged_bucket, 0.0)) + float(b.get("headshot_damage_mult", 0.0)) * r_f
+			cat_pierce_bonus[ranged_bucket] = int(cat_pierce_bonus.get(ranged_bucket, 0)) + int(b.get("ranged_pierce_count", 0)) * rank
+			if ranged_bucket >= 0:
+				cat_pellets_bonus[ranged_bucket] = int(cat_pellets_bonus.get(ranged_bucket, 0)) + int(b.get("pellets_bonus", 0)) * rank
 
 			for k: String in FLOAT_MULTIPLIER_KEYS:
 				if b.has(k):
@@ -285,13 +269,6 @@ static func _accumulate_skill_bonuses(graph_logic: SkillTreeGraphLogic) -> Dicti
 		"skill_damage_red": skill_damage_red,
 		"skill_carry_rows": skill_carry_rows,
 		"skill_melee_stam_red": skill_melee_stam_red,
-		"skill_ranged_mult": skill_ranged_mult,
-		"skill_reload_mult": skill_reload_mult,
-		"skill_fire_rate_mult": skill_fire_rate_mult,
-		"skill_mag_mult": skill_mag_mult,
-		"skill_range_mult": skill_range_mult,
-		"skill_headshot_mult": skill_headshot_mult,
-		"skill_pierce_count": skill_pierce_count,
 		"skill_spread_red": skill_spread_red,
 		"skill_recoil_red": skill_recoil_red,
 		"skill_noise_red": skill_noise_red,
@@ -372,8 +349,8 @@ static func _compute_core_attributes(
 	)
 
 	var carry_pts: int = stat_logic.get_clamped_upgrade_level(StatDefinitionData.STAT_CARRY_CAPACITY)
-	var carry_roll_bonus: int = (1 if carry_roll >= config.carry_roll_bonus_threshold else 0) + (1 if carry_roll >= config.carry_roll_bonus_threshold_2 else 0)
-	var carry_pts_bonus: int = carry_pts / maxi(1, config.carry_points_per_row)
+	var carry_roll_bonus: int = config.get_carry_roll_bonus_rows(carry_roll)
+	var carry_pts_bonus: int = config.get_carry_points_bonus_rows(carry_pts)
 	var clamped_skill_carry_rows: int = clampi(int(acc["skill_carry_rows"]), 0, config.max_carry_skill_rows)
 	var carry_stat_rows_bonus: int = carry_roll_bonus + carry_pts_bonus + clamped_skill_carry_rows
 	var carry_grid_rows: int = clampi(

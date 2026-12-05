@@ -19,18 +19,6 @@ static func roll_all_stats(rng: RandomNumberGenerator = null) -> Dictionary:
 	return StatDefinitionData.roll_all_3d6_rare_20(rng)
 
 
-static func roll_single_stat(rng: RandomNumberGenerator = null) -> int:
-	## 3d6 + impulso raro en tiradas altas (rango 3..20).
-	return StatDefinitionData.roll_3d6_rare_20(rng)
-
-
-static func get_total_score(rolled_stats: Dictionary) -> int:
-	var total: int = 0
-	for stat_id: StringName in STAT_ORDER:
-		total += int(rolled_stats.get(stat_id, 10))
-	return total
-
-
 func get_stat_max_points(stat_id: StringName) -> int:
 	return config.get_stat_max_points(stat_id)
 
@@ -60,7 +48,3 @@ func invest(stat_id: StringName, xp_logic: XpLevelLogic) -> bool:
 
 func get_stat_upgrade_bonus(stat_id: StringName) -> float:
 	return float(get_clamped_upgrade_level(stat_id)) * config.get_stat_point_bonus(stat_id)
-
-
-func get_stat_upgrade_multiplier(stat_id: StringName) -> float:
-	return 1.0 + get_stat_upgrade_bonus(stat_id)

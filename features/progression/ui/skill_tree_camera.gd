@@ -72,7 +72,7 @@ func center_on_start(
 	var view_h: float = maxf(260.0, viewport_size.y)
 	var height_ref: float = cfg.start_focus_height_ref
 	var arm_r: float = cfg.arm_radius
-	if start_node == null:
+	if start_node == null or start_node.graph_pos.is_zero_approx():
 		if nodes.is_empty():
 			fit_tree(nodes, viewport_size)
 			return
@@ -81,17 +81,11 @@ func center_on_start(
 		pan_offset = Vector2.ZERO
 		return
 
-	if start_node.graph_pos.length() < 450.0 and not start_node.graph_pos.is_zero_approx():
-		var sector_dir: Vector2 = start_node.graph_pos.normalized()
-		var active_span: float = maxf(height_ref, arm_r * 1.18)
-		zoom = clampf(view_h / maxf(1.0, active_span), 0.24, 0.62)
-		var focus_world: Vector2 = sector_dir * (arm_r * 0.52)
-		pan_offset = -focus_world * zoom
-		return
-
-	zoom = clampf(view_h / maxf(1.0, height_ref), 0.28, 0.72)
-	var legacy_focus: Vector2 = start_node.graph_pos * cfg.start_focus_world_scale
-	pan_offset = -legacy_focus * zoom
+	var sector_dir: Vector2 = start_node.graph_pos.normalized()
+	var active_span: float = maxf(height_ref, arm_r * 1.18)
+	zoom = clampf(view_h / maxf(1.0, active_span), 0.24, 0.62)
+	var focus_world: Vector2 = sector_dir * (arm_r * 0.52)
+	pan_offset = -focus_world * zoom
 
 
 func reset_pointer_state() -> void:

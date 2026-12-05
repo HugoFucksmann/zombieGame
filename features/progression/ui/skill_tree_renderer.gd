@@ -176,20 +176,18 @@ static func _draw_connections(
 				_:
 					line_w = clampf(2.1 * zoom * 1.3, 1.3, 2.7)
 
-			if bool(edge["same_cluster_ring"]):
-				var c_px: Vector2 = camera.world_to_screen(edge["cluster_center"] as Vector2, vp_size)
-				var r_px: float = float(edge["cluster_radius"]) * zoom
+			var is_cluster_arc: bool = bool(edge["same_cluster_ring"])
+			var is_concentric_arc: bool = (not is_cluster_arc) and bool(edge.get("same_concentric_ring", false))
+			if is_cluster_arc or is_concentric_arc:
+				var c_world: Vector2 = (edge["cluster_center"] as Vector2) if is_cluster_arc else Vector2.ZERO
+				var r_world: float = float(edge["cluster_radius"]) if is_cluster_arc else float(edge["concentric_radius"])
+				var c_px: Vector2 = camera.world_to_screen(c_world, vp_size)
+				var r_px: float = r_world * zoom
+				var segs: int = 18 if is_cluster_arc else 24
 				var a1: float = (p_a - c_px).angle()
 				var a2: float = a1 + wrapf((p_b - c_px).angle() - a1, -PI, PI)
-				canvas.draw_arc(c_px, r_px, a1, a2, 18, SkillTreePalette.EDGE_SHADOW_COLOR, line_w + 2.4, true)
-				canvas.draw_arc(c_px, r_px, a1, a2, 18, line_col, line_w, true)
-			elif bool(edge.get("same_concentric_ring", false)):
-				var origin_px: Vector2 = camera.world_to_screen(Vector2.ZERO, vp_size)
-				var r_ring_px: float = float(edge["concentric_radius"]) * zoom
-				var a1: float = (p_a - origin_px).angle()
-				var a2: float = a1 + wrapf((p_b - origin_px).angle() - a1, -PI, PI)
-				canvas.draw_arc(origin_px, r_ring_px, a1, a2, 24, SkillTreePalette.EDGE_SHADOW_COLOR, line_w + 2.4, true)
-				canvas.draw_arc(origin_px, r_ring_px, a1, a2, 24, line_col, line_w, true)
+				canvas.draw_arc(c_px, r_px, a1, a2, segs, SkillTreePalette.EDGE_SHADOW_COLOR, line_w + 2.4, true)
+				canvas.draw_arc(c_px, r_px, a1, a2, segs, line_col, line_w, true)
 			else:
 				canvas.draw_line(p_a, p_b, SkillTreePalette.EDGE_SHADOW_COLOR, line_w + 2.4, true)
 				canvas.draw_line(p_a, p_b, line_col, line_w, true)

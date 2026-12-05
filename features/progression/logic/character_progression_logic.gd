@@ -133,10 +133,6 @@ func get_stat_upgrade_bonus(stat_id: StringName) -> float:
 	return _stat_logic.get_stat_upgrade_bonus(stat_id)
 
 
-func get_stat_upgrade_multiplier(stat_id: StringName) -> float:
-	return _stat_logic.get_stat_upgrade_multiplier(stat_id)
-
-
 func compute_effective_stats() -> Dictionary:
 	return EffectiveStatsCalculator.compute(config, _stat_logic, _graph_logic, equipment_bonuses)
 

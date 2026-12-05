@@ -111,27 +111,22 @@ func _rebuild_stats(prog: CharacterProgressionLogic, eff: Dictionary) -> void:
 			lbl.text = "%s: %d%% (%d/%d)" % [StatDefinitionData.get_stat_label(stat_id), dr_pct, lvl, max_pts]
 			bar.set_values(0.0, float(roundf(prog.config.max_damage_reduction * 100.0)), float(dr_pct), Color(0.38, 0.62, 0.82, 0.96), 5)
 			btn.text = "MÁX" if at_cap else "+%.1f%%" % (prog.config.get_stat_point_bonus(stat_id) * 100.0)
-		elif is_carry:
-			var base_roll: int = int(prog.rolled_base_stats.get(stat_id, 10))
-			var tree_pts: int = int(tree_pts_map.get(stat_id, 0))
-			var eff_roll: int = base_roll + tree_pts
-			var roll_rows: int = (1 if eff_roll >= prog.config.carry_roll_bonus_threshold else 0) + (1 if eff_roll >= prog.config.carry_roll_bonus_threshold_2 else 0)
-			var pts_rows: int = lvl / maxi(1, prog.config.carry_points_per_row)
-			var roll_str: String = "%d+%d" % [base_roll, tree_pts] if tree_pts > 0 else "%d" % base_roll
-			lbl.text = "%s: %s (+%df · %d/%d)" % [StatDefinitionData.get_stat_label(stat_id), roll_str, roll_rows + pts_rows, lvl, max_pts]
-			bar.set_values(roll_min_f, roll_max_f + float(max_pts), float(eff_roll + lvl), Color(0.46, 0.68, 0.42, 0.96), 6)
-			btn.text = "MÁX" if at_cap else "+1 pt"
 		else:
-			var base_roll: int = int(prog.rolled_base_stats.get(stat_id, 10))
+			var base_roll: int = int(prog.rolled_base_stats.get(stat_id, prog.config.stat_roll_neutral))
 			var tree_pts: int = int(tree_pts_map.get(stat_id, 0))
 			var eff_roll: int = base_roll + tree_pts
-			var step_pct: float = prog.config.get_stat_point_bonus(stat_id) * 100.0
-			var total_pct: float = float(lvl) * step_pct
-			var sign_str: String = "-" if stat_id == StatDefinitionData.STAT_DODGE_COOLDOWN else "+"
 			var roll_str: String = "%d+%d" % [base_roll, tree_pts] if tree_pts > 0 else "%d" % base_roll
-			lbl.text = "%s: %s (%s%.0f%% · %d/%d)" % [StatDefinitionData.get_stat_label(stat_id), roll_str, sign_str, total_pct, lvl, max_pts]
 			bar.set_values(roll_min_f, roll_max_f + float(max_pts), float(eff_roll + lvl), Color(0.46, 0.68, 0.42, 0.96), 6)
-			btn.text = "MÁX" if at_cap else "%s%.1f%%" % [sign_str, step_pct]
+			if is_carry:
+				var bonus_rows: int = prog.config.get_carry_roll_bonus_rows(eff_roll) + prog.config.get_carry_points_bonus_rows(lvl)
+				lbl.text = "%s: %s (+%df · %d/%d)" % [StatDefinitionData.get_stat_label(stat_id), roll_str, bonus_rows, lvl, max_pts]
+				btn.text = "MÁX" if at_cap else "+1 pt"
+			else:
+				var step_pct: float = prog.config.get_stat_point_bonus(stat_id) * 100.0
+				var total_pct: float = float(lvl) * step_pct
+				var sign_str: String = "-" if stat_id == StatDefinitionData.STAT_DODGE_COOLDOWN else "+"
+				lbl.text = "%s: %s (%s%.0f%% · %d/%d)" % [StatDefinitionData.get_stat_label(stat_id), roll_str, sign_str, total_pct, lvl, max_pts]
+				btn.text = "MÁX" if at_cap else "%s%.1f%%" % [sign_str, step_pct]
 
 
 func _refresh_role_summary(prog: CharacterProgressionLogic, eff: Dictionary) -> void:

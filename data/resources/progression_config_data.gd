@@ -95,3 +95,11 @@ func get_stat_point_bonus(stat_id: StringName) -> float:
 
 func get_xp_reward(entity_type: StringName) -> int:
 	return maxi(0, int(xp_by_entity_type.get(entity_type, 0)))
+
+
+func get_carry_roll_bonus_rows(effective_roll: int) -> int:
+	return (1 if effective_roll >= carry_roll_bonus_threshold else 0) + (1 if effective_roll >= carry_roll_bonus_threshold_2 else 0)
+
+
+func get_carry_points_bonus_rows(points_invested: int) -> int:
+	return maxi(0, points_invested) / maxi(1, carry_points_per_row)
