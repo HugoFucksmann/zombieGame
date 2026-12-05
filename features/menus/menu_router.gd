@@ -101,9 +101,10 @@ func close_active() -> bool:
 	var entry: Dictionary = _entries[prev_id] as Dictionary
 	var ctrl: Control = entry["node"] as Control
 	var kind: int = int(entry["kind"])
-	var prev_tw: Variant = ctrl.get_meta(&"_ui_enter_tween", null)
-	if prev_tw is Tween and is_instance_valid(prev_tw):
-		(prev_tw as Tween).kill()
+	if ctrl.has_meta(&"_ui_enter_tween"):
+		var prev_tw: Variant = ctrl.get_meta(&"_ui_enter_tween")
+		if prev_tw is Tween and is_instance_valid(prev_tw):
+			(prev_tw as Tween).kill()
 	ctrl.modulate.a = 1.0
 	ctrl.visible = false
 	_active_id = &""

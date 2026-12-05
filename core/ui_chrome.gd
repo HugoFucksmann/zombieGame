@@ -345,9 +345,10 @@ static func animate_panel_enter(
 ) -> void:
 	if fade_target == null:
 		return
-	var prev_var: Variant = fade_target.get_meta(&"_ui_enter_tween", null)
-	if prev_var is Tween and is_instance_valid(prev_var):
-		(prev_var as Tween).kill()
+	if fade_target.has_meta(&"_ui_enter_tween"):
+		var prev_var: Variant = fade_target.get_meta(&"_ui_enter_tween")
+		if prev_var is Tween and is_instance_valid(prev_var):
+			(prev_var as Tween).kill()
 	if not fade_target.is_inside_tree() or DisplayServer.get_name() == "headless":
 		fade_target.modulate.a = 1.0
 		if card_target != null:
