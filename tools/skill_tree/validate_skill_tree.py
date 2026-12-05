@@ -29,7 +29,7 @@ EXPECTED_SECTION_COUNT = 14
 EXPECTED_NODE_COUNT = 366
 EXPECTED_CLUSTER_COUNT = 18
 EXPECTED_MAX_LEVEL = 35
-MIN_NODE_DISTANCE_PX = 72.0
+MIN_NODE_DISTANCE_PX = 78.0
 
 IMPLEMENTED_BONUS_KEYS = {
     "stat_pts_max_hp",
@@ -198,8 +198,8 @@ def validate_all() -> list[str]:
         errors.append(f"Falta {LAYOUT_CFG_PATH}")
     else:
         l_txt = LAYOUT_CFG_PATH.read_text(encoding="utf-8")
-        if "arm_radius = 1900.0" not in l_txt:
-            errors.append("tree_layout_config.tres: se esperaba arm_radius = 1900.0")
+        if "arm_radius = 1720.0" not in l_txt:
+            errors.append("tree_layout_config.tres: se esperaba arm_radius = 1720.0")
 
     if not PROG_CFG_PATH.exists():
         errors.append(f"Falta {PROG_CFG_PATH}")

@@ -52,8 +52,8 @@ static func _draw_backdrop_and_guides(
 
 	var cfg: SkillTreeLayoutConfig = cache.layout_config
 	var origin: Vector2 = camera.world_to_screen(Vector2.ZERO, vp_size)
-	var ring_radii: Array[float] = cfg.ring_radii if cfg != null else ([185.0, 475.0, 760.0, 1060.0, 1235.0, 1442.0, 1692.0, 1875.0] as Array[float])
-	var hex_radii: Array[float] = cfg.hex_ring_radii if cfg != null else ([185.0, 760.0, 1692.0] as Array[float])
+	var ring_radii: Array[float] = cfg.ring_radii if cfg != null else ([185.0, 450.0, 540.0, 655.0, 900.0, 990.0, 1170.0, 1510.0, 1695.0] as Array[float])
+	var hex_radii: Array[float] = cfg.hex_ring_radii if cfg != null else ([185.0, 540.0, 1510.0] as Array[float])
 
 	for r_world: float in ring_radii:
 		var r_px: float = r_world * camera.zoom
@@ -67,14 +67,14 @@ static func _draw_backdrop_and_guides(
 
 	var arm_count: int = cfg.arm_count if cfg != null else 6
 	var arm_start_deg: float = cfg.arm_start_deg if cfg != null else -90.0
-	var arm_radius: float = cfg.arm_radius if cfg != null else 1900.0
+	var arm_radius: float = cfg.arm_radius if cfg != null else 1720.0
 	var total_spokes: int = maxi(1, arm_count) * 2
 	var spoke_step_deg: float = 360.0 / float(total_spokes)
 	for spoke_idx: int in total_spokes:
 		var ang: float = deg_to_rad(arm_start_deg + float(spoke_idx) * spoke_step_deg)
 		var dir := Vector2(cos(ang), sin(ang))
 		var is_major_spoke: bool = (spoke_idx % 2 == 0)
-		var end_r: float = arm_radius if is_major_spoke else 1320.0
+		var end_r: float = arm_radius if is_major_spoke else 1075.0
 		var p_start: Vector2 = camera.world_to_screen(dir * 90.0, vp_size)
 		var p_end: Vector2 = camera.world_to_screen(dir * end_r, vp_size)
 		var line_c: Color = SkillTreePalette.GUIDE_ARM_COLOR if is_major_spoke else Color(SkillTreePalette.GUIDE_ARM_COLOR.r, SkillTreePalette.GUIDE_ARM_COLOR.g, SkillTreePalette.GUIDE_ARM_COLOR.b, 0.045)
@@ -115,6 +115,14 @@ static func _draw_cluster_arcs(
 ) -> void:
 	var vp_size: Vector2 = canvas.size
 	var zoom: float = camera.zoom
+	var sub_count: int = mini(cache.sub_rings.size(), cache.sub_ring_draw_states.size())
+	for j: int in sub_count:
+		var sr: Dictionary = cache.sub_rings[j]
+		var sst: Dictionary = cache.sub_ring_draw_states[j]
+		var sc_px: Vector2 = camera.world_to_screen(sr["center"] as Vector2, vp_size)
+		var sr_px: float = float(sr["radius"]) * zoom
+		canvas.draw_arc(sc_px, sr_px, 0.0, TAU, 36, sst["arc_col"] as Color, maxf(1.0, 1.1 * zoom), true)
+
 	var count: int = mini(cache.clusters.size(), cache.cluster_draw_states.size())
 	for i: int in count:
 		var cl: Dictionary = cache.clusters[i]

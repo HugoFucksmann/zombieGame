@@ -1,6 +1,6 @@
 {
   "tree_id": "shared_sanctuary_tree",
-  "layout_version": "centro_afuera_v1",
+  "layout_version": "centro_afuera_v2_polished",
   "section_count": 14,
   "node_count": 366,
   "sections": [
@@ -317,8 +317,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        380.0,
-        -658.2
+        270.0,
+        -467.7
       ],
       "neighbor_ids": [
         "hex2_mid_0",
@@ -356,7 +356,7 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        760.0,
+        540.0,
         0.0
       ],
       "neighbor_ids": [
@@ -395,8 +395,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        380.0,
-        658.2
+        270.0,
+        467.7
       ],
       "neighbor_ids": [
         "hex2_mid_2",
@@ -434,8 +434,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -380.0,
-        658.2
+        -270.0,
+        467.7
       ],
       "neighbor_ids": [
         "hex2_mid_3",
@@ -473,7 +473,7 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -760.0,
+        -540.0,
         0.0
       ],
       "neighbor_ids": [
@@ -512,8 +512,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -380.0,
-        -658.2
+        -270.0,
+        -467.7
       ],
       "neighbor_ids": [
         "hex2_mid_5",
@@ -552,7 +552,7 @@
       "cluster_radius": 0.0,
       "graph_pos": [
         0.0,
-        -760.0
+        -540.0
       ],
       "neighbor_ids": [
         "hex2_0",
@@ -586,8 +586,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        658.2,
-        -380.0
+        467.7,
+        -270.0
       ],
       "neighbor_ids": [
         "hex2_0",
@@ -621,8 +621,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        658.2,
-        380.0
+        467.7,
+        270.0
       ],
       "neighbor_ids": [
         "hex2_1",
@@ -657,7 +657,7 @@
       "cluster_radius": 0.0,
       "graph_pos": [
         0.0,
-        760.0
+        540.0
       ],
       "neighbor_ids": [
         "hex2_2",
@@ -691,8 +691,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -658.2,
-        380.0
+        -467.7,
+        270.0
       ],
       "neighbor_ids": [
         "hex2_3",
@@ -726,8 +726,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -658.2,
-        -380.0
+        -467.7,
+        -270.0
       ],
       "neighbor_ids": [
         "hex2_4",
@@ -761,8 +761,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -59.8,
-        -294.0
+        -63.0,
+        -272.8
       ],
       "neighbor_ids": [
         "start_soldier",
@@ -795,8 +795,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -117.9,
-        -397.9
+        -103.4,
+        -360.5
       ],
       "neighbor_ids": [
         "soldier_l1",
@@ -831,8 +831,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -235.3,
-        -541.1
+        -180.5,
+        -425.3
       ],
       "neighbor_ids": [
         "soldier_l2",
@@ -866,8 +866,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        59.8,
-        -294.0
+        63.0,
+        -272.8
       ],
       "neighbor_ids": [
         "start_soldier",
@@ -900,8 +900,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        117.9,
-        -397.9
+        103.4,
+        -360.5
       ],
       "neighbor_ids": [
         "soldier_r1",
@@ -936,8 +936,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        235.3,
-        -541.1
+        180.5,
+        -425.3
       ],
       "neighbor_ids": [
         "soldier_r2",
@@ -972,7 +972,7 @@
       "cluster_radius": 0.0,
       "graph_pos": [
         0.0,
-        -475.0
+        -450.0
       ],
       "neighbor_ids": [
         "soldier_l2",
@@ -1009,8 +1009,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -87.6,
-        -553.1
+        -107.7,
+        -581.1
       ],
       "neighbor_ids": [
         "soldier_hub",
@@ -1044,8 +1044,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -82.3,
-        -642.7
+        -56.5,
+        -655.7
       ],
       "neighbor_ids": [
         "soldier_ap1",
@@ -1078,8 +1078,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -175.3,
-        -623.8
+        -182.3,
+        -632.3
       ],
       "neighbor_ids": [
         "soldier_ap1",
@@ -1112,8 +1112,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -146.7,
-        -721.2
+        -131.1,
+        -706.9
       ],
       "neighbor_ids": [
         "soldier_ad1a",
@@ -1148,8 +1148,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -140.3,
-        -812.0
+        -161.5,
+        -793.7
       ],
       "neighbor_ids": [
         "soldier_am1",
@@ -1183,8 +1183,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -130.1,
-        -902.7
+        -94.1,
+        -853.3
       ],
       "neighbor_ids": [
         "soldier_ap2",
@@ -1217,8 +1217,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -248.3,
-        -877.5
+        -246.8,
+        -822.3
       ],
       "neighbor_ids": [
         "soldier_ap2",
@@ -1251,8 +1251,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -142.9,
-        -991.8
+        -112.0,
+        -941.5
       ],
       "neighbor_ids": [
         "soldier_ad2a",
@@ -1285,8 +1285,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -272.8,
-        -964.1
+        -264.7,
+        -910.5
       ],
       "neighbor_ids": [
         "soldier_ad2b",
@@ -1319,8 +1319,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -230.3,
-        -1065.4
+        -197.3,
+        -970.1
       ],
       "neighbor_ids": [
         "soldier_ad3a",
@@ -1355,8 +1355,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -216.7,
-        -1157.9
+        -227.9,
+        -1053.7
       ],
       "neighbor_ids": [
         "soldier_am2",
@@ -1390,8 +1390,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -209.0,
-        -1248.6
+        -159.7,
+        -1115.5
       ],
       "neighbor_ids": [
         "soldier_ap3",
@@ -1424,8 +1424,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -380.7,
-        -1207.4
+        -315.5,
+        -1081.8
       ],
       "neighbor_ids": [
         "soldier_ap3",
@@ -1458,8 +1458,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -223.5,
-        -1335.4
+        -179.1,
+        -1205.4
       ],
       "neighbor_ids": [
         "soldier_ad4a",
@@ -1492,8 +1492,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -407.2,
-        -1291.3
+        -334.9,
+        -1171.7
       ],
       "neighbor_ids": [
         "soldier_ad4b",
@@ -1526,8 +1526,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -336.6,
-        -1402.2
+        -266.7,
+        -1233.5
       ],
       "neighbor_ids": [
         "soldier_ad5a",
@@ -1562,8 +1562,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -322.5,
-        -1491.5
+        -298.4,
+        -1313.5
       ],
       "neighbor_ids": [
         "soldier_am3",
@@ -1592,13 +1592,13 @@
       "cluster_id": "cluster_soldier_a",
       "cluster_theme": 1,
       "cluster_center": [
-        -395.0,
-        -1645.2
+        -334.5,
+        -1472.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -375.4,
-        -1563.6
+        -317.2,
+        -1396.4
       ],
       "neighbor_ids": [
         "soldier_ap4",
@@ -1627,13 +1627,13 @@
       "cluster_id": "cluster_soldier_a",
       "cluster_theme": 1,
       "cluster_center": [
-        -395.0,
-        -1645.2
+        -334.5,
+        -1472.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -313.3,
-        -1664.8
+        -258.4,
+        -1489.8
       ],
       "neighbor_ids": [
         "soldier_a1",
@@ -1661,13 +1661,13 @@
       "cluster_id": "cluster_soldier_a",
       "cluster_theme": 1,
       "cluster_center": [
-        -395.0,
-        -1645.2
+        -334.5,
+        -1472.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -476.7,
-        -1625.6
+        -410.6,
+        -1455.2
       ],
       "neighbor_ids": [
         "soldier_a1",
@@ -1696,13 +1696,13 @@
       "cluster_id": "cluster_soldier_a",
       "cluster_theme": 1,
       "cluster_center": [
-        -395.0,
-        -1645.2
+        -334.5,
+        -1472.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -414.6,
-        -1726.9
+        -351.8,
+        -1548.6
       ],
       "neighbor_ids": [
         "soldier_a2",
@@ -1732,13 +1732,13 @@
       "cluster_id": "cluster_soldier_a",
       "cluster_theme": 1,
       "cluster_center": [
-        -395.0,
-        -1645.2
+        -334.5,
+        -1472.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -437.5,
-        -1822.2
+        -375.5,
+        -1652.9
       ],
       "neighbor_ids": [
         "soldier_an"
@@ -1772,8 +1772,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        87.6,
-        -553.1
+        107.7,
+        -581.1
       ],
       "neighbor_ids": [
         "soldier_hub",
@@ -1807,8 +1807,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        82.3,
-        -642.7
+        56.5,
+        -655.7
       ],
       "neighbor_ids": [
         "soldier_bp1",
@@ -1841,8 +1841,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        175.3,
-        -623.8
+        182.3,
+        -632.3
       ],
       "neighbor_ids": [
         "soldier_bp1",
@@ -1875,8 +1875,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        146.7,
-        -721.2
+        131.1,
+        -706.9
       ],
       "neighbor_ids": [
         "soldier_bd1a",
@@ -1911,8 +1911,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        140.3,
-        -812.0
+        161.5,
+        -793.7
       ],
       "neighbor_ids": [
         "soldier_bm1",
@@ -1946,8 +1946,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        130.1,
-        -902.7
+        94.1,
+        -853.3
       ],
       "neighbor_ids": [
         "soldier_bp2",
@@ -1980,8 +1980,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        248.3,
-        -877.5
+        246.8,
+        -822.3
       ],
       "neighbor_ids": [
         "soldier_bp2",
@@ -2014,8 +2014,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        142.9,
-        -991.8
+        112.0,
+        -941.5
       ],
       "neighbor_ids": [
         "soldier_bd2a",
@@ -2048,8 +2048,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        272.8,
-        -964.1
+        264.7,
+        -910.5
       ],
       "neighbor_ids": [
         "soldier_bd2b",
@@ -2082,8 +2082,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        230.3,
-        -1065.4
+        197.3,
+        -970.1
       ],
       "neighbor_ids": [
         "soldier_bd3a",
@@ -2118,8 +2118,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        216.7,
-        -1157.9
+        227.9,
+        -1053.7
       ],
       "neighbor_ids": [
         "soldier_bm2",
@@ -2153,8 +2153,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        209.0,
-        -1248.6
+        159.7,
+        -1115.5
       ],
       "neighbor_ids": [
         "soldier_bp3",
@@ -2187,8 +2187,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        380.7,
-        -1207.4
+        315.5,
+        -1081.8
       ],
       "neighbor_ids": [
         "soldier_bp3",
@@ -2221,8 +2221,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        223.5,
-        -1335.4
+        179.1,
+        -1205.4
       ],
       "neighbor_ids": [
         "soldier_bd4a",
@@ -2255,8 +2255,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        407.2,
-        -1291.3
+        334.9,
+        -1171.7
       ],
       "neighbor_ids": [
         "soldier_bd4b",
@@ -2289,8 +2289,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        336.6,
-        -1402.2
+        266.7,
+        -1233.5
       ],
       "neighbor_ids": [
         "soldier_bd5a",
@@ -2325,8 +2325,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        322.5,
-        -1491.5
+        298.4,
+        -1313.5
       ],
       "neighbor_ids": [
         "soldier_bm3",
@@ -2355,13 +2355,13 @@
       "cluster_id": "cluster_soldier_b",
       "cluster_theme": 2,
       "cluster_center": [
-        395.0,
-        -1645.2
+        334.5,
+        -1472.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        375.4,
-        -1563.6
+        317.2,
+        -1396.4
       ],
       "neighbor_ids": [
         "soldier_bp4",
@@ -2390,13 +2390,13 @@
       "cluster_id": "cluster_soldier_b",
       "cluster_theme": 2,
       "cluster_center": [
-        395.0,
-        -1645.2
+        334.5,
+        -1472.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        313.3,
-        -1664.8
+        258.4,
+        -1489.8
       ],
       "neighbor_ids": [
         "soldier_b1",
@@ -2424,13 +2424,13 @@
       "cluster_id": "cluster_soldier_b",
       "cluster_theme": 2,
       "cluster_center": [
-        395.0,
-        -1645.2
+        334.5,
+        -1472.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        476.7,
-        -1625.6
+        410.6,
+        -1455.2
       ],
       "neighbor_ids": [
         "soldier_b1",
@@ -2459,13 +2459,13 @@
       "cluster_id": "cluster_soldier_b",
       "cluster_theme": 2,
       "cluster_center": [
-        395.0,
-        -1645.2
+        334.5,
+        -1472.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        414.6,
-        -1726.9
+        351.8,
+        -1548.6
       ],
       "neighbor_ids": [
         "soldier_b2",
@@ -2495,13 +2495,13 @@
       "cluster_id": "cluster_soldier_b",
       "cluster_theme": 2,
       "cluster_center": [
-        395.0,
-        -1645.2
+        334.5,
+        -1472.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        437.5,
-        -1822.2
+        375.5,
+        -1652.9
       ],
       "neighbor_ids": [
         "soldier_bn"
@@ -2535,8 +2535,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -284.5,
-        -95.2
+        -267.8,
+        -81.9
       ],
       "neighbor_ids": [
         "start_sniper",
@@ -2569,8 +2569,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -403.5,
-        -96.9
+        -363.9,
+        -90.7
       ],
       "neighbor_ids": [
         "sniper_l1",
@@ -2605,8 +2605,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -586.2,
-        -66.8
+        -458.6,
+        -56.3
       ],
       "neighbor_ids": [
         "sniper_l2",
@@ -2640,8 +2640,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -224.7,
-        -198.8
+        -204.8,
+        -191.0
       ],
       "neighbor_ids": [
         "start_sniper",
@@ -2674,8 +2674,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -285.7,
-        -301.0
+        -260.5,
+        -269.8
       ],
       "neighbor_ids": [
         "sniper_r1",
@@ -2710,8 +2710,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -350.9,
-        -474.3
+        -278.0,
+        -369.0
       ],
       "neighbor_ids": [
         "sniper_r2",
@@ -2745,8 +2745,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -411.4,
-        -237.5
+        -389.7,
+        -225.0
       ],
       "neighbor_ids": [
         "sniper_l2",
@@ -2783,8 +2783,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -522.8,
-        -200.7
+        -557.1,
+        -197.2
       ],
       "neighbor_ids": [
         "sniper_hub",
@@ -2818,8 +2818,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -597.8,
-        -250.1
+        -596.0,
+        -278.9
       ],
       "neighbor_ids": [
         "sniper_ap1",
@@ -2852,8 +2852,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -627.9,
-        -160.1
+        -638.8,
+        -158.3
       ],
       "neighbor_ids": [
         "sniper_ap1",
@@ -2886,8 +2886,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -698.0,
-        -233.5
+        -677.7,
+        -240.0
       ],
       "neighbor_ids": [
         "sniper_ad1a",
@@ -2922,8 +2922,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -773.3,
-        -284.5
+        -768.2,
+        -257.0
       ],
       "neighbor_ids": [
         "sniper_am1",
@@ -2957,8 +2957,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -846.8,
-        -338.7
+        -786.1,
+        -345.2
       ],
       "neighbor_ids": [
         "sniper_ap2",
@@ -2991,8 +2991,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -884.1,
-        -223.7
+        -835.6,
+        -197.4
       ],
       "neighbor_ids": [
         "sniper_ap2",
@@ -3025,8 +3025,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -930.3,
-        -372.1
+        -871.4,
+        -373.8
       ],
       "neighbor_ids": [
         "sniper_ad2a",
@@ -3059,8 +3059,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -971.4,
-        -245.8
+        -920.9,
+        -226.0
       ],
       "neighbor_ids": [
         "sniper_ad2b",
@@ -3093,8 +3093,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -1037.8,
-        -333.2
+        -938.8,
+        -314.2
       ],
       "neighbor_ids": [
         "sniper_ad3a",
@@ -3129,8 +3129,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -1111.1,
-        -391.3
+        -1026.4,
+        -329.6
       ],
       "neighbor_ids": [
         "sniper_am2",
@@ -3164,8 +3164,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -1185.8,
-        -443.4
+        -1045.8,
+        -419.5
       ],
       "neighbor_ids": [
         "sniper_ap3",
@@ -3198,8 +3198,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -1236.0,
-        -274.0
+        -1094.6,
+        -267.8
       ],
       "neighbor_ids": [
         "sniper_ap3",
@@ -3232,8 +3232,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -1268.3,
-        -474.2
+        -1133.4,
+        -447.6
       ],
       "neighbor_ids": [
         "sniper_ad4a",
@@ -3266,8 +3266,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -1321.9,
-        -293.1
+        -1182.2,
+        -295.9
       ],
       "neighbor_ids": [
         "sniper_ad4b",
@@ -3300,8 +3300,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -1382.6,
-        -409.6
+        -1201.6,
+        -385.8
       ],
       "neighbor_ids": [
         "sniper_ad5a",
@@ -3336,8 +3336,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -1452.9,
-        -466.5
+        -1286.8,
+        -398.3
       ],
       "neighbor_ids": [
         "sniper_am3",
@@ -3366,13 +3366,13 @@
       "cluster_id": "cluster_sniper_a",
       "cluster_theme": 1,
       "cluster_center": [
-        -1622.3,
-        -480.6
+        -1442.5,
+        -446.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -1541.8,
-        -456.7
+        -1368.0,
+        -423.4
       ],
       "neighbor_ids": [
         "sniper_ap4",
@@ -3401,13 +3401,13 @@
       "cluster_id": "cluster_sniper_a",
       "cluster_theme": 1,
       "cluster_center": [
-        -1622.3,
-        -480.6
+        -1442.5,
+        -446.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -1598.4,
-        -561.1
+        -1419.4,
+        -521.0
       ],
       "neighbor_ids": [
         "sniper_a1",
@@ -3435,13 +3435,13 @@
       "cluster_id": "cluster_sniper_a",
       "cluster_theme": 1,
       "cluster_center": [
-        -1622.3,
-        -480.6
+        -1442.5,
+        -446.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -1646.2,
-        -400.1
+        -1465.6,
+        -372.0
       ],
       "neighbor_ids": [
         "sniper_a1",
@@ -3470,13 +3470,13 @@
       "cluster_id": "cluster_sniper_a",
       "cluster_theme": 1,
       "cluster_center": [
-        -1622.3,
-        -480.6
+        -1442.5,
+        -446.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -1702.9,
-        -504.4
+        -1517.0,
+        -469.6
       ],
       "neighbor_ids": [
         "sniper_a2",
@@ -3506,13 +3506,13 @@
       "cluster_id": "cluster_sniper_a",
       "cluster_theme": 1,
       "cluster_center": [
-        -1622.3,
-        -480.6
+        -1442.5,
+        -446.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -1796.8,
-        -532.2
+        -1619.2,
+        -501.2
       ],
       "neighbor_ids": [
         "sniper_an"
@@ -3546,8 +3546,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -435.2,
-        -352.4
+        -449.4,
+        -383.8
       ],
       "neighbor_ids": [
         "sniper_hub",
@@ -3581,8 +3581,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -515.5,
-        -392.7
+        -539.7,
+        -376.7
       ],
       "neighbor_ids": [
         "sniper_bp1",
@@ -3615,8 +3615,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -452.6,
-        -463.8
+        -456.5,
+        -474.1
       ],
       "neighbor_ids": [
         "sniper_bp1",
@@ -3649,8 +3649,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -551.2,
-        -487.7
+        -546.8,
+        -467.0
       ],
       "neighbor_ids": [
         "sniper_bd1a",
@@ -3685,8 +3685,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -633.1,
-        -527.5
+        -606.7,
+        -536.8
       ],
       "neighbor_ids": [
         "sniper_bm1",
@@ -3720,8 +3720,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -716.7,
-        -564.0
+        -692.0,
+        -508.2
       ],
       "neighbor_ids": [
         "sniper_bp2",
@@ -3754,8 +3754,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -635.8,
-        -653.8
+        -588.8,
+        -625.0
       ],
       "neighbor_ids": [
         "sniper_bp2",
@@ -3788,8 +3788,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -787.4,
-        -619.6
+        -759.4,
+        -567.8
       ],
       "neighbor_ids": [
         "sniper_bd2a",
@@ -3822,8 +3822,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -698.6,
-        -718.3
+        -656.2,
+        -684.6
       ],
       "neighbor_ids": [
         "sniper_bd2b",
@@ -3856,8 +3856,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -807.5,
-        -732.2
+        -741.5,
+        -656.0
       ],
       "neighbor_ids": [
         "sniper_bd3a",
@@ -3892,8 +3892,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -894.4,
-        -766.6
+        -798.5,
+        -724.1
       ],
       "neighbor_ids": [
         "sniper_bm2",
@@ -3927,8 +3927,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -976.9,
-        -805.3
+        -886.1,
+        -696.0
       ],
       "neighbor_ids": [
         "sniper_bp3",
@@ -3961,8 +3961,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -855.3,
-        -933.4
+        -779.1,
+        -814.0
       ],
       "neighbor_ids": [
         "sniper_bp3",
@@ -3995,8 +3995,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -1044.8,
-        -861.2
+        -954.3,
+        -757.8
       ],
       "neighbor_ids": [
         "sniper_bd4a",
@@ -4029,8 +4029,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -914.7,
-        -998.3
+        -847.3,
+        -875.8
       ],
       "neighbor_ids": [
         "sniper_bd4b",
@@ -4063,8 +4063,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -1046.0,
-        -992.6
+        -934.9,
+        -847.7
       ],
       "neighbor_ids": [
         "sniper_bd5a",
@@ -4099,8 +4099,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -1130.5,
-        -1025.0
+        -988.3,
+        -915.2
       ],
       "neighbor_ids": [
         "sniper_bm3",
@@ -4129,13 +4129,13 @@
       "cluster_id": "cluster_sniper_b",
       "cluster_theme": 4,
       "cluster_center": [
-        -1227.3,
-        -1164.7
+        -1107.9,
+        -1026.0
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -1166.4,
-        -1106.9
+        -1050.7,
+        -973.0
       ],
       "neighbor_ids": [
         "sniper_bp4",
@@ -4164,13 +4164,13 @@
       "cluster_id": "cluster_sniper_b",
       "cluster_theme": 4,
       "cluster_center": [
-        -1227.3,
-        -1164.7
+        -1107.9,
+        -1026.0
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -1285.1,
-        -1103.8
+        -1160.9,
+        -968.8
       ],
       "neighbor_ids": [
         "sniper_b1",
@@ -4199,13 +4199,13 @@
       "cluster_id": "cluster_sniper_b",
       "cluster_theme": 4,
       "cluster_center": [
-        -1227.3,
-        -1164.7
+        -1107.9,
+        -1026.0
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -1169.5,
-        -1225.6
+        -1054.9,
+        -1083.2
       ],
       "neighbor_ids": [
         "sniper_b1",
@@ -4234,13 +4234,13 @@
       "cluster_id": "cluster_sniper_b",
       "cluster_theme": 4,
       "cluster_center": [
-        -1227.3,
-        -1164.7
+        -1107.9,
+        -1026.0
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -1288.3,
-        -1222.5
+        -1165.1,
+        -1079.0
       ],
       "neighbor_ids": [
         "sniper_b2",
@@ -4270,13 +4270,13 @@
       "cluster_id": "cluster_sniper_b",
       "cluster_theme": 4,
       "cluster_center": [
-        -1227.3,
-        -1164.7
+        -1107.9,
+        -1026.0
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -1359.4,
-        -1290.0
+        -1243.6,
+        -1151.7
       ],
       "neighbor_ids": [
         "sniper_bn"
@@ -4310,8 +4310,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -224.7,
-        198.8
+        -204.8,
+        191.0
       ],
       "neighbor_ids": [
         "start_hunter",
@@ -4344,8 +4344,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -285.7,
-        301.0
+        -260.5,
+        269.8
       ],
       "neighbor_ids": [
         "hunter_l1",
@@ -4380,8 +4380,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -350.9,
-        474.3
+        -278.0,
+        369.0
       ],
       "neighbor_ids": [
         "hunter_l2",
@@ -4415,8 +4415,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -284.5,
-        95.2
+        -267.8,
+        81.9
       ],
       "neighbor_ids": [
         "start_hunter",
@@ -4450,8 +4450,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -403.5,
-        96.9
+        -363.9,
+        90.7
       ],
       "neighbor_ids": [
         "hunter_r1",
@@ -4486,8 +4486,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -586.2,
-        66.8
+        -458.6,
+        56.3
       ],
       "neighbor_ids": [
         "hunter_r2",
@@ -4521,8 +4521,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -411.4,
-        237.5
+        -389.7,
+        225.0
       ],
       "neighbor_ids": [
         "hunter_l2",
@@ -4559,8 +4559,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -435.2,
-        352.4
+        -449.4,
+        383.8
       ],
       "neighbor_ids": [
         "hunter_hub",
@@ -4594,8 +4594,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -515.5,
-        392.7
+        -539.7,
+        376.7
       ],
       "neighbor_ids": [
         "hunter_ap1",
@@ -4628,8 +4628,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -452.6,
-        463.8
+        -456.5,
+        474.1
       ],
       "neighbor_ids": [
         "hunter_ap1",
@@ -4662,8 +4662,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -551.2,
-        487.7
+        -546.8,
+        467.0
       ],
       "neighbor_ids": [
         "hunter_ad1a",
@@ -4698,8 +4698,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -633.1,
-        527.5
+        -606.7,
+        536.8
       ],
       "neighbor_ids": [
         "hunter_am1",
@@ -4733,8 +4733,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -716.7,
-        564.0
+        -692.0,
+        508.2
       ],
       "neighbor_ids": [
         "hunter_ap2",
@@ -4767,8 +4767,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -635.8,
-        653.8
+        -588.8,
+        625.0
       ],
       "neighbor_ids": [
         "hunter_ap2",
@@ -4801,8 +4801,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -787.4,
-        619.6
+        -759.4,
+        567.8
       ],
       "neighbor_ids": [
         "hunter_ad2a",
@@ -4835,8 +4835,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -698.6,
-        718.3
+        -656.2,
+        684.6
       ],
       "neighbor_ids": [
         "hunter_ad2b",
@@ -4869,8 +4869,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -807.5,
-        732.2
+        -741.5,
+        656.0
       ],
       "neighbor_ids": [
         "hunter_ad3a",
@@ -4905,8 +4905,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -894.4,
-        766.6
+        -798.5,
+        724.1
       ],
       "neighbor_ids": [
         "hunter_am2",
@@ -4940,8 +4940,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -976.9,
-        805.3
+        -886.1,
+        696.0
       ],
       "neighbor_ids": [
         "hunter_ap3",
@@ -4974,8 +4974,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -855.3,
-        933.4
+        -779.1,
+        814.0
       ],
       "neighbor_ids": [
         "hunter_ap3",
@@ -5008,8 +5008,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -1044.8,
-        861.2
+        -954.3,
+        757.8
       ],
       "neighbor_ids": [
         "hunter_ad4a",
@@ -5042,8 +5042,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -914.7,
-        998.3
+        -847.3,
+        875.8
       ],
       "neighbor_ids": [
         "hunter_ad4b",
@@ -5076,8 +5076,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -1046.0,
-        992.6
+        -934.9,
+        847.7
       ],
       "neighbor_ids": [
         "hunter_ad5a",
@@ -5112,8 +5112,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -1130.5,
-        1025.0
+        -988.3,
+        915.2
       ],
       "neighbor_ids": [
         "hunter_am3",
@@ -5142,13 +5142,13 @@
       "cluster_id": "cluster_hunter_a",
       "cluster_theme": 1,
       "cluster_center": [
-        -1227.3,
-        1164.7
+        -1107.9,
+        1026.0
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -1166.4,
-        1106.9
+        -1050.7,
+        973.0
       ],
       "neighbor_ids": [
         "hunter_ap4",
@@ -5177,13 +5177,13 @@
       "cluster_id": "cluster_hunter_a",
       "cluster_theme": 1,
       "cluster_center": [
-        -1227.3,
-        1164.7
+        -1107.9,
+        1026.0
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -1285.1,
-        1103.8
+        -1160.9,
+        968.8
       ],
       "neighbor_ids": [
         "hunter_a1",
@@ -5211,13 +5211,13 @@
       "cluster_id": "cluster_hunter_a",
       "cluster_theme": 1,
       "cluster_center": [
-        -1227.3,
-        1164.7
+        -1107.9,
+        1026.0
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -1169.5,
-        1225.6
+        -1054.9,
+        1083.2
       ],
       "neighbor_ids": [
         "hunter_a1",
@@ -5246,13 +5246,13 @@
       "cluster_id": "cluster_hunter_a",
       "cluster_theme": 1,
       "cluster_center": [
-        -1227.3,
-        1164.7
+        -1107.9,
+        1026.0
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -1288.3,
-        1222.5
+        -1165.1,
+        1079.0
       ],
       "neighbor_ids": [
         "hunter_a2",
@@ -5282,13 +5282,13 @@
       "cluster_id": "cluster_hunter_a",
       "cluster_theme": 1,
       "cluster_center": [
-        -1227.3,
-        1164.7
+        -1107.9,
+        1026.0
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -1359.4,
-        1290.0
+        -1243.6,
+        1151.7
       ],
       "neighbor_ids": [
         "hunter_an"
@@ -5322,8 +5322,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -522.8,
-        200.7
+        -557.1,
+        197.2
       ],
       "neighbor_ids": [
         "hunter_hub",
@@ -5357,8 +5357,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -597.8,
-        250.1
+        -596.0,
+        278.9
       ],
       "neighbor_ids": [
         "hunter_bp1",
@@ -5391,8 +5391,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -627.9,
-        160.1
+        -638.8,
+        158.3
       ],
       "neighbor_ids": [
         "hunter_bp1",
@@ -5425,8 +5425,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -698.0,
-        233.5
+        -677.7,
+        240.0
       ],
       "neighbor_ids": [
         "hunter_bd1a",
@@ -5461,8 +5461,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -773.3,
-        284.5
+        -768.2,
+        257.0
       ],
       "neighbor_ids": [
         "hunter_bm1",
@@ -5496,8 +5496,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -846.8,
-        338.7
+        -786.1,
+        345.2
       ],
       "neighbor_ids": [
         "hunter_bp2",
@@ -5530,8 +5530,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -884.1,
-        223.7
+        -835.6,
+        197.4
       ],
       "neighbor_ids": [
         "hunter_bp2",
@@ -5564,8 +5564,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -930.3,
-        372.1
+        -871.4,
+        373.8
       ],
       "neighbor_ids": [
         "hunter_bd2a",
@@ -5598,8 +5598,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -971.4,
-        245.8
+        -920.9,
+        226.0
       ],
       "neighbor_ids": [
         "hunter_bd2b",
@@ -5632,8 +5632,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -1037.8,
-        333.2
+        -938.8,
+        314.2
       ],
       "neighbor_ids": [
         "hunter_bd3a",
@@ -5668,8 +5668,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -1111.1,
-        391.3
+        -1026.4,
+        329.6
       ],
       "neighbor_ids": [
         "hunter_bm2",
@@ -5703,8 +5703,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -1185.8,
-        443.4
+        -1045.8,
+        419.5
       ],
       "neighbor_ids": [
         "hunter_bp3",
@@ -5737,8 +5737,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -1236.0,
-        274.0
+        -1094.6,
+        267.8
       ],
       "neighbor_ids": [
         "hunter_bp3",
@@ -5771,8 +5771,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -1268.3,
-        474.2
+        -1133.4,
+        447.6
       ],
       "neighbor_ids": [
         "hunter_bd4a",
@@ -5805,8 +5805,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -1321.9,
-        293.1
+        -1182.2,
+        295.9
       ],
       "neighbor_ids": [
         "hunter_bd4b",
@@ -5839,8 +5839,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -1382.6,
-        409.6
+        -1201.6,
+        385.8
       ],
       "neighbor_ids": [
         "hunter_bd5a",
@@ -5875,8 +5875,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -1452.9,
-        466.5
+        -1286.8,
+        398.3
       ],
       "neighbor_ids": [
         "hunter_bm3",
@@ -5905,13 +5905,13 @@
       "cluster_id": "cluster_hunter_b",
       "cluster_theme": 3,
       "cluster_center": [
-        -1622.3,
-        480.6
+        -1442.5,
+        446.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -1541.8,
-        456.7
+        -1368.0,
+        423.4
       ],
       "neighbor_ids": [
         "hunter_bp4",
@@ -5940,13 +5940,13 @@
       "cluster_id": "cluster_hunter_b",
       "cluster_theme": 3,
       "cluster_center": [
-        -1622.3,
-        480.6
+        -1442.5,
+        446.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -1598.4,
-        561.1
+        -1419.4,
+        521.0
       ],
       "neighbor_ids": [
         "hunter_b1",
@@ -5975,13 +5975,13 @@
       "cluster_id": "cluster_hunter_b",
       "cluster_theme": 3,
       "cluster_center": [
-        -1622.3,
-        480.6
+        -1442.5,
+        446.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -1646.2,
-        400.1
+        -1465.6,
+        372.0
       ],
       "neighbor_ids": [
         "hunter_b1",
@@ -6010,13 +6010,13 @@
       "cluster_id": "cluster_hunter_b",
       "cluster_theme": 3,
       "cluster_center": [
-        -1622.3,
-        480.6
+        -1442.5,
+        446.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -1702.9,
-        504.4
+        -1517.0,
+        469.6
       ],
       "neighbor_ids": [
         "hunter_b2",
@@ -6046,13 +6046,13 @@
       "cluster_id": "cluster_hunter_b",
       "cluster_theme": 3,
       "cluster_center": [
-        -1622.3,
-        480.6
+        -1442.5,
+        446.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -1796.8,
-        532.2
+        -1619.2,
+        501.2
       ],
       "neighbor_ids": [
         "hunter_bn"
@@ -6086,8 +6086,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        224.7,
-        -198.8
+        204.8,
+        -191.0
       ],
       "neighbor_ids": [
         "start_raider",
@@ -6120,8 +6120,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        285.7,
-        -301.0
+        260.5,
+        -269.8
       ],
       "neighbor_ids": [
         "raider_l1",
@@ -6156,8 +6156,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        350.9,
-        -474.3
+        278.0,
+        -369.0
       ],
       "neighbor_ids": [
         "raider_l2",
@@ -6191,8 +6191,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        284.5,
-        -95.2
+        267.8,
+        -81.9
       ],
       "neighbor_ids": [
         "start_raider",
@@ -6226,8 +6226,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        403.5,
-        -96.9
+        363.9,
+        -90.7
       ],
       "neighbor_ids": [
         "raider_r1",
@@ -6262,8 +6262,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        586.2,
-        -66.8
+        458.6,
+        -56.3
       ],
       "neighbor_ids": [
         "raider_r2",
@@ -6297,8 +6297,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        411.4,
-        -237.5
+        389.7,
+        -225.0
       ],
       "neighbor_ids": [
         "raider_l2",
@@ -6335,8 +6335,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        435.2,
-        -352.4
+        449.4,
+        -383.8
       ],
       "neighbor_ids": [
         "raider_hub",
@@ -6370,8 +6370,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        515.5,
-        -392.7
+        539.7,
+        -376.7
       ],
       "neighbor_ids": [
         "raider_ap1",
@@ -6404,8 +6404,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        452.6,
-        -463.8
+        456.5,
+        -474.1
       ],
       "neighbor_ids": [
         "raider_ap1",
@@ -6438,8 +6438,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        551.2,
-        -487.7
+        546.8,
+        -467.0
       ],
       "neighbor_ids": [
         "raider_ad1a",
@@ -6474,8 +6474,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        633.1,
-        -527.5
+        606.7,
+        -536.8
       ],
       "neighbor_ids": [
         "raider_am1",
@@ -6509,8 +6509,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        716.7,
-        -564.0
+        692.0,
+        -508.2
       ],
       "neighbor_ids": [
         "raider_ap2",
@@ -6543,8 +6543,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        635.8,
-        -653.8
+        588.8,
+        -625.0
       ],
       "neighbor_ids": [
         "raider_ap2",
@@ -6577,8 +6577,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        787.4,
-        -619.6
+        759.4,
+        -567.8
       ],
       "neighbor_ids": [
         "raider_ad2a",
@@ -6611,8 +6611,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        698.6,
-        -718.3
+        656.2,
+        -684.6
       ],
       "neighbor_ids": [
         "raider_ad2b",
@@ -6645,8 +6645,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        807.5,
-        -732.2
+        741.5,
+        -656.0
       ],
       "neighbor_ids": [
         "raider_ad3a",
@@ -6681,8 +6681,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        894.4,
-        -766.6
+        798.5,
+        -724.1
       ],
       "neighbor_ids": [
         "raider_am2",
@@ -6716,8 +6716,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        976.9,
-        -805.3
+        886.1,
+        -696.0
       ],
       "neighbor_ids": [
         "raider_ap3",
@@ -6750,8 +6750,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        855.3,
-        -933.4
+        779.1,
+        -814.0
       ],
       "neighbor_ids": [
         "raider_ap3",
@@ -6784,8 +6784,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        1044.8,
-        -861.2
+        954.3,
+        -757.8
       ],
       "neighbor_ids": [
         "raider_ad4a",
@@ -6818,8 +6818,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        914.7,
-        -998.3
+        847.3,
+        -875.8
       ],
       "neighbor_ids": [
         "raider_ad4b",
@@ -6852,8 +6852,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        1046.0,
-        -992.6
+        934.9,
+        -847.7
       ],
       "neighbor_ids": [
         "raider_ad5a",
@@ -6888,8 +6888,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        1130.5,
-        -1025.0
+        988.3,
+        -915.2
       ],
       "neighbor_ids": [
         "raider_am3",
@@ -6918,13 +6918,13 @@
       "cluster_id": "cluster_raider_a",
       "cluster_theme": 1,
       "cluster_center": [
-        1227.3,
-        -1164.7
+        1107.9,
+        -1026.0
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        1166.4,
-        -1106.9
+        1050.7,
+        -973.0
       ],
       "neighbor_ids": [
         "raider_ap4",
@@ -6953,13 +6953,13 @@
       "cluster_id": "cluster_raider_a",
       "cluster_theme": 1,
       "cluster_center": [
-        1227.3,
-        -1164.7
+        1107.9,
+        -1026.0
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        1285.1,
-        -1103.8
+        1160.9,
+        -968.8
       ],
       "neighbor_ids": [
         "raider_a1",
@@ -6987,13 +6987,13 @@
       "cluster_id": "cluster_raider_a",
       "cluster_theme": 1,
       "cluster_center": [
-        1227.3,
-        -1164.7
+        1107.9,
+        -1026.0
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        1169.5,
-        -1225.6
+        1054.9,
+        -1083.2
       ],
       "neighbor_ids": [
         "raider_a1",
@@ -7022,13 +7022,13 @@
       "cluster_id": "cluster_raider_a",
       "cluster_theme": 1,
       "cluster_center": [
-        1227.3,
-        -1164.7
+        1107.9,
+        -1026.0
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        1288.3,
-        -1222.5
+        1165.1,
+        -1079.0
       ],
       "neighbor_ids": [
         "raider_a2",
@@ -7058,13 +7058,13 @@
       "cluster_id": "cluster_raider_a",
       "cluster_theme": 1,
       "cluster_center": [
-        1227.3,
-        -1164.7
+        1107.9,
+        -1026.0
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        1359.4,
-        -1290.0
+        1243.6,
+        -1151.7
       ],
       "neighbor_ids": [
         "raider_an"
@@ -7098,8 +7098,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        522.8,
-        -200.7
+        557.1,
+        -197.2
       ],
       "neighbor_ids": [
         "raider_hub",
@@ -7133,8 +7133,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        597.8,
-        -250.1
+        596.0,
+        -278.9
       ],
       "neighbor_ids": [
         "raider_bp1",
@@ -7167,8 +7167,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        627.9,
-        -160.1
+        638.8,
+        -158.3
       ],
       "neighbor_ids": [
         "raider_bp1",
@@ -7201,8 +7201,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        698.0,
-        -233.5
+        677.7,
+        -240.0
       ],
       "neighbor_ids": [
         "raider_bd1a",
@@ -7237,8 +7237,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        773.3,
-        -284.5
+        768.2,
+        -257.0
       ],
       "neighbor_ids": [
         "raider_bm1",
@@ -7272,8 +7272,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        846.8,
-        -338.7
+        786.1,
+        -345.2
       ],
       "neighbor_ids": [
         "raider_bp2",
@@ -7306,8 +7306,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        884.1,
-        -223.7
+        835.6,
+        -197.4
       ],
       "neighbor_ids": [
         "raider_bp2",
@@ -7340,8 +7340,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        930.3,
-        -372.1
+        871.4,
+        -373.8
       ],
       "neighbor_ids": [
         "raider_bd2a",
@@ -7374,8 +7374,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        971.4,
-        -245.8
+        920.9,
+        -226.0
       ],
       "neighbor_ids": [
         "raider_bd2b",
@@ -7408,8 +7408,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        1037.8,
-        -333.2
+        938.8,
+        -314.2
       ],
       "neighbor_ids": [
         "raider_bd3a",
@@ -7444,8 +7444,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        1111.1,
-        -391.3
+        1026.4,
+        -329.6
       ],
       "neighbor_ids": [
         "raider_bm2",
@@ -7479,8 +7479,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        1185.8,
-        -443.4
+        1045.8,
+        -419.5
       ],
       "neighbor_ids": [
         "raider_bp3",
@@ -7513,8 +7513,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        1236.0,
-        -274.0
+        1094.6,
+        -267.8
       ],
       "neighbor_ids": [
         "raider_bp3",
@@ -7547,8 +7547,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        1268.3,
-        -474.2
+        1133.4,
+        -447.6
       ],
       "neighbor_ids": [
         "raider_bd4a",
@@ -7581,8 +7581,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        1321.9,
-        -293.1
+        1182.2,
+        -295.9
       ],
       "neighbor_ids": [
         "raider_bd4b",
@@ -7615,8 +7615,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        1382.6,
-        -409.6
+        1201.6,
+        -385.8
       ],
       "neighbor_ids": [
         "raider_bd5a",
@@ -7651,8 +7651,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        1452.9,
-        -466.5
+        1286.8,
+        -398.3
       ],
       "neighbor_ids": [
         "raider_bm3",
@@ -7681,13 +7681,13 @@
       "cluster_id": "cluster_raider_b",
       "cluster_theme": 3,
       "cluster_center": [
-        1622.3,
-        -480.6
+        1442.5,
+        -446.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        1541.8,
-        -456.7
+        1368.0,
+        -423.4
       ],
       "neighbor_ids": [
         "raider_bp4",
@@ -7716,13 +7716,13 @@
       "cluster_id": "cluster_raider_b",
       "cluster_theme": 3,
       "cluster_center": [
-        1622.3,
-        -480.6
+        1442.5,
+        -446.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        1598.4,
-        -561.1
+        1419.4,
+        -521.0
       ],
       "neighbor_ids": [
         "raider_b1",
@@ -7751,13 +7751,13 @@
       "cluster_id": "cluster_raider_b",
       "cluster_theme": 3,
       "cluster_center": [
-        1622.3,
-        -480.6
+        1442.5,
+        -446.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        1646.2,
-        -400.1
+        1465.6,
+        -372.0
       ],
       "neighbor_ids": [
         "raider_b1",
@@ -7786,13 +7786,13 @@
       "cluster_id": "cluster_raider_b",
       "cluster_theme": 3,
       "cluster_center": [
-        1622.3,
-        -480.6
+        1442.5,
+        -446.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        1702.9,
-        -504.4
+        1517.0,
+        -469.6
       ],
       "neighbor_ids": [
         "raider_b2",
@@ -7822,13 +7822,13 @@
       "cluster_id": "cluster_raider_b",
       "cluster_theme": 3,
       "cluster_center": [
-        1622.3,
-        -480.6
+        1442.5,
+        -446.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        1796.8,
-        -532.2
+        1619.2,
+        -501.2
       ],
       "neighbor_ids": [
         "raider_bn"
@@ -7862,8 +7862,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        284.5,
-        95.2
+        267.8,
+        81.9
       ],
       "neighbor_ids": [
         "start_breacher",
@@ -7896,8 +7896,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        403.5,
-        96.9
+        363.9,
+        90.7
       ],
       "neighbor_ids": [
         "breacher_l1",
@@ -7932,8 +7932,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        586.2,
-        66.8
+        458.6,
+        56.3
       ],
       "neighbor_ids": [
         "breacher_l2",
@@ -7966,8 +7966,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        224.7,
-        198.8
+        204.8,
+        191.0
       ],
       "neighbor_ids": [
         "start_breacher",
@@ -8000,8 +8000,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        285.7,
-        301.0
+        260.5,
+        269.8
       ],
       "neighbor_ids": [
         "breacher_r1",
@@ -8036,8 +8036,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        350.9,
-        474.3
+        278.0,
+        369.0
       ],
       "neighbor_ids": [
         "breacher_r2",
@@ -8071,8 +8071,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        411.4,
-        237.5
+        389.7,
+        225.0
       ],
       "neighbor_ids": [
         "breacher_l2",
@@ -8109,8 +8109,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        522.8,
-        200.7
+        557.1,
+        197.2
       ],
       "neighbor_ids": [
         "breacher_hub",
@@ -8144,8 +8144,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        597.8,
-        250.1
+        596.0,
+        278.9
       ],
       "neighbor_ids": [
         "breacher_ap1",
@@ -8178,8 +8178,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        627.9,
-        160.1
+        638.8,
+        158.3
       ],
       "neighbor_ids": [
         "breacher_ap1",
@@ -8212,8 +8212,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        698.0,
-        233.5
+        677.7,
+        240.0
       ],
       "neighbor_ids": [
         "breacher_ad1a",
@@ -8248,8 +8248,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        773.3,
-        284.5
+        768.2,
+        257.0
       ],
       "neighbor_ids": [
         "breacher_am1",
@@ -8283,8 +8283,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        846.8,
-        338.7
+        786.1,
+        345.2
       ],
       "neighbor_ids": [
         "breacher_ap2",
@@ -8317,8 +8317,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        884.1,
-        223.7
+        835.6,
+        197.4
       ],
       "neighbor_ids": [
         "breacher_ap2",
@@ -8351,8 +8351,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        930.3,
-        372.1
+        871.4,
+        373.8
       ],
       "neighbor_ids": [
         "breacher_ad2a",
@@ -8385,8 +8385,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        971.4,
-        245.8
+        920.9,
+        226.0
       ],
       "neighbor_ids": [
         "breacher_ad2b",
@@ -8419,8 +8419,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        1037.8,
-        333.2
+        938.8,
+        314.2
       ],
       "neighbor_ids": [
         "breacher_ad3a",
@@ -8455,8 +8455,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        1111.1,
-        391.3
+        1026.4,
+        329.6
       ],
       "neighbor_ids": [
         "breacher_am2",
@@ -8490,8 +8490,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        1185.8,
-        443.4
+        1045.8,
+        419.5
       ],
       "neighbor_ids": [
         "breacher_ap3",
@@ -8524,8 +8524,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        1236.0,
-        274.0
+        1094.6,
+        267.8
       ],
       "neighbor_ids": [
         "breacher_ap3",
@@ -8558,8 +8558,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        1268.3,
-        474.2
+        1133.4,
+        447.6
       ],
       "neighbor_ids": [
         "breacher_ad4a",
@@ -8592,8 +8592,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        1321.9,
-        293.1
+        1182.2,
+        295.9
       ],
       "neighbor_ids": [
         "breacher_ad4b",
@@ -8626,8 +8626,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        1382.6,
-        409.6
+        1201.6,
+        385.8
       ],
       "neighbor_ids": [
         "breacher_ad5a",
@@ -8662,8 +8662,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        1452.9,
-        466.5
+        1286.8,
+        398.3
       ],
       "neighbor_ids": [
         "breacher_am3",
@@ -8692,13 +8692,13 @@
       "cluster_id": "cluster_breacher_a",
       "cluster_theme": 1,
       "cluster_center": [
-        1622.3,
-        480.6
+        1442.5,
+        446.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        1541.8,
-        456.7
+        1368.0,
+        423.4
       ],
       "neighbor_ids": [
         "breacher_ap4",
@@ -8727,13 +8727,13 @@
       "cluster_id": "cluster_breacher_a",
       "cluster_theme": 1,
       "cluster_center": [
-        1622.3,
-        480.6
+        1442.5,
+        446.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        1598.4,
-        561.1
+        1419.4,
+        521.0
       ],
       "neighbor_ids": [
         "breacher_a1",
@@ -8761,13 +8761,13 @@
       "cluster_id": "cluster_breacher_a",
       "cluster_theme": 1,
       "cluster_center": [
-        1622.3,
-        480.6
+        1442.5,
+        446.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        1646.2,
-        400.1
+        1465.6,
+        372.0
       ],
       "neighbor_ids": [
         "breacher_a1",
@@ -8796,13 +8796,13 @@
       "cluster_id": "cluster_breacher_a",
       "cluster_theme": 1,
       "cluster_center": [
-        1622.3,
-        480.6
+        1442.5,
+        446.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        1702.9,
-        504.4
+        1517.0,
+        469.6
       ],
       "neighbor_ids": [
         "breacher_a2",
@@ -8832,13 +8832,13 @@
       "cluster_id": "cluster_breacher_a",
       "cluster_theme": 1,
       "cluster_center": [
-        1622.3,
-        480.6
+        1442.5,
+        446.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        1796.8,
-        532.2
+        1619.2,
+        501.2
       ],
       "neighbor_ids": [
         "breacher_an"
@@ -8872,8 +8872,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        435.2,
-        352.4
+        449.4,
+        383.8
       ],
       "neighbor_ids": [
         "breacher_hub",
@@ -8907,8 +8907,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        515.5,
-        392.7
+        539.7,
+        376.7
       ],
       "neighbor_ids": [
         "breacher_bp1",
@@ -8941,8 +8941,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        452.6,
-        463.8
+        456.5,
+        474.1
       ],
       "neighbor_ids": [
         "breacher_bp1",
@@ -8975,8 +8975,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        551.2,
-        487.7
+        546.8,
+        467.0
       ],
       "neighbor_ids": [
         "breacher_bd1a",
@@ -9011,8 +9011,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        633.1,
-        527.5
+        606.7,
+        536.8
       ],
       "neighbor_ids": [
         "breacher_bm1",
@@ -9046,8 +9046,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        716.7,
-        564.0
+        692.0,
+        508.2
       ],
       "neighbor_ids": [
         "breacher_bp2",
@@ -9080,8 +9080,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        635.8,
-        653.8
+        588.8,
+        625.0
       ],
       "neighbor_ids": [
         "breacher_bp2",
@@ -9114,8 +9114,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        787.4,
-        619.6
+        759.4,
+        567.8
       ],
       "neighbor_ids": [
         "breacher_bd2a",
@@ -9148,8 +9148,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        698.6,
-        718.3
+        656.2,
+        684.6
       ],
       "neighbor_ids": [
         "breacher_bd2b",
@@ -9182,8 +9182,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        807.5,
-        732.2
+        741.5,
+        656.0
       ],
       "neighbor_ids": [
         "breacher_bd3a",
@@ -9218,8 +9218,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        894.4,
-        766.6
+        798.5,
+        724.1
       ],
       "neighbor_ids": [
         "breacher_bm2",
@@ -9253,8 +9253,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        976.9,
-        805.3
+        886.1,
+        696.0
       ],
       "neighbor_ids": [
         "breacher_bp3",
@@ -9287,8 +9287,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        855.3,
-        933.4
+        779.1,
+        814.0
       ],
       "neighbor_ids": [
         "breacher_bp3",
@@ -9321,8 +9321,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        1044.8,
-        861.2
+        954.3,
+        757.8
       ],
       "neighbor_ids": [
         "breacher_bd4a",
@@ -9355,8 +9355,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        914.7,
-        998.3
+        847.3,
+        875.8
       ],
       "neighbor_ids": [
         "breacher_bd4b",
@@ -9389,8 +9389,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        1046.0,
-        992.6
+        934.9,
+        847.7
       ],
       "neighbor_ids": [
         "breacher_bd5a",
@@ -9425,8 +9425,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        1130.5,
-        1025.0
+        988.3,
+        915.2
       ],
       "neighbor_ids": [
         "breacher_bm3",
@@ -9455,13 +9455,13 @@
       "cluster_id": "cluster_breacher_b",
       "cluster_theme": 2,
       "cluster_center": [
-        1227.3,
-        1164.7
+        1107.9,
+        1026.0
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        1166.4,
-        1106.9
+        1050.7,
+        973.0
       ],
       "neighbor_ids": [
         "breacher_bp4",
@@ -9490,13 +9490,13 @@
       "cluster_id": "cluster_breacher_b",
       "cluster_theme": 2,
       "cluster_center": [
-        1227.3,
-        1164.7
+        1107.9,
+        1026.0
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        1285.1,
-        1103.8
+        1160.9,
+        968.8
       ],
       "neighbor_ids": [
         "breacher_b1",
@@ -9524,13 +9524,13 @@
       "cluster_id": "cluster_breacher_b",
       "cluster_theme": 2,
       "cluster_center": [
-        1227.3,
-        1164.7
+        1107.9,
+        1026.0
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        1169.5,
-        1225.6
+        1054.9,
+        1083.2
       ],
       "neighbor_ids": [
         "breacher_b1",
@@ -9559,13 +9559,13 @@
       "cluster_id": "cluster_breacher_b",
       "cluster_theme": 2,
       "cluster_center": [
-        1227.3,
-        1164.7
+        1107.9,
+        1026.0
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        1288.3,
-        1222.5
+        1165.1,
+        1079.0
       ],
       "neighbor_ids": [
         "breacher_b2",
@@ -9595,13 +9595,13 @@
       "cluster_id": "cluster_breacher_b",
       "cluster_theme": 2,
       "cluster_center": [
-        1227.3,
-        1164.7
+        1107.9,
+        1026.0
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        1359.4,
-        1290.0
+        1243.6,
+        1151.7
       ],
       "neighbor_ids": [
         "breacher_bn"
@@ -9635,8 +9635,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        59.8,
-        294.0
+        63.0,
+        272.8
       ],
       "neighbor_ids": [
         "start_gunslinger",
@@ -9669,8 +9669,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        117.9,
-        397.9
+        103.4,
+        360.5
       ],
       "neighbor_ids": [
         "gunslinger_l1",
@@ -9705,8 +9705,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        235.3,
-        541.1
+        180.5,
+        425.3
       ],
       "neighbor_ids": [
         "gunslinger_l2",
@@ -9740,8 +9740,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -59.8,
-        294.0
+        -63.0,
+        272.8
       ],
       "neighbor_ids": [
         "start_gunslinger",
@@ -9774,8 +9774,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -117.9,
-        397.9
+        -103.4,
+        360.5
       ],
       "neighbor_ids": [
         "gunslinger_r1",
@@ -9810,8 +9810,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -235.3,
-        541.1
+        -180.5,
+        425.3
       ],
       "neighbor_ids": [
         "gunslinger_r2",
@@ -9846,7 +9846,7 @@
       "cluster_radius": 0.0,
       "graph_pos": [
         0.0,
-        475.0
+        450.0
       ],
       "neighbor_ids": [
         "gunslinger_l2",
@@ -9883,8 +9883,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        87.6,
-        553.1
+        107.7,
+        581.1
       ],
       "neighbor_ids": [
         "gunslinger_hub",
@@ -9918,8 +9918,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        82.3,
-        642.7
+        56.5,
+        655.7
       ],
       "neighbor_ids": [
         "gunslinger_ap1",
@@ -9952,8 +9952,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        175.3,
-        623.8
+        182.3,
+        632.3
       ],
       "neighbor_ids": [
         "gunslinger_ap1",
@@ -9986,8 +9986,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        146.7,
-        721.2
+        131.1,
+        706.9
       ],
       "neighbor_ids": [
         "gunslinger_ad1a",
@@ -10022,8 +10022,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        140.3,
-        812.0
+        161.5,
+        793.7
       ],
       "neighbor_ids": [
         "gunslinger_am1",
@@ -10057,8 +10057,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        130.1,
-        902.7
+        94.1,
+        853.3
       ],
       "neighbor_ids": [
         "gunslinger_ap2",
@@ -10091,8 +10091,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        248.3,
-        877.5
+        246.8,
+        822.3
       ],
       "neighbor_ids": [
         "gunslinger_ap2",
@@ -10125,8 +10125,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        142.9,
-        991.8
+        112.0,
+        941.5
       ],
       "neighbor_ids": [
         "gunslinger_ad2a",
@@ -10159,8 +10159,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        272.8,
-        964.1
+        264.7,
+        910.5
       ],
       "neighbor_ids": [
         "gunslinger_ad2b",
@@ -10193,8 +10193,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        230.3,
-        1065.4
+        197.3,
+        970.1
       ],
       "neighbor_ids": [
         "gunslinger_ad3a",
@@ -10229,8 +10229,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        216.7,
-        1157.9
+        227.9,
+        1053.7
       ],
       "neighbor_ids": [
         "gunslinger_am2",
@@ -10264,8 +10264,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        209.0,
-        1248.6
+        159.7,
+        1115.5
       ],
       "neighbor_ids": [
         "gunslinger_ap3",
@@ -10298,8 +10298,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        380.7,
-        1207.4
+        315.5,
+        1081.8
       ],
       "neighbor_ids": [
         "gunslinger_ap3",
@@ -10332,8 +10332,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        223.5,
-        1335.4
+        179.1,
+        1205.4
       ],
       "neighbor_ids": [
         "gunslinger_ad4a",
@@ -10366,8 +10366,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        407.2,
-        1291.3
+        334.9,
+        1171.7
       ],
       "neighbor_ids": [
         "gunslinger_ad4b",
@@ -10400,8 +10400,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        336.6,
-        1402.2
+        266.7,
+        1233.5
       ],
       "neighbor_ids": [
         "gunslinger_ad5a",
@@ -10436,8 +10436,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        322.5,
-        1491.5
+        298.4,
+        1313.5
       ],
       "neighbor_ids": [
         "gunslinger_am3",
@@ -10466,13 +10466,13 @@
       "cluster_id": "cluster_gunslinger_a",
       "cluster_theme": 1,
       "cluster_center": [
-        395.0,
-        1645.2
+        334.5,
+        1472.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        375.4,
-        1563.6
+        317.2,
+        1396.4
       ],
       "neighbor_ids": [
         "gunslinger_ap4",
@@ -10501,13 +10501,13 @@
       "cluster_id": "cluster_gunslinger_a",
       "cluster_theme": 1,
       "cluster_center": [
-        395.0,
-        1645.2
+        334.5,
+        1472.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        313.3,
-        1664.8
+        258.4,
+        1489.8
       ],
       "neighbor_ids": [
         "gunslinger_a1",
@@ -10535,13 +10535,13 @@
       "cluster_id": "cluster_gunslinger_a",
       "cluster_theme": 1,
       "cluster_center": [
-        395.0,
-        1645.2
+        334.5,
+        1472.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        476.7,
-        1625.6
+        410.6,
+        1455.2
       ],
       "neighbor_ids": [
         "gunslinger_a1",
@@ -10570,13 +10570,13 @@
       "cluster_id": "cluster_gunslinger_a",
       "cluster_theme": 1,
       "cluster_center": [
-        395.0,
-        1645.2
+        334.5,
+        1472.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        414.6,
-        1726.9
+        351.8,
+        1548.6
       ],
       "neighbor_ids": [
         "gunslinger_a2",
@@ -10606,13 +10606,13 @@
       "cluster_id": "cluster_gunslinger_a",
       "cluster_theme": 1,
       "cluster_center": [
-        395.0,
-        1645.2
+        334.5,
+        1472.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        437.5,
-        1822.2
+        375.5,
+        1652.9
       ],
       "neighbor_ids": [
         "gunslinger_an"
@@ -10646,8 +10646,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -87.6,
-        553.1
+        -107.7,
+        581.1
       ],
       "neighbor_ids": [
         "gunslinger_hub",
@@ -10681,8 +10681,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -82.3,
-        642.7
+        -56.5,
+        655.7
       ],
       "neighbor_ids": [
         "gunslinger_bp1",
@@ -10715,8 +10715,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -175.3,
-        623.8
+        -182.3,
+        632.3
       ],
       "neighbor_ids": [
         "gunslinger_bp1",
@@ -10749,8 +10749,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -146.7,
-        721.2
+        -131.1,
+        706.9
       ],
       "neighbor_ids": [
         "gunslinger_bd1a",
@@ -10785,8 +10785,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -140.3,
-        812.0
+        -161.5,
+        793.7
       ],
       "neighbor_ids": [
         "gunslinger_bm1",
@@ -10820,8 +10820,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -130.1,
-        902.7
+        -94.1,
+        853.3
       ],
       "neighbor_ids": [
         "gunslinger_bp2",
@@ -10854,8 +10854,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -248.3,
-        877.5
+        -246.8,
+        822.3
       ],
       "neighbor_ids": [
         "gunslinger_bp2",
@@ -10888,8 +10888,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -142.9,
-        991.8
+        -112.0,
+        941.5
       ],
       "neighbor_ids": [
         "gunslinger_bd2a",
@@ -10922,8 +10922,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -272.8,
-        964.1
+        -264.7,
+        910.5
       ],
       "neighbor_ids": [
         "gunslinger_bd2b",
@@ -10956,8 +10956,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -230.3,
-        1065.4
+        -197.3,
+        970.1
       ],
       "neighbor_ids": [
         "gunslinger_bd3a",
@@ -10992,8 +10992,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -216.7,
-        1157.9
+        -227.9,
+        1053.7
       ],
       "neighbor_ids": [
         "gunslinger_bm2",
@@ -11027,8 +11027,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -209.0,
-        1248.6
+        -159.7,
+        1115.5
       ],
       "neighbor_ids": [
         "gunslinger_bp3",
@@ -11061,8 +11061,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -380.7,
-        1207.4
+        -315.5,
+        1081.8
       ],
       "neighbor_ids": [
         "gunslinger_bp3",
@@ -11095,8 +11095,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -223.5,
-        1335.4
+        -179.1,
+        1205.4
       ],
       "neighbor_ids": [
         "gunslinger_bd4a",
@@ -11129,8 +11129,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -407.2,
-        1291.3
+        -334.9,
+        1171.7
       ],
       "neighbor_ids": [
         "gunslinger_bd4b",
@@ -11163,8 +11163,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -336.6,
-        1402.2
+        -266.7,
+        1233.5
       ],
       "neighbor_ids": [
         "gunslinger_bd5a",
@@ -11199,8 +11199,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -322.5,
-        1491.5
+        -298.4,
+        1313.5
       ],
       "neighbor_ids": [
         "gunslinger_bm3",
@@ -11229,13 +11229,13 @@
       "cluster_id": "cluster_gunslinger_b",
       "cluster_theme": 3,
       "cluster_center": [
-        -395.0,
-        1645.2
+        -334.5,
+        1472.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -375.4,
-        1563.6
+        -317.2,
+        1396.4
       ],
       "neighbor_ids": [
         "gunslinger_bp4",
@@ -11264,13 +11264,13 @@
       "cluster_id": "cluster_gunslinger_b",
       "cluster_theme": 3,
       "cluster_center": [
-        -395.0,
-        1645.2
+        -334.5,
+        1472.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -313.3,
-        1664.8
+        -258.4,
+        1489.8
       ],
       "neighbor_ids": [
         "gunslinger_b1",
@@ -11299,13 +11299,13 @@
       "cluster_id": "cluster_gunslinger_b",
       "cluster_theme": 3,
       "cluster_center": [
-        -395.0,
-        1645.2
+        -334.5,
+        1472.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -476.7,
-        1625.6
+        -410.6,
+        1455.2
       ],
       "neighbor_ids": [
         "gunslinger_b1",
@@ -11334,13 +11334,13 @@
       "cluster_id": "cluster_gunslinger_b",
       "cluster_theme": 3,
       "cluster_center": [
-        -395.0,
-        1645.2
+        -334.5,
+        1472.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -414.6,
-        1726.9
+        -351.8,
+        1548.6
       ],
       "neighbor_ids": [
         "gunslinger_b2",
@@ -11370,13 +11370,13 @@
       "cluster_id": "cluster_gunslinger_b",
       "cluster_theme": 3,
       "cluster_center": [
-        -395.0,
-        1645.2
+        -334.5,
+        1472.5
       ],
-      "cluster_radius": 84.0,
+      "cluster_radius": 78.0,
       "graph_pos": [
-        -437.5,
-        1822.2
+        -375.5,
+        1652.9
       ],
       "neighbor_ids": [
         "gunslinger_bn"
@@ -11410,8 +11410,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -496.5,
-        -696.1
+        -363.8,
+        -504.5
       ],
       "neighbor_ids": [
         "hex2_5",
@@ -11444,8 +11444,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -354.6,
-        -778.0
+        -255.0,
+        -567.3
       ],
       "neighbor_ids": [
         "hex2_5",
@@ -11473,13 +11473,13 @@
       "cluster_id": "cluster_zone_dist",
       "cluster_theme": 1,
       "cluster_center": [
-        -527.5,
-        -913.7
+        -405.0,
+        -701.5
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        -490.5,
-        -849.6
+        -369.0,
+        -639.1
       ],
       "neighbor_ids": [
         "zone_dist_l",
@@ -11510,13 +11510,13 @@
       "cluster_id": "cluster_zone_dist",
       "cluster_theme": 1,
       "cluster_center": [
-        -527.5,
-        -913.7
+        -405.0,
+        -701.5
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        -591.6,
-        -876.7
+        -467.4,
+        -665.5
       ],
       "neighbor_ids": [
         "zone_dist_a1",
@@ -11545,13 +11545,13 @@
       "cluster_id": "cluster_zone_dist",
       "cluster_theme": 1,
       "cluster_center": [
-        -527.5,
-        -913.7
+        -405.0,
+        -701.5
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        -463.4,
-        -950.7
+        -342.6,
+        -737.5
       ],
       "neighbor_ids": [
         "zone_dist_a1",
@@ -11580,13 +11580,13 @@
       "cluster_id": "cluster_zone_dist",
       "cluster_theme": 1,
       "cluster_center": [
-        -527.5,
-        -913.7
+        -405.0,
+        -701.5
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        -564.5,
-        -977.7
+        -441.0,
+        -763.9
       ],
       "neighbor_ids": [
         "zone_dist_a2",
@@ -11616,13 +11616,13 @@
       "cluster_id": "cluster_zone_dist",
       "cluster_theme": 1,
       "cluster_center": [
-        -527.5,
-        -913.7
+        -405.0,
+        -701.5
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        -617.5,
-        -1069.5
+        -495.0,
+        -857.4
       ],
       "neighbor_ids": [
         "zone_dist_an"
@@ -11655,8 +11655,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -354.6,
-        778.0
+        -255.0,
+        567.3
       ],
       "neighbor_ids": [
         "hex2_3",
@@ -11689,8 +11689,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -496.5,
-        696.1
+        -363.8,
+        504.5
       ],
       "neighbor_ids": [
         "hex2_3",
@@ -11718,13 +11718,13 @@
       "cluster_id": "cluster_zone_mob",
       "cluster_theme": 3,
       "cluster_center": [
-        -527.5,
-        913.7
+        -405.0,
+        701.5
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        -490.5,
-        849.6
+        -369.0,
+        639.1
       ],
       "neighbor_ids": [
         "zone_mob_l",
@@ -11755,13 +11755,13 @@
       "cluster_id": "cluster_zone_mob",
       "cluster_theme": 3,
       "cluster_center": [
-        -527.5,
-        913.7
+        -405.0,
+        701.5
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        -463.4,
-        950.7
+        -342.6,
+        737.5
       ],
       "neighbor_ids": [
         "zone_mob_a1",
@@ -11789,13 +11789,13 @@
       "cluster_id": "cluster_zone_mob",
       "cluster_theme": 3,
       "cluster_center": [
-        -527.5,
-        913.7
+        -405.0,
+        701.5
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        -591.6,
-        876.7
+        -467.4,
+        665.5
       ],
       "neighbor_ids": [
         "zone_mob_a1",
@@ -11824,13 +11824,13 @@
       "cluster_id": "cluster_zone_mob",
       "cluster_theme": 3,
       "cluster_center": [
-        -527.5,
-        913.7
+        -405.0,
+        701.5
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        -564.5,
-        977.7
+        -441.0,
+        763.9
       ],
       "neighbor_ids": [
         "zone_mob_a2",
@@ -11860,13 +11860,13 @@
       "cluster_id": "cluster_zone_mob",
       "cluster_theme": 3,
       "cluster_center": [
-        -527.5,
-        913.7
+        -405.0,
+        701.5
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        -617.5,
-        1069.5
+        -495.0,
+        857.4
       ],
       "neighbor_ids": [
         "zone_mob_an"
@@ -11900,8 +11900,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -851.1,
-        81.9
+        -618.8,
+        62.9
       ],
       "neighbor_ids": [
         "hex2_4",
@@ -11934,8 +11934,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        -851.1,
-        -81.9
+        -618.8,
+        -62.9
       ],
       "neighbor_ids": [
         "hex2_4",
@@ -11963,13 +11963,13 @@
       "cluster_id": "cluster_zone_med",
       "cluster_theme": 4,
       "cluster_center": [
-        -1055.0,
+        -810.0,
         0.0
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        -981.0,
-        0.0
+        -738.0,
+        -0.0
       ],
       "neighbor_ids": [
         "zone_med_l",
@@ -12000,13 +12000,13 @@
       "cluster_id": "cluster_zone_med",
       "cluster_theme": 4,
       "cluster_center": [
-        -1055.0,
+        -810.0,
         0.0
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        -1055.0,
-        74.0
+        -810.0,
+        72.0
       ],
       "neighbor_ids": [
         "zone_med_a1",
@@ -12034,13 +12034,13 @@
       "cluster_id": "cluster_zone_med",
       "cluster_theme": 4,
       "cluster_center": [
-        -1055.0,
+        -810.0,
         0.0
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        -1055.0,
-        -74.0
+        -810.0,
+        -72.0
       ],
       "neighbor_ids": [
         "zone_med_a1",
@@ -12068,12 +12068,12 @@
       "cluster_id": "cluster_zone_med",
       "cluster_theme": 4,
       "cluster_center": [
-        -1055.0,
+        -810.0,
         0.0
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        -1129.0,
+        -882.0,
         0.0
       ],
       "neighbor_ids": [
@@ -12104,12 +12104,12 @@
       "cluster_id": "cluster_zone_med",
       "cluster_theme": 4,
       "cluster_center": [
-        -1055.0,
+        -810.0,
         0.0
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        -1235.0,
+        -990.0,
         0.0
       ],
       "neighbor_ids": [
@@ -12143,8 +12143,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        851.1,
-        -81.9
+        618.8,
+        -62.9
       ],
       "neighbor_ids": [
         "hex2_1",
@@ -12177,8 +12177,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        851.1,
-        81.9
+        618.8,
+        62.9
       ],
       "neighbor_ids": [
         "hex2_1",
@@ -12206,12 +12206,12 @@
       "cluster_id": "cluster_zone_mel",
       "cluster_theme": 1,
       "cluster_center": [
-        1055.0,
+        810.0,
         0.0
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        981.0,
+        738.0,
         0.0
       ],
       "neighbor_ids": [
@@ -12243,13 +12243,13 @@
       "cluster_id": "cluster_zone_mel",
       "cluster_theme": 1,
       "cluster_center": [
-        1055.0,
+        810.0,
         0.0
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        1055.0,
-        -74.0
+        810.0,
+        -72.0
       ],
       "neighbor_ids": [
         "zone_mel_a1",
@@ -12278,13 +12278,13 @@
       "cluster_id": "cluster_zone_mel",
       "cluster_theme": 1,
       "cluster_center": [
-        1055.0,
+        810.0,
         0.0
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        1055.0,
-        74.0
+        810.0,
+        72.0
       ],
       "neighbor_ids": [
         "zone_mel_a1",
@@ -12313,12 +12313,12 @@
       "cluster_id": "cluster_zone_mel",
       "cluster_theme": 1,
       "cluster_center": [
-        1055.0,
+        810.0,
         0.0
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        1129.0,
+        882.0,
         0.0
       ],
       "neighbor_ids": [
@@ -12349,12 +12349,12 @@
       "cluster_id": "cluster_zone_mel",
       "cluster_theme": 1,
       "cluster_center": [
-        1055.0,
+        810.0,
         0.0
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        1235.0,
+        990.0,
         0.0
       ],
       "neighbor_ids": [
@@ -12389,8 +12389,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        496.5,
-        696.1
+        363.8,
+        504.5
       ],
       "neighbor_ids": [
         "hex2_2",
@@ -12423,8 +12423,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        354.6,
-        778.0
+        255.0,
+        567.3
       ],
       "neighbor_ids": [
         "hex2_2",
@@ -12452,13 +12452,13 @@
       "cluster_id": "cluster_zone_res",
       "cluster_theme": 2,
       "cluster_center": [
-        527.5,
-        913.7
+        405.0,
+        701.5
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        490.5,
-        849.6
+        369.0,
+        639.1
       ],
       "neighbor_ids": [
         "zone_res_l",
@@ -12489,13 +12489,13 @@
       "cluster_id": "cluster_zone_res",
       "cluster_theme": 2,
       "cluster_center": [
-        527.5,
-        913.7
+        405.0,
+        701.5
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        591.6,
-        876.7
+        467.4,
+        665.5
       ],
       "neighbor_ids": [
         "zone_res_a1",
@@ -12523,13 +12523,13 @@
       "cluster_id": "cluster_zone_res",
       "cluster_theme": 2,
       "cluster_center": [
-        527.5,
-        913.7
+        405.0,
+        701.5
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        463.4,
-        950.7
+        342.6,
+        737.5
       ],
       "neighbor_ids": [
         "zone_res_a1",
@@ -12558,13 +12558,13 @@
       "cluster_id": "cluster_zone_res",
       "cluster_theme": 2,
       "cluster_center": [
-        527.5,
-        913.7
+        405.0,
+        701.5
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        564.5,
-        977.7
+        441.0,
+        763.9
       ],
       "neighbor_ids": [
         "zone_res_a2",
@@ -12594,13 +12594,13 @@
       "cluster_id": "cluster_zone_res",
       "cluster_theme": 2,
       "cluster_center": [
-        527.5,
-        913.7
+        405.0,
+        701.5
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        617.5,
-        1069.5
+        495.0,
+        857.4
       ],
       "neighbor_ids": [
         "zone_res_an"
@@ -12633,8 +12633,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        354.6,
-        -778.0
+        255.0,
+        -567.3
       ],
       "neighbor_ids": [
         "hex2_0",
@@ -12667,8 +12667,8 @@
       ],
       "cluster_radius": 0.0,
       "graph_pos": [
-        496.5,
-        -696.1
+        363.8,
+        -504.5
       ],
       "neighbor_ids": [
         "hex2_0",
@@ -12696,13 +12696,13 @@
       "cluster_id": "cluster_zone_mec",
       "cluster_theme": 4,
       "cluster_center": [
-        527.5,
-        -913.7
+        405.0,
+        -701.5
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        490.5,
-        -849.6
+        369.0,
+        -639.1
       ],
       "neighbor_ids": [
         "zone_mec_l",
@@ -12733,13 +12733,13 @@
       "cluster_id": "cluster_zone_mec",
       "cluster_theme": 4,
       "cluster_center": [
-        527.5,
-        -913.7
+        405.0,
+        -701.5
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        463.4,
-        -950.7
+        342.6,
+        -737.5
       ],
       "neighbor_ids": [
         "zone_mec_a1",
@@ -12767,13 +12767,13 @@
       "cluster_id": "cluster_zone_mec",
       "cluster_theme": 4,
       "cluster_center": [
-        527.5,
-        -913.7
+        405.0,
+        -701.5
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        591.6,
-        -876.7
+        467.4,
+        -665.5
       ],
       "neighbor_ids": [
         "zone_mec_a1",
@@ -12802,13 +12802,13 @@
       "cluster_id": "cluster_zone_mec",
       "cluster_theme": 4,
       "cluster_center": [
-        527.5,
-        -913.7
+        405.0,
+        -701.5
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        564.5,
-        -977.7
+        441.0,
+        -763.9
       ],
       "neighbor_ids": [
         "zone_mec_a2",
@@ -12838,13 +12838,13 @@
       "cluster_id": "cluster_zone_mec",
       "cluster_theme": 4,
       "cluster_center": [
-        527.5,
-        -913.7
+        405.0,
+        -701.5
       ],
-      "cluster_radius": 74.0,
+      "cluster_radius": 72.0,
       "graph_pos": [
-        617.5,
-        -1069.5
+        495.0,
+        -857.4
       ],
       "neighbor_ids": [
         "zone_mec_an"

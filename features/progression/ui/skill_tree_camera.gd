@@ -70,7 +70,7 @@ func center_on_start(
 ) -> void:
 	var view_h: float = maxf(260.0, viewport_size.y)
 	var height_ref: float = layout_cfg.start_focus_height_ref if layout_cfg != null else 1620.0
-	var arm_r: float = layout_cfg.arm_radius if layout_cfg != null else 1900.0
+	var arm_r: float = layout_cfg.arm_radius if layout_cfg != null else 1720.0
 	if start_node == null:
 		if nodes.is_empty():
 			fit_tree(nodes, viewport_size)
@@ -82,9 +82,9 @@ func center_on_start(
 
 	if start_node.graph_pos.length() < 450.0 and not start_node.graph_pos.is_zero_approx():
 		var sector_dir: Vector2 = start_node.graph_pos.normalized()
-		var active_span: float = maxf(height_ref, arm_r * 1.16)
+		var active_span: float = maxf(height_ref, arm_r * 1.18)
 		zoom = clampf(view_h / maxf(1.0, active_span), 0.24, 0.62)
-		var focus_world: Vector2 = sector_dir * (arm_r * 0.48)
+		var focus_world: Vector2 = sector_dir * (arm_r * 0.52)
 		pan_offset = -focus_world * zoom
 		return
 

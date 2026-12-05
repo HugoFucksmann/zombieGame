@@ -4,11 +4,11 @@
 
 [resource]
 script = ExtResource("1_layout")
-ring_radii = Array[float]([185.0, 475.0, 760.0, 1060.0, 1235.0, 1442.0, 1692.0, 1875.0])
-hex_ring_radii = Array[float]([185.0, 760.0, 1692.0])
+ring_radii = Array[float]([185.0, 450.0, 540.0, 655.0, 900.0, 990.0, 1170.0, 1510.0, 1695.0])
+hex_ring_radii = Array[float]([185.0, 540.0, 1510.0])
 arm_count = 6
 arm_start_deg = -90.0
-arm_radius = 1900.0
+arm_radius = 1720.0
 start_focus_height_ref = 1620.0
 start_focus_world_scale = 0.64
 min_label_zoom = 0.14

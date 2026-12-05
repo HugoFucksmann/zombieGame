@@ -8,7 +8,7 @@ const EXPECTED_SECTION_COUNT: int = 14
 const EXPECTED_NODE_COUNT: int = 366
 const EXPECTED_CLUSTER_COUNT: int = 18
 const EXPECTED_MAX_LEVEL: int = 35
-const MIN_NODE_DISTANCE_PX: float = 72.0
+const MIN_NODE_DISTANCE_PX: float = 78.0
 
 
 func _init() -> void:
