@@ -227,9 +227,9 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 	if frame.flashlight_pressed:
 		flashlight_on = not flashlight_on
 
-	var is_reloading_now: bool = _weapons.step_prepare_and_aim(frame, delta, entity_id)
+	_weapons.step_prepare_and_aim(frame, delta, entity_id)
 	_camera_rig.update_rig(delta, is_crouching, _last_flat_speed, _last_sprinting)
-	_weapons.step_fire_or_melee(frame, entity_id)
+	_weapons.step_fire_or_melee(frame, entity_id, dodge.is_dodging())
 
 	var move_res: Dictionary = _step_movement_and_noise(frame, delta)
 	_step_visual_rig(
@@ -237,7 +237,7 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 		delta,
 		move_res["wish_dir"] as Vector3,
 		bool(move_res["can_sprint"]),
-		is_reloading_now
+		_weapons.is_reloading()
 	)
 	_emit_hud_snapshot(delta)
 
@@ -250,16 +250,22 @@ func _step_movement_and_noise(frame: PlayerInputFrame, delta: float) -> Dictiona
 	)
 
 	if frame.dodge_pressed:
-		if dodge.try_start_dodge(wish_dir, _visual_rig.get_forward_dir(), _mods.dodge_cooldown):
+		var dodge_fallback: Vector3 = PlayerLocomotionLogic.resolve_dodge_fallback_dir(
+			cam_fwd, _visual_rig.get_forward_dir()
+		)
+		if dodge.try_start_dodge(wish_dir, dodge_fallback, _mods.dodge_cooldown):
 			is_crouching = false
 			dodge_performed.emit(entity_id, dodge.dodge_direction)
 			health_component.logic.invulnerable = true
 
 	var is_aiming: bool = _weapons.is_aiming
-	if frame.sprint and not is_aiming and not dodge.is_dodging() and wish_dir.length_squared() > 0.01:
+	var is_reloading: bool = _weapons.is_reloading()
+	if frame.sprint and not is_aiming and not dodge.is_dodging() and not is_reloading and wish_dir.length_squared() > 0.01:
 		is_crouching = false
 
-	var trying_sprint: bool = frame.sprint and not is_aiming and not is_crouching and not dodge.is_dodging() and wish_dir.length_squared() > 0.01
+	var trying_sprint: bool = PlayerLocomotionLogic.can_sprint(
+		frame.sprint, is_aiming, is_crouching, dodge.is_dodging(), is_reloading, wish_dir
+	)
 	var can_sprint: bool = stamina.step(delta, trying_sprint)
 
 	if _capsule_shape != null and _capsule_col != null:
@@ -317,6 +323,8 @@ func _step_visual_rig(
 	var is_aiming: bool = _weapons.is_aiming
 	if is_aiming:
 		_visual_rig.damp_yaw(frame.look_yaw, 18.0, delta)
+	elif _weapons.is_melee_swinging():
+		_visual_rig.damp_yaw(_weapons.get_melee_attack_yaw(), 24.0, delta)
 	elif wish_dir.length_squared() > 0.02:
 		var move_yaw: float = atan2(-wish_dir.x, -wish_dir.z)
 		_visual_rig.damp_yaw(move_yaw, 12.0, delta)

@@ -29,7 +29,7 @@ static func resolve_hits(
 		var target_node: Node3D = collider as Node3D
 		if target_node == null:
 			continue
-		if not melee.is_target_in_arc(body.global_position, forward, target_node.global_position):
+		if not melee.is_target_in_arc(body.global_position, forward, target_node.global_position, stats.melee_arc_mult):
 			continue
 
 		var hit_pos: Vector3 = target_node.global_position + Vector3(0.0, 1.0, 0.0)

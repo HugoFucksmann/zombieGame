@@ -25,6 +25,7 @@ func run() -> void:
 	_test_hud_feedback_logic()
 	_test_hud_radial_menu_logic()
 	_test_combat_event_binder()
+	_test_action_rules_dodge_and_reload_locomotion()
 
 
 func _test_health_and_stamina() -> void:
@@ -79,6 +80,9 @@ func _test_melee_arc_and_special_outcomes() -> void:
 	var stam := StaminaLogic.new(30.0)
 
 	assert_true(melee.is_target_in_arc(Vector3.ZERO, Vector3.FORWARD, Vector3(0.0, 0.0, -1.8)), "target straight ahead in arc")
+	assert_false(melee.is_target_in_arc(Vector3.ZERO, Vector3.FORWARD, Vector3(1.5, 0.0, -0.4)), "side target outside 90deg arc")
+	assert_true(melee.is_target_in_arc(Vector3.ZERO, Vector3.FORWARD, Vector3(1.5, 0.0, -0.4), 1.8), "melee_arc_mult widens hit arc")
+	assert_false(melee.is_target_in_arc(Vector3.ZERO, Vector3.FORWARD, Vector3(0.8, 0.0, -1.2), 0.5), "melee_arc_mult < 1 narrows hit arc")
 	assert_false(melee.is_target_in_arc(Vector3.ZERO, Vector3.FORWARD, Vector3(0.0, 0.0, 1.5)), "target behind excluded")
 	assert_false(melee.is_target_in_arc(Vector3.ZERO, Vector3.FORWARD, Vector3(0.0, 0.0, -3.5)), "target out of range excluded")
 
@@ -877,4 +881,45 @@ func _test_combat_event_binder() -> void:
 	emitter.free()
 	CombatEventBinder.unbind(bound)
 	assert_true(true, "CombatEventBinder.unbind safely ignores freed emitter")
+
+
+func _test_action_rules_dodge_and_reload_locomotion() -> void:
+	# 1) Sprint bloqueado al recargar, apuntar, agachado, esquivando o quieto
+	assert_true(PlayerLocomotionLogic.can_sprint(true, false, false, false, false, Vector3.FORWARD), "allows sprint when moving freely")
+	assert_false(PlayerLocomotionLogic.can_sprint(true, false, false, false, true, Vector3.FORWARD), "blocks sprint while reloading")
+	assert_false(PlayerLocomotionLogic.can_sprint(true, true, false, false, false, Vector3.FORWARD), "blocks sprint while aiming")
+	assert_false(PlayerLocomotionLogic.can_sprint(true, false, true, false, false, Vector3.FORWARD), "blocks sprint while crouching")
+	assert_false(PlayerLocomotionLogic.can_sprint(true, false, false, true, false, Vector3.FORWARD), "blocks sprint while dodging")
+	assert_false(PlayerLocomotionLogic.can_sprint(true, false, false, false, false, Vector3.ZERO), "blocks sprint without movement input")
+
+	# 2) Dodge sin dirección retrocede hacia atrás respecto a la cámara
+	var cam_back: Vector3 = PlayerLocomotionLogic.resolve_dodge_fallback_dir(Vector3.FORWARD, Vector3.LEFT)
+	assert_true(cam_back.is_equal_approx(Vector3.BACK), "dodge fallback retreats opposite to camera forward")
+	var vis_back: Vector3 = PlayerLocomotionLogic.resolve_dodge_fallback_dir(Vector3.ZERO, Vector3.LEFT)
+	assert_true(vis_back.is_equal_approx(Vector3.RIGHT), "dodge fallback falls back to opposite visual forward when camera dir zero")
+
+	# 3) Intención primaria: bloqueo por dodge, espera al recargar con aim, cancelación por melee sin aim
+	var dodge_block: Dictionary = PlayerActionRulesLogic.resolve_primary_intent(true, true, false, true, true, true, true)
+	assert_eq(int(dodge_block["intent"]), PlayerActionRulesLogic.PrimaryIntent.NONE, "blocks ranged/melee during dodge")
+	assert_false(bool(dodge_block["cancel_reload"]), "dodge check does not cancel reload")
+
+	var wait_reload: Dictionary = PlayerActionRulesLogic.resolve_primary_intent(false, false, true, true, true, true, true)
+	assert_eq(int(wait_reload["intent"]), PlayerActionRulesLogic.PrimaryIntent.NONE, "holding aim while reloading ignores click without accidental melee")
+	assert_false(bool(wait_reload["cancel_reload"]), "holding aim while reloading does not cancel reload")
+
+	var melee_cancel: Dictionary = PlayerActionRulesLogic.resolve_primary_intent(false, false, true, false, true, true, true)
+	assert_eq(int(melee_cancel["intent"]), PlayerActionRulesLogic.PrimaryIntent.MELEE, "melee attack executes while reloading without aim")
+	assert_true(bool(melee_cancel["cancel_reload"]), "melee attack cancels active reload")
+
+	var no_melee_wait: Dictionary = PlayerActionRulesLogic.resolve_primary_intent(false, false, true, false, true, false, true)
+	assert_eq(int(no_melee_wait["intent"]), PlayerActionRulesLogic.PrimaryIntent.NONE, "without melee equipped does not strike while reloading")
+	assert_false(bool(no_melee_wait["cancel_reload"]), "without melee equipped does not cancel reload")
+
+	var normal_fire: Dictionary = PlayerActionRulesLogic.resolve_primary_intent(false, true, false, true, true, true, true)
+	assert_eq(int(normal_fire["intent"]), PlayerActionRulesLogic.PrimaryIntent.RANGED, "aiming without reload fires ranged")
+	assert_false(bool(normal_fire["cancel_reload"]), "normal ranged fire sets cancel_reload=false")
+
+	var unarmed_melee: Dictionary = PlayerActionRulesLogic.resolve_primary_intent(false, false, false, true, false, true, true)
+	assert_eq(int(unarmed_melee["intent"]), PlayerActionRulesLogic.PrimaryIntent.MELEE, "allows melee even if aim held when no ranged weapon equipped")
+
 

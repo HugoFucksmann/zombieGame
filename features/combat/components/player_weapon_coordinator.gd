@@ -17,6 +17,7 @@ var _visual_rig: PlayerVisualRig
 
 var _melee_shape: SphereShape3D = SphereShape3D.new()
 var _melee_anim_timer: float = 0.0
+var _melee_attack_yaw: float = 0.0
 var _no_ammo_hint_cooldown: float = 0.0
 
 
@@ -46,6 +47,19 @@ func active_ranged() -> RangedWeaponLogic:
 
 func active_melee() -> MeleeWeaponLogic:
 	return _arsenal.active_melee() if _arsenal != null else null
+
+
+func is_reloading() -> bool:
+	var w: RangedWeaponLogic = active_ranged()
+	return w != null and w.is_reloading
+
+
+func is_melee_swinging() -> bool:
+	return _melee_anim_timer > 0.0
+
+
+func get_melee_attack_yaw() -> float:
+	return _melee_attack_yaw
 
 
 func step_prepare_and_aim(frame: PlayerInputFrame, delta: float, entity_id: StringName) -> bool:
@@ -98,20 +112,35 @@ func step_prepare_and_aim(frame: PlayerInputFrame, delta: float, entity_id: Stri
 	return is_reloading_now
 
 
-func step_fire_or_melee(frame: PlayerInputFrame, entity_id: StringName) -> void:
+func step_fire_or_melee(frame: PlayerInputFrame, entity_id: StringName, is_dodging: bool = false) -> void:
 	var weapon: RangedWeaponLogic = active_ranged()
 	var melee: MeleeWeaponLogic = active_melee()
-	if is_aiming and weapon != null:
-		var res_ammo: int = _arsenal.get_reserve(weapon.data.weapon_id)
-		if frame.primary_pressed and weapon.current_ammo <= 0 and not weapon.is_reloading:
-			if res_ammo > 0:
-				weapon.start_reload(res_ammo)
-			else:
-				_notify_no_ammo()
-		elif weapon.try_fire(frame.primary_pressed, frame.primary_held):
-			_execute_ranged_shot(weapon, entity_id)
-	elif frame.primary_pressed and melee != null:
-		_execute_melee_attack(melee, entity_id)
+	var reloading_now: bool = weapon != null and weapon.is_reloading
+	var resolved: Dictionary = PlayerActionRulesLogic.resolve_primary_intent(
+		is_dodging,
+		is_aiming,
+		reloading_now,
+		frame.aim,
+		weapon != null,
+		melee != null,
+		frame.primary_pressed
+	)
+	if bool(resolved["cancel_reload"]) and weapon != null:
+		weapon.cancel_reload()
+		sync_equipped_visuals()
+
+	match int(resolved["intent"]):
+		PlayerActionRulesLogic.PrimaryIntent.RANGED:
+			var res_ammo: int = _arsenal.get_reserve(weapon.data.weapon_id)
+			if frame.primary_pressed and weapon.current_ammo <= 0:
+				if res_ammo > 0:
+					weapon.start_reload(res_ammo)
+				else:
+					_notify_no_ammo()
+			elif weapon.try_fire(frame.primary_pressed, frame.primary_held):
+				_execute_ranged_shot(weapon, entity_id)
+		PlayerActionRulesLogic.PrimaryIntent.MELEE:
+			_execute_melee_attack(melee, entity_id)
 
 
 func step_swing_t(delta: float) -> float:
@@ -269,10 +298,15 @@ func _execute_melee_attack(melee: MeleeWeaponLogic, entity_id: StringName) -> vo
 		return
 
 	_melee_anim_timer = 0.18
-	var atk_forward: Vector3 = _visual_rig.get_forward_dir()
+	var atk_forward: Vector3 = _camera_rig.get_forward_flat() if _camera_rig != null else _visual_rig.get_forward_dir()
+	if atk_forward.length_squared() <= 0.0001:
+		atk_forward = _visual_rig.get_forward_dir()
+	_melee_attack_yaw = atan2(-atk_forward.x, -atk_forward.z)
+	if _visual_rig != null:
+		_visual_rig.set_yaw(_melee_attack_yaw)
 	var atk_origin: Vector3 = _body.global_position + Vector3(0.0, 1.0, 0.0)
 
-	MeleeSlashVfx.spawn(_body.get_tree().current_scene, _body.global_position, _visual_rig.get_yaw(), melee.data.attack_range)
+	MeleeSlashVfx.spawn(_body.get_tree().current_scene, _body.global_position, _melee_attack_yaw, melee.data.attack_range)
 	EventBus.melee_attack_performed.emit(entity_id, atk_origin, atk_forward, melee.data.weapon_id)
 	EventBus.noise_emitted.emit(_body.global_position, 5.5 * _mods.noise_mult, entity_id, &"melee")
 

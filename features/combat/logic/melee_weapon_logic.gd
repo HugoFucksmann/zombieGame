@@ -36,9 +36,15 @@ func try_swing(stamina: StaminaLogic, speed_mult: float = 1.0, stamina_cost_mult
 	return true
 
 
-func is_target_in_arc(attacker_pos: Vector3, attacker_forward: Vector3, target_pos: Vector3) -> bool:
+func is_target_in_arc(
+	attacker_pos: Vector3,
+	attacker_forward: Vector3,
+	target_pos: Vector3,
+	arc_mult: float = 1.0
+) -> bool:
+	var effective_arc: float = minf(360.0, data.arc_degrees * clampf(arc_mult, 0.5, 2.5))
 	return MeleeCombatUtils.is_target_in_arc(
-		attacker_pos, attacker_forward, target_pos, data.attack_range, data.arc_degrees
+		attacker_pos, attacker_forward, target_pos, data.attack_range, effective_arc
 	)
 
 

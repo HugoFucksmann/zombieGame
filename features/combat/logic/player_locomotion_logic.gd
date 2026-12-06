@@ -54,6 +54,34 @@ static func compute_stealth_visibility(is_crouching: bool, is_sprinting: bool, f
 	return EntityTags.compute_stealth_visibility(is_crouching, is_sprinting, flashlight_on)
 
 
+static func can_sprint(
+	wants_sprint: bool,
+	is_aiming: bool,
+	is_crouching: bool,
+	is_dodging: bool,
+	is_reloading: bool,
+	wish_dir: Vector3
+) -> bool:
+	return (
+		wants_sprint
+		and not is_aiming
+		and not is_crouching
+		and not is_dodging
+		and not is_reloading
+		and wish_dir.length_squared() > 0.01
+	)
+
+
+static func resolve_dodge_fallback_dir(cam_fwd: Vector3, visual_fwd: Vector3) -> Vector3:
+	var back_cam: Vector3 = MathUtils.flat_direction(-cam_fwd)
+	if back_cam != Vector3.ZERO:
+		return back_cam
+	var back_vis: Vector3 = MathUtils.flat_direction(-visual_fwd)
+	if back_vis != Vector3.ZERO:
+		return back_vis
+	return Vector3.BACK
+
+
 static func compute_dodge_ready_ratio(dodge: DodgeLogic) -> float:
 	if dodge == null or dodge.can_dodge():
 		return 1.0
