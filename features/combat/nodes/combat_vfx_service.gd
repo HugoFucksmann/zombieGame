@@ -6,36 +6,25 @@ extends Node
 var active_player_id: StringName = &""
 var _last_muzzle_frame_by_shooter: Dictionary = {} # shooter_id -> int (physics frame)
 var _ranged_catalog: Dictionary = {} # weapon_id -> RangedWeaponData
+var _bound_events: Array[Array] = []
 
 
 func _ready() -> void:
 	_ranged_catalog = GameDataCatalog.load_ranged_weapon_map()
-	EventBus.character_switched.connect(_on_character_switched)
-	EventBus.shot_visual_requested.connect(_on_shot_visual_requested)
-	EventBus.melee_attack_performed.connect(_on_melee_attack_performed)
-	EventBus.hit_confirmed.connect(_on_hit_confirmed)
-	EventBus.melee_outcome_triggered.connect(_on_melee_outcome_triggered)
-	EventBus.noise_emitted.connect(_on_noise_emitted)
-	EventBus.world_state_reset.connect(_on_world_state_reset)
+	_bound_events = CombatEventBinder.bind([
+		[EventBus.character_switched, _on_character_switched],
+		[EventBus.shot_visual_requested, _on_shot_visual_requested],
+		[EventBus.melee_attack_performed, _on_melee_attack_performed],
+		[EventBus.hit_confirmed, _on_hit_confirmed],
+		[EventBus.melee_outcome_triggered, _on_melee_outcome_triggered],
+		[EventBus.noise_emitted, _on_noise_emitted],
+		[EventBus.world_state_reset, _on_world_state_reset],
+	])
 
 
 func _exit_tree() -> void:
-	if EventBus == null:
-		return
-	if EventBus.character_switched.is_connected(_on_character_switched):
-		EventBus.character_switched.disconnect(_on_character_switched)
-	if EventBus.shot_visual_requested.is_connected(_on_shot_visual_requested):
-		EventBus.shot_visual_requested.disconnect(_on_shot_visual_requested)
-	if EventBus.melee_attack_performed.is_connected(_on_melee_attack_performed):
-		EventBus.melee_attack_performed.disconnect(_on_melee_attack_performed)
-	if EventBus.hit_confirmed.is_connected(_on_hit_confirmed):
-		EventBus.hit_confirmed.disconnect(_on_hit_confirmed)
-	if EventBus.melee_outcome_triggered.is_connected(_on_melee_outcome_triggered):
-		EventBus.melee_outcome_triggered.disconnect(_on_melee_outcome_triggered)
-	if EventBus.noise_emitted.is_connected(_on_noise_emitted):
-		EventBus.noise_emitted.disconnect(_on_noise_emitted)
-	if EventBus.world_state_reset.is_connected(_on_world_state_reset):
-		EventBus.world_state_reset.disconnect(_on_world_state_reset)
+	CombatEventBinder.unbind(_bound_events)
+	_bound_events.clear()
 
 
 func bind_player(player: PlayerCombatController) -> void:
@@ -67,11 +56,9 @@ func _on_dodge_performed(entity_id: StringName, _direction: Vector3) -> void:
 	var scene_root: Node = get_tree().current_scene
 	if scene_root == null:
 		return
-	for n: Node in get_tree().get_nodes_in_group(EntityTags.GROUP_PLAYER):
-		var n3 := n as Node3D
-		if n3 != null and n3.has_meta(EntityTags.META_ENTITY_ID) and n3.get_meta(EntityTags.META_ENTITY_ID) == entity_id:
-			CombatImpactVfx.spawn_dust_puff(scene_root, n3.global_position, 1.45)
-			return
+	var actor: Node3D = CombatSceneUtils.find_actor_by_id(get_tree(), entity_id, [EntityTags.GROUP_PLAYER])
+	if actor != null:
+		CombatImpactVfx.spawn_dust_puff(scene_root, actor.global_position, 1.45)
 
 
 func _on_noise_emitted(origin: Vector3, radius: float, _source_id: StringName, noise_type: StringName) -> void:

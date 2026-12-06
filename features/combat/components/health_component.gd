@@ -12,6 +12,7 @@ signal died(source_id: StringName)
 
 var entity_id: StringName = &""
 var logic: HealthLogic
+var _bound_events: Array[Array] = []
 
 
 func setup(p_entity_id: StringName, p_max_hp: float = -1.0) -> void:
@@ -30,12 +31,14 @@ func setup(p_entity_id: StringName, p_max_hp: float = -1.0) -> void:
 func _ready() -> void:
 	if logic == null:
 		setup(entity_id if entity_id != &"" else StringName(get_parent().name), max_hp)
-	EventBus.damage_requested.connect(_on_damage_requested)
+	_bound_events = CombatEventBinder.bind([
+		[EventBus.damage_requested, _on_damage_requested],
+	])
 
 
 func _exit_tree() -> void:
-	if EventBus != null and EventBus.damage_requested.is_connected(_on_damage_requested):
-		EventBus.damage_requested.disconnect(_on_damage_requested)
+	CombatEventBinder.unbind(_bound_events)
+	_bound_events.clear()
 
 
 func reset_full() -> void:

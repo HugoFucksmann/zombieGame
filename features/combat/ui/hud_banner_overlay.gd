@@ -76,21 +76,13 @@ func _build_panels() -> void:
 	melee_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_melee_event_panel.add_child(melee_row)
 
-	_melee_event_icon = TextureRect.new()
-	_melee_event_icon.texture = UiIcons.get_icon(&"skull_danger", 28)
-	_melee_event_icon.custom_minimum_size = Vector2(14.0, 14.0)
-	_melee_event_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_melee_event_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_melee_event_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_melee_event_icon.modulate = UiPalette.ACCENT_CRIMSON
-	_melee_event_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_melee_event_icon = CombatHudFactory.make_icon_rect(
+		Vector2(14.0, 14.0), UiIcons.get_icon(&"skull_danger", 28), UiPalette.ACCENT_CRIMSON
+	)
 	melee_row.add_child(_melee_event_icon)
 
-	_melee_event_label = Label.new()
-	_melee_event_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_melee_event_label.add_theme_font_size_override("font_size", 11)
+	_melee_event_label = CombatHudFactory.make_outlined_label("", 11, Color.WHITE, 3, HORIZONTAL_ALIGNMENT_CENTER)
 	_melee_event_label.modulate = Color(0.98, 0.88, 0.72, 1.0)
-	DarkThemeFactory.apply_text_outline(_melee_event_label, 3)
 	melee_row.add_child(_melee_event_label)
 
 	_notify_panel = PanelContainer.new()

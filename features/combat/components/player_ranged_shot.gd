@@ -28,17 +28,13 @@ static func fire(
 	var exclude_rids: Array[RID] = [body.get_rid()]
 
 	if weapon.data.uses_projectile:
-		var cam_ray: Dictionary = camera_rig.get_aim_ray(spread_rad, chest_pos)
-		var cam_origin: Vector3 = cam_ray["origin"]
-		var cam_dir: Vector3 = cam_ray["direction"]
-		var cam_end: Vector3 = cam_origin + cam_dir * max_range
-		var aim_target: Vector3 = _raycast_point(space_state, cam_origin, cam_end, exclude_rids)
-		var spawn_pos: Vector3 = muzzle_pos if (aim_target - muzzle_pos).dot(cam_dir) > 0.1 else chest_pos
-		var bolt_dir: Vector3 = (aim_target - spawn_pos).normalized()
+		var seg: Dictionary = _resolve_aim_segment(
+			space_state, camera_rig, spread_rad, chest_pos, muzzle_pos, max_range, exclude_rids
+		)
 		EventBus.projectile_spawn_requested.emit(
 			shooter_id,
-			spawn_pos,
-			bolt_dir,
+			seg["origin"] as Vector3,
+			seg["direction"] as Vector3,
 			weapon.data.weapon_id,
 			shot_damage,
 			max_range,
@@ -49,18 +45,13 @@ static func fire(
 	CombatImpactVfx.spawn_muzzle_flash(scene_root, muzzle_pos, facing_forward)
 
 	for _p: int in pellet_count:
-		var ray_info: Dictionary = camera_rig.get_aim_ray(spread_rad, chest_pos)
-		var cam_origin: Vector3 = ray_info["origin"]
-		var cam_dir: Vector3 = ray_info["direction"]
-		var cam_end: Vector3 = cam_origin + cam_dir * max_range
-		var aim_target: Vector3 = _raycast_point(space_state, cam_origin, cam_end, exclude_rids)
-
-		var fire_origin: Vector3 = muzzle_pos if (aim_target - muzzle_pos).dot(cam_dir) > 0.1 else chest_pos
-		var fire_dir: Vector3 = (aim_target - fire_origin).normalized()
+		var seg: Dictionary = _resolve_aim_segment(
+			space_state, camera_rig, spread_rad, chest_pos, muzzle_pos, max_range, exclude_rids
+		)
 		var ray_res: Dictionary = CombatBallisticsUtils.resolve_hitscan_ray(
 			space_state,
-			fire_origin,
-			fire_dir,
+			seg["origin"] as Vector3,
+			seg["direction"] as Vector3,
 			max_range,
 			exclude_rids,
 			shooter_id,
@@ -75,6 +66,25 @@ static func fire(
 			ray_res["impact_pos"] as Vector3,
 			bool(ray_res["hit_any"])
 		)
+
+
+static func _resolve_aim_segment(
+	space_state: PhysicsDirectSpaceState3D,
+	camera_rig: CombatCameraRig,
+	spread_rad: float,
+	chest_pos: Vector3,
+	muzzle_pos: Vector3,
+	max_range: float,
+	exclude_rids: Array[RID]
+) -> Dictionary:
+	var cam_ray: Dictionary = camera_rig.get_aim_ray(spread_rad, chest_pos)
+	var cam_origin: Vector3 = cam_ray["origin"] as Vector3
+	var cam_dir: Vector3 = cam_ray["direction"] as Vector3
+	var cam_end: Vector3 = cam_origin + cam_dir * max_range
+	var aim_target: Vector3 = _raycast_point(space_state, cam_origin, cam_end, exclude_rids)
+	var fire_origin: Vector3 = muzzle_pos if (aim_target - muzzle_pos).dot(cam_dir) > 0.1 else chest_pos
+	var fire_dir: Vector3 = (aim_target - fire_origin).normalized()
+	return {"origin": fire_origin, "direction": fire_dir}
 
 
 static func _raycast_point(

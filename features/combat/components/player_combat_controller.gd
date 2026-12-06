@@ -66,6 +66,7 @@ var _last_flat_speed: float = 0.0
 var _last_sprinting: bool = false
 var _queued_radial_cmds: Dictionary = {}
 var _combat_suppress_until_ms: int = 0
+var _bound_events: Array[Array] = []
 
 
 func _ready() -> void:
@@ -94,35 +95,27 @@ func _ready() -> void:
 
 	_weapons.setup(self, _arsenal, _mods, stamina, health_component, _camera_rig, _visual_rig)
 
-	EventBus.character_switched.connect(_on_character_switched)
-	EventBus.character_effective_stats_updated.connect(_on_character_stats_updated)
-	EventBus.character_loadout_updated.connect(_on_character_loadout_updated)
-	EventBus.character_vitals_updated.connect(_on_character_vitals_updated)
-	EventBus.character_healed.connect(_on_character_healed)
-	EventBus.character_died_permanently.connect(_on_character_died_permanently)
-	EventBus.world_state_reset.connect(_on_world_state_reset)
+	_bound_events = CombatEventBinder.bind(_get_event_bindings())
 
 	_weapons.sync_equipped_visuals()
 	_emit_hud_snapshot()
 
 
 func _exit_tree() -> void:
-	if EventBus == null:
-		return
-	if EventBus.character_switched.is_connected(_on_character_switched):
-		EventBus.character_switched.disconnect(_on_character_switched)
-	if EventBus.character_effective_stats_updated.is_connected(_on_character_stats_updated):
-		EventBus.character_effective_stats_updated.disconnect(_on_character_stats_updated)
-	if EventBus.character_loadout_updated.is_connected(_on_character_loadout_updated):
-		EventBus.character_loadout_updated.disconnect(_on_character_loadout_updated)
-	if EventBus.character_vitals_updated.is_connected(_on_character_vitals_updated):
-		EventBus.character_vitals_updated.disconnect(_on_character_vitals_updated)
-	if EventBus.character_healed.is_connected(_on_character_healed):
-		EventBus.character_healed.disconnect(_on_character_healed)
-	if EventBus.character_died_permanently.is_connected(_on_character_died_permanently):
-		EventBus.character_died_permanently.disconnect(_on_character_died_permanently)
-	if EventBus.world_state_reset.is_connected(_on_world_state_reset):
-		EventBus.world_state_reset.disconnect(_on_world_state_reset)
+	CombatEventBinder.unbind(_bound_events)
+	_bound_events.clear()
+
+
+func _get_event_bindings() -> Array[Array]:
+	return [
+		[EventBus.character_switched, _on_character_switched],
+		[EventBus.character_effective_stats_updated, _on_character_stats_updated],
+		[EventBus.character_loadout_updated, _on_character_loadout_updated],
+		[EventBus.character_vitals_updated, _on_character_vitals_updated],
+		[EventBus.character_healed, _on_character_healed],
+		[EventBus.character_died_permanently, _on_character_died_permanently],
+		[EventBus.world_state_reset, _on_world_state_reset],
+	]
 
 
 func _load_default_weapons() -> void:

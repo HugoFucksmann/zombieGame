@@ -16,6 +16,7 @@ var _flash_timer: float = 0.0
 var _knockdown_timer: float = 0.0
 var _respawn_timer: float = 0.0
 var _base_color: Color = Color(0.55, 0.38, 0.28, 1.0)
+var _bound_events: Array[Array] = []
 
 
 func _ready() -> void:
@@ -62,12 +63,14 @@ func _ready() -> void:
 	health_component.health_changed.connect(_on_health_changed)
 	health_component.died.connect(_on_died)
 
-	EventBus.melee_outcome_triggered.connect(_on_melee_outcome)
+	_bound_events = CombatEventBinder.bind([
+		[EventBus.melee_outcome_triggered, _on_melee_outcome],
+	])
 
 
 func _exit_tree() -> void:
-	if EventBus != null and EventBus.melee_outcome_triggered.is_connected(_on_melee_outcome):
-		EventBus.melee_outcome_triggered.disconnect(_on_melee_outcome)
+	CombatEventBinder.unbind(_bound_events)
+	_bound_events.clear()
 
 
 func _process(delta: float) -> void:

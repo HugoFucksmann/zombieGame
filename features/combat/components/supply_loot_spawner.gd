@@ -87,24 +87,21 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _id_gen: IdGenerator = IdGenerator.new()
 var _pickups_by_id: Dictionary = {} # pickup_id -> PickupNode
 var _pickup_order: Array[StringName] = []
+var _bound_events: Array[Array] = []
 
 
 func _ready() -> void:
 	_rng.randomize()
-	EventBus.entity_died.connect(_on_entity_died)
-	EventBus.loot_pickup_resolved.connect(_on_loot_pickup_resolved)
-	EventBus.world_state_reset.connect(_on_world_state_reset)
+	_bound_events = CombatEventBinder.bind([
+		[EventBus.entity_died, _on_entity_died],
+		[EventBus.loot_pickup_resolved, _on_loot_pickup_resolved],
+		[EventBus.world_state_reset, _on_world_state_reset],
+	])
 
 
 func _exit_tree() -> void:
-	if EventBus == null:
-		return
-	if EventBus.entity_died.is_connected(_on_entity_died):
-		EventBus.entity_died.disconnect(_on_entity_died)
-	if EventBus.loot_pickup_resolved.is_connected(_on_loot_pickup_resolved):
-		EventBus.loot_pickup_resolved.disconnect(_on_loot_pickup_resolved)
-	if EventBus.world_state_reset.is_connected(_on_world_state_reset):
-		EventBus.world_state_reset.disconnect(_on_world_state_reset)
+	CombatEventBinder.unbind(_bound_events)
+	_bound_events.clear()
 
 
 func _on_world_state_reset() -> void:
