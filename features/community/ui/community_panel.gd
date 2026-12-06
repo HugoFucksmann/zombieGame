@@ -53,7 +53,9 @@ func _init() -> void:
 
 func _on_visibility_changed() -> void:
 	if visible:
-		UiChrome.animate_panel_enter(self, null, 0.14)
+		modulate.a = 1.0
+		if _stage_margin != null:
+			UiChrome.animate_panel_enter(_stage_margin, null, 0.14)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -69,6 +71,13 @@ func _build_ui() -> void:
 	theme = DarkThemeFactory.get_survival_theme()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+
+	# 0. Fondo sólido obsidiana para impedir que se filtre el mundo del juego durante transiciones
+	var solid_bg := ColorRect.new()
+	solid_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	solid_bg.color = Color(0.010, 0.012, 0.016, 1.0)
+	solid_bg.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(solid_bg)
 
 	# 1. Diorama 3D nocturno con todos los supervivientes alrededor del fuego
 	_diorama = CampfireDiorama3D.new()
@@ -195,14 +204,14 @@ func _build_top_bar(parent: VBoxContainer) -> void:
 
 	_hdr_level_lbl = Label.new()
 	_hdr_level_lbl.text = "NV. 1"
-	_hdr_level_lbl.add_theme_font_size_override("font_size", 10)
+	UiFonts.apply_numeric(_hdr_level_lbl, 10)
 	_hdr_level_lbl.modulate = UiPalette.ACCENT_CRIMSON
 	name_v.add_child(_hdr_level_lbl)
 
 	_hdr_name_lbl = Label.new()
 	_hdr_name_lbl.text = "SUPERVIVIENTE"
 	_hdr_name_lbl.clip_text = true
-	_hdr_name_lbl.add_theme_font_size_override("font_size", 14)
+	UiFonts.apply_display(_hdr_name_lbl, 15)
 	_hdr_name_lbl.modulate = UiPalette.TEXT_TITLE
 	DarkThemeFactory.apply_text_outline(_hdr_name_lbl, 2)
 	name_v.add_child(_hdr_name_lbl)

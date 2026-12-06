@@ -199,13 +199,13 @@ func _make_tab_scroll(parent: Control) -> VBoxContainer:
 func _make_section_subheader(title_text: String) -> Control:
 	var pad := MarginContainer.new()
 	pad.add_theme_constant_override("margin_left", 14)
-	pad.add_theme_constant_override("margin_top", 12)
-	pad.add_theme_constant_override("margin_bottom", 4)
+	pad.add_theme_constant_override("margin_top", 14)
+	pad.add_theme_constant_override("margin_bottom", 6)
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var lbl := Label.new()
 	lbl.text = title_text.to_upper()
-	lbl.add_theme_font_size_override("font_size", 11)
+	UiFonts.apply_header(lbl, 11)
 	lbl.modulate = UiPalette.TEXT_SECONDARY
 	pad.add_child(lbl)
 	return pad
@@ -223,6 +223,7 @@ func _make_row_label(title_text: String) -> Label:
 	lbl.text = title_text
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lbl.add_theme_font_override("font", UiFonts.get_body_font())
 	lbl.add_theme_font_size_override("font_size", 13)
 	lbl.modulate = UiPalette.TEXT_PRIMARY
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -324,7 +325,7 @@ func _make_slider_row(
 	val_lbl.custom_minimum_size = Vector2(54.0, 0.0)
 	val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	val_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	val_lbl.add_theme_font_size_override("font_size", 13)
+	UiFonts.apply_numeric(val_lbl, 13)
 	val_lbl.modulate = UiPalette.TEXT_TITLE
 	val_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hbox.add_child(val_lbl)
@@ -349,12 +350,13 @@ class TacticalOptionRow extends PanelContainer:
 	var _on_info: Callable
 	var _hovered: bool = false
 	var _child_focused: bool = false
+	var _hot_amount: float = 0.0
 
 	func _init(p_title: String, p_desc: String, p_on_info: Callable) -> void:
 		option_title = p_title
 		option_desc = p_desc
 		_on_info = p_on_info
-		custom_minimum_size = Vector2(0.0, 38.0)
+		custom_minimum_size = Vector2(0.0, 40.0)
 		mouse_filter = Control.MOUSE_FILTER_PASS
 
 		var sb := StyleBoxEmpty.new()
@@ -368,6 +370,15 @@ class TacticalOptionRow extends PanelContainer:
 		mouse_exited.connect(_on_hover_changed.bind(false))
 		focus_entered.connect(_on_self_focus_changed.bind(true))
 		focus_exited.connect(_on_self_focus_changed.bind(false))
+
+	func _process(delta: float) -> void:
+		var target: float = 1.0 if (_hovered or _child_focused or has_focus()) else 0.0
+		if not is_equal_approx(_hot_amount, target):
+			var speed: float = 14.0 if target > _hot_amount else 10.0
+			_hot_amount = lerpf(_hot_amount, target, clampf(delta * speed, 0.0, 1.0))
+			if absf(_hot_amount - target) < 0.005:
+				_hot_amount = target
+			queue_redraw()
 
 	func bind_child_focus(ctrl: Control) -> void:
 		if ctrl == null:
@@ -388,12 +399,21 @@ class TacticalOptionRow extends PanelContainer:
 		queue_redraw()
 
 	func _draw() -> void:
-		var hot: bool = _hovered or _child_focused or has_focus()
-		var bg: Color = UiPalette.ROW_HOT_BG if hot else UiPalette.ROW_IDLE_BG
+		var t: float = _hot_amount
+		var hot_bg: Color = UiPalette.ROW_HOT_BG.lerp(Color(0.145, 0.045, 0.052, 0.88), 0.35)
+		var bg: Color = UiPalette.ROW_IDLE_BG.lerp(hot_bg, t)
 		draw_rect(Rect2(Vector2.ZERO, size), bg, true)
-		draw_line(Vector2(0.0, size.y - 1.0), Vector2(size.x, size.y - 1.0), UiPalette.ROW_DIVIDER, 1.0)
-		if hot:
-			draw_rect(Rect2(Vector2.ZERO, Vector2(3.0, size.y)), UiPalette.ACCENT_CRIMSON, true)
+		var line_col: Color = UiPalette.ROW_DIVIDER.lerp(
+			Color(UiPalette.ACCENT_CRIMSON.r, UiPalette.ACCENT_CRIMSON.g, UiPalette.ACCENT_CRIMSON.b, 0.32),
+			t
+		)
+		draw_line(Vector2(0.0, size.y - 1.0), Vector2(size.x, size.y - 1.0), line_col, 1.0)
+		if t > 0.01:
+			var bar_h: float = size.y * lerpf(0.35, 1.0, t)
+			var bar_y: float = (size.y - bar_h) * 0.5
+			var bar_col := UiPalette.ACCENT_CRIMSON
+			bar_col.a = t
+			draw_rect(Rect2(Vector2(0.0, bar_y), Vector2(3.0, bar_h)), bar_col, true)
 
 
 class InlineStepperControl extends HBoxContainer:
@@ -422,7 +442,7 @@ class InlineStepperControl extends HBoxContainer:
 		_val_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_val_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_val_lbl.add_theme_font_size_override("font_size", 12)
+		UiFonts.apply_numeric(_val_lbl, 12)
 		_val_lbl.modulate = UiPalette.TEXT_TITLE
 		_val_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_val_lbl)

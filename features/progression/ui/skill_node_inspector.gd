@@ -44,7 +44,7 @@ func _build_ui() -> void:
 	_title_label = Label.new()
 	_title_label.text = "SELECCIONA UN NODO"
 	_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_title_label.add_theme_font_size_override("font_size", 19)
+	UiFonts.apply_display(_title_label, 20)
 	_title_label.modulate = SkillTreePalette.INSPECTOR_TITLE_COLOR
 	DarkThemeFactory.apply_text_outline(_title_label, 2)
 	col.add_child(_title_label)
@@ -56,7 +56,7 @@ func _build_ui() -> void:
 
 	_cost_label = Label.new()
 	_cost_label.text = "—"
-	_cost_label.add_theme_font_size_override("font_size", 11)
+	UiFonts.apply_header(_cost_label, 11)
 	_cost_label.modulate = SkillTreePalette.INSPECTOR_COST_LOCKED
 	DarkThemeFactory.apply_text_outline(_cost_label, 1)
 	meta_row.add_child(_cost_label)
@@ -65,7 +65,7 @@ func _build_ui() -> void:
 	_branch_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_branch_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_branch_label.text = ""
-	_branch_label.add_theme_font_size_override("font_size", 11)
+	UiFonts.apply_header(_branch_label, 11)
 	_branch_label.modulate = SkillTreePalette.INSPECTOR_META_MUTED
 	DarkThemeFactory.apply_text_outline(_branch_label, 1)
 	meta_row.add_child(_branch_label)
@@ -79,6 +79,7 @@ func _build_ui() -> void:
 	_desc_label = Label.new()
 	_desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_desc_label.custom_minimum_size = Vector2(308.0, 36.0)
+	_desc_label.add_theme_font_override("font", UiFonts.get_body_font())
 	_desc_label.add_theme_font_size_override("font_size", 12)
 	_desc_label.modulate = SkillTreePalette.INSPECTOR_DESC_COLOR
 	DarkThemeFactory.apply_text_outline(_desc_label, 1)
@@ -90,10 +91,11 @@ func _build_ui() -> void:
 	col.add_child(action_row)
 
 	_invest_skill_btn = Button.new()
-	_invest_skill_btn.text = "Adquirir"
+	_invest_skill_btn.text = "ADQUIRIR"
 	_invest_skill_btn.custom_minimum_size = Vector2(148.0, 30.0)
 	_invest_skill_btn.focus_mode = Control.FOCUS_NONE
 	_invest_skill_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	UiFonts.apply_header(_invest_skill_btn, 12)
 	DarkThemeFactory.style_tactical_button(_invest_skill_btn, true)
 	var buy_norm: StyleBoxFlat = DarkThemeFactory.make_button_style(true, "normal")
 	buy_norm.border_color = UiPalette.ACCENT_CRIMSON

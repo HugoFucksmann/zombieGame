@@ -70,31 +70,31 @@ func _rewire_focus() -> void:
 func _build_ui() -> void:
 	var veil := ColorRect.new()
 	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
-	veil.color = Color(0.010, 0.014, 0.020, 0.48)
+	veil.color = Color(0.008, 0.011, 0.016, 0.54)
 	veil.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(veil)
 
-	add_child(UiChrome.make_menu_fog_layer(1.05, UiPalette.FOG_MIST_TINT, 0.74, 0.0, 0.44))
+	add_child(UiChrome.make_menu_fog_layer(1.10, UiPalette.FOG_MIST_TINT, 0.78, 0.04, 0.46))
 
 	var smoky_left: ColorRect = UiChrome.make_smoky_panel_layer(
-		Color(0.022, 0.026, 0.034, 0.84),
+		Color(0.018, 0.021, 0.028, 0.88),
 		0.30,
 		0.92,
 		0.14
 	)
 	smoky_left.anchor_left = 0.0
 	smoky_left.anchor_top = 0.0
-	smoky_left.anchor_right = 0.42
+	smoky_left.anchor_right = 0.44
 	smoky_left.anchor_bottom = 1.0
 	add_child(smoky_left)
 
 	var margin := MarginContainer.new()
 	margin.anchor_left = 0.0
 	margin.anchor_top = 0.0
-	margin.anchor_right = 0.38
+	margin.anchor_right = 0.40
 	margin.anchor_bottom = 1.0
-	margin.add_theme_constant_override("margin_left", 68)
-	margin.add_theme_constant_override("margin_top", 56)
+	margin.add_theme_constant_override("margin_left", 72)
+	margin.add_theme_constant_override("margin_top", 60)
 	margin.add_theme_constant_override("margin_right", 24)
 	margin.add_theme_constant_override("margin_bottom", 36)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -107,7 +107,7 @@ func _build_ui() -> void:
 
 	# Cabecera limpia estilo PC
 	root_v.add_child(
-		UiChrome.make_menu_header("PAUSA", "PARTIDA EN PAUSA", UiPalette.ACCENT_CRIMSON, 32)
+		UiChrome.make_menu_header("PAUSA", "SIMULACIÓN DETENIDA", UiPalette.ACCENT_CRIMSON, 36)
 	)
 
 	var top_sp := Control.new()
@@ -152,6 +152,7 @@ func _build_ui() -> void:
 	_save_chip.add_child(_save_dot)
 
 	_save_info_label = Label.new()
+	_save_info_label.add_theme_font_override("font", UiFonts.get_body_font())
 	_save_info_label.add_theme_font_size_override("font_size", 11)
 	_save_info_label.modulate = UiPalette.TEXT_SECONDARY
 	_save_chip.add_child(_save_info_label)
@@ -175,6 +176,7 @@ func _build_ui() -> void:
 	nav_v.add_child(_quit_btn)
 
 	_status_label = Label.new()
+	_status_label.add_theme_font_override("font", UiFonts.get_header_font())
 	_status_label.add_theme_font_size_override("font_size", 11)
 	_status_label.modulate = UiPalette.STATUS_OK
 	_status_label.visible = false

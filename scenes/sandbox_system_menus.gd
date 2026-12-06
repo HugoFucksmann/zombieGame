@@ -215,9 +215,12 @@ func _wire_signals() -> void:
 			_save.load_game("quicksave")
 	)
 	_main_menu_panel.new_game_requested.connect(func() -> void:
-		_main_menu_panel.visible = false
+		_creator_panel.modulate.a = 1.0
 		_creator_panel.visible = true
-		UiChrome.animate_panel_enter(_creator_panel, null, 0.16)
+		_main_menu_panel.visible = false
+		var content: Control = _creator_panel.get_content_panel()
+		if content != null:
+			UiChrome.animate_panel_enter(content, content, 0.16)
 	)
 	_main_menu_panel.options_requested.connect(func() -> void:
 		_options_panel.open_options()

@@ -1,8 +1,8 @@
 class_name GameOverPanel
 extends Control
 
-## Pantalla PC minimalista de fin de partida cuando toda la comunidad muere permanentemente.
-## Ofrece cargar el último guardado válido o volver al menú principal junto al resumen de la partida.
+## Pantalla PC dark horror de fin de partida cuando toda la comunidad muere permanentemente.
+## Layout editorial asimétrico con telemetría post-mortem sin cajas, niebla carmesí y acciones directas.
 ## Aislada en `features/menus/`: solo depende de `res://core/`.
 
 signal load_save_requested()
@@ -29,7 +29,7 @@ func _init() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and visible and is_inside_tree():
-		UiChrome.animate_panel_enter(self, null, 0.20)
+		UiChrome.animate_panel_enter(self, _content_box, 0.24)
 		_rewire_focus()
 		_focus_primary_action()
 
@@ -58,61 +58,96 @@ func _build_ui() -> void:
 	add_child(bg)
 
 	# Niebla densa con tinte carmesí y viñeta profunda
-	add_child(UiChrome.make_menu_fog_layer(1.15, UiPalette.FOG_MIST_TINT, 0.82, 0.80, 0.68))
+	add_child(UiChrome.make_menu_fog_layer(1.25, UiPalette.FOG_MIST_TINT, 0.88, 0.86, 0.70))
 
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
+	# Gradiente ahumado lateral izquierdo para anclar la lectura
+	var smoky_left: ColorRect = UiChrome.make_smoky_panel_layer(
+		Color(0.018, 0.012, 0.014, 0.82),
+		0.38,
+		0.94,
+		0.12
+	)
+	smoky_left.anchor_left = 0.0
+	smoky_left.anchor_top = 0.0
+	smoky_left.anchor_right = 0.62
+	smoky_left.anchor_bottom = 1.0
+	add_child(smoky_left)
+
+	var margin := MarginContainer.new()
+	margin.anchor_left = 0.0
+	margin.anchor_top = 0.0
+	margin.anchor_right = 0.56
+	margin.anchor_bottom = 1.0
+	margin.add_theme_constant_override("margin_left", 84)
+	margin.add_theme_constant_override("margin_top", 68)
+	margin.add_theme_constant_override("margin_right", 32)
+	margin.add_theme_constant_override("margin_bottom", 40)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(margin)
 
 	_content_box = VBoxContainer.new()
-	_content_box.custom_minimum_size = Vector2(460.0, 0.0)
-	_content_box.add_theme_constant_override("separation", 16)
-	center.add_child(_content_box)
+	_content_box.add_theme_constant_override("separation", 20)
+	_content_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(_content_box)
 
+	# Cabecera dramática de extinción
 	_content_box.add_child(
-		UiChrome.make_menu_header("COMUNIDAD EXTINTA", "NO QUEDAN SUPERVIVIENTES CON VIDA", UiPalette.ACCENT_CRIMSON, 32)
+		UiChrome.make_menu_header("COMUNIDAD EXTINTA", "NO QUEDAN SUPERVIVIENTES CON VIDA", UiPalette.ACCENT_CRIMSON, 42)
 	)
 
-	_content_box.add_child(UiChrome.make_divider_rule(0.28, UiPalette.ACCENT_CRIMSON))
+	var top_sp := Control.new()
+	top_sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	top_sp.size_flags_stretch_ratio = 0.30
+	top_sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_content_box.add_child(top_sp)
 
-	var summary_panel := PanelContainer.new()
-	summary_panel.add_theme_stylebox_override(
-		"panel",
-		DarkThemeFactory.make_flat_style(Color(0.050, 0.055, 0.065, 0.76), UiPalette.ROW_DIVIDER, 16, 1, 1)
-	)
-	_content_box.add_child(summary_panel)
+	# Subtítulo de sección de telemetría sin cajas
+	_content_box.add_child(UiChrome.make_section_header("REGISTRO DE BAJAS", "PERMADEATH", 11))
 
-	var summary_grid := GridContainer.new()
-	summary_grid.columns = 2
-	summary_grid.add_theme_constant_override("h_separation", 24)
-	summary_grid.add_theme_constant_override("v_separation", 12)
-	summary_panel.add_child(summary_grid)
+	# Tira de estadísticas abierta con divisores finos (sin PanelContainer web)
+	var stats_row := HBoxContainer.new()
+	stats_row.add_theme_constant_override("separation", 24)
+	stats_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_content_box.add_child(stats_row)
 
-	_days_val_lbl = _add_stat_cell(summary_grid, "DÍAS SOBREVIVIDOS", "Día 1")
-	_time_val_lbl = _add_stat_cell(summary_grid, "TIEMPO EN CAMPO", "00:00")
-	_kills_val_lbl = _add_stat_cell(summary_grid, "INFECTADOS ABATIDOS", "0")
-	_lost_val_lbl = _add_stat_cell(summary_grid, "SUPERVIVIENTES CAÍDOS", "0")
+	_days_val_lbl = _add_stat_cell(stats_row, "DÍAS", "Día 1")
+	_add_vertical_hairline(stats_row)
+	_time_val_lbl = _add_stat_cell(stats_row, "TIEMPO EN CAMPO", "00:00")
+	_add_vertical_hairline(stats_row)
+	_kills_val_lbl = _add_stat_cell(stats_row, "INFECTADOS ABATIDOS", "0")
+	_add_vertical_hairline(stats_row)
+	_lost_val_lbl = _add_stat_cell(stats_row, "CAÍDOS", "0")
+
+	_content_box.add_child(UiChrome.make_divider_rule(0.22, UiPalette.ACCENT_CRIMSON))
 
 	_load_error_label = Label.new()
 	_load_error_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_load_error_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_load_error_label.add_theme_font_size_override("font_size", 11)
+	_load_error_label.add_theme_font_override("font", UiFonts.get_body_font())
+	_load_error_label.add_theme_font_size_override("font_size", 12)
 	_load_error_label.modulate = UiPalette.STATUS_DANGER
 	_load_error_label.visible = false
 	_content_box.add_child(_load_error_label)
 
 	var actions_v := VBoxContainer.new()
+	actions_v.custom_minimum_size = Vector2(360.0, 0.0)
+	actions_v.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	actions_v.add_theme_constant_override("separation", 4)
 	_content_box.add_child(actions_v)
 
-	_load_last_btn = UiHorrorMenuButton.new("CARGAR ÚLTIMO GUARDADO", &"action_load", true, "F9", 46.0)
+	_load_last_btn = UiHorrorMenuButton.new("CARGAR ÚLTIMO GUARDADO", &"action_load", true, "F9", 48.0)
 	_load_last_btn.visible = false
 	_load_last_btn.pressed.connect(func() -> void: load_save_requested.emit())
 	actions_v.add_child(_load_last_btn)
 
-	_main_menu_btn = UiHorrorMenuButton.new("VOLVER AL MENÚ PRINCIPAL", &"action_home", true, "", 46.0)
+	_main_menu_btn = UiHorrorMenuButton.new("VOLVER AL MENÚ PRINCIPAL", &"action_home", true, "", 48.0)
 	_main_menu_btn.pressed.connect(func() -> void: main_menu_requested.emit())
 	actions_v.add_child(_main_menu_btn)
+
+	var bot_sp := Control.new()
+	bot_sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	bot_sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_content_box.add_child(bot_sp)
 
 	_content_box.add_child(UiChrome.make_left_footer_bar([
 		{"key": "↑/↓", "label": "Navegar"},
@@ -120,22 +155,33 @@ func _build_ui() -> void:
 	]))
 
 
-func _add_stat_cell(grid: GridContainer, label_txt: String, default_val: String) -> Label:
+func _add_vertical_hairline(parent: HBoxContainer) -> void:
+	var line := ColorRect.new()
+	line.color = Color(1.0, 1.0, 1.0, 0.10)
+	line.custom_minimum_size = Vector2(1.0, 36.0)
+	line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(line)
+
+
+func _add_stat_cell(parent: HBoxContainer, label_txt: String, default_val: String) -> Label:
 	var cell := VBoxContainer.new()
 	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cell.add_theme_constant_override("separation", 2)
-	grid.add_child(cell)
+	cell.add_theme_constant_override("separation", 4)
+	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(cell)
 
 	var cap := Label.new()
 	cap.text = label_txt
-	cap.add_theme_font_size_override("font_size", 10)
+	UiFonts.apply_header(cap, 10)
 	cap.modulate = UiPalette.TEXT_MUTED
 	cell.add_child(cap)
 
 	var val := Label.new()
 	val.text = default_val
-	val.add_theme_font_size_override("font_size", 16)
+	UiFonts.apply_numeric(val, 26)
 	val.modulate = UiPalette.TEXT_TITLE
+	DarkThemeFactory.apply_text_outline(val, 2)
 	cell.add_child(val)
 	return val
 

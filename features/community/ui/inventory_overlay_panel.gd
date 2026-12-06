@@ -59,10 +59,10 @@ func _build() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
-	# Velo periférico muy sutil; clic fuera del marco flotante cierra el inventario
+	# Velo periférico oscuro; clic fuera del marco flotante cierra el inventario
 	var outer_veil := ColorRect.new()
 	outer_veil.set_anchors_preset(Control.PRESET_FULL_RECT)
-	outer_veil.color = Color(0.008, 0.012, 0.016, 0.18)
+	outer_veil.color = Color(0.006, 0.008, 0.012, 0.44)
 	outer_veil.mouse_filter = Control.MOUSE_FILTER_STOP
 	outer_veil.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton:
@@ -83,16 +83,27 @@ func _build() -> void:
 	_window_frame.add_theme_stylebox_override("panel", DarkThemeFactory.make_transparent_glass_style(0.32, 0.36, 0))
 	center_wrap.add_child(_window_frame)
 
-	var smoky_glass: ColorRect = UiChrome.make_smoky_panel_layer(Color(0.028, 0.036, 0.046, 0.58), 0.78, 1.0, 0.08)
+	var smoky_glass: ColorRect = UiChrome.make_smoky_panel_layer(Color(0.020, 0.024, 0.032, 0.78), 0.78, 1.0, 0.08)
 	_window_frame.add_child(smoky_glass)
 
+	var outer_v := VBoxContainer.new()
+	outer_v.add_theme_constant_override("separation", 0)
+	_window_frame.add_child(outer_v)
+
+	var top_accent := ColorRect.new()
+	top_accent.custom_minimum_size = Vector2(0.0, 2.0)
+	top_accent.color = Color(UiPalette.ACCENT_CRIMSON.r, UiPalette.ACCENT_CRIMSON.g, UiPalette.ACCENT_CRIMSON.b, 0.84)
+	top_accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	outer_v.add_child(top_accent)
+
 	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 12)
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	margin.add_theme_constant_override("margin_left", 14)
 	margin.add_theme_constant_override("margin_top", 10)
-	margin.add_theme_constant_override("margin_right", 12)
-	margin.add_theme_constant_override("margin_bottom", 10)
-	_window_frame.add_child(margin)
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_bottom", 12)
+	outer_v.add_child(margin)
 
 	var root_v := VBoxContainer.new()
 	root_v.add_theme_constant_override("separation", 6)
@@ -110,13 +121,13 @@ func _build() -> void:
 
 	_active_name_label = Label.new()
 	_active_name_label.text = "SUPERVIVIENTE"
-	_active_name_label.add_theme_font_size_override("font_size", 14)
+	UiFonts.apply_display(_active_name_label, 15)
 	_active_name_label.modulate = UiPalette.TEXT_TITLE
 	top_bar.add_child(_active_name_label)
 
 	_active_lvl_label = Label.new()
 	_active_lvl_label.text = "Nv.1"
-	_active_lvl_label.add_theme_font_size_override("font_size", 11)
+	UiFonts.apply_numeric(_active_lvl_label, 11)
 	_active_lvl_label.modulate = UiPalette.XP_BAR_FILL
 	top_bar.add_child(_active_lvl_label)
 
@@ -206,13 +217,6 @@ func _build() -> void:
 	stash_scroll.add_child(_stash_grid_view)
 	_connect_grid_signals(_stash_grid_view)
 
-	var top_accent := ColorRect.new()
-	top_accent.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top_accent.offset_bottom = 2.0
-	top_accent.color = Color(UiPalette.ACCENT_CRIMSON.r, UiPalette.ACCENT_CRIMSON.g, UiPalette.ACCENT_CRIMSON.b, 0.72)
-	top_accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_window_frame.add_child(top_accent)
-
 
 func _on_visibility_changed() -> void:
 	if visible and _window_frame != null:
@@ -245,7 +249,7 @@ func _make_compact_grid_header(icon_id: StringName, tip_text: String, badge_text
 
 	var badge := Label.new()
 	badge.text = badge_text
-	badge.add_theme_font_size_override("font_size", 10)
+	UiFonts.apply_numeric(badge, 10)
 	badge.modulate = UiPalette.TEXT_MUTED
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(badge)

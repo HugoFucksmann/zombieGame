@@ -401,6 +401,36 @@ func show_single_preview(
 		entry["fresh"] = false
 
 
+func sync_creation_lineup(
+	skins: Array[Dictionary],
+	selected_id: StringName,
+	ranged_id: StringName,
+	melee_id: StringName
+) -> void:
+	if _actors_root == null:
+		return
+	var ordered_ids: Array[StringName] = []
+	for skin_entry: Dictionary in skins:
+		ordered_ids.append(skin_entry["id"] as StringName)
+
+	var to_remove: Array[Variant] = []
+	for key: Variant in _actors.keys():
+		if not (key is StringName) or not ordered_ids.has(key as StringName):
+			to_remove.append(key)
+	for rem_key: Variant in to_remove:
+		_remove_actor(rem_key)
+
+	var r_id: StringName = ranged_id if ranged_id != &"" else &"pistol"
+	var m_id: StringName = melee_id if melee_id != &"" else &"combat_knife"
+	for idx: int in skins.size():
+		var skin_entry: Dictionary = skins[idx]
+		var sid: StringName = skin_entry["id"] as StringName
+		var tint_col: Color = skin_entry.get("tint", Color(0.24, 0.36, 0.52, 1.0)) as Color
+		_upsert_actor(sid, tint_col, {}, r_id, m_id, {}, float(idx) * 0.85)
+
+	set_selected_char(selected_id, ordered_ids)
+
+
 func _upsert_actor(
 	actor_key: Variant,
 	tint_col: Color,

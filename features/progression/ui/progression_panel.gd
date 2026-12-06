@@ -78,13 +78,13 @@ func _build_top_bar() -> PanelContainer:
 
 	_header_label = Label.new()
 	_header_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_header_label.add_theme_font_size_override("font_size", 15)
+	UiFonts.apply_display(_header_label, 16)
 	_header_label.modulate = UiPalette.TEXT_TITLE
 	_header_label.text = "SUPERVIVIENTE"
 	top_row.add_child(_header_label)
 
 	_points_label = Label.new()
-	_points_label.add_theme_font_size_override("font_size", 11)
+	UiFonts.apply_numeric(_points_label, 11)
 	_points_label.modulate = UiPalette.TEXT_SECONDARY
 	_points_label.text = "XP 0/100  ·  Árbol 0  ·  Stats 0"
 	top_row.add_child(_points_label)

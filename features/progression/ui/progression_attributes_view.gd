@@ -44,21 +44,22 @@ func _build_ui() -> void:
 	role_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	role_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var role_sb := StyleBoxFlat.new()
-	role_sb.bg_color = UiPalette.ROW_IDLE_BG
-	role_sb.border_color = UiPalette.SECTION_LINE
+	role_sb.bg_color = Color(0.024, 0.028, 0.036, 0.48)
+	role_sb.border_color = UiPalette.ACCENT_CRIMSON
 	role_sb.border_width_left = 2
-	role_sb.border_width_bottom = 1
+	role_sb.border_width_bottom = 0
 	role_sb.set_corner_radius_all(0)
-	role_sb.content_margin_left = 16.0
-	role_sb.content_margin_top = 14.0
-	role_sb.content_margin_right = 16.0
-	role_sb.content_margin_bottom = 14.0
+	role_sb.content_margin_left = 18.0
+	role_sb.content_margin_top = 12.0
+	role_sb.content_margin_right = 14.0
+	role_sb.content_margin_bottom = 12.0
 	role_box.add_theme_stylebox_override("panel", role_sb)
 	summary_col.add_child(role_box)
 
 	_role_summary_label = Label.new()
 	_role_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_role_summary_label.add_theme_font_size_override("font_size", 12)
+	_role_summary_label.add_theme_font_override("font", UiFonts.get_body_font())
+	_role_summary_label.add_theme_font_size_override("font_size", 13)
 	_role_summary_label.modulate = UiPalette.TEXT_PRIMARY
 	role_box.add_child(_role_summary_label)
 
@@ -128,7 +129,7 @@ func _rebuild_stats(prog: CharacterProgressionLogic, eff: Dictionary) -> void:
 
 		var lbl := Label.new()
 		lbl.custom_minimum_size = Vector2(246, 0)
-		lbl.add_theme_font_size_override("font_size", 12)
+		UiFonts.apply_header(lbl, 12)
 		lbl.modulate = UiPalette.TEXT_TITLE if can_invest else UiPalette.TEXT_PRIMARY
 		row.add_child(lbl)
 

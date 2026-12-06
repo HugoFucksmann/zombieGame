@@ -83,13 +83,13 @@ class TabStripButton extends Button:
 		text = p_title.to_upper()
 		flat = true
 		focus_mode = Control.FOCUS_NONE
-		custom_minimum_size = Vector2(0.0, 32.0)
+		custom_minimum_size = Vector2(0.0, 34.0)
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		add_theme_font_size_override("font_size", 12)
+		UiFonts.apply_header(self, 13)
 
 		var empty_sb := StyleBoxEmpty.new()
-		empty_sb.content_margin_left = 14.0
-		empty_sb.content_margin_right = 14.0
+		empty_sb.content_margin_left = 16.0
+		empty_sb.content_margin_right = 16.0
 		empty_sb.content_margin_top = 6.0
 		empty_sb.content_margin_bottom = 6.0
 		add_theme_stylebox_override("normal", empty_sb)
@@ -116,11 +116,19 @@ class TabStripButton extends Button:
 
 	func _draw() -> void:
 		if is_tab_active:
-			draw_rect(Rect2(Vector2.ZERO, size), UiPalette.TAB_ACTIVE_BG, true)
-			draw_rect(Rect2(Vector2(0.0, size.y - 2.0), Vector2(size.x, 2.0)), UiPalette.TAB_UNDERLINE, true)
+			var top_col := Color(0.11, 0.12, 0.14, 0.25)
+			var bot_col := Color(0.18, 0.055, 0.06, 0.58)
+			var poly := PackedVector2Array([
+				Vector2.ZERO,
+				Vector2(size.x, 0.0),
+				size,
+				Vector2(0.0, size.y),
+			])
+			draw_polygon(poly, PackedColorArray([top_col, top_col, bot_col, bot_col]))
+			draw_rect(Rect2(Vector2(0.0, size.y - 2.0), Vector2(size.x, 2.0)), UiPalette.ACCENT_CRIMSON, true)
 		elif is_hovered():
-			draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 1.0, 1.0, 0.05), true)
-			draw_rect(Rect2(Vector2(0.0, size.y - 1.0), Vector2(size.x, 1.0)), Color(1.0, 1.0, 1.0, 0.24), true)
+			draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 1.0, 1.0, 0.045), true)
+			draw_rect(Rect2(Vector2(0.0, size.y - 1.0), Vector2(size.x, 1.0)), Color(1.0, 1.0, 1.0, 0.28), true)
 
 		if not _badge.is_empty():
 			var dot_c := Vector2(size.x - 6.0, 6.0)

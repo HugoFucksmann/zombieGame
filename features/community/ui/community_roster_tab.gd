@@ -38,14 +38,14 @@ func _build() -> void:
 	var title := Label.new()
 	title.text = "SUPERVIVIENTES"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 16)
+	UiFonts.apply_display(title, 18)
 	title.modulate = UiPalette.TEXT_TITLE
 	DarkThemeFactory.apply_text_outline(title, 2)
 	hdr.add_child(title)
 
 	_count_label = Label.new()
 	_count_label.text = "0/0"
-	_count_label.add_theme_font_size_override("font_size", 11)
+	UiFonts.apply_numeric(_count_label, 11)
 	_count_label.modulate = UiPalette.TEXT_SECONDARY
 	hdr.add_child(_count_label)
 
@@ -182,7 +182,7 @@ func refresh(
 		inspect_btn.clip_text = true
 		inspect_btn.text = str(rec["name"]).to_upper()
 		inspect_btn.tooltip_text = "%s · Nv.%d" % [str(rec["name"]), lvl]
-		inspect_btn.add_theme_font_size_override("font_size", 13)
+		UiFonts.apply_header(inspect_btn, 14)
 		inspect_btn.add_theme_color_override("font_color", UiPalette.TEXT_TITLE if is_sel else UiPalette.TEXT_PRIMARY)
 		inspect_btn.add_theme_color_override("font_hover_color", UiPalette.TEXT_TITLE)
 		inspect_btn.pressed.connect(func() -> void: inspect_character_requested.emit(target_id))
@@ -190,7 +190,7 @@ func refresh(
 
 		var lvl_lbl := Label.new()
 		lvl_lbl.text = "NV.%d" % lvl if unspent_pts <= 0 else "NV.%d · +%d" % [lvl, unspent_pts]
-		lvl_lbl.add_theme_font_size_override("font_size", 10)
+		UiFonts.apply_numeric(lvl_lbl, 10)
 		lvl_lbl.modulate = UiPalette.ACCENT_CRIMSON if unspent_pts > 0 else UiPalette.TEXT_SECONDARY
 		lvl_lbl.tooltip_text = "%d puntos disponibles" % unspent_pts if unspent_pts > 0 else ""
 		top_row.add_child(lvl_lbl)
@@ -213,7 +213,7 @@ func refresh(
 
 		var hp_txt := Label.new()
 		hp_txt.text = "%.0f/%.0f" % [hp, max_hp]
-		hp_txt.add_theme_font_size_override("font_size", 10)
+		UiFonts.apply_numeric(hp_txt, 10)
 		hp_txt.custom_minimum_size = Vector2(48.0, 0.0)
 		hp_txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		hp_txt.modulate = UiPalette.TEXT_SECONDARY

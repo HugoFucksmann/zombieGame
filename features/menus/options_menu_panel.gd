@@ -191,7 +191,7 @@ func _build_ui() -> void:
 	_status_label = Label.new()
 	_status_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_status_label.add_theme_font_size_override("font_size", 11)
+	UiFonts.apply_header(_status_label, 12)
 	_status_label.modulate = UiPalette.STATUS_OK
 	_status_label.visible = false
 	header_row.add_child(_status_label)
@@ -232,24 +232,43 @@ func _build_ui() -> void:
 	inspector_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	inspector_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	inspector_margin.size_flags_stretch_ratio = 0.92
-	inspector_margin.add_theme_constant_override("margin_left", 42)
+	inspector_margin.add_theme_constant_override("margin_left", 28)
 	inspector_margin.add_theme_constant_override("margin_top", 12)
 	inspector_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body_h.add_child(inspector_margin)
 
+	var inspector_split := HBoxContainer.new()
+	inspector_split.add_theme_constant_override("separation", 24)
+	inspector_split.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inspector_margin.add_child(inspector_split)
+
+	var inspector_divider := ColorRect.new()
+	inspector_divider.color = UiPalette.ROW_DIVIDER
+	inspector_divider.custom_minimum_size = Vector2(1.0, 0.0)
+	inspector_divider.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	inspector_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inspector_split.add_child(inspector_divider)
+
 	var inspector_v := VBoxContainer.new()
+	inspector_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	inspector_v.add_theme_constant_override("separation", 10)
 	inspector_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	inspector_margin.add_child(inspector_v)
+	inspector_split.add_child(inspector_v)
+
+	var inspector_kicker := Label.new()
+	inspector_kicker.text = "ESPECIFICACIÓN"
+	UiFonts.apply_header(inspector_kicker, 10)
+	inspector_kicker.modulate = UiPalette.TEXT_MUTED
+	inspector_v.add_child(inspector_kicker)
 
 	_inspector_title_label = Label.new()
-	_inspector_title_label.add_theme_font_size_override("font_size", 14)
+	UiFonts.apply_display(_inspector_title_label, 18)
 	_inspector_title_label.modulate = UiPalette.TEXT_TITLE
 	inspector_v.add_child(_inspector_title_label)
 
 	var accent_rule := ColorRect.new()
-	accent_rule.color = Color(UiPalette.ACCENT_CRIMSON.r, UiPalette.ACCENT_CRIMSON.g, UiPalette.ACCENT_CRIMSON.b, 0.72)
-	accent_rule.custom_minimum_size = Vector2(44.0, 1.0)
+	accent_rule.color = Color(UiPalette.ACCENT_CRIMSON.r, UiPalette.ACCENT_CRIMSON.g, UiPalette.ACCENT_CRIMSON.b, 0.85)
+	accent_rule.custom_minimum_size = Vector2(56.0, 2.0)
 	accent_rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	accent_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inspector_v.add_child(accent_rule)
@@ -257,6 +276,7 @@ func _build_ui() -> void:
 	_inspector_desc_label = Label.new()
 	_inspector_desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_inspector_desc_label.custom_minimum_size = Vector2(260.0, 0.0)
+	_inspector_desc_label.add_theme_font_override("font", UiFonts.get_body_font())
 	_inspector_desc_label.add_theme_font_size_override("font_size", 13)
 	_inspector_desc_label.modulate = UiPalette.TEXT_SECONDARY
 	inspector_v.add_child(_inspector_desc_label)
@@ -323,7 +343,7 @@ func _make_footer_key_button(key_txt: String, label_txt: String) -> Button:
 	var lbl := Label.new()
 	lbl.text = label_txt
 	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	lbl.add_theme_font_size_override("font_size", 12)
+	UiFonts.apply_header(lbl, 12)
 	lbl.modulate = UiPalette.TEXT_PRIMARY
 	row.add_child(lbl)
 
@@ -334,14 +354,23 @@ func _make_footer_key_button(key_txt: String, label_txt: String) -> Button:
 
 func _style_apply_button(btn: Button) -> void:
 	DarkThemeFactory.style_tactical_button(btn, true)
+	UiFonts.apply_header(btn, 13)
 	var normal_sb: StyleBoxFlat = DarkThemeFactory.make_button_style(true, "normal")
-	normal_sb.border_color = Color(UiPalette.ACCENT_CRIMSON.r, UiPalette.ACCENT_CRIMSON.g, UiPalette.ACCENT_CRIMSON.b, 0.86)
+	normal_sb.bg_color = Color(0.11, 0.035, 0.040, 0.88)
+	normal_sb.border_color = Color(UiPalette.ACCENT_CRIMSON.r, UiPalette.ACCENT_CRIMSON.g, UiPalette.ACCENT_CRIMSON.b, 0.82)
 	normal_sb.border_width_left = 3
 	normal_sb.border_width_top = 1
+	normal_sb.border_width_right = 1
+	normal_sb.border_width_bottom = 1
+	normal_sb.set_corner_radius_all(0)
 	var hover_sb: StyleBoxFlat = DarkThemeFactory.make_button_style(true, "hover")
+	hover_sb.bg_color = Color(0.18, 0.05, 0.058, 0.96)
 	hover_sb.border_color = UiPalette.ACCENT_CRIMSON
 	hover_sb.border_width_left = 3
 	hover_sb.border_width_top = 1
+	hover_sb.border_width_right = 1
+	hover_sb.border_width_bottom = 1
+	hover_sb.set_corner_radius_all(0)
 	btn.add_theme_stylebox_override("normal", normal_sb)
 	btn.add_theme_stylebox_override("hover", hover_sb)
 	btn.add_theme_stylebox_override("focus", hover_sb)
