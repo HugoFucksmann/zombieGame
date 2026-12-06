@@ -20,7 +20,7 @@ static func export_core_state(
 
 	return {
 		"id_counters": id_gen.export_counters(),
-		"base_position": [base_position.x, base_position.y, base_position.z],
+		"base_position": MathUtils.vec3_to_array(base_position),
 		"roster": roster.to_dict(),
 		"base_stash": base_stash.to_dict(),
 		"inventories": inv_out,
@@ -38,11 +38,7 @@ static func import_core_state(
 	else:
 		id_gen.reset()
 
-	var base_pos: Vector3 = Vector3.ZERO
-	var bp_raw: Variant = data.get("base_position", [0.0, 0.0, 0.0])
-	if bp_raw is Array and (bp_raw as Array).size() >= 3:
-		var bp := bp_raw as Array
-		base_pos = Vector3(float(bp[0]), float(bp[1]), float(bp[2]))
+	var base_pos: Vector3 = MathUtils.array_to_vec3(data.get("base_position", null), Vector3.ZERO)
 
 	var roster_raw: Variant = data.get("roster", {})
 	var roster: CommunityRosterLogic = CommunityRosterLogic.from_dict(

@@ -33,6 +33,7 @@ var companion_orders: Dictionary:
 var _companion_ai_config: CompanionAiConfigData
 var _player_node: Node3D
 var _base_rest_timer: float = 0.0
+var _bound_events: Array[Array] = []
 
 
 func _ready() -> void:
@@ -41,38 +42,22 @@ func _ready() -> void:
 	_squad.name = "ExpeditionCompanions"
 	add_child(_squad)
 
-	EventBus.companion_order_changed.connect(_on_companion_order_changed)
-	EventBus.entity_died.connect(_on_entity_died)
-	EventBus.character_effective_stats_updated.connect(_on_character_stats_updated)
-	EventBus.character_vitals_updated.connect(_on_character_vitals_updated)
-	EventBus.character_ammo_sync.connect(_on_character_ammo_sync)
-	EventBus.character_weapons_sync.connect(_on_character_weapons_sync)
-	EventBus.medkit_use_requested.connect(_on_medkit_use_requested)
-	EventBus.loot_pickup_requested.connect(_on_loot_pickup_requested)
-	EventBus.world_state_reset.connect(_on_world_state_reset)
+	_bound_events = SignalBinder.bind([
+		[EventBus.companion_order_changed, _on_companion_order_changed],
+		[EventBus.entity_died, _on_entity_died],
+		[EventBus.character_effective_stats_updated, _on_character_stats_updated],
+		[EventBus.character_vitals_updated, _on_character_vitals_updated],
+		[EventBus.character_ammo_sync, _on_character_ammo_sync],
+		[EventBus.character_weapons_sync, _on_character_weapons_sync],
+		[EventBus.medkit_use_requested, _on_medkit_use_requested],
+		[EventBus.loot_pickup_requested, _on_loot_pickup_requested],
+		[EventBus.world_state_reset, _on_world_state_reset],
+	])
 
 
 func _exit_tree() -> void:
-	if EventBus == null:
-		return
-	if EventBus.companion_order_changed.is_connected(_on_companion_order_changed):
-		EventBus.companion_order_changed.disconnect(_on_companion_order_changed)
-	if EventBus.entity_died.is_connected(_on_entity_died):
-		EventBus.entity_died.disconnect(_on_entity_died)
-	if EventBus.character_effective_stats_updated.is_connected(_on_character_stats_updated):
-		EventBus.character_effective_stats_updated.disconnect(_on_character_stats_updated)
-	if EventBus.character_vitals_updated.is_connected(_on_character_vitals_updated):
-		EventBus.character_vitals_updated.disconnect(_on_character_vitals_updated)
-	if EventBus.character_ammo_sync.is_connected(_on_character_ammo_sync):
-		EventBus.character_ammo_sync.disconnect(_on_character_ammo_sync)
-	if EventBus.character_weapons_sync.is_connected(_on_character_weapons_sync):
-		EventBus.character_weapons_sync.disconnect(_on_character_weapons_sync)
-	if EventBus.medkit_use_requested.is_connected(_on_medkit_use_requested):
-		EventBus.medkit_use_requested.disconnect(_on_medkit_use_requested)
-	if EventBus.loot_pickup_requested.is_connected(_on_loot_pickup_requested):
-		EventBus.loot_pickup_requested.disconnect(_on_loot_pickup_requested)
-	if EventBus.world_state_reset.is_connected(_on_world_state_reset):
-		EventBus.world_state_reset.disconnect(_on_world_state_reset)
+	SignalBinder.unbind(_bound_events)
+	_bound_events.clear()
 
 
 func _process(delta: float) -> void:
@@ -112,7 +97,7 @@ func recruit_survivor(
 	starting_melee_id: StringName = &""
 ) -> StringName:
 	var char_id: StringName = id_gen.next_id(&"char")
-	var safe_skin: StringName = skin_id if skin_id != &"" else GameDataCatalog.DEFAULT_SKIN_ID
+	var safe_skin: StringName = GameDataCatalog.resolve_skin_id(skin_id)
 	if not roster.recruit_member(char_id, display_name, safe_skin, rolled_stats, tint_color):
 		return &""
 
@@ -132,10 +117,6 @@ func recruit_survivor(
 
 func get_inventory(char_id: StringName) -> CharacterInventoryLogic:
 	return inventories.get(char_id, null) as CharacterInventoryLogic
-
-
-func get_stats_snapshot(char_id: StringName) -> Dictionary:
-	return _stats_cache.get(char_id, {}) as Dictionary
 
 
 func get_stats_cache() -> Dictionary:
@@ -500,8 +481,7 @@ func import_state(data: Dictionary) -> void:
 
 	for cid: StringName in roster.get_alive_ids():
 		var rec: Dictionary = roster.members[cid]
-		var raw_skin := StringName(str(rec.get("skin_id", "")))
-		var skin_id: StringName = raw_skin if raw_skin != &"" else GameDataCatalog.DEFAULT_SKIN_ID
+		var skin_id: StringName = GameDataCatalog.resolve_skin_id(rec.get("skin_id", ""))
 		var inv: CharacterInventoryLogic = get_inventory(cid)
 		EventBus.character_recruited.emit(cid, roster.community_id, skin_id)
 		EventBus.character_vitals_updated.emit(cid, float(rec["hp"]), float(rec["max_hp"]))

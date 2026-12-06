@@ -771,6 +771,20 @@ func _test_inventory_submodules_armor_weapons_and_serialization() -> void:
 	assert_eq(weapons2.get_equipped_ranged_id(), &"pistol", "restores equipped ranged weapon")
 	assert_eq(weapons2.get_reserve(&"pistol"), 20, "restores reserve ammo in backpack")
 
+	# 4) GridInventoryLogic.place_displaced_or_restore: coloca desplazado o hace rollback exacto
+	var swap_bp := GridInventoryLogic.new(2, 2, 2)
+	var old_wpn := ItemInstanceLogic.new(id_gen.next_id(&"wpn"), &"assault_rifle", 1, 30) # 4x2, no entra en 2x2
+	var new_mod := ItemInstanceLogic.new(id_gen.next_id(&"mod"), &"mod_red_dot", 1) # 1x1
+	assert_true(swap_bp.add_item(new_mod, templates, Vector2i(1, 1)), "places mod at (1,1)")
+	assert_true(swap_bp.remove_item(new_mod.instance_id) == new_mod, "removes mod cleanly before swap")
+	assert_false(swap_bp.place_displaced_or_restore(new_mod, old_wpn, Vector2i(1, 1), templates), "rolls back when displaced item cannot fit")
+	assert_true(swap_bp.items.has(new_mod.instance_id) and new_mod.grid_pos == Vector2i(1, 1), "restores removed item to exact prev_pos on failure")
+
+	var fitting_mod := ItemInstanceLogic.new(id_gen.next_id(&"mod"), &"mod_scope_4x", 1) # 1x1
+	assert_true(swap_bp.remove_item(new_mod.instance_id) == new_mod, "removes mod for valid swap")
+	assert_true(swap_bp.place_displaced_or_restore(new_mod, fitting_mod, Vector2i(1, 1), templates), "places displaced 1x1 mod when grid has space")
+	assert_true(swap_bp.items.has(fitting_mod.instance_id) and not swap_bp.items.has(new_mod.instance_id), "keeps displaced item and excludes equipped item")
+
 
 func _test_progression_and_community_edge_cases() -> void:
 	var templates: Dictionary = GameDataCatalog.load_all_item_templates()

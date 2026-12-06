@@ -33,7 +33,7 @@ func recruit_member(
 	members[char_id] = {
 		"id": char_id,
 		"name": display_name,
-		"skin_id": skin_id if skin_id != &"" else GameDataCatalog.DEFAULT_SKIN_ID,
+		"skin_id": GameDataCatalog.resolve_skin_id(skin_id),
 		"rolled_stats": rolled_stats.duplicate(),
 		"tint_color": tint_color,
 		"alive": true,
@@ -177,11 +177,6 @@ func heal_member(char_id: StringName, amount: float) -> float:
 	return next_hp - cur
 
 
-func heal_base_members(amount: float) -> int:
-	## Cura a todos los miembros heridos que están descansando en la base. Devuelve cantidad curada.
-	return heal_base_members_list(amount).size()
-
-
 func heal_base_members_list(amount: float) -> Array[StringName]:
 	## Cura a los miembros heridos en base y devuelve sus IDs para notificar al HUD/servicios.
 	var healed_ids: Array[StringName] = []
@@ -272,11 +267,10 @@ static func from_dict(data: Dictionary) -> CommunityRosterLogic:
 		var m_hp: float = maxf(1.0, float(m_raw.get("max_hp", 100.0)))
 		var alive: bool = bool(m_raw.get("alive", true))
 		var cur_hp: float = clampf(float(m_raw.get("hp", m_hp)), 0.0 if not alive else 1.0, m_hp)
-		var raw_skin := StringName(str(m_raw.get("skin_id", "")))
 		roster.members[m_id] = {
 			"id": m_id,
 			"name": str(m_raw.get("name", String(m_id))),
-			"skin_id": raw_skin if raw_skin != &"" else GameDataCatalog.DEFAULT_SKIN_ID,
+			"skin_id": GameDataCatalog.resolve_skin_id(m_raw.get("skin_id", "")),
 			"rolled_stats": rolled,
 			"tint_color": col,
 			"alive": alive,

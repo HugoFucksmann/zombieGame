@@ -216,8 +216,7 @@ func export_states() -> Dictionary:
 	for cid: StringName in nodes.keys():
 		var comp_node := nodes[cid] as CompanionFollower3D
 		if comp_node != null and is_instance_valid(comp_node):
-			var p: Vector3 = comp_node.global_position
-			comp_positions[String(cid)] = [p.x, p.y, p.z]
+			comp_positions[String(cid)] = MathUtils.vec3_to_array(comp_node.global_position)
 			comp_orders[String(cid)] = comp_node.export_order_state()
 	return {
 		"companion_positions": comp_positions,
@@ -237,10 +236,8 @@ func import_states(data: Dictionary) -> void:
 		var comp_n := raw_node as CompanionFollower3D
 		if comp_n == null:
 			continue
-		var pos_var: Variant = comp_pos_dict.get(String(cid), null)
-		if pos_var is Array and (pos_var as Array).size() >= 3:
-			var p_arr := pos_var as Array
-			comp_n.global_position = Vector3(float(p_arr[0]), float(p_arr[1]), float(p_arr[2]))
+		if comp_pos_dict.has(String(cid)):
+			comp_n.global_position = MathUtils.array_to_vec3(comp_pos_dict[String(cid)], comp_n.global_position)
 		var ord_var: Variant = comp_ord_dict.get(String(cid), null)
 		if ord_var is Dictionary:
 			comp_n.import_order_state(ord_var as Dictionary)

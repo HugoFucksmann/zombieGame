@@ -65,7 +65,7 @@ func update_stuck_detector(
 	stuck_anchor_pos = progress["anchor_pos"] as Vector3
 
 	if bool(progress["stalled"]):
-		var fallback: float = 1.0 if (posmod(char_id.hash(), 2) == 0) else -1.0
+		var fallback: float = SteeringNavUtils.hash_turn_dir(char_id)
 		avoid_turn_dir = SteeringNavUtils.flip_or_pick_turn_dir(avoid_turn_dir, fallback)
 		avoid_commit_timer = maxf(avoid_commit_timer, config.stuck_escape_duration)
 		stuck_escape_timer = config.stuck_escape_duration
@@ -112,7 +112,7 @@ func compute_move_velocity(
 
 	var obstacle_steer := Vector3.ZERO
 	if center_blocked or left_blocked or right_blocked:
-		var fallback: float = 1.0 if (posmod(char_id.hash(), 2) == 0) else -1.0
+		var fallback: float = SteeringNavUtils.hash_turn_dir(char_id)
 		var turn_dir: float = SteeringNavUtils.pick_clear_turn_dir(
 			left_blocked, right_blocked, avoid_turn_dir, avoid_commit_timer, fallback
 		)

@@ -43,6 +43,7 @@ var _visual_rig: HumanoidActorVisual3D
 var _base_tint: Color = Color(0.3, 0.5, 0.4, 1.0)
 var _leader_node: Node3D
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _bound_events: Array[Array] = []
 
 
 func _ready() -> void:
@@ -56,24 +57,18 @@ func _ready() -> void:
 	_build_visuals()
 	_steering.reset_navigation(global_position)
 
-	EventBus.damage_requested.connect(_on_damage_requested)
-	EventBus.character_healed.connect(_on_character_healed)
-	EventBus.character_effective_stats_updated.connect(_on_effective_stats_updated)
-	EventBus.character_loadout_updated.connect(_on_loadout_updated)
+	_bound_events = SignalBinder.bind([
+		[EventBus.damage_requested, _on_damage_requested],
+		[EventBus.character_healed, _on_character_healed],
+		[EventBus.character_effective_stats_updated, _on_effective_stats_updated],
+		[EventBus.character_loadout_updated, _on_loadout_updated],
+	])
 
 
 func _exit_tree() -> void:
 	_set_aiming_emitted(false)
-	if EventBus == null:
-		return
-	if EventBus.damage_requested.is_connected(_on_damage_requested):
-		EventBus.damage_requested.disconnect(_on_damage_requested)
-	if EventBus.character_healed.is_connected(_on_character_healed):
-		EventBus.character_healed.disconnect(_on_character_healed)
-	if EventBus.character_effective_stats_updated.is_connected(_on_effective_stats_updated):
-		EventBus.character_effective_stats_updated.disconnect(_on_effective_stats_updated)
-	if EventBus.character_loadout_updated.is_connected(_on_loadout_updated):
-		EventBus.character_loadout_updated.disconnect(_on_loadout_updated)
+	SignalBinder.unbind(_bound_events)
+	_bound_events.clear()
 
 
 func _build_visuals() -> void:
@@ -116,7 +111,7 @@ func reset_after_load() -> void:
 func export_order_state() -> Dictionary:
 	return {
 		"order_id": String(current_order),
-		"hold_position": [hold_position.x, hold_position.y, hold_position.z],
+		"hold_position": MathUtils.vec3_to_array(hold_position),
 	}
 
 
@@ -126,12 +121,8 @@ func import_order_state(data: Dictionary) -> void:
 		current_order = ord_id
 	else:
 		current_order = EntityTags.ORDER_FOLLOW
-	var hp_raw: Variant = data.get("hold_position", null)
-	if hp_raw is Array and (hp_raw as Array).size() >= 3:
-		var arr := hp_raw as Array
-		hold_position = Vector3(float(arr[0]), float(arr[1]), float(arr[2]))
-	elif current_order == EntityTags.ORDER_HOLD:
-		hold_position = global_position
+	var hp_fallback: Vector3 = global_position if current_order == EntityTags.ORDER_HOLD else hold_position
+	hold_position = MathUtils.array_to_vec3(data.get("hold_position", null), hp_fallback)
 	if char_id != &"":
 		EventBus.companion_order_changed.emit(char_id, current_order)
 

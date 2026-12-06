@@ -30,3 +30,15 @@ static func flat_direction(vec: Vector3) -> Vector3:
 	if flat.length_squared() <= 0.000001:
 		return Vector3.ZERO
 	return flat.normalized()
+
+
+static func vec3_to_array(vec: Vector3) -> Array[float]:
+	return [vec.x, vec.y, vec.z]
+
+
+static func array_to_vec3(raw: Variant, fallback: Vector3 = Vector3.ZERO) -> Vector3:
+	if raw is Array:
+		var arr := raw as Array
+		if arr.size() >= 3:
+			return Vector3(float(arr[0]), float(arr[1]), float(arr[2]))
+	return fallback

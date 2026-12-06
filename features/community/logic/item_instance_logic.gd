@@ -48,16 +48,8 @@ func is_equipment(templates: Dictionary) -> bool:
 	return get_template(templates) is EquipmentData
 
 
-func is_mod(templates: Dictionary) -> bool:
-	return get_template(templates) is WeaponModData
-
-
 func is_medicine(templates: Dictionary) -> bool:
 	return get_template(templates) is MedicineData
-
-
-func is_ammo(templates: Dictionary) -> bool:
-	return get_template(templates) is AmmoTypeData
 
 
 func can_attach_mod(mod_inst: ItemInstanceLogic, templates: Dictionary) -> bool:

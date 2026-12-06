@@ -187,5 +187,5 @@ static func pick_friendly_fire_sidestep(
 	left_blocked: bool,
 	right_blocked: bool
 ) -> float:
-	var fallback: float = 1.0 if (posmod(char_id.hash(), 2) == 0) else -1.0
+	var fallback: float = SteeringNavUtils.hash_turn_dir(char_id)
 	return SteeringNavUtils.pick_clear_turn_dir(left_blocked, right_blocked, current_dir, commit_timer, fallback)

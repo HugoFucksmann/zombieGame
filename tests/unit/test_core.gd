@@ -11,6 +11,7 @@ func run() -> void:
 	_test_steering_nav_utils()
 	_test_game_settings_and_clamping()
 	_test_humanoid_motion_driver()
+	_test_signal_binder()
 
 
 func _test_id_generator_and_persistence() -> void:
@@ -67,6 +68,13 @@ func _test_math_utils() -> void:
 	var d: float = MathUtils.damp_float(0.0, 10.0, 10.0, 0.1)
 	assert_true(d > 5.0 and d < 10.0, "framerate-independent damping approaches target")
 	assert_eq(MathUtils.flat_direction(Vector3(0.0, 5.0, 0.0)), Vector3.ZERO, "vertical vector projects to zero")
+	var v := Vector3(1.5, -2.0, 3.25)
+	var v_arr: Array[float] = MathUtils.vec3_to_array(v)
+	assert_eq(v_arr.size(), 3, "vec3_to_array produces 3 components")
+	assert_true(MathUtils.array_to_vec3(v_arr, Vector3.ZERO).is_equal_approx(v), "array_to_vec3 roundtrips Vector3")
+	var fb := Vector3(9.0, 8.0, 7.0)
+	assert_true(MathUtils.array_to_vec3([1.0], fb).is_equal_approx(fb), "array_to_vec3 returns fallback for short array")
+	assert_true(MathUtils.array_to_vec3(null, fb).is_equal_approx(fb), "array_to_vec3 returns fallback for non-array")
 
 
 func _test_companion_order_contract() -> void:
@@ -88,6 +96,9 @@ func _test_companion_order_contract() -> void:
 		assert_eq(GameDataCatalog.get_weapon_display_name(rw.weapon_id), rw.display_name, "ranged catalog display_name matches resource %s" % String(rw.weapon_id))
 	for mw: MeleeWeaponData in GameDataCatalog.load_melee_weapons():
 		assert_eq(GameDataCatalog.get_weapon_display_name(mw.weapon_id), mw.display_name, "melee catalog display_name matches resource %s" % String(mw.weapon_id))
+	assert_eq(GameDataCatalog.resolve_skin_id(&""), GameDataCatalog.DEFAULT_SKIN_ID, "resolve_skin_id falls back on empty StringName")
+	assert_eq(GameDataCatalog.resolve_skin_id(""), GameDataCatalog.DEFAULT_SKIN_ID, "resolve_skin_id falls back on empty String")
+	assert_eq(GameDataCatalog.resolve_skin_id("survivor_03"), &"survivor_03", "resolve_skin_id converts non-empty value")
 
 
 func _test_steering_nav_utils() -> void:
@@ -119,6 +130,11 @@ func _test_steering_nav_utils() -> void:
 
 	var arc_mid: Vector3 = SteeringNavUtils.compute_vault_arc_position(Vector3.ZERO, Vector3(0.0, 0.0, -2.0), 1.5, 0.5)
 	assert_true(arc_mid.is_equal_approx(Vector3(0.0, 1.5, -1.0)), "vault_arc reaches peak_y at midpoint")
+
+	# 4) Dirección de desempate determinista por ID
+	var dir_a: float = SteeringNavUtils.hash_turn_dir(&"comp_01")
+	assert_true(is_equal_approx(dir_a, 1.0) or is_equal_approx(dir_a, -1.0), "hash_turn_dir returns unit sign")
+	assert_near(dir_a, SteeringNavUtils.hash_turn_dir(&"comp_01"), 0.0001, "hash_turn_dir is deterministic per id")
 
 
 func _test_game_settings_and_clamping() -> void:
@@ -210,3 +226,26 @@ func _test_humanoid_motion_driver() -> void:
 	assert_true(right_arm.rotation.x > 0.8, "aiming raises right_arm pitch toward weapon sight")
 
 	rig_root.free()
+
+
+func _test_signal_binder() -> void:
+	var emitter := Node.new()
+	emitter.add_user_signal("ping")
+	var sig := Signal(emitter, &"ping")
+	var hits: Array[int] = [0]
+	var cb := func() -> void:
+		hits[0] += 1
+
+	var bound: Array[Array] = SignalBinder.bind([[sig, cb], [sig, cb]])
+	assert_eq(bound.size(), 2, "bind returns tracked pairs")
+	emitter.emit_signal("ping")
+	assert_eq(hits[0], 1, "bind avoids duplicate connection for identical signal and callable")
+
+	SignalBinder.unbind(bound)
+	emitter.emit_signal("ping")
+	assert_eq(hits[0], 1, "unbind disconnects tracked signals cleanly")
+
+	# Desconectar tras liberar el emisor no debe provocar error ni fallo
+	var bound_freed: Array[Array] = SignalBinder.bind([[sig, cb]])
+	emitter.free()
+	SignalBinder.unbind(bound_freed)

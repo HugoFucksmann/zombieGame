@@ -350,6 +350,11 @@ static func get_skin_model_path(skin_id: StringName) -> String:
 	return DEFAULT_CHARACTER_MODEL_PATH
 
 
+static func resolve_skin_id(raw_skin: Variant) -> StringName:
+	var sid := StringName(str(raw_skin))
+	return sid if sid != &"" else DEFAULT_SKIN_ID
+
+
 static func pick_random_skin_id(exclude_id: StringName = &"") -> StringName:
 	var pool: Array[StringName] = []
 	for sid: StringName in get_skin_ids():

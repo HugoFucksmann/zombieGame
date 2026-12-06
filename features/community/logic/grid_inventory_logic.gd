@@ -155,6 +155,21 @@ func move_item(instance_id: StringName, new_pos: Vector2i, templates: Dictionary
 	return true
 
 
+func place_displaced_or_restore(
+	removed: ItemInstanceLogic,
+	displaced: ItemInstanceLogic,
+	prev_pos: Vector2i,
+	templates: Dictionary
+) -> bool:
+	if displaced == null:
+		return true
+	if add_item(displaced, templates, prev_pos) or add_item(displaced, templates):
+		return true
+	if removed != null:
+		add_item(removed, templates, prev_pos)
+	return false
+
+
 func find_merge_target_at(source_inst: ItemInstanceLogic, target_cell: Vector2i, templates: Dictionary) -> ItemInstanceLogic:
 	if source_inst == null:
 		return null
@@ -241,13 +256,6 @@ func find_first_instance_by_id(item_id: StringName) -> ItemInstanceLogic:
 		if inst.item_id == item_id:
 			return inst
 	return null
-
-
-func get_all_items() -> Array[ItemInstanceLogic]:
-	var out: Array[ItemInstanceLogic] = []
-	for inst: ItemInstanceLogic in items.values():
-		out.append(inst)
-	return out
 
 
 func _occupy_cells(pos: Vector2i, item_size: Vector2i, id: StringName) -> void:

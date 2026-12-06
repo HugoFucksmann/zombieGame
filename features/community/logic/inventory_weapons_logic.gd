@@ -122,11 +122,8 @@ func equip_ranged_from_backpack(instance_id: StringName, slot_idx: int) -> bool:
 		return false
 
 	var current_equipped: ItemInstanceLogic = primary_weapon if slot_idx == 0 else secondary_weapon
-	if current_equipped != null:
-		if not _backpack.add_item(current_equipped, _templates, prev_pos):
-			if not _backpack.add_item(current_equipped, _templates):
-				_backpack.add_item(removed, _templates, prev_pos)
-				return false
+	if not _backpack.place_displaced_or_restore(removed, current_equipped, prev_pos, _templates):
+		return false
 
 	if slot_idx == 0:
 		primary_weapon = removed
@@ -183,11 +180,8 @@ func equip_melee_from_backpack(instance_id: StringName) -> bool:
 	var removed: ItemInstanceLogic = _backpack.remove_item(instance_id, _templates)
 	if removed == null:
 		return false
-	if melee_weapon != null:
-		if not _backpack.add_item(melee_weapon, _templates, prev_pos):
-			if not _backpack.add_item(melee_weapon, _templates):
-				_backpack.add_item(removed, _templates, prev_pos)
-				return false
+	if not _backpack.place_displaced_or_restore(removed, melee_weapon, prev_pos, _templates):
+		return false
 	melee_weapon = removed
 	return true
 
@@ -212,13 +206,12 @@ func attach_mod_to_ranged_slot(slot_idx: int, mod_instance_id: StringName) -> bo
 
 	var displaced: ItemInstanceLogic = res["displaced"] as ItemInstanceLogic
 	if displaced != null:
-		if not _backpack.add_item(displaced, _templates, prev_pos):
-			if not _backpack.add_item(displaced, _templates):
-				var mdata: WeaponModData = removed.get_template(_templates) as WeaponModData
-				weapon_inst.detach_mod(int(mdata.slot_type))
-				weapon_inst.attach_mod(displaced, _templates)
-				_backpack.add_item(removed, _templates, prev_pos)
-				return false
+		if not _backpack.add_item(displaced, _templates, prev_pos) and not _backpack.add_item(displaced, _templates):
+			var mdata: WeaponModData = removed.get_template(_templates) as WeaponModData
+			weapon_inst.detach_mod(int(mdata.slot_type))
+			weapon_inst.attach_mod(displaced, _templates)
+			_backpack.add_item(removed, _templates, prev_pos)
+			return false
 	_reconcile_mag_after_mod_change(weapon_inst)
 	return true
 
@@ -262,15 +255,20 @@ func get_ammo_item_id_for_weapon(weapon_id: StringName) -> StringName:
 	return &""
 
 
-func get_mag(weapon_id: StringName) -> int:
+func _find_ranged_instance(weapon_id: StringName) -> ItemInstanceLogic:
 	var active_inst: ItemInstanceLogic = get_active_ranged_instance()
 	if active_inst != null and active_inst.item_id == weapon_id:
-		return active_inst.mag_ammo
+		return active_inst
 	if primary_weapon != null and primary_weapon.item_id == weapon_id:
-		return primary_weapon.mag_ammo
+		return primary_weapon
 	if secondary_weapon != null and secondary_weapon.item_id == weapon_id:
-		return secondary_weapon.mag_ammo
-	return 0
+		return secondary_weapon
+	return null
+
+
+func get_mag(weapon_id: StringName) -> int:
+	var inst: ItemInstanceLogic = _find_ranged_instance(weapon_id)
+	return inst.mag_ammo if inst != null else 0
 
 
 func get_reserve(weapon_id: StringName) -> int:
@@ -281,13 +279,9 @@ func get_reserve(weapon_id: StringName) -> int:
 
 
 func sync_ammo(weapon_id: StringName, p_mag: int, p_reserve: int) -> void:
-	var active_inst: ItemInstanceLogic = get_active_ranged_instance()
-	if active_inst != null and active_inst.item_id == weapon_id:
-		active_inst.mag_ammo = maxi(0, p_mag)
-	elif primary_weapon != null and primary_weapon.item_id == weapon_id:
-		primary_weapon.mag_ammo = maxi(0, p_mag)
-	elif secondary_weapon != null and secondary_weapon.item_id == weapon_id:
-		secondary_weapon.mag_ammo = maxi(0, p_mag)
+	var inst: ItemInstanceLogic = _find_ranged_instance(weapon_id)
+	if inst != null:
+		inst.mag_ammo = maxi(0, p_mag)
 
 	var ammo_id: StringName = get_ammo_item_id_for_weapon(weapon_id)
 	if ammo_id == &"":
@@ -301,13 +295,7 @@ func sync_ammo(weapon_id: StringName, p_mag: int, p_reserve: int) -> void:
 
 
 func reload_from_reserve(weapon_id: StringName, mag_capacity: int) -> Dictionary:
-	var target_inst: ItemInstanceLogic = get_active_ranged_instance()
-	if target_inst == null or target_inst.item_id != weapon_id:
-		target_inst = null
-		if primary_weapon != null and primary_weapon.item_id == weapon_id:
-			target_inst = primary_weapon
-		elif secondary_weapon != null and secondary_weapon.item_id == weapon_id:
-			target_inst = secondary_weapon
+	var target_inst: ItemInstanceLogic = _find_ranged_instance(weapon_id)
 	if target_inst == null:
 		return {"loaded": 0, "mag": 0, "reserve": get_reserve(weapon_id)}
 

@@ -72,6 +72,10 @@ static func flip_or_pick_turn_dir(current_turn_dir: float, fallback_dir: float) 
 	return -1.0 if fallback_dir < 0.0 else 1.0
 
 
+static func hash_turn_dir(id: StringName) -> float:
+	return 1.0 if (posmod(id.hash(), 2) == 0) else -1.0
+
+
 static func compute_separation_from_points(
 	pos: Vector3,
 	other_positions: Array[Vector3],

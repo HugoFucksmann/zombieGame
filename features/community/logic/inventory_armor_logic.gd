@@ -103,11 +103,8 @@ func equip_from_backpack(instance_id: StringName) -> bool:
 		return false
 
 	var prev_eq: ItemInstanceLogic = equipped_armor.get(slot_key, null) as ItemInstanceLogic
-	if prev_eq != null:
-		if not _backpack.add_item(prev_eq, _templates, prev_pos):
-			if not _backpack.add_item(prev_eq, _templates):
-				_backpack.add_item(removed, _templates, prev_pos)
-				return false
+	if not _backpack.place_displaced_or_restore(removed, prev_eq, prev_pos, _templates):
+		return false
 
 	equipped_armor[slot_key] = removed
 	var new_rows: int = compute_target_rows()
