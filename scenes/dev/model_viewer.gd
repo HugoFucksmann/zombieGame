@@ -11,6 +11,8 @@ extends Node3D
 	"res://assets/models_v3/zombies/simple_zombie_male_b_rigged.glb",
 	"res://assets/models_v3/zombies/simple_zombie_runner_rigged.glb",
 	"res://assets/models_v3/zombies/simple_zombie_tank_rigged.glb",
+	"res://assets/myModel/out_quadriflow.glb",
+	"res://assets/myModel/out_raycast_quadriflow.glb",
 ]
 @export var spacing: float = 1.4
 @export var spin_speed_deg: float = 20.0
