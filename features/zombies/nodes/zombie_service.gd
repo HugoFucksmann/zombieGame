@@ -287,23 +287,46 @@ func _on_damage_requested(target_id: StringName, amount: float, source_id: Strin
 		EventBus.entity_died.emit(target_id, arch.entity_type, rec.position)
 
 
-func _on_shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3, weapon_id: StringName, max_range: float, damage: float) -> void:
+func _on_shot_fired(
+	shooter_id: StringName,
+	origin: Vector3,
+	direction: Vector3,
+	weapon_id: StringName,
+	max_range: float,
+	damage: float,
+	remaining_hits: int = 1
+) -> void:
 	# Armas con proyectil físico se resuelven en _on_projectile_segment_stepped
 	var rw: RangedWeaponData = _ranged_catalog.get(weapon_id, null) as RangedWeaponData
-	if (rw != null and rw.uses_projectile) or max_range <= 0.0:
+	if (rw != null and rw.uses_projectile) or max_range <= 0.0 or remaining_hits <= 0:
+		return
+	var dir_n: Vector3 = direction.normalized()
+	if dir_n.length_squared() <= 0.0001:
 		return
 	_record_shooter_weapon(shooter_id, weapon_id)
-	# Soporta disparos a larga distancia contra zombis MID (sin collider físico)
-	var mid_hit: Dictionary = sim.find_mid_ray_hit(origin, direction, max_range)
-	if mid_hit.is_empty():
-		return
-	var hit_pos: Vector3 = mid_hit["position"]
-	var space_state: PhysicsDirectSpaceState3D = _near_pool.get_world_3d().direct_space_state
-	if not ObstacleProbeUtils.has_line_of_sight(space_state, origin, hit_pos, [], 1 | 4 | 8):
-		return
+	# Soporta disparos a larga distancia y perforación contra zombis MID (sin collider físico)
+	var hits_left: int = remaining_hits
+	var excluded_mid: Array[StringName] = []
+	var space_state: PhysicsDirectSpaceState3D = null
+	if _near_pool != null and _near_pool.is_inside_tree():
+		space_state = _near_pool.get_world_3d().direct_space_state
+	var los_origin: Vector3 = origin
 
-	if _apply_mid_zombie_hit(mid_hit["zombie_id"] as StringName, shooter_id, hit_pos, damage, weapon_id):
+	while hits_left > 0:
+		var mid_hit: Dictionary = sim.find_mid_ray_hit(origin, dir_n, max_range, excluded_mid)
+		if mid_hit.is_empty():
+			break
+		var mid_id: StringName = mid_hit["zombie_id"] as StringName
+		var hit_pos: Vector3 = mid_hit["position"] as Vector3
+		if space_state != null and not ObstacleProbeUtils.has_line_of_sight(space_state, los_origin, hit_pos, [], 1 | 4 | 8):
+			break
+		if not _apply_mid_zombie_hit(mid_id, shooter_id, hit_pos, damage, weapon_id):
+			excluded_mid.append(mid_id)
+			continue
 		EventBus.mid_shot_hit.emit(shooter_id, hit_pos)
+		excluded_mid.append(mid_id)
+		los_origin = hit_pos
+		hits_left -= 1
 
 
 func _on_projectile_segment_stepped(projectile_id: int, shooter_id: StringName, from_pos: Vector3, to_pos: Vector3, damage: float, weapon_id: StringName = &"") -> void:

@@ -174,7 +174,7 @@ func apply_loadout(loadout: Dictionary, char_id: StringName) -> Dictionary:
 		var prev_slot: int = active_ranged_index
 		var prev_melee_w: MeleeWeaponLogic = active_melee()
 		var prev_melee: StringName = prev_melee_w.data.weapon_id if prev_melee_w != null else &""
-		var melee_list_changed: bool = (not owned_melee_ids.is_empty()) and (not _matches_current_melee_slots(owned_melee_ids))
+		var melee_list_changed: bool = not _matches_current_melee_slots(owned_melee_ids)
 		if melee_list_changed:
 			_rebuild_melee_slots(owned_melee_ids)
 		_select_from_loadout(loadout)
@@ -191,8 +191,7 @@ func apply_loadout(loadout: Dictionary, char_id: StringName) -> Dictionary:
 		_slot_inventory_indices.clear()
 	else:
 		_rebuild_slots(allowed, slot_indices, slot_eff_stats, loadout)
-	if not owned_melee_ids.is_empty():
-		_rebuild_melee_slots(owned_melee_ids)
+	_rebuild_melee_slots(owned_melee_ids)
 
 	active_ranged_index = 0
 	active_melee_index = 0
@@ -208,9 +207,9 @@ func _rebuild_melee_slots(owned_ids: Array[StringName]) -> void:
 		if mdata != null:
 			melee_slots.append(MeleeWeaponLogic.new(mdata))
 	if melee_slots.is_empty():
-		var fallback: MeleeWeaponData = _melee_catalog.get(&"combat_knife", null) as MeleeWeaponData
-		melee_slots.append(MeleeWeaponLogic.new(fallback if fallback != null else MeleeWeaponData.new()))
-	active_melee_index = clampi(active_melee_index, 0, melee_slots.size() - 1)
+		active_melee_index = 0
+	else:
+		active_melee_index = clampi(active_melee_index, 0, melee_slots.size() - 1)
 
 
 func _matches_current_melee_slots(owned_ids: Array[StringName]) -> bool:
@@ -239,9 +238,6 @@ func _rebuild_slots(allowed: Array, slot_indices: Array[int], slot_eff_stats: Ar
 			wl.current_ammo = clampi(loaded_mag, 0, wl.effective_magazine_size)
 		ranged_slots.append(wl)
 		_slot_inventory_indices.append(slot_indices[i] if i < slot_indices.size() else i)
-	if ranged_slots.is_empty():
-		ranged_slots.append(RangedWeaponLogic.new(RangedWeaponData.new()))
-		_slot_inventory_indices.append(0)
 
 
 func _matches_current_slots(allowed: Array, slot_indices: Array[int]) -> bool:

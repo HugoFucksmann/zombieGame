@@ -16,6 +16,7 @@ func run() -> void:
 	_test_arsenal_secondary_slot_mods_and_slot_indices()
 	_test_arsenal_melee_slot_restriction()
 	_test_arsenal_unarmed_ranged_clears_slots()
+	_test_arsenal_empty_melee_and_invalid_ranged_stay_empty()
 	_test_player_hud_emitter_throttling()
 	_test_player_locomotion_roster_state_and_save()
 	_test_combat_submodules_edge_cases()
@@ -446,6 +447,68 @@ func _test_arsenal_unarmed_ranged_clears_slots() -> void:
 	assert_true(bool(re_res["refresh_weapons"]), "re-equipping ranged triggers weapon refresh")
 	assert_true(arsenal.has_ranged_equipped(), "has_ranged_equipped turns true after re-equipping")
 	assert_eq(arsenal.active_ranged().data.weapon_id, &"pistol", "restores pistol cleanly after unarmed state")
+
+
+func _test_arsenal_empty_melee_and_invalid_ranged_stay_empty() -> void:
+	var ranged_map: Dictionary = GameDataCatalog.load_ranged_weapon_map()
+	var pistol: RangedWeaponData = ranged_map.get(&"pistol", null) as RangedWeaponData
+	var arsenal := PlayerArsenalLogic.new()
+	arsenal.setup([pistol], GameDataCatalog.load_melee_weapons())
+
+	# 1) Loadout completo con arma a distancia inexistente y sin armas melee deja ambos vacíos
+	var empty_loadout: Dictionary = {
+		"ranged_slot_weapon_ids": [&"nonexistent_rifle"],
+		"ranged_slot_indices": [0],
+		"equipped_ranged_id": &"",
+		"equipped_melee_id": &"",
+		"melee_slot_weapon_ids": [],
+		"reserve_ammo": {},
+	}
+	arsenal.apply_loadout(empty_loadout, &"c_empty_1")
+	assert_true(arsenal.ranged_slots.is_empty(), "invalid ranged ids leave ranged_slots empty without phantom fallback")
+	assert_true(arsenal.active_ranged() == null, "active_ranged is null when ranged_slots only had invalid ids")
+	assert_true(arsenal.melee_slots.is_empty(), "empty owned_melee_ids leaves melee_slots empty on full rebuild")
+	assert_true(arsenal.active_melee() == null, "active_melee is null when melee_slots is empty")
+
+	# 2) Equipa pistola + cuchillo, luego suelta el cuchillo en actualización incremental
+	var armed_loadout: Dictionary = {
+		"ranged_slot_weapon_ids": [&"pistol"],
+		"ranged_slot_indices": [0],
+		"slot_mag_ammo": [8],
+		"equipped_ranged_id": &"pistol",
+		"equipped_melee_id": &"combat_knife",
+		"melee_slot_weapon_ids": [&"combat_knife"],
+		"reserve_ammo": {&"pistol": 12},
+	}
+	arsenal.apply_loadout(armed_loadout, &"c_empty_melee")
+	assert_eq(arsenal.melee_slots.size(), 1, "equips combat_knife before dropping melee")
+
+	var drop_melee_loadout: Dictionary = armed_loadout.duplicate(true)
+	drop_melee_loadout["equipped_melee_id"] = &""
+	drop_melee_loadout["melee_slot_weapon_ids"] = []
+	var drop_res: Dictionary = arsenal.apply_loadout(drop_melee_loadout, &"c_empty_melee")
+	assert_true(bool(drop_res["refresh_weapons"]), "dropping last melee weapon requests weapon visual refresh")
+	assert_true(arsenal.melee_slots.is_empty(), "incremental update clears melee_slots when owned_melee_ids becomes empty")
+	assert_true(arsenal.active_melee() == null, "active_melee returns null after dropping all melee weapons")
+	assert_eq(arsenal.active_melee_index, 0, "active_melee_index resets cleanly to 0 when empty")
+	assert_false(arsenal.cycle_melee(), "cycle_melee returns false when melee_slots is empty")
+
+	# 3) Volver a equipar un machete restaura melee_slots y solicita refresh
+	var reequip_melee_loadout: Dictionary = armed_loadout.duplicate(true)
+	reequip_melee_loadout["equipped_melee_id"] = &"machete"
+	reequip_melee_loadout["melee_slot_weapon_ids"] = [&"machete"]
+	var reequip_res: Dictionary = arsenal.apply_loadout(reequip_melee_loadout, &"c_empty_melee")
+	assert_true(bool(reequip_res["refresh_weapons"]), "equipping melee from unarmed requests weapon refresh")
+	assert_eq(arsenal.melee_slots.size(), 1, "restores single melee weapon after empty state")
+	assert_eq(arsenal.active_melee().data.weapon_id, &"machete", "equips machete after empty melee state")
+
+	# 4) ID melee inexistente tampoco crea fallback fantasma
+	var invalid_melee_loadout: Dictionary = armed_loadout.duplicate(true)
+	invalid_melee_loadout["equipped_melee_id"] = &"unknown_blade"
+	invalid_melee_loadout["melee_slot_weapon_ids"] = [&"unknown_blade"]
+	arsenal.apply_loadout(invalid_melee_loadout, &"c_empty_melee")
+	assert_true(arsenal.melee_slots.is_empty(), "unknown melee id leaves melee_slots empty without combat_knife fallback")
+	assert_true(arsenal.active_melee() == null, "active_melee is null when owned melee id is unknown")
 
 
 func _test_player_locomotion_roster_state_and_save() -> void:

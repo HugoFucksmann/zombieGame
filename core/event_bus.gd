@@ -8,7 +8,7 @@ extends Node
 signal aim_state_changed(entity_id: StringName, is_aiming: bool, weapon_id: StringName, reticle_type: int)
 signal melee_attack_performed(attacker_id: StringName, origin: Vector3, direction: Vector3, weapon_id: StringName)
 signal melee_outcome_triggered(target_id: StringName, dismembered: bool, knocked_down: bool, instant_kill: bool, hit_position: Vector3)
-signal shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3, weapon_id: StringName, max_range: float, damage: float)
+signal shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3, weapon_id: StringName, max_range: float, damage: float, remaining_hits: int)
 signal shot_visual_requested(shooter_id: StringName, origin: Vector3, end_pos: Vector3, hit_any: bool, weapon_id: StringName, show_muzzle: bool)
 signal mid_shot_hit(shooter_id: StringName, hit_pos: Vector3)
 signal projectile_spawn_requested(shooter_id: StringName, origin: Vector3, direction: Vector3, weapon_id: StringName, damage: float, max_range: float, exclude_rids: Array[RID])

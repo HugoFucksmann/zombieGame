@@ -35,6 +35,7 @@ func run() -> void:
 	_test_projectile_weapon_id_headshot_no_race()
 	_test_zombie_ballistics_tracker()
 	_test_zombie_service_mid_pierce_and_state_roundtrip()
+	_test_zombie_service_mid_hitscan_pierce()
 
 
 func _test_mid_zombies_respect_move_blocker() -> void:
@@ -1335,6 +1336,51 @@ func _test_zombie_service_mid_pierce_and_state_roundtrip() -> void:
 	assert_true(next_id != spawned_id, "import_state restores id_gen counter without ID collisions")
 
 	zs.free()
+
+
+func _test_zombie_service_mid_hitscan_pierce() -> void:
+	var zs := ZombieService.new()
+	zs._ranged_catalog = GameDataCatalog.load_ranged_weapon_map()
+	var arch: ZombieArchetypeData = _make_common_arch()
+	arch.max_hp = 300.0
+	arch.instant_kill_resistance = 1.0
+	zs.sim.register_archetype(arch)
+
+	var z_h1 := zs.sim.spawn_zombie(&"zm_h1", &"common", Vector3(0.0, 0.0, -60.0))
+	var z_h2 := zs.sim.spawn_zombie(&"zm_h2", &"common", Vector3(0.0, 0.0, -62.0))
+	var z_h3 := zs.sim.spawn_zombie(&"zm_h3", &"common", Vector3(0.0, 0.0, -64.0))
+	z_h1.lod_tier = SimLod.Tier.MID
+	z_h2.lod_tier = SimLod.Tier.MID
+	z_h3.lod_tier = SimLod.Tier.MID
+
+	var mid_shot_hits: Array[Vector3] = []
+	var hit_cb := func(shooter_id: StringName, pos: Vector3) -> void:
+		if shooter_id == &"p1":
+			mid_shot_hits.append(pos)
+	EventBus.mid_shot_hit.connect(hit_cb)
+
+	zs._on_shot_fired(&"p1", Vector3(0.0, 1.0, -55.0), Vector3(0.0, 0.0, -1.0), &"sniper", 80.0, 40.0, 0)
+	assert_eq(mid_shot_hits.size(), 0, "remaining_hits=0 emits no MID hitscan hits")
+	assert_near(z_h1.hp, z_h1.max_hp, 0.01, "remaining_hits=0 deals no damage to zm_h1")
+
+	zs._on_shot_fired(&"p1", Vector3(0.0, 1.0, -55.0), Vector3(0.0, 0.0, -1.0), &"sniper", 80.0, 40.0, 1)
+	assert_eq(mid_shot_hits.size(), 1, "remaining_hits=1 emits one MID hitscan hit")
+	assert_true(z_h1.hp < z_h1.max_hp, "remaining_hits=1 damages first MID zombie zm_h1")
+	assert_near(z_h2.hp, z_h2.max_hp, 0.01, "remaining_hits=1 stops before zm_h2")
+	assert_near(z_h3.hp, z_h3.max_hp, 0.01, "remaining_hits=1 leaves zm_h3 untouched")
+
+	mid_shot_hits.clear()
+	z_h1.hp = z_h1.max_hp
+
+	zs._on_shot_fired(&"p1", Vector3(0.0, 1.0, -55.0), Vector3(0.0, 0.0, -1.0), &"sniper", 80.0, 40.0, 2)
+	assert_eq(mid_shot_hits.size(), 2, "remaining_hits=2 pierces and emits two MID hitscan hits")
+	assert_true(z_h1.hp < z_h1.max_hp, "remaining_hits=2 damages first MID zombie zm_h1")
+	assert_true(z_h2.hp < z_h2.max_hp, "remaining_hits=2 damages second MID zombie zm_h2")
+	assert_near(z_h3.hp, z_h3.max_hp, 0.01, "remaining_hits=2 stops after two hits without hitting zm_h3")
+
+	EventBus.mid_shot_hit.disconnect(hit_cb)
+	zs.free()
+
 
 
 

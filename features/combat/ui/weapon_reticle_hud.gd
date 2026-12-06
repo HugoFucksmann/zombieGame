@@ -328,7 +328,7 @@ func _on_aim_state_changed(entity_id: StringName, is_aiming: bool, weapon_id: St
 		_loadout_panel.update_weapon_icons(weapon_id, &"")
 
 
-func _on_shot_fired(shooter_id: StringName, _origin: Vector3, _direction: Vector3, _weapon_id: StringName, _max_range: float, _damage: float) -> void:
+func _on_shot_fired(shooter_id: StringName, _origin: Vector3, _direction: Vector3, _weapon_id: StringName, _max_range: float, _damage: float, _remaining_hits: int = 1) -> void:
 	if _feedback.record_shot(shooter_id, Time.get_ticks_msec(), _squad_row.get_active_char_id()):
 		_sync_reticle_feedback()
 

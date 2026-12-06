@@ -77,11 +77,34 @@ func _test_progression_service_flow_and_persistence() -> void:
 	assert_true(prog.profiles.is_empty(), "world_state_reset clears ProgressionService profiles")
 	assert_eq(prog.active_char_id, &"", "world_state_reset clears active_char_id")
 
+	var prog_events: Array[StringName] = []
+	var prog_levels: Dictionary = {}
+	var stats_events: Array[StringName] = []
+	var stats_snapshots: Dictionary = {}
+	var prog_cb := func(cid: StringName, lvl: int, _sp: int, _stp: int) -> void:
+		prog_events.append(cid)
+		prog_levels[cid] = lvl
+	var eff_cb := func(cid: StringName, snap: Dictionary) -> void:
+		stats_events.append(cid)
+		stats_snapshots[cid] = snap
+	EventBus.character_progressed.connect(prog_cb)
+	EventBus.character_effective_stats_updated.connect(eff_cb)
+
 	prog.import_state(exported)
+
+	EventBus.character_progressed.disconnect(prog_cb)
+	EventBus.character_effective_stats_updated.disconnect(eff_cb)
+
 	assert_eq(prog.active_char_id, &"c_pre", "import_state restores active_char_id")
 	var restored: CharacterProgressionLogic = prog.get_profile(&"c_pre")
 	assert_true(restored != null and restored.skill_ranks.has(&"start_raider"), "import_state restores invested skills")
 	assert_eq(int(restored.stat_upgrade_levels.get(StatDefinitionData.STAT_MAX_HP, 0)), 1, "import_state restores stat levels")
+	assert_true(prog_events.has(&"c_pre") and prog_events.has(&"c_other"), "import_state broadcasts character_progressed for all restored profiles")
+	assert_eq(prog_events[prog_events.size() - 1], &"c_pre", "import_state broadcasts active_char_id last for character_progressed")
+	assert_eq(int(prog_levels.get(&"c_pre", 0)), restored.level, "import_state broadcasts restored level for c_pre")
+	assert_true(stats_events.has(&"c_pre") and stats_events.has(&"c_other"), "import_state broadcasts character_effective_stats_updated for all restored profiles")
+	assert_eq(stats_events[stats_events.size() - 1], &"c_pre", "import_state broadcasts active_char_id last for effective stats")
+	assert_true(stats_snapshots.get(&"c_pre", {}) is Dictionary and not (stats_snapshots[&"c_pre"] as Dictionary).is_empty(), "import_state broadcasts non-empty effective stats snapshot")
 
 	_unmount_root(root)
 	assert_eq(

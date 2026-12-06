@@ -112,20 +112,22 @@ static func resolve_hitscan_ray(
 		else:
 			effective_mid_range = maxf(0.0, max_range - fire_origin.distance_to(mid_origin))
 
-	if emit_mid_shot and entities_hit < max_entity_hits and effective_mid_range > 0.0:
-		var mid_state := {"hit": false, "pos": impact_pos}
+	var remaining_hits: int = max_entity_hits - entities_hit
+	if emit_mid_shot and remaining_hits > 0 and effective_mid_range > 0.0:
+		var mid_state := {"hits": 0, "pos": impact_pos}
 		var mid_cb := func(hit_shooter_id: StringName, mid_pos: Vector3) -> void:
 			if hit_shooter_id == shooter_id:
-				mid_state["hit"] = true
+				mid_state["hits"] = int(mid_state["hits"]) + 1
 				mid_state["pos"] = mid_pos
 		EventBus.mid_shot_hit.connect(mid_cb)
-		EventBus.shot_fired.emit(shooter_id, mid_origin, dir_norm, weapon_id, effective_mid_range, damage)
+		EventBus.shot_fired.emit(shooter_id, mid_origin, dir_norm, weapon_id, effective_mid_range, damage, remaining_hits)
 		EventBus.mid_shot_hit.disconnect(mid_cb)
-		if bool(mid_state["hit"]):
+		var mid_hits: int = int(mid_state["hits"])
+		if mid_hits > 0:
 			mid_hit = true
 			hit_any = true
 			hit_entity = true
-			entities_hit += 1
+			entities_hit += mid_hits
 			impact_pos = mid_state["pos"] as Vector3
 
 	return {

@@ -177,3 +177,9 @@ func import_state(data: Dictionary) -> void:
 		if prog != null and prog.char_id != &"":
 			profiles[prog.char_id] = prog
 
+	for cid: StringName in profiles.keys():
+		if cid != active_char_id:
+			_broadcast_profile(cid)
+	if active_char_id != &"":
+		_broadcast_profile(active_char_id)
+
