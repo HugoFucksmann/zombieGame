@@ -133,11 +133,11 @@ func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 	var tmpl: Resource = templates.get(item_id, null) as Resource
 	var ok: bool = false
 
-	if slot_kind == &"armor_slot" and src == &"backpack":
+	if slot_kind == &"armor_slot" and src == InventoryItemVisuals.SRC_BACKPACK:
 		if tmpl is EquipmentData and int((tmpl as EquipmentData).slot) == armor_slot_key:
 			ok = true
 	elif slot_kind == &"ranged_slot":
-		if src == &"backpack":
+		if src == InventoryItemVisuals.SRC_BACKPACK:
 			if tmpl is RangedWeaponData:
 				ok = true
 			elif tmpl is WeaponModData and bound_inst != null:
@@ -145,9 +145,9 @@ func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 				ok = rw_eq != null and (tmpl as WeaponModData).is_compatible_with(rw_eq)
 		elif src == &"ranged_slot" and int(d.get("ranged_slot", -1)) != ranged_slot_idx:
 			ok = true
-	elif slot_kind == &"melee_slot" and src == &"backpack":
+	elif slot_kind == &"melee_slot" and src == InventoryItemVisuals.SRC_BACKPACK:
 		ok = (tmpl is MeleeWeaponData)
-	elif slot_kind == &"mod_socket" and src == &"backpack":
+	elif slot_kind == &"mod_socket" and src == InventoryItemVisuals.SRC_BACKPACK:
 		if socket_supported and parent_weapon_inst != null and tmpl is WeaponModData:
 			var mdata := tmpl as WeaponModData
 			var rw_parent := parent_weapon_inst.get_template(templates) as RangedWeaponData

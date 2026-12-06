@@ -1,8 +1,13 @@
 class_name InventoryItemVisuals
 extends RefCounted
 
-## Dibujo vectorial minimalista, etiquetas cortas y tooltips para todos los ítems de la grilla D2:
+## Dibujo vectorial minimalista, etiquetas cortas, constantes compartidas y tooltips para los ítems de la grilla D2:
 ## armas a distancia/melee, equipamiento por 4 zonas, mods de armas, 3 medicinas y munición por categoría.
+
+const SRC_BACKPACK: StringName = &"backpack"
+const SRC_STASH: StringName = &"stash"
+const SRC_EQUIPPED: StringName = &"equipped"
+const NO_CELL: Vector2i = Vector2i(-1, -1)
 
 
 static func get_category_color(template: Resource) -> Color:

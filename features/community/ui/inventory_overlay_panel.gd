@@ -22,15 +22,10 @@ signal stash_withdraw_requested(char_id: StringName, instance_id: StringName, ta
 signal stash_move_requested(instance_id: StringName, target_cell: Vector2i)
 signal close_requested()
 
-const SRC_BACKPACK: StringName = &"backpack"
-const SRC_STASH: StringName = &"stash"
-const SRC_EQUIPPED: StringName = &"equipped"
-const NO_CELL: Vector2i = Vector2i(-1, -1)
-
 var _active_char_id: StringName = &""
 var _show_stash_mode: bool = false
 var _selected_item_id: StringName = &""
-var _selected_item_source: StringName = SRC_BACKPACK
+var _selected_item_source: StringName = InventoryItemVisuals.SRC_BACKPACK
 
 var _last_inv: CharacterInventoryLogic
 var _last_stash: BaseStashLogic
@@ -271,13 +266,13 @@ func _connect_paper_doll_signals() -> void:
 		armor_equip_requested.emit(_active_char_id, inst_id)
 	)
 	_paper_doll.armor_unequip_requested.connect(func(slot_key: int) -> void:
-		armor_unequip_requested.emit(_active_char_id, slot_key, NO_CELL)
+		armor_unequip_requested.emit(_active_char_id, slot_key, InventoryItemVisuals.NO_CELL)
 	)
 	_paper_doll.ranged_equip_requested.connect(func(inst_id: StringName, slot_idx: int) -> void:
 		ranged_equip_requested.emit(_active_char_id, inst_id, slot_idx)
 	)
 	_paper_doll.ranged_unequip_requested.connect(func(slot_idx: int) -> void:
-		ranged_unequip_requested.emit(_active_char_id, slot_idx, NO_CELL)
+		ranged_unequip_requested.emit(_active_char_id, slot_idx, InventoryItemVisuals.NO_CELL)
 	)
 	_paper_doll.ranged_select_requested.connect(func(slot_idx: int) -> void:
 		ranged_select_requested.emit(_active_char_id, slot_idx)
@@ -292,13 +287,13 @@ func _connect_paper_doll_signals() -> void:
 		mod_attach_requested.emit(_active_char_id, slot_idx, mod_inst_id)
 	)
 	_paper_doll.mod_detach_requested.connect(func(slot_idx: int, mod_slot_type: int) -> void:
-		mod_detach_requested.emit(_active_char_id, slot_idx, mod_slot_type, NO_CELL)
+		mod_detach_requested.emit(_active_char_id, slot_idx, mod_slot_type, InventoryItemVisuals.NO_CELL)
 	)
 	_paper_doll.slot_item_inspected.connect(func(inst: ItemInstanceLogic) -> void:
 		if inst != null and _last_inv != null and _quick_bar != null:
 			_selected_item_id = inst.instance_id
-			_selected_item_source = SRC_EQUIPPED
-			_quick_bar.refresh_instance(_active_char_id, _last_inv, _last_in_base, _show_stash_mode, inst, SRC_EQUIPPED)
+			_selected_item_source = InventoryItemVisuals.SRC_EQUIPPED
+			_quick_bar.refresh_instance(_active_char_id, _last_inv, _last_in_base, _show_stash_mode, inst, InventoryItemVisuals.SRC_EQUIPPED)
 	)
 
 
@@ -307,13 +302,13 @@ func _connect_quick_bar_signals() -> void:
 		armor_equip_requested.emit(char_id, inst_id)
 	)
 	_quick_bar.armor_unequip_requested.connect(func(char_id: StringName, slot_key: int) -> void:
-		armor_unequip_requested.emit(char_id, slot_key, NO_CELL)
+		armor_unequip_requested.emit(char_id, slot_key, InventoryItemVisuals.NO_CELL)
 	)
 	_quick_bar.ranged_equip_requested.connect(func(char_id: StringName, inst_id: StringName, slot_idx: int) -> void:
 		ranged_equip_requested.emit(char_id, inst_id, slot_idx)
 	)
 	_quick_bar.ranged_unequip_requested.connect(func(char_id: StringName, slot_idx: int) -> void:
-		ranged_unequip_requested.emit(char_id, slot_idx, NO_CELL)
+		ranged_unequip_requested.emit(char_id, slot_idx, InventoryItemVisuals.NO_CELL)
 	)
 	_quick_bar.melee_equip_requested.connect(func(char_id: StringName, inst_id: StringName) -> void:
 		melee_equip_requested.emit(char_id, inst_id)
@@ -322,7 +317,7 @@ func _connect_quick_bar_signals() -> void:
 		mod_attach_requested.emit(char_id, slot_idx, mod_inst_id)
 	)
 	_quick_bar.mod_detach_requested.connect(func(char_id: StringName, slot_idx: int, mod_slot_type: int) -> void:
-		mod_detach_requested.emit(char_id, slot_idx, mod_slot_type, NO_CELL)
+		mod_detach_requested.emit(char_id, slot_idx, mod_slot_type, InventoryItemVisuals.NO_CELL)
 	)
 	_quick_bar.medicine_use_requested.connect(func(char_id: StringName, inst_id: StringName) -> void:
 		medicine_use_requested.emit(char_id, inst_id)
@@ -349,15 +344,15 @@ func _connect_grid_signals(grid_view: InventoryGridView) -> void:
 	grid_view.item_transfer_requested.connect(func(inst_id: StringName, src_kind: StringName) -> void:
 		if not _last_in_base or not _show_stash_mode:
 			return
-		if src_kind == SRC_BACKPACK:
-			stash_deposit_requested.emit(_active_char_id, inst_id, NO_CELL)
-		elif src_kind == SRC_STASH:
-			stash_withdraw_requested.emit(_active_char_id, inst_id, NO_CELL)
+		if src_kind == InventoryItemVisuals.SRC_BACKPACK:
+			stash_deposit_requested.emit(_active_char_id, inst_id, InventoryItemVisuals.NO_CELL)
+		elif src_kind == InventoryItemVisuals.SRC_STASH:
+			stash_withdraw_requested.emit(_active_char_id, inst_id, InventoryItemVisuals.NO_CELL)
 	)
 	grid_view.item_move_requested.connect(func(src_kind: StringName, inst_id: StringName, target_cell: Vector2i) -> void:
-		if src_kind == SRC_BACKPACK:
+		if src_kind == InventoryItemVisuals.SRC_BACKPACK:
 			backpack_move_requested.emit(_active_char_id, inst_id, target_cell)
-		elif src_kind == SRC_STASH:
+		elif src_kind == InventoryItemVisuals.SRC_STASH:
 			stash_move_requested.emit(inst_id, target_cell)
 	)
 	grid_view.armor_unequip_to_cell_requested.connect(func(slot_key: int, target_cell: Vector2i, _dest: StringName) -> void:
@@ -370,9 +365,9 @@ func _connect_grid_signals(grid_view: InventoryGridView) -> void:
 		mod_detach_requested.emit(_active_char_id, slot_idx, mod_slot_type, target_cell)
 	)
 	grid_view.grid_transfer_requested.connect(func(from_kind: StringName, to_kind: StringName, inst_id: StringName, target_cell: Vector2i) -> void:
-		if from_kind == SRC_BACKPACK and to_kind == SRC_STASH:
+		if from_kind == InventoryItemVisuals.SRC_BACKPACK and to_kind == InventoryItemVisuals.SRC_STASH:
 			stash_deposit_requested.emit(_active_char_id, inst_id, target_cell)
-		elif from_kind == SRC_STASH and to_kind == SRC_BACKPACK:
+		elif from_kind == InventoryItemVisuals.SRC_STASH and to_kind == InventoryItemVisuals.SRC_BACKPACK:
 			stash_withdraw_requested.emit(_active_char_id, inst_id, target_cell)
 	)
 
@@ -387,7 +382,7 @@ func _apply_right_pane_mode() -> void:
 	var bp_cell: float = 32.0 if _show_stash_mode else 38.0
 	if _last_inv != null:
 		_backpack_grid_view.configure(
-			SRC_BACKPACK,
+			InventoryItemVisuals.SRC_BACKPACK,
 			_last_inv.backpack,
 			_last_inv.templates,
 			_active_char_id,
@@ -414,12 +409,11 @@ func refresh(
 	if _active_char_id != roster.active_char_id:
 		_active_char_id = roster.active_char_id
 		_selected_item_id = &""
-		_selected_item_source = SRC_BACKPACK
+		_selected_item_source = InventoryItemVisuals.SRC_BACKPACK
 
 	var rec: Dictionary = roster.members.get(_active_char_id, {})
 	if not rec.is_empty():
-		var raw_skin := StringName(str(rec.get("skin_id", "")))
-		var skin_id: StringName = raw_skin if raw_skin != &"" else GameDataCatalog.DEFAULT_SKIN_ID
+		var skin_id: StringName = GameDataCatalog.resolve_skin_id(rec.get("skin_id", ""))
 		if _portrait_ring != null:
 			_portrait_ring.set_portrait(DarkThemeFactory.get_portrait_texture(skin_id))
 		_active_name_label.text = str(rec.get("name", "SUPERVIVIENTE")).to_upper()
@@ -440,7 +434,7 @@ func refresh(
 		_grid_size_badge.text = "%d×%d" % [inv.backpack.columns, inv.backpack.unlocked_rows]
 
 	if base_stash != null:
-		_stash_grid_view.configure(SRC_STASH, base_stash.grid, inv.templates, _active_char_id, 30.0, not in_base, _selected_item_id)
+		_stash_grid_view.configure(InventoryItemVisuals.SRC_STASH, base_stash.grid, inv.templates, _active_char_id, 30.0, not in_base, _selected_item_id)
 
 	_apply_right_pane_mode()
 	if _quick_bar != null:
@@ -451,19 +445,19 @@ func _sync_selected_item_source() -> void:
 	if _selected_item_id == &"" or _last_inv == null:
 		return
 	var stash_visible: bool = _show_stash_mode and _last_stash != null
-	if _selected_item_source == SRC_BACKPACK and _last_inv.backpack.items.has(_selected_item_id):
+	if _selected_item_source == InventoryItemVisuals.SRC_BACKPACK and _last_inv.backpack.items.has(_selected_item_id):
 		return
-	if _selected_item_source == SRC_STASH and stash_visible and _last_stash.grid.items.has(_selected_item_id):
+	if _selected_item_source == InventoryItemVisuals.SRC_STASH and stash_visible and _last_stash.grid.items.has(_selected_item_id):
 		return
-	if _selected_item_source == SRC_EQUIPPED and InventoryQuickBar.find_equipped_instance(_last_inv, _selected_item_id) != null:
+	if _selected_item_source == InventoryItemVisuals.SRC_EQUIPPED and InventoryQuickBar.find_equipped_instance(_last_inv, _selected_item_id) != null:
 		return
 
 	if _last_inv.backpack.items.has(_selected_item_id):
-		_selected_item_source = SRC_BACKPACK
+		_selected_item_source = InventoryItemVisuals.SRC_BACKPACK
 	elif stash_visible and _last_stash.grid.items.has(_selected_item_id):
-		_selected_item_source = SRC_STASH
+		_selected_item_source = InventoryItemVisuals.SRC_STASH
 	elif InventoryQuickBar.find_equipped_instance(_last_inv, _selected_item_id) != null:
-		_selected_item_source = SRC_EQUIPPED
+		_selected_item_source = InventoryItemVisuals.SRC_EQUIPPED
 	else:
 		_selected_item_id = &""
-		_selected_item_source = SRC_BACKPACK
+		_selected_item_source = InventoryItemVisuals.SRC_BACKPACK

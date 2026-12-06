@@ -53,7 +53,6 @@ func _process(delta: float) -> void:
 		_fire_glow_mesh.scale = Vector3(s, 1.0, s)
 
 	# Transición suave hacia el frente + respiración idle de cada superviviente
-	var lerp_alpha: float = 1.0 - exp(-6.0 * delta)
 	for key: Variant in _actors.keys():
 		var entry: Dictionary = _actors[key] as Dictionary
 		var root := entry.get("root", null) as Node3D
@@ -61,8 +60,8 @@ func _process(delta: float) -> void:
 			continue
 		var t_pos: Vector3 = entry.get("target_pos", Vector3.ZERO) as Vector3
 		var t_yaw: float = float(entry.get("target_yaw", 0.0))
-		root.position = root.position.lerp(t_pos, lerp_alpha)
-		root.rotation.y = lerp_angle(root.rotation.y, t_yaw, lerp_alpha)
+		root.position = MathUtils.damp_vec3(root.position, t_pos, 6.0, delta)
+		root.rotation.y = MathUtils.damp_angle(root.rotation.y, t_yaw, 6.0, delta)
 
 		var rig: Dictionary = entry.get("rig", {}) as Dictionary
 		var driver := entry.get("motion_driver", null) as HumanoidMotionDriver
@@ -306,25 +305,19 @@ func sync_roster(roster: CommunityRosterLogic, inventories: Dictionary, selected
 		return
 	var alive_ids: Array[StringName] = roster.get_alive_ids()
 
-	# Limpiar bajas o actores del modo preview
-	var to_remove: Array[Variant] = []
-	for key: Variant in _actors.keys():
-		if not (key is StringName) or not alive_ids.has(key as StringName):
-			to_remove.append(key)
-	for rem_key: Variant in to_remove:
-		_remove_actor(rem_key)
+	_prune_actors(alive_ids)
 
 	for idx: int in alive_ids.size():
 		var cid: StringName = alive_ids[idx]
 		var rec: Dictionary = roster.members.get(cid, {}) as Dictionary
-		var tint_col: Color = rec.get("tint_color", Color(0.24, 0.36, 0.52, 1.0)) as Color
+		var tint_col: Color = rec.get("tint_color", GameDataCatalog.DEFAULT_SURVIVOR_TINT) as Color
 		var inv: CharacterInventoryLogic = inventories.get(cid, null) as CharacterInventoryLogic
 		var sig: Dictionary = InventoryItemVisuals.extract_3d_loadout_signature(inv)
 		var armor_sig: Dictionary = sig["armor_sig"] as Dictionary
 		var r_raw: StringName = sig["ranged_id"] as StringName
 		var m_raw: StringName = sig["melee_id"] as StringName
-		var ranged_id: StringName = r_raw if r_raw != &"" else &"pistol"
-		var melee_id: StringName = m_raw if m_raw != &"" else &"combat_knife"
+		var ranged_id: StringName = r_raw if r_raw != &"" else GameDataCatalog.STARTER_RANGED_ID
+		var melee_id: StringName = m_raw if m_raw != &"" else GameDataCatalog.STARTER_MELEE_ID
 		var mods_sig: Dictionary = sig["mods_sig"] as Dictionary
 
 		_upsert_actor(cid, tint_col, armor_sig, ranged_id, melee_id, mods_sig, float(idx) * 0.9)
@@ -364,41 +357,13 @@ func set_selected_char(selected_id: StringName, ordered_alive: Array[StringName]
 			entry["fresh"] = false
 
 
-func show_single_preview(
-	tint_color: Color,
-	armor_ids: Dictionary,
-	ranged_id: StringName,
-	melee_id: StringName
-) -> void:
-	if _actors_root == null:
-		return
-	var preview_id: StringName = &"__preview__"
+func _prune_actors(keep_ids: Array[StringName]) -> void:
 	var to_remove: Array[Variant] = []
 	for key: Variant in _actors.keys():
-		if key != preview_id:
+		if not (key is StringName) or not keep_ids.has(key as StringName):
 			to_remove.append(key)
 	for rem_key: Variant in to_remove:
 		_remove_actor(rem_key)
-
-	_upsert_actor(
-		preview_id,
-		tint_color,
-		armor_ids,
-		ranged_id if ranged_id != &"" else &"pistol",
-		melee_id if melee_id != &"" else &"combat_knife",
-		{},
-		0.0
-	)
-	var entry: Dictionary = _actors[preview_id] as Dictionary
-	var t_pos: Vector3 = HERO_SLOT["pos"] as Vector3
-	var t_yaw: float = float(HERO_SLOT["yaw"])
-	entry["target_pos"] = t_pos
-	entry["target_yaw"] = t_yaw
-	var root := entry.get("root", null) as Node3D
-	if root != null:
-		root.position = t_pos
-		root.rotation.y = t_yaw
-		entry["fresh"] = false
 
 
 func sync_creation_lineup(
@@ -413,19 +378,14 @@ func sync_creation_lineup(
 	for skin_entry: Dictionary in skins:
 		ordered_ids.append(skin_entry["id"] as StringName)
 
-	var to_remove: Array[Variant] = []
-	for key: Variant in _actors.keys():
-		if not (key is StringName) or not ordered_ids.has(key as StringName):
-			to_remove.append(key)
-	for rem_key: Variant in to_remove:
-		_remove_actor(rem_key)
+	_prune_actors(ordered_ids)
 
-	var r_id: StringName = ranged_id if ranged_id != &"" else &"pistol"
-	var m_id: StringName = melee_id if melee_id != &"" else &"combat_knife"
+	var r_id: StringName = ranged_id if ranged_id != &"" else GameDataCatalog.STARTER_RANGED_ID
+	var m_id: StringName = melee_id if melee_id != &"" else GameDataCatalog.STARTER_MELEE_ID
 	for idx: int in skins.size():
 		var skin_entry: Dictionary = skins[idx]
 		var sid: StringName = skin_entry["id"] as StringName
-		var tint_col: Color = skin_entry.get("tint", Color(0.24, 0.36, 0.52, 1.0)) as Color
+		var tint_col: Color = skin_entry.get("tint", GameDataCatalog.DEFAULT_SURVIVOR_TINT) as Color
 		_upsert_actor(sid, tint_col, {}, r_id, m_id, {}, float(idx) * 0.85)
 
 	set_selected_char(selected_id, ordered_ids)

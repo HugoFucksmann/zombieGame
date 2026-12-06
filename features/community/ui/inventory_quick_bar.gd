@@ -15,11 +15,6 @@ signal medicine_use_requested(char_id: StringName, instance_id: StringName)
 signal stash_deposit_requested(char_id: StringName, instance_id: StringName, target_cell: Vector2i)
 signal stash_withdraw_requested(char_id: StringName, instance_id: StringName, target_cell: Vector2i)
 
-const SRC_BACKPACK: StringName = &"backpack"
-const SRC_STASH: StringName = &"stash"
-const SRC_EQUIPPED: StringName = &"equipped"
-const NO_CELL: Vector2i = Vector2i(-1, -1)
-
 var _quick_item_label: Label
 var _quick_actions_row: HBoxContainer
 
@@ -53,8 +48,8 @@ func perform_quick_action(
 ) -> void:
 	if inv == null:
 		return
-	if src_kind == SRC_STASH:
-		stash_withdraw_requested.emit(char_id, inst_id, NO_CELL)
+	if src_kind == InventoryItemVisuals.SRC_STASH:
+		stash_withdraw_requested.emit(char_id, inst_id, InventoryItemVisuals.NO_CELL)
 		return
 	var inst: ItemInstanceLogic = inv.backpack.items.get(inst_id, null) as ItemInstanceLogic
 	if inst == null:
@@ -88,11 +83,11 @@ func refresh_by_id(
 	src_kind: StringName
 ) -> void:
 	var inst: ItemInstanceLogic = null
-	if src_kind == SRC_BACKPACK and inv != null:
+	if src_kind == InventoryItemVisuals.SRC_BACKPACK and inv != null:
 		inst = inv.backpack.items.get(inst_id, null) as ItemInstanceLogic
-	elif src_kind == SRC_STASH and base_stash != null:
+	elif src_kind == InventoryItemVisuals.SRC_STASH and base_stash != null:
 		inst = base_stash.grid.items.get(inst_id, null) as ItemInstanceLogic
-	elif src_kind == SRC_EQUIPPED and inv != null:
+	elif src_kind == InventoryItemVisuals.SRC_EQUIPPED and inv != null:
 		inst = find_equipped_instance(inv, inst_id)
 	refresh_instance(char_id, inv, in_base, show_stash_mode, inst, src_kind)
 
@@ -103,7 +98,7 @@ func refresh_instance(
 	in_base: bool,
 	show_stash_mode: bool,
 	inst: ItemInstanceLogic,
-	src_kind: StringName = SRC_BACKPACK
+	src_kind: StringName = InventoryItemVisuals.SRC_BACKPACK
 ) -> void:
 	if _quick_actions_row == null or _quick_item_label == null:
 		return
@@ -121,17 +116,17 @@ func refresh_instance(
 	_quick_item_label.modulate = UiPalette.TEXT_TITLE
 	_quick_item_label.tooltip_text = InventoryItemVisuals.build_item_tooltip(inst, inv.templates)
 
-	if src_kind == SRC_STASH and in_base:
+	if src_kind == InventoryItemVisuals.SRC_STASH and in_base:
 		_add_quick_icon_btn(&"tab_inventory", "Mover a mochila", true, func() -> void:
-			stash_withdraw_requested.emit(char_id, inst.instance_id, NO_CELL)
+			stash_withdraw_requested.emit(char_id, inst.instance_id, InventoryItemVisuals.NO_CELL)
 		)
 		return
 
-	if src_kind == SRC_EQUIPPED:
+	if src_kind == InventoryItemVisuals.SRC_EQUIPPED:
 		_add_equipped_unequip_btn(char_id, inv, inst)
 		return
 
-	if src_kind != SRC_BACKPACK:
+	if src_kind != InventoryItemVisuals.SRC_BACKPACK:
 		return
 
 	if tmpl is EquipmentData:
@@ -169,7 +164,7 @@ func refresh_instance(
 
 	if in_base and show_stash_mode:
 		_add_quick_icon_btn(&"slot_stash", "Depositar en baúl", false, func() -> void:
-			stash_deposit_requested.emit(char_id, inst.instance_id, NO_CELL)
+			stash_deposit_requested.emit(char_id, inst.instance_id, InventoryItemVisuals.NO_CELL)
 		)
 
 

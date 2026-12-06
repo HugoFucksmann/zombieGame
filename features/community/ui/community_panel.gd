@@ -349,8 +349,7 @@ func refresh(
 	var stat_pts: int = int(sel_meta.get("stat_points", 0))
 
 	if _hdr_portrait != null:
-		var raw_skin := StringName(str(sel_rec.get("skin_id", "")))
-		var skin_id: StringName = raw_skin if raw_skin != &"" else GameDataCatalog.DEFAULT_SKIN_ID
+		var skin_id: StringName = GameDataCatalog.resolve_skin_id(sel_rec.get("skin_id", ""))
 		_hdr_portrait.set_portrait(DarkThemeFactory.get_portrait_texture(skin_id))
 	if _hdr_level_lbl != null:
 		_hdr_level_lbl.text = "NV. %d" % sel_lvl

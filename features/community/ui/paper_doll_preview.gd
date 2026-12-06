@@ -249,9 +249,9 @@ func _on_slot_drop_received(slot_card: EquipDropSlot, payload: Dictionary) -> vo
 	var item_id: StringName = StringName(str(payload.get("item_id", "")))
 	var tmpl: Resource = _templates.get(item_id, null) as Resource
 
-	if slot_card.slot_kind == &"armor_slot" and src == &"backpack":
+	if slot_card.slot_kind == &"armor_slot" and src == InventoryItemVisuals.SRC_BACKPACK:
 		armor_equip_requested.emit(inst_id, slot_card.armor_slot_key)
-	elif slot_card.slot_kind == &"ranged_slot" and src == &"backpack":
+	elif slot_card.slot_kind == &"ranged_slot" and src == InventoryItemVisuals.SRC_BACKPACK:
 		if tmpl is WeaponModData:
 			mod_attach_requested.emit(slot_card.ranged_slot_idx, inst_id)
 		elif tmpl is RangedWeaponData:
@@ -260,10 +260,10 @@ func _on_slot_drop_received(slot_card: EquipDropSlot, payload: Dictionary) -> vo
 		var from_idx: int = int(payload.get("ranged_slot", -1))
 		if from_idx != slot_card.ranged_slot_idx:
 			ranged_swap_requested.emit()
-	elif slot_card.slot_kind == &"melee_slot" and src == &"backpack":
+	elif slot_card.slot_kind == &"melee_slot" and src == InventoryItemVisuals.SRC_BACKPACK:
 		if tmpl is MeleeWeaponData:
 			melee_equip_requested.emit(inst_id)
-	elif slot_card.slot_kind == &"mod_socket" and src == &"backpack":
+	elif slot_card.slot_kind == &"mod_socket" and src == InventoryItemVisuals.SRC_BACKPACK:
 		mod_attach_requested.emit(slot_card.ranged_slot_idx, inst_id)
 
 

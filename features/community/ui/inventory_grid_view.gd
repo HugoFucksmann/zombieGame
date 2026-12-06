@@ -16,7 +16,7 @@ signal grid_transfer_requested(from_kind: StringName, to_kind: StringName, insta
 
 const CELL_GAP: float = 4.0
 
-var source_kind: StringName = &"backpack"
+var source_kind: StringName = InventoryItemVisuals.SRC_BACKPACK
 var cell_size: float = 48.0
 var grid_logic: GridInventoryLogic
 var templates: Dictionary = {}
@@ -180,7 +180,7 @@ func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
 				valid = true
 			else:
 				valid = grid_logic.can_place_at(target_cell, item_sz, inst_id)
-	elif src == &"backpack" or src == &"stash":
+	elif src == InventoryItemVisuals.SRC_BACKPACK or src == InventoryItemVisuals.SRC_STASH:
 		var item_id: StringName = StringName(str(d.get("item_id", "")))
 		var tmpl: Resource = templates.get(item_id, null) as Resource
 		var max_stack: int = GameDataCatalog.get_item_max_stack(tmpl)
@@ -190,7 +190,7 @@ func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
 				valid = true
 		if not valid:
 			valid = grid_logic.can_place_at(target_cell, item_sz)
-	elif (src == &"armor_slot" or src == &"ranged_slot" or src == &"mod_socket") and source_kind == &"backpack":
+	elif (src == &"armor_slot" or src == &"ranged_slot" or src == &"mod_socket") and source_kind == InventoryItemVisuals.SRC_BACKPACK:
 		valid = grid_logic.can_place_at(target_cell, item_sz)
 
 	_hover_active = true
@@ -215,7 +215,7 @@ func _drop_data(at_position: Vector2, data: Variant) -> void:
 		if inst != null and grid_logic.find_merge_target_at(inst, _pos_to_cell(at_position), templates) != null:
 			target_cell = _pos_to_cell(at_position)
 		item_move_requested.emit(source_kind, inst_id, target_cell)
-	elif src == &"backpack" or src == &"stash":
+	elif src == InventoryItemVisuals.SRC_BACKPACK or src == InventoryItemVisuals.SRC_STASH:
 		var inst_id: StringName = StringName(str(d.get("instance_id", "")))
 		grid_transfer_requested.emit(src, source_kind, inst_id, target_cell)
 	elif src == &"armor_slot":
