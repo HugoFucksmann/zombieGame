@@ -21,24 +21,30 @@ func run() -> void:
 
 
 func _test_stat_roller_excludes_damage_reduction() -> void:
+	var cfg: ProgressionConfigData = GameDataCatalog.load_progression_config()
+	assert_eq(cfg.get_roll_formula_label(), "2d4+5", "config builds 2d4+5 roll formula label")
+	assert_eq(cfg.get_roll_tier_id(cfg.stat_roll_tier_elite_total), "Élite", "classifies elite roll total from config")
+	assert_eq(cfg.get_roll_tier_id(cfg.stat_roll_tier_veteran_total), "Veterano", "classifies veteran roll total from config")
+	assert_eq(cfg.get_roll_tier_id(cfg.stat_roll_neutral * 6), "Superviviente", "classifies standard roll total from config")
+
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 12345
-	var stats: Dictionary = StatUpgradeLogic.roll_all_stats(rng)
-	assert_eq(stats.size(), 6, "rolls exactly 6 base stats with 3..20 rare roll")
+	var stats: Dictionary = StatUpgradeLogic.roll_all_stats(rng, cfg)
+	assert_eq(stats.size(), 6, "rolls exactly 6 base stats using ProgressionConfigData")
 	assert_false(stats.has(StatDefinitionData.STAT_DAMAGE_REDUCTION), "damage_reduction excluded from dice roll")
 	assert_false(stats.has(&"melee_power"), "removed melee_power stat")
 	assert_false(stats.has(&"weapon_handling"), "removed weapon_handling stat")
 	for stat_id: StringName in StatUpgradeLogic.STAT_ORDER:
 		var v: int = int(stats[stat_id])
-		assert_true(v >= 3 and v <= 20, "3d6 rare roll within 3..20 range")
+		assert_true(v >= cfg.stat_roll_min and v <= cfg.stat_roll_max, "config-driven roll within 7..15 range")
 
 	var saw_overdrive: bool = false
 	for _i: int in 400:
-		var rv: int = StatDefinitionData.roll_3d6_rare_20(rng)
-		assert_true(rv >= 3 and rv <= 20, "rare roll respects 3..20 bounds")
-		if rv >= 19:
+		var rv: int = StatDefinitionData.roll_stat(cfg, rng)
+		assert_true(rv >= cfg.stat_roll_min and rv <= cfg.stat_roll_max, "config roll respects 7..15 bounds")
+		if rv >= cfg.stat_roll_overdrive_threshold + 2:
 			saw_overdrive = true
-	assert_true(saw_overdrive, "3d6 overdrive roll can reach rare 19..20 values")
+	assert_true(saw_overdrive, "config overdrive roll can reach rare max values (14..15)")
 
 
 func _test_progression_7_stats_dr_and_skill_tree() -> void:
@@ -53,7 +59,7 @@ func _test_progression_7_stats_dr_and_skill_tree() -> void:
 		StatDefinitionData.STAT_DODGE_COOLDOWN: 12,
 	}
 	var prog := CharacterProgressionLogic.new(&"char_000001", base_stats)
-	assert_eq(prog.get_max_level(), 24, "max level configured to 24")
+	assert_eq(prog.get_max_level(), 30, "max level configured to 30")
 	assert_eq(prog.available_skill_points, 1, "starts with 1 skill point at level 1")
 	assert_eq(prog.available_stat_points, 2, "starts with 2 stat points at level 1")
 	assert_true(prog.skill_ranks.is_empty(), "level 1 starts with 0 owned skill nodes")
@@ -90,9 +96,9 @@ func _test_progression_7_stats_dr_and_skill_tree() -> void:
 	}
 	var prog_14 := CharacterProgressionLogic.new(&"char_roll14", roll14_stats)
 	var eff_14: Dictionary = prog_14.compute_effective_stats()
-	assert_near(float(eff_14["max_hp"]), 128.0, 0.01, "roll 14 gives 110 + 4*4.5 = 128 max_hp")
-	assert_near(float(eff_14["max_stamina"]), 123.0, 0.01, "roll 14 gives 105 + 4*4.5 = 123 max_stamina")
-	assert_near(float(eff_14["stamina_regen"]), 28.0, 0.01, "roll 14 gives 24 + 4*1.0 = 28 stamina_regen")
+	assert_near(float(eff_14["max_hp"]), 118.0, 0.01, "roll 14 gives 110 + 4*2.0 = 118 max_hp")
+	assert_near(float(eff_14["max_stamina"]), 113.0, 0.01, "roll 14 gives 105 + 4*2.0 = 113 max_stamina")
+	assert_near(float(eff_14["stamina_regen"]), 26.0, 0.01, "roll 14 gives 24 + 4*0.5 = 26 stamina_regen")
 
 	# Sistema sin clases: las 6 puertas START están abiertas en árbol vacío y cuestan 1 punto
 	for door_id: StringName in [&"start_soldier", &"start_breacher", &"start_sniper", &"start_hunter", &"start_raider", &"start_gunslinger"]:
@@ -105,14 +111,14 @@ func _test_progression_7_stats_dr_and_skill_tree() -> void:
 	assert_eq(prog.get_starting_skill_id(), &"start_breacher", "tracks first owned origin node")
 	assert_false(prog.can_invest_skill(&"start_soldier"), "distant unlinked start node stays locked by graph adjacency")
 
-	# Subir nivel da 1 punto de habilidad y 2 puntos de stat
-	assert_true(prog.add_xp(100), "levels up at 100 xp")
+	# Subir nivel da 1 punto de habilidad y 2 puntos de stat (curva cuadrática Lv1->2=220, Lv2->3=380)
+	assert_true(prog.add_xp(220), "levels up at 220 xp")
 	assert_eq(prog.level, 2, "reached level 2")
 	assert_eq(prog.available_skill_points, 1, "gained 1 skill point on level up")
 	assert_eq(prog.available_stat_points, 4, "gained 2 stat points on level up (2 initial + 2)")
 	assert_true(prog.invest_skill(&"breacher_r1"), "unlocks breacher common right-rail node from chosen origin")
 
-	assert_true(prog.add_xp(140), "levels up to 3 at 140 xp")
+	assert_true(prog.add_xp(380), "levels up to 3 at 380 xp")
 	assert_eq(prog.level, 3, "reached level 3")
 
 	# Avanza por carril común derecho (recarga global +8%, dispersión -6%, sin filtrar daño de armas)
@@ -139,7 +145,7 @@ func _test_progression_7_stats_dr_and_skill_tree() -> void:
 	assert_near(float(capped_eff["spread_mult"]), 0.94, 0.001, "common rail reduces spread globally")
 	assert_near(float(capped_eff["recoil_mult"]), 0.92, 0.001, "common rail reduces recoil globally")
 
-	# Carga: tirada >= 13 da +1 fila, >= 18 da +2 filas, máximo 9 pts (+3 filas) y otros stats máx 10 pts
+	# Carga: tirada >= 13 da +1 fila, efectivo >= 17 da +2 filas, máximo 9 pts (+3 filas) y otros stats máx 10 pts
 	assert_eq(prog.get_stat_max_points(StatDefinitionData.STAT_CARRY_CAPACITY), 9, "carry_capacity capped at 9 points")
 	assert_eq(prog.get_stat_max_points(StatDefinitionData.STAT_MAX_HP), 10, "max_hp capped at 10 points")
 	var high_carry_stats := base_stats.duplicate()
@@ -154,14 +160,14 @@ func _test_progression_7_stats_dr_and_skill_tree() -> void:
 	assert_eq(int(carry_prog.compute_effective_stats()["carry_grid_rows"]), 8, "13+ roll (+1) + 9 pts (+3) = 8 rows")
 
 	var elite_carry_stats := base_stats.duplicate()
-	elite_carry_stats[StatDefinitionData.STAT_CARRY_CAPACITY] = 18
-	var elite_carry_prog := CharacterProgressionLogic.new(&"char_carry_18", elite_carry_stats)
-	assert_eq(int(elite_carry_prog.compute_effective_stats()["carry_grid_rows"]), 6, "effective carry >= 18 grants +2 base rows (6)")
+	elite_carry_stats[StatDefinitionData.STAT_CARRY_CAPACITY] = 17
+	var elite_carry_prog := CharacterProgressionLogic.new(&"char_carry_17", elite_carry_stats)
+	assert_eq(int(elite_carry_prog.compute_effective_stats()["carry_grid_rows"]), 6, "effective carry >= 17 grants +2 base rows (6)")
 
-	# Respeta tope de nivel 24
-	for _i: int in 35:
-		prog.add_xp(5000)
-	assert_eq(prog.level, prog.get_max_level(), "caps at max_level (24)")
+	# Respeta tope de nivel 30
+	for _i: int in 60:
+		prog.add_xp(50000)
+	assert_eq(prog.level, prog.get_max_level(), "caps at max_level (30)")
 
 
 func _test_catalog_skins_equipment_mods_medicines_ammo() -> void:
@@ -261,7 +267,7 @@ func _test_catalog_skins_equipment_mods_medicines_ammo() -> void:
 	assert_true(h3_0_c != null and h3_0_c.node_type == SkillNodeData.NodeType.NOTABLE and h3_0_c.neighbor_ids.has(&"hex3_0_l") and h3_0_c.neighbor_ids.has(&"hex3_0_r"), "outer_hex3 bridges Soldier bm2 to Raider am2")
 
 	var prog_cfg: ProgressionConfigData = GameDataCatalog.load_progression_config()
-	assert_eq(prog_cfg.max_level, 24, "ProgressionConfigData max_level is 24")
+	assert_eq(prog_cfg.max_level, 30, "ProgressionConfigData max_level is 30")
 
 
 func _test_d2_grid_capacity_and_stacking() -> void:
@@ -795,11 +801,11 @@ func _test_progression_and_community_edge_cases() -> void:
 	assert_false(prog.add_xp(0), "add_xp(0) does nothing")
 	assert_false(prog.add_xp(-50), "negative XP is ignored")
 
-	# Nivel 1->2 (100 XP, siguiente 140) + Nivel 2->3 (140 XP, siguiente 180) -> sobran 10 XP en nivel 3
-	assert_true(prog.add_xp(250), "multi-level-up succeeds on large XP grant")
-	assert_eq(prog.level, 3, "advances two levels from +250 XP")
+	# Nivel 1->2 (220 XP, siguiente 380) + Nivel 2->3 (380 XP, siguiente 600) -> sobran 10 XP en nivel 3
+	assert_true(prog.add_xp(610), "multi-level-up succeeds on large XP grant")
+	assert_eq(prog.level, 3, "advances two levels from +610 XP")
 	assert_eq(prog.xp, 10, "carries over exact XP remainder across levels")
-	assert_eq(prog.xp_to_next, 180, "follows 100 + 40 * (level - 1) curve")
+	assert_eq(prog.xp_to_next, 600, "follows 220 + 130*d + 30*d^2 quadratic curve")
 	assert_eq(prog.available_skill_points, 3, "awards +1 skill point per level (1 + 2)")
 	assert_eq(prog.available_stat_points, 6, "awards +2 stat points per level (2 + 4)")
 
@@ -829,15 +835,15 @@ func _test_progression_and_community_edge_cases() -> void:
 		},
 	})
 	assert_eq(clamped_prog.level, clamped_prog.get_max_level(), "from_dict clamps level to max_level")
-	assert_eq(int(clamped_prog.rolled_base_stats[StatDefinitionData.STAT_MAX_HP]), 3, "from_dict clamps min stat roll to 3")
-	assert_eq(int(clamped_prog.rolled_base_stats[StatDefinitionData.STAT_MOBILITY]), 20, "from_dict clamps max stat roll to 20")
+	assert_eq(int(clamped_prog.rolled_base_stats[StatDefinitionData.STAT_MAX_HP]), clamped_prog.config.stat_roll_min, "from_dict clamps min stat roll to config.stat_roll_min")
+	assert_eq(int(clamped_prog.rolled_base_stats[StatDefinitionData.STAT_MOBILITY]), clamped_prog.config.stat_roll_max, "from_dict clamps max stat roll to config.stat_roll_max")
 	assert_false(clamped_prog.skill_ranks.has(&"start_breacher"), "from_dict does not inject free origin nodes")
 	assert_eq(int(clamped_prog.skill_ranks.get(&"breacher_l1", 0)), tip1_node.max_rank, "from_dict clamps skill rank to max_rank")
 	assert_eq(int(clamped_prog.skill_ranks.get(&"start_soldier", 0)), 1, "from_dict preserves valid starting node in classless tree")
 	assert_false(clamped_prog.skill_ranks.has(&"ghost_skill"), "from_dict ignores unknown skill IDs")
 	assert_false(clamped_prog.stat_upgrade_levels.has(&"invalid_stat"), "from_dict ignores unknown stat IDs")
 
-	# 1b) Árbol compartido (318 nodos Centro -> Afuera en 3 anillos, tope 24 pts): final único por presupuesto + aislamiento + puentes
+	# 1b) Árbol compartido (318 nodos Centro -> Afuera en 3 anillos, tope 30 pts): 1 Keystone Arma + 1 Keystone Zona de Utilidad + flex
 	var sol_prog := CharacterProgressionLogic.new(&"c_sol_tree", {
 		StatDefinitionData.STAT_MAX_HP: 10,
 		StatDefinitionData.STAT_MAX_STAMINA: 10,
@@ -846,9 +852,9 @@ func _test_progression_and_community_edge_cases() -> void:
 		StatDefinitionData.STAT_CARRY_CAPACITY: 12,
 		StatDefinitionData.STAT_DODGE_COOLDOWN: 10,
 	})
-	for _lv: int in 23:
-		sol_prog.add_xp(5000)
-	assert_eq(sol_prog.available_skill_points, 24, "max level 24 grants exact 24 skill points budget")
+	for _lv: int in 45:
+		sol_prog.add_xp(50000)
+	assert_eq(sol_prog.available_skill_points, 30, "max level 30 grants exact 30 skill points budget")
 
 	var arm_a_path: Array[StringName] = [
 		&"start_soldier", &"soldier_l1", &"soldier_l2", &"soldier_hub",
@@ -858,7 +864,7 @@ func _test_progression_and_community_edge_cases() -> void:
 	]
 	for sid: StringName in arm_a_path:
 		assert_true(sol_prog.invest_skill(sid), "reaches Soldier arm A final (%s) within 16 points" % String(sid))
-	assert_eq(sol_prog.available_skill_points, 8, "reaching 1 outer keystone consumes 16 pts and leaves 8 pts")
+	assert_eq(sol_prog.available_skill_points, 14, "reaching 1 outer keystone consumes 16 pts and leaves 14 pts")
 
 	var sol_eff: Dictionary = sol_prog.compute_effective_stats()
 	var sol_cat_dmg: Dictionary = sol_eff["ranged_category_damage_mult"] as Dictionary
@@ -872,22 +878,29 @@ func _test_progression_and_community_edge_cases() -> void:
 	assert_eq(int(sol_cat_pierce[RangedWeaponData.WeaponCategory.PISTOL]), 0, "pistol does not inherit rifle pierce")
 	assert_eq(int(sol_tree_pts[StatDefinitionData.STAT_MAX_HP]), 3, "start_soldier + l1 + hub grant +3 effective max_hp points")
 
-	# Presupuesto de 24 pts impide alcanzar simultáneamente el segundo Keystone final del mismo arma incluso por el puente interno (16 + 11 = 27 > 24)
-	var arm_b_branch: Array[StringName] = [
+	# Con 30 pts alcanza 1 Keystone de arma (16 pts) + 1 Keystone de zona de utilidad (Distancia, +7 pts = 23) + 7 pts flex
+	var util_dist_path: Array[StringName] = [
+		&"soldier_l3", &"hex2_5",
+		&"zone_dist_l", &"zone_dist_a1", &"zone_dist_a2", &"zone_dist_an", &"zone_dist_ka",
+	]
+	for sid_u: StringName in util_dist_path:
+		assert_true(sol_prog.invest_skill(sid_u), "reaches utility zone keystone (%s)" % String(sid_u))
+	assert_eq(sol_prog.available_skill_points, 7, "1 weapon keystone + 1 utility keystone leaves 7 flex points")
+
+	var arm_b_flex: Array[StringName] = [
 		&"soldier_bridge", &"soldier_bm1",
 		&"soldier_bp2", &"soldier_bd2a", &"soldier_bd3a", &"soldier_bm2",
-		&"soldier_bp3", &"soldier_b1",
+		&"soldier_bp3",
 	]
-	for sid_b: StringName in arm_b_branch:
-		assert_true(sol_prog.invest_skill(sid_b), "spends remaining 8 pts via soldier_bridge toward arm B (%s)" % String(sid_b))
-	assert_eq(sol_prog.available_skill_points, 0, "all 24 skill points spent before reaching second keystone")
-	assert_false(sol_prog.can_invest_skill(&"soldier_kb"), "24-point budget blocks reaching both outer keystones of same weapon")
-	assert_false(sol_prog.invest_skill(&"soldier_kb"), "cannot buy second outer keystone soldier_kb at cap")
+	for sid_b: StringName in arm_b_flex:
+		assert_true(sol_prog.invest_skill(sid_b), "spends remaining 7 flex pts via soldier_bridge (%s)" % String(sid_b))
+	assert_eq(sol_prog.available_skill_points, 0, "all 30 skill points spent before second weapon keystone")
+	assert_false(sol_prog.can_invest_skill(&"soldier_kb"), "budget blocks adding second weapon keystone on top of weapon + utility keystone")
 
 	# Cruce de anillo exterior (outer_hex3) sin pasar por el centro + acceso lateral directo desde Arm B Circle 1 a Logística
 	var hex3_prog := CharacterProgressionLogic.new(&"c_hex3_tree")
-	for _lv: int in 14:
-		hex3_prog.add_xp(5000)
+	for _lv: int in 20:
+		hex3_prog.add_xp(50000)
 	for hsid: StringName in [
 		&"start_soldier", &"soldier_l1", &"soldier_l2", &"soldier_hub",
 		&"soldier_bp1", &"soldier_bd1b", &"soldier_bm1", &"soldier_bp2",
@@ -905,8 +918,8 @@ func _test_progression_and_community_edge_cases() -> void:
 		StatDefinitionData.STAT_CARRY_CAPACITY: 12,
 		StatDefinitionData.STAT_DODGE_COOLDOWN: 10,
 	})
-	for _lv: int in 23:
-		cross_prog.add_xp(5000)
+	for _lv: int in 35:
+		cross_prog.add_xp(50000)
 	for sid: StringName in [&"start_soldier", &"soldier_r1", &"soldier_r2", &"soldier_r3", &"hex2_0"]:
 		assert_true(cross_prog.invest_skill(sid), "reaches middle ring vertex hex2_0 from center origin (%s)" % String(sid))
 	assert_true(
@@ -920,21 +933,45 @@ func _test_progression_and_community_edge_cases() -> void:
 	var log_eff: Dictionary = cross_prog.compute_effective_stats()
 	assert_eq(int(log_eff["carry_grid_rows"]), 7, "roll 12 + Logistics +4 stat_pts_carry_capacity (+1 row) + 2 carry_grid_rows = 7 rows")
 
-	# Resistencia Keystone desbloqueado y funcional desde Breacher -> hex2_2
+	# Resistencia Keystone desbloqueado, con DR multiplicativa (equipo + stats + skill)
 	var res_prog := CharacterProgressionLogic.new(&"c_res_tree")
-	for _lv: int in 14:
-		res_prog.add_xp(5000)
+	for _lv: int in 20:
+		res_prog.add_xp(50000)
 	for r_sid: StringName in [&"start_breacher", &"breacher_r1", &"breacher_r2", &"breacher_r3", &"hex2_2", &"zone_res_l", &"zone_res_a1", &"zone_res_a2", &"zone_res_an", &"zone_res_ka"]:
 		var st_r: Dictionary = res_prog.get_skill_status(r_sid)
 		assert_false(bool(st_r["pending_blocked"]), "%s is not blocked" % String(r_sid))
 		assert_true(res_prog.invest_skill(r_sid), "invests Resistance path cleanly (%s)" % String(r_sid))
-	var res_eff: Dictionary = res_prog.compute_effective_stats()
-	assert_true(float(res_eff["damage_reduction"]) >= 0.20, "unlocked Resistencia grants accumulated damage_reduction >= 20%")
+	var res_eff_base: Dictionary = res_prog.compute_effective_stats()
+	assert_near(float(res_eff_base["damage_reduction"]), 0.20, 0.001, "Resistencia grants 20% skill damage_reduction")
+	res_prog.set_equipment_bonuses({&"damage_reduction_pct": 0.40})
+	res_prog.invest_stat(StatDefinitionData.STAT_DAMAGE_REDUCTION)
+	var res_eff_mult: Dictionary = res_prog.compute_effective_stats()
+	var exp_mult_dr: float = 1.0 - (1.0 - 0.40) * (1.0 - 0.045) * (1.0 - 0.20)
+	assert_near(float(res_eff_mult["damage_reduction"]), exp_mult_dr, 0.001, "combines eq_dr, stat_dr, and skill_dr multiplicatively")
+
+	# Clamp de reload_speed_mult usando config.max_reload_mult
+	var greedy_reload := SkillNodeData.new()
+	greedy_reload.skill_id = &"test_greedy_reload"
+	greedy_reload.max_rank = 1
+	greedy_reload.bonuses_per_rank = {"reload_speed_mult": 5.0}
+	var rel_tree := SkillTreeData.new()
+	rel_tree.nodes = [greedy_reload]
+	var rel_prog := CharacterProgressionLogic.new(&"c_rel_clamp", {
+		StatDefinitionData.STAT_MAX_HP: 10,
+		StatDefinitionData.STAT_MAX_STAMINA: 10,
+		StatDefinitionData.STAT_STAMINA_REGEN: 10,
+		StatDefinitionData.STAT_MOBILITY: 10,
+		StatDefinitionData.STAT_CARRY_CAPACITY: 10,
+		StatDefinitionData.STAT_DODGE_COOLDOWN: 10,
+	}, null, rel_tree)
+	assert_true(rel_prog.invest_skill(&"test_greedy_reload"), "invests mock high-reload skill")
+	var rel_eff: Dictionary = rel_prog.compute_effective_stats()
+	assert_near(float(rel_eff["reload_speed_mult"]), rel_prog.config.max_reload_mult, 0.001, "clamps global reload_speed_mult to config.max_reload_mult")
 
 	# Médico desde puerta Hunter -> hex2_4 -> cluster Médico -> Medicina Intensiva (100% funcional)
 	var med_prog := CharacterProgressionLogic.new(&"c_med_tree")
-	for _lv: int in 14:
-		med_prog.add_xp(5000)
+	for _lv: int in 20:
+		med_prog.add_xp(50000)
 	for msid: StringName in [&"start_hunter", &"hunter_r1", &"hunter_r2", &"hunter_r3", &"hex2_4", &"zone_med_r", &"zone_med_a1", &"zone_med_a3", &"zone_med_an", &"zone_med_ka"]:
 		assert_true(med_prog.invest_skill(msid), "traverses Hunter into Medic keystone cleanly (%s)" % String(msid))
 	var med_eff: Dictionary = med_prog.compute_effective_stats()
@@ -943,27 +980,31 @@ func _test_progression_and_community_edge_cases() -> void:
 
 	# Melee en anillo medio desde Raider -> hex2_1 -> zone_mel_* (signo positivo reduce coste de stamina)
 	var mel_prog := CharacterProgressionLogic.new(&"c_mel_fix")
-	for _lv: int in 12:
-		mel_prog.add_xp(5000)
+	for _lv: int in 15:
+		mel_prog.add_xp(50000)
 	for mlsid: StringName in [&"start_raider", &"raider_r1", &"raider_r2", &"raider_r3", &"hex2_1", &"zone_mel_l", &"zone_mel_a1", &"zone_mel_a3"]:
 		assert_true(mel_prog.invest_skill(mlsid), "invests melee path (%s)" % String(mlsid))
 	var mel_eff: Dictionary = mel_prog.compute_effective_stats()
 	assert_near(float(mel_eff["melee_stamina_cost_mult"]), 0.73, 0.001, "zone_mel_a1 + zone_mel_a3 reduce melee stamina cost by 27%")
 	assert_near(float(mel_eff["melee_damage_mult"]), 1.26, 0.001, "hex2_1 + zone_mel_l + zone_mel_a1 boost melee damage by 26%")
 
-	# 1b) ProgressionService: XP solo por zombie_common (30) y zombie_tank (130)
+	# 1b) ProgressionService: XP solo por zombie_common (30) y zombie_tank (130), umbral Lv2=220
 	var prog_svc := ProgressionService.new()
 	var svc_prog: CharacterProgressionLogic = prog_svc.register_character(&"c_xp")
 	prog_svc.active_char_id = &"c_xp"
 	prog_svc._on_entity_died(&"z_1", EntityTags.TYPE_ZOMBIE_COMMON, Vector3.ZERO)
 	assert_eq(svc_prog.xp, 30, "zombie_common awards 30 XP to active character")
 	prog_svc._on_entity_died(&"z_2", EntityTags.TYPE_ZOMBIE_TANK, Vector3.ZERO)
-	assert_eq(svc_prog.level, 2, "zombie_tank 130 XP + 30 XP levels up to 2")
-	assert_eq(svc_prog.xp, 60, "carries over 60 XP after 160 total")
+	assert_eq(svc_prog.level, 1, "160 XP remains at level 1 under 220 XP curve")
+	assert_eq(svc_prog.xp, 160, "accumulates 160 XP before level 2")
+	prog_svc._on_entity_died(&"z_3", EntityTags.TYPE_ZOMBIE_COMMON, Vector3.ZERO)
+	prog_svc._on_entity_died(&"z_4", EntityTags.TYPE_ZOMBIE_COMMON, Vector3.ZERO)
+	assert_eq(svc_prog.level, 2, "220 total XP levels up to 2")
+	assert_eq(svc_prog.xp, 0, "exact 220 XP leaves 0 remainder")
 	prog_svc._on_entity_died(&"comp_1", EntityTags.TYPE_COMPANION, Vector3.ZERO)
 	prog_svc._on_entity_died(&"other_1", &"neutral_prop", Vector3.ZERO)
 	assert_eq(svc_prog.level, 2, "non-zombie entity deaths grant no XP")
-	assert_eq(svc_prog.xp, 60, "XP unchanged for non-zombie deaths")
+	assert_eq(svc_prog.xp, 0, "XP unchanged for non-zombie deaths")
 	prog_svc.free()
 
 	# 2) CommunityRosterLogic: validación atómica en set_companions, quick_cycle y filtros de descanso

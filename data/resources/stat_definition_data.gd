@@ -2,7 +2,7 @@ class_name StatDefinitionData
 extends Resource
 
 ## Definición de los 7 stats del personaje:
-## - 6 stats base tirados con 3d6 + impulso raro (3..20).
+## - 6 stats base tirados según la fórmula y límites configurados en `ProgressionConfigData`.
 ## - Reducción de daño % arranca en 0 (no se tira; sube por equipo, puntos y habilidades).
 
 const STAT_MAX_HP: StringName = &"max_hp"
@@ -54,33 +54,27 @@ static func is_rolled_stat(p_stat_id: StringName) -> bool:
 	return ROLLED_STAT_ORDER.has(p_stat_id)
 
 
-static func roll_4d6_drop_lowest(rng: RandomNumberGenerator = null) -> int:
-	var dice: Array[int] = []
-	for _i: int in 4:
-		dice.append(rng.randi_range(1, 6) if rng != null else randi_range(1, 6))
-	dice.sort()
-	return dice[1] + dice[2] + dice[3]
-
-
-static func roll_3d6_rare_20(rng: RandomNumberGenerator = null) -> int:
-	## 3d6 (3..18) con impulso raro en tiradas altas (>=15) para alcanzar 19..20.
-	var s: int = 0
-	for _i: int in 3:
-		s += rng.randi_range(1, 6) if rng != null else randi_range(1, 6)
-	var r1: float = rng.randf() if rng != null else randf()
-	if s >= 15 and r1 < 0.30:
-		s += 1
-		var r2: float = rng.randf() if rng != null else randf()
-		if s >= 17 and r2 < 0.25:
+static func roll_stat(config: ProgressionConfigData = null, rng: RandomNumberGenerator = null) -> int:
+	var cfg: ProgressionConfigData = config if config != null else GameDataCatalog.load_progression_config()
+	var dice_count: int = maxi(1, cfg.stat_roll_dice_count)
+	var dice_sides: int = maxi(2, cfg.stat_roll_dice_sides)
+	var s: int = cfg.stat_roll_dice_offset
+	for _i: int in dice_count:
+		s += rng.randi_range(1, dice_sides) if rng != null else randi_range(1, dice_sides)
+	if s >= cfg.stat_roll_overdrive_threshold and cfg.stat_roll_overdrive_chance > 0.0:
+		for _step: int in maxi(0, cfg.stat_roll_overdrive_max_steps):
+			if s >= cfg.stat_roll_max:
+				break
+			var roll_f: float = rng.randf() if rng != null else randf()
+			if roll_f >= cfg.stat_roll_overdrive_chance:
+				break
 			s += 1
-			var r3: float = rng.randf() if rng != null else randf()
-			if s >= 19 and r3 < 0.20:
-				s += 1
-	return clampi(s, 3, 20)
+	return clampi(s, cfg.stat_roll_min, cfg.stat_roll_max)
 
 
-static func roll_all_3d6_rare_20(rng: RandomNumberGenerator = null) -> Dictionary:
+static func roll_all_stats(config: ProgressionConfigData = null, rng: RandomNumberGenerator = null) -> Dictionary:
+	var cfg: ProgressionConfigData = config if config != null else GameDataCatalog.load_progression_config()
 	var rolled: Dictionary = {}
 	for sid: StringName in ROLLED_STAT_ORDER:
-		rolled[sid] = roll_3d6_rare_20(rng)
+		rolled[sid] = roll_stat(cfg, rng)
 	return rolled

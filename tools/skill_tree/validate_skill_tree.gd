@@ -7,7 +7,7 @@ extends SceneTree
 const EXPECTED_SECTION_COUNT: int = 15
 const EXPECTED_NODE_COUNT: int = 318
 const EXPECTED_CLUSTER_COUNT: int = 18
-const EXPECTED_MAX_LEVEL: int = 24
+const EXPECTED_MAX_LEVEL: int = 30
 const MIN_NODE_DISTANCE_PX: float = 84.0
 
 

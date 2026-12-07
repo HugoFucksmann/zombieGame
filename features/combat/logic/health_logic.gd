@@ -43,7 +43,8 @@ func set_melee_damage_reduction(p_dr: float) -> void:
 func apply_damage(amount: float, source_id: StringName = &"", is_melee: bool = false) -> float:
 	if is_dead or invulnerable or amount <= 0.0:
 		return 0.0
-	var total_dr: float = damage_reduction + situational_damage_reduction + (melee_damage_reduction if is_melee else 0.0)
+	var melee_dr: float = melee_damage_reduction if is_melee else 0.0
+	var total_dr: float = 1.0 - (1.0 - damage_reduction) * (1.0 - situational_damage_reduction) * (1.0 - melee_dr)
 	var mitigated: float = amount * (1.0 - clampf(total_dr, 0.0, MAX_DAMAGE_REDUCTION))
 	var actual: float = minf(current_hp, maxf(0.0, mitigated))
 	current_hp = maxf(0.0, current_hp - actual)

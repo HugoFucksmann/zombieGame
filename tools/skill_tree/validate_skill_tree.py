@@ -5,9 +5,9 @@ Comprueba:
 1. Carga del árbol raíz `data/progression/shared_skill_tree.tres` y sus 15 secciones `.tres` (fuente de verdad).
 2. Conteos exactos, IDs únicos, simetría bidireccional de aristas y estructura de los 18 clusters.
 3. Topología Centro -> Afuera: 6 START centrales desconectados entre sí, cero nodos pendientes/bloqueados,
-   claves de bono implementadas, separación mínima >= 84 px y presupuesto máximo (1 final = 16 pts, cualquier par de finales de arma >= 25 > 24).
+   claves de bono implementadas, separación mínima >= 84 px y presupuesto máximo (1 final arma = 16 pts, cualquier par arma + zona utilidad <= 30 pts).
 4. Equivalencia 1:1 campo por campo contra `tools/skill_tree/golden_skill_tree_snapshot.json`.
-5. Parámetros de `data/progression/progression_config.tres` (incluido max_level = 24) y `data/progression/tree_layout_config.tres`.
+5. Parámetros de `data/progression/progression_config.tres` (incluido max_level = 30) y `data/progression/tree_layout_config.tres`.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ LAYOUT_CFG_PATH = ROOT / "data" / "progression" / "tree_layout_config.tres"
 EXPECTED_SECTION_COUNT = 15
 EXPECTED_NODE_COUNT = 318
 EXPECTED_CLUSTER_COUNT = 18
-EXPECTED_MAX_LEVEL = 24
+EXPECTED_MAX_LEVEL = 30
 MIN_NODE_DISTANCE_PX = 84.0
 
 IMPLEMENTED_BONUS_KEYS = {
@@ -219,7 +219,24 @@ def validate_all() -> list[str]:
         errors.append(f"Falta {PROG_CFG_PATH}")
     else:
         cfg_txt = PROG_CFG_PATH.read_text(encoding="utf-8")
-        for req_key in ("mobility_per_roll_point", "dodge_per_roll_point", "min_spread_mult", "stat_roll_min"):
+        req_keys = (
+            "xp_quad_per_level",
+            "stat_roll_min",
+            "stat_roll_max",
+            "stat_roll_dice_count",
+            "stat_roll_dice_sides",
+            "stat_roll_dice_offset",
+            "stat_roll_high_threshold",
+            "stat_roll_low_threshold",
+            "stat_roll_tier_veteran_total",
+            "stat_roll_tier_elite_total",
+            "mobility_per_roll_point",
+            "dodge_per_roll_point",
+            "min_reload_mult",
+            "max_reload_mult",
+            "min_spread_mult",
+        )
+        for req_key in req_keys:
             if req_key not in cfg_txt:
                 errors.append(f"Falta '{req_key}' en progression_config.tres")
         ml_m = re.search(r"max_level\s*=\s*(\d+)", cfg_txt)
@@ -325,7 +342,7 @@ def validate_all() -> list[str]:
         if len(pa) != 16 or len(pb) != 16:
             errors.append(f"Sector {cls_key}: distancia BFS a finales esperada (16, 16), actual ({len(pa)}, {len(pb)})")
 
-    # Verificar coste Steiner mínimo entre cualquier par de keystones finales de arma (66 pares) desde cualquier START
+    # Verificar coste Steiner mínimo para combinar cualquier keystone de arma (12) con cualquier keystone de zona de utilidad (6)
     def _bfs_dists(src: str) -> dict[str, int]:
         dist = {src: 0}
         q = deque([src])
@@ -339,16 +356,24 @@ def validate_all() -> list[str]:
 
     all_dists = {sid: _bfs_dists(sid) for sid in by_id}
     weapon_finals = [f"{c}_k{arm}" for c in classes for arm in ("a", "b")]
-    for i in range(len(weapon_finals)):
-        for j in range(i + 1, len(weapon_finals)):
-            t1, t2 = weapon_finals[i], weapon_finals[j]
+    utility_finals = sorted(
+        sid for sid, n in by_id.items()
+        if sid.startswith("zone_") and n.get("node_type") == 2
+    )
+    if len(utility_finals) != 6:
+        errors.append(f"Se esperaban 6 keystones de zona de utilidad, encontrados {len(utility_finals)}")
+    for wf in weapon_finals:
+        for uf in utility_finals:
             best_cost = min(
-                all_dists[s][m] + all_dists[m][t1] + all_dists[m][t2] + 1
+                all_dists[s][m] + all_dists[m][wf] + all_dists[m][uf] + 1
                 for s in start_ids
                 for m in by_id
             )
-            if best_cost <= EXPECTED_MAX_LEVEL:
-                errors.append(f"Doble keystone de arma alcanzable dentro de {EXPECTED_MAX_LEVEL} pts: {t1} + {t2} = {best_cost}")
+            if best_cost > EXPECTED_MAX_LEVEL:
+                errors.append(
+                    f"Combinación arma + zona utilidad excede presupuesto {EXPECTED_MAX_LEVEL}: "
+                    f"{wf} + {uf} = {best_cost}"
+                )
 
     # Comparación 1:1 contra golden_skill_tree_snapshot.json
     if not SNAPSHOT_PATH.exists():
@@ -387,7 +412,7 @@ def main() -> int:
         return 1
     print(
         f"[OK] Árbol modularizado validado: {EXPECTED_SECTION_COUNT} secciones, {EXPECTED_NODE_COUNT} nodos, "
-        f"{EXPECTED_CLUSTER_COUNT} clusters, simetría 100%, presupuesto (16 pts / >{EXPECTED_MAX_LEVEL} doble final) "
+        f"{EXPECTED_CLUSTER_COUNT} clusters, simetría 100%, presupuesto (16 pts / <= {EXPECTED_MAX_LEVEL} arma+zona) "
         f"y paridad exacta contra golden_skill_tree_snapshot.json."
     )
     return 0

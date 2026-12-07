@@ -2,7 +2,7 @@ class_name EffectiveStatsCalculator
 extends RefCounted
 
 ## Cálculo puro y determinista de estadísticas efectivas combinando:
-## - Tirada inicial 3..20 (`StatUpgradeLogic`)
+## - Tirada inicial según `ProgressionConfigData` (`StatUpgradeLogic`)
 ## - Puntos efectivos de atributo desde nodos comunes del árbol (`stat_pts_*`)
 ## - Puntos de mejora en atributos (`StatUpgradeLogic` + `ProgressionConfigData`)
 ## - Especializaciones por categoría de arma y medicina (`SkillTreeGraphLogic`)
@@ -82,7 +82,11 @@ static func compute(
 	for cat_var: Variant in RangedWeaponData.WeaponCategory.values():
 		var cat: int = int(cat_var)
 		ranged_category_damage_mult[cat] = 1.0 + skill_ranged_mult + float(cat_ranged_dmg_bonus.get(cat, 0.0))
-		ranged_category_reload_mult[cat] = 1.0 + skill_reload_mult + float(cat_reload_bonus.get(cat, 0.0))
+		ranged_category_reload_mult[cat] = clampf(
+			1.0 + skill_reload_mult + float(cat_reload_bonus.get(cat, 0.0)),
+			config.min_reload_mult,
+			config.max_reload_mult
+		)
 		ranged_category_fire_rate_mult[cat] = clampf(
 			1.0 + skill_fire_rate_mult + float(cat_fire_rate_bonus.get(cat, 0.0)),
 			config.min_fire_rate_mult,
@@ -122,7 +126,7 @@ static func compute(
 	)
 	out["ranged_damage_mult"] = 1.0 + skill_ranged_mult
 	out["ranged_category_damage_mult"] = ranged_category_damage_mult
-	out["reload_speed_mult"] = 1.0 + skill_reload_mult
+	out["reload_speed_mult"] = clampf(1.0 + skill_reload_mult, config.min_reload_mult, config.max_reload_mult)
 	out["ranged_category_reload_mult"] = ranged_category_reload_mult
 	out["fire_rate_mult"] = clampf(1.0 + skill_fire_rate_mult, config.min_fire_rate_mult, config.max_fire_rate_mult)
 	out["ranged_category_fire_rate_mult"] = ranged_category_fire_rate_mult
@@ -376,7 +380,8 @@ static func _compute_core_attributes(
 	var dr_lvl: int = stat_logic.get_clamped_upgrade_level(StatDefinitionData.STAT_DAMAGE_REDUCTION)
 	var stat_dr: float = 1.0 - pow(1.0 - config.get_stat_point_bonus(StatDefinitionData.STAT_DAMAGE_REDUCTION), float(dr_lvl))
 	var base_dr: float = 1.0 - (1.0 - eq_dr) * (1.0 - stat_dr)
-	var total_dr: float = clampf(base_dr + float(acc["skill_damage_red"]), 0.0, config.max_damage_reduction)
+	var skill_dr: float = clampf(float(acc["skill_damage_red"]), 0.0, config.max_damage_reduction)
+	var total_dr: float = clampf(1.0 - (1.0 - base_dr) * (1.0 - skill_dr), 0.0, config.max_damage_reduction)
 
 	return {
 		"max_hp": max_hp,

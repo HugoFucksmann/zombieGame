@@ -137,11 +137,11 @@ func _test_character_progression_json_roundtrip() -> void:
 		StatDefinitionData.STAT_MAX_STAMINA: 13,
 		StatDefinitionData.STAT_STAMINA_REGEN: 11,
 		StatDefinitionData.STAT_MOBILITY: 13,
-		StatDefinitionData.STAT_CARRY_CAPACITY: 16,
+		StatDefinitionData.STAT_CARRY_CAPACITY: 15,
 		StatDefinitionData.STAT_DODGE_COOLDOWN: 10,
 	}
 	var prog := CharacterProgressionLogic.new(&"c1", rolled, null, null)
-	prog.add_xp(140)
+	prog.add_xp(250)
 	assert_true(prog.invest_skill(&"start_breacher"), "opens start_breacher origin node")
 	assert_true(prog.invest_skill(&"breacher_l1"), "invests connected breacher_l1 skill")
 	prog.invest_stat(StatDefinitionData.STAT_MAX_HP)
@@ -161,7 +161,7 @@ func _test_character_progression_json_roundtrip() -> void:
 	assert_false(restored.skill_ranks.has(&"nonexistent_skill"), "ignores unknown skill IDs")
 	assert_eq(int(restored.skill_ranks.get(&"start_soldier", 0)), 1, "preserves second START node across classless save")
 	assert_eq(int(restored.stat_upgrade_levels.get(StatDefinitionData.STAT_MAX_HP, 0)), 1, "preserves stat upgrade level")
-	assert_eq(int(restored.rolled_base_stats.get(StatDefinitionData.STAT_CARRY_CAPACITY, 0)), 16, "preserves rolled base stat")
+	assert_eq(int(restored.rolled_base_stats.get(StatDefinitionData.STAT_CARRY_CAPACITY, 0)), 15, "preserves rolled base stat")
 
 	# Guardado de nivel 1 sin ningún nodo comprado no debe autoinyectar nodos START
 	var empty_prog := CharacterProgressionLogic.new(&"c_empty", rolled, null, null)

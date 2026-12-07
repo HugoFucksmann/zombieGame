@@ -1,13 +1,14 @@
 class_name CharacterCreatorPanel
 extends Control
 
-## Pantalla PC unificada de selección de superviviente y tirada de atributos 3d6:
+## Pantalla PC unificada de selección de superviviente y tirada de atributos según `ProgressionConfigData`:
 ## - Todos los supervivientes disponibles parados en el claro nocturno; el seleccionado avanza al frente.
-## - Nombre, aspecto, tirada de dados 3d6 y equipo inicial en una sola vista editorial sin cajas web.
+## - Nombre, aspecto, tirada de dados configurable y equipo inicial en una sola vista editorial sin cajas web.
 
 signal character_confirmed(display_name: String, skin_id: StringName, rolled_stats: Dictionary)
 signal back_requested()
 
+var _config: ProgressionConfigData
 var _selected_skin_idx: int = 0
 var _rolled_stats: Dictionary = {}
 
@@ -29,10 +30,17 @@ var _back_btn: UiHorrorMenuButton
 
 
 func setup() -> void:
+	_get_config()
 	_build_ui()
 	_reroll_stats()
 	_refresh_skin_info()
 	visibility_changed.connect(_on_visibility_changed)
+
+
+func _get_config() -> ProgressionConfigData:
+	if _config == null:
+		_config = GameDataCatalog.load_progression_config()
+	return _config
 
 
 func get_content_panel() -> Control:
@@ -93,7 +101,7 @@ func _build_ui() -> void:
 	smoky_left.anchor_bottom = 1.0
 	add_child(smoky_left)
 
-	# 3. Columna izquierda unificada (identidad + selección + dados 3d6)
+	# 3. Columna izquierda unificada (identidad + selección + dados configurables)
 	_left_margin = MarginContainer.new()
 	_left_margin.anchor_left = 0.0
 	_left_margin.anchor_top = 0.0
@@ -198,13 +206,15 @@ func _build_ui() -> void:
 		skin_grid.add_child(btn)
 		_skin_buttons.append(btn)
 
-	# Bloque 3: Tirada de atributos 3d6 en la misma pantalla
+	# Bloque 3: Tirada de atributos en la misma pantalla
+	var cfg: ProgressionConfigData = _get_config()
+	var formula_label: String = cfg.get_roll_formula_label()
 	var roll_hdr := HBoxContainer.new()
 	roll_hdr.add_theme_constant_override("separation", 8)
 	root_v.add_child(roll_hdr)
 
 	var roll_title := Label.new()
-	roll_title.text = "ATRIBUTOS 3d6"
+	roll_title.text = "ATRIBUTOS %s" % formula_label
 	UiFonts.apply_header(roll_title, 11)
 	roll_title.modulate = UiPalette.TEXT_SECTION
 	roll_hdr.add_child(roll_title)
@@ -226,7 +236,7 @@ func _build_ui() -> void:
 	UiFonts.apply_header(_total_label, 12)
 	roll_hdr.add_child(_total_label)
 
-	var reroll_btn := UiChrome.make_icon_button(&"action_reset", "Volver a tirar dados 3d6 [R]", Vector2(26.0, 24.0), false)
+	var reroll_btn := UiChrome.make_icon_button(&"action_reset", "Volver a tirar dados %s [R]" % formula_label, Vector2(26.0, 24.0), false)
 	reroll_btn.pressed.connect(_reroll_stats)
 	roll_hdr.add_child(reroll_btn)
 
@@ -345,10 +355,11 @@ func _style_skin_row_button(btn: Button, is_selected: bool) -> void:
 
 
 func _reroll_stats() -> void:
+	var cfg: ProgressionConfigData = _get_config()
 	_roll_count += 1
 	if _roll_count_label != null:
 		_roll_count_label.text = "#%d" % _roll_count
-	_rolled_stats = StatDefinitionData.roll_all_3d6_rare_20()
+	_rolled_stats = StatUpgradeLogic.roll_all_stats(null, cfg)
 	var total: int = 0
 	for k: StringName in StatDefinitionData.ROLLED_STAT_ORDER:
 		total += int(_rolled_stats[k])
@@ -358,8 +369,10 @@ func _reroll_stats() -> void:
 
 	for k: StringName in StatDefinitionData.ROLLED_STAT_ORDER:
 		var val: int = int(_rolled_stats[k])
+		var is_high: bool = val >= cfg.stat_roll_high_threshold
+		var is_low: bool = val <= cfg.stat_roll_low_threshold
 		var row_wrap := PanelContainer.new()
-		row_wrap.add_theme_stylebox_override("panel", _make_flat_row_style(val >= 15))
+		row_wrap.add_theme_stylebox_override("panel", _make_flat_row_style(is_high))
 		_stats_box.add_child(row_wrap)
 
 		var row := HBoxContainer.new()
@@ -376,14 +389,14 @@ func _reroll_stats() -> void:
 
 		var bar_col := Color(0.52, 0.58, 0.64, 0.92)
 		var num_col := UiPalette.TEXT_TITLE
-		if val >= 15:
+		if is_high:
 			bar_col = UiPalette.ACCENT_CRIMSON
 			num_col = UiPalette.TEXT_TITLE
-		elif val <= 9:
+		elif is_low:
 			bar_col = Color(0.56, 0.30, 0.30, 0.88)
 			num_col = Color(0.86, 0.54, 0.52, 1.0)
 
-		var bar := UiSegmentedStatBar.new(3.0, 20.0, float(val), bar_col, 5)
+		var bar := UiSegmentedStatBar.new(float(cfg.stat_roll_min), float(cfg.stat_roll_max), float(val), bar_col, 5)
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bar.custom_minimum_size = Vector2(0.0, 8.0)
@@ -397,13 +410,11 @@ func _reroll_stats() -> void:
 		num.modulate = num_col
 		row.add_child(num)
 
-	var tier_tag: String = "Superviviente"
+	var tier_tag: String = cfg.get_roll_tier_id(total)
 	var tier_col := UiPalette.TEXT_PRIMARY
-	if total >= 82:
-		tier_tag = "Élite"
+	if total >= cfg.stat_roll_tier_elite_total:
 		tier_col = UiPalette.ACCENT_CRIMSON
-	elif total >= 74:
-		tier_tag = "Veterano"
+	elif total >= cfg.stat_roll_tier_veteran_total:
 		tier_col = UiPalette.STATUS_OK
 	_total_label.text = "%d · %s" % [total, tier_tag]
 	_total_label.modulate = tier_col

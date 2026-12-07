@@ -1,51 +1,17 @@
 extends SceneTree
 
 ## Simulador independiente de balance y calibración (solo lectura sobre .tres y lógica de producción).
-## Modela tanto el estado actual en `.tres` (vía GameDataCatalog + EffectiveStatsCalculator)
-## como el modelo propuesto de progresión (tiradas 3..20, nodos comunes en puntos efectivos,
-## nuevas estadísticas por clase de arma, sustitución de Construcción por Logística, y medicina pura).
+## Lee parámetros directamente de ProgressionConfigData, SkillTreeData y catálogos en `data/`
+## para auditar tiradas (2d4+5 + overdrive), progresión Lv1..Lv30, árbol de 318 nodos,
+## armas (6 rango + 5 melee) y curva cuadrática de XP sin hardcodes locales.
 ##
 ## Uso headless en Godot:
 ##   godot --headless --script res://tests/tools/balance_simulator.gd
 
 const ROLL_SAMPLES: int = 25000
-
-## Tiradas de prueba para comparar escenarios mínimo / medio / alto / máximo
-const ROLL_SCENARIOS: Array[Dictionary] = [
-	{"label": "Peor (5) ", "roll": 5},
-	{"label": "Media(11)", "roll": 11},
-	{"label": "Alta (16)", "roll": 16},
-	{"label": "Max  (20)", "roll": 20},
-]
-
-## Parámetros propuestos de tiradas 3..20 y puntos efectivos (para calibrar antes de tocar .tres)
-const PROP_BASE_HP: float = 110.0
-const PROP_HP_PER_EFF_PT: float = 4.5
-const PROP_BASE_STAM: float = 105.0
-const PROP_STAM_PER_EFF_PT: float = 4.5
-const PROP_BASE_REGEN: float = 24.0
-const PROP_REGEN_PER_EFF_PT: float = 1.0
-const PROP_MOB_PER_EFF_PT: float = 0.03
-const PROP_DODGE_PER_EFF_PT: float = 0.035
-const PROP_CARRY_THRESHOLD_1: int = 13
-const PROP_CARRY_THRESHOLD_2: int = 18
-
-const PROP_STAT_HP_PER_LVL: float = 0.055
-const PROP_STAT_STAM_PER_LVL: float = 0.055
-const PROP_STAT_REGEN_PER_LVL: float = 0.06
-const PROP_STAT_MOB_PER_LVL: float = 0.025
-const PROP_STAT_DODGE_PER_LVL: float = 0.035
-const PROP_STAT_DR_PER_LVL: float = 0.045
-const PROP_STAT_MAX_POINTS: int = 10
-
-const PROP_HEADSHOT_MULT: float = 2.60
-const PROP_COMPANION_RANGED_SCALE: float = 0.85
-const PROP_COMPANION_MIN_RANGED_CD: float = 0.18
-const PROP_COMPANION_MIN_MELEE_CD: float = 0.15
-
-const PROP_XP_BASE: int = 260
-const PROP_XP_STEP: int = 180
-const PROP_XP_QUAD: int = 42
+const HEADSHOT_BASE_MULT: float = ZombieDamageLogic.HEADSHOT_DAMAGE_MULT
+const COMPANION_RANGED_SCALE: float = 0.85
+const COMPANION_MIN_RANGED_CD: float = 0.18
 
 
 func _init() -> void:
@@ -61,173 +27,188 @@ func _run() -> void:
 	var tank := load("res://data/zombies/tank_zombie.tres") as ZombieArchetypeData
 
 	print("========================================================================================")
-	print(" SIMULADOR DE BALANCE - CALIBRACION INTEGRAL (Stats + Tiradas + Arbol + Armas)")
+	print(" SIMULADOR DE BALANCE - FASE 1 (Max Lv %d | Tirada %s [%d..%d])" % [
+		config.max_level, config.get_roll_formula_label(), config.stat_roll_min, config.stat_roll_max
+	])
 	print("========================================================================================")
 
 	_sim_dice_rolls_and_effective_points(config)
-	_sim_current_production_audit(config, skill_tree)
-	_sim_proposed_archetypes_matrix(common, tank)
-	_sim_all_weapons_calibration(melee_map, ranged_map, common, tank)
+	_sim_production_audit(config, skill_tree)
+	_sim_archetypes_matrix(config, common, tank)
+	_sim_all_weapons_calibration(config, melee_map, ranged_map, common, tank)
 	_sim_xp_and_threat_curve(config, common, tank)
 
 	print("========================================================================================")
 	quit(0)
 
 
+func _get_roll_scenarios(config: ProgressionConfigData) -> Array[Dictionary]:
+	return [
+		{"label": "Min  (%2d)" % config.stat_roll_min, "roll": config.stat_roll_min},
+		{"label": "Neut (%2d)" % config.stat_roll_neutral, "roll": config.stat_roll_neutral},
+		{"label": "Alta (%2d)" % config.stat_roll_high_threshold, "roll": config.stat_roll_high_threshold},
+		{"label": "Max  (%2d)" % config.stat_roll_max, "roll": config.stat_roll_max},
+	]
+
+
 # ==============================================================================
-# [1] TIRADAS INICIALES (4d6 vs 3..20 CON RAREZA) + PUNTOS EFECTIVOS
+# [1] TIRADAS INICIALES (CONFIG-DRIVEN) + PESO RELATIVO EN LV 1
 # ==============================================================================
 func _sim_dice_rolls_and_effective_points(config: ProgressionConfigData) -> void:
-	print("\n[1] TIRADA INICIAL Y ESCALA DE PUNTOS EFECTIVOS (N = %d personajes)" % ROLL_SAMPLES)
+	print("\n[1] TIRADA INICIAL (%s, rango %d..%d, overdrive >=%d @ %.0f%%) (N = %d)" % [
+		config.get_roll_formula_label(),
+		config.stat_roll_min,
+		config.stat_roll_max,
+		config.stat_roll_overdrive_threshold,
+		config.stat_roll_overdrive_chance * 100.0,
+		ROLL_SAMPLES,
+	])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 202612
 
-	var cur_stats: Dictionary = _sample_roll_distribution(rng, false)
-	var prop_stats: Dictionary = _sample_roll_distribution(rng, true)
-
-	print("  Actual (4d6 drop lowest, 3..18): media=%.2f | P(>=15)=%.1f%% | P(>=18)=%.2f%% | P(Total>=75)=%.1f%%" % [
-		float(cur_stats["mean"]),
-		float(cur_stats["p15"]),
-		float(cur_stats["p18"]),
-		float(cur_stats["t75"]),
-	])
-	print("  Propuesta (3d6 + overdrive, 3..20): media=%.2f | P(>=15)=%.1f%% | P(>=18)=%.2f%% | P(20)=%.2f%% | P(Total>=75)=%.1f%% | P(Total>=85)=%.2f%%" % [
-		float(prop_stats["mean"]),
-		float(prop_stats["p15"]),
-		float(prop_stats["p18"]),
-		float(prop_stats["p20"]),
-		float(prop_stats["t75"]),
-		float(prop_stats["t85"]),
+	var stats: Dictionary = _sample_roll_distribution(config, rng)
+	print("  Media=%.2f | P(>=%d)=%.1f%% | P(%d)=%.2f%% | P(Veterano>=%d)=%.1f%% | P(Elite>=%d)=%.2f%%" % [
+		float(stats["mean"]),
+		config.stat_roll_high_threshold,
+		float(stats["p_high"]),
+		config.stat_roll_max,
+		float(stats["p_max"]),
+		config.stat_roll_tier_veteran_total,
+		float(stats["p_vet"]),
+		config.stat_roll_tier_elite_total,
+		float(stats["p_elite"]),
 	])
 
-	print("\n  Comparativa Nivel 1 (sin gastar puntos de nivel) -> Impacto por tirada + bono +2 pts del arbol:")
-	for sc: Dictionary in ROLL_SCENARIOS:
+	print("\n  Comparativa Nivel 1 (sin gastar puntos de nivel):")
+	for sc: Dictionary in _get_roll_scenarios(config):
 		var r: int = int(sc["roll"])
-		var cur_hp: float = config.base_max_hp + float(mini(r, 18) - config.stat_roll_neutral) * config.hp_per_roll_point
-		var cur_stam: float = config.base_max_stamina + float(mini(r, 18) - config.stat_roll_neutral) * config.stamina_per_roll_point
-		var prop_hp: float = PROP_BASE_HP + float(r - 10) * PROP_HP_PER_EFF_PT
-		var prop_stam: float = PROP_BASE_STAM + float(r - 10) * PROP_STAM_PER_EFF_PT
-		var prop_mob: float = 1.0 + float(r - 10) * PROP_MOB_PER_EFF_PT
-		var prop_hp_tree2: float = PROP_BASE_HP + float((r + 2) - 10) * PROP_HP_PER_EFF_PT
-		print("    %s | Actual Lv1: HP %3.0f, Stam %3.0f | Propuesta Lv1: HP %3.0f, Stam %3.0f, Mob x%.2f | (+2 pts arbol -> HP %3.0f)" % [
-			str(sc["label"]), cur_hp, cur_stam, prop_hp, prop_stam, prop_mob, prop_hp_tree2
+		var delta: float = float(r - config.stat_roll_neutral)
+		var hp: float = config.base_max_hp + delta * config.hp_per_roll_point
+		var stam: float = config.base_max_stamina + delta * config.stamina_per_roll_point
+		var regen: float = config.base_stamina_regen + delta * config.stamina_regen_per_roll_point
+		var mob: float = 1.0 + delta * config.mobility_per_roll_point
+		var dodge_cd: float = config.base_dodge_cooldown / maxf(config.min_dodge_roll_factor, 1.0 + delta * config.dodge_per_roll_point)
+		print("    %s | HP %3.0f | Stam %3.0f (+%.1f/s) | Mob x%.3f | Dodge %.2fs" % [
+			str(sc["label"]), hp, stam, regen, mob, dodge_cd
 		])
 
 
-func _sample_roll_distribution(rng: RandomNumberGenerator, proposed: bool) -> Dictionary:
+func _sample_roll_distribution(config: ProgressionConfigData, rng: RandomNumberGenerator) -> Dictionary:
 	var sum_vals: float = 0.0
 	var count_vals: int = 0
-	var c15: int = 0
-	var c18: int = 0
-	var c20: int = 0
-	var t75: int = 0
-	var t85: int = 0
+	var c_high: int = 0
+	var c_max: int = 0
+	var t_vet: int = 0
+	var t_elite: int = 0
 
 	for _i: int in ROLL_SAMPLES:
 		var total: int = 0
-		for _s: int in 6:
-			var val: int = _roll_proposed_stat(rng) if proposed else StatDefinitionData.roll_4d6_drop_lowest(rng)
+		for _s: int in StatDefinitionData.ROLLED_STAT_ORDER.size():
+			var val: int = StatDefinitionData.roll_stat(config, rng)
 			sum_vals += float(val)
 			count_vals += 1
 			total += val
-			if val >= 15:
-				c15 += 1
-			if val >= 18:
-				c18 += 1
-			if val >= 20:
-				c20 += 1
-		if total >= 75:
-			t75 += 1
-		if total >= 85:
-			t85 += 1
+			if val >= config.stat_roll_high_threshold:
+				c_high += 1
+			if val >= config.stat_roll_max:
+				c_max += 1
+		if total >= config.stat_roll_tier_veteran_total:
+			t_vet += 1
+		if total >= config.stat_roll_tier_elite_total:
+			t_elite += 1
 
 	var cf: float = maxf(1.0, float(count_vals))
 	var sf: float = maxf(1.0, float(ROLL_SAMPLES))
 	return {
 		"mean": sum_vals / cf,
-		"p15": float(c15) / cf * 100.0,
-		"p18": float(c18) / cf * 100.0,
-		"p20": float(c20) / cf * 100.0,
-		"t75": float(t75) / sf * 100.0,
-		"t85": float(t85) / sf * 100.0,
+		"p_high": float(c_high) / cf * 100.0,
+		"p_max": float(c_max) / cf * 100.0,
+		"p_vet": float(t_vet) / sf * 100.0,
+		"p_elite": float(t_elite) / sf * 100.0,
 	}
 
 
-func _roll_proposed_stat(rng: RandomNumberGenerator) -> int:
-	var s: int = rng.randi_range(1, 6) + rng.randi_range(1, 6) + rng.randi_range(1, 6)
-	if s >= 15 and rng.randf() < 0.30:
-		s += 1
-		if s >= 17 and rng.randf() < 0.25:
-			s += 1
-			if s >= 19 and rng.randf() < 0.20:
-				s += 1
-	return clampi(s, 3, 20)
-
-
 # ==============================================================================
-# [2] AUDITORIA DEL ARBOL Y STATS REALES DE PRODUCCION (.tres actuales)
+# [2] AUDITORIA DE PRODUCCION REAL (.tres + EffectiveStatsCalculator + SkillTree)
 # ==============================================================================
-func _sim_current_production_audit(config: ProgressionConfigData, skill_tree: SkillTreeData) -> void:
-	print("\n[2] AUDITORIA DE PRODUCCION ACTUAL (.tres + EffectiveStatsCalculator + SkillTreeGraphLogic)")
+func _sim_production_audit(config: ProgressionConfigData, skill_tree: SkillTreeData) -> void:
+	print("\n[2] AUDITORIA DE PRODUCCION (.tres + EffectiveStatsCalculator + SkillTreeGraphLogic)")
 	if skill_tree == null:
 		print("  [ERROR] No se pudo cargar shared_skill_tree.tres")
 		return
 
 	var total_nodes: int = skill_tree.nodes.size()
-	var mech_nodes: int = 0
-	var neg_stam_nodes: Array[String] = []
+	var pending_nodes: int = 0
 	for node: SkillNodeData in skill_tree.nodes:
-		if node == null:
-			continue
-		if node.bonuses_per_rank.has("build_speed_mult") or node.bonuses_per_rank.has("repair_efficiency_mult") or node.bonuses_per_rank.has("improved_constructions_mult"):
-			mech_nodes += 1
-		if node.bonuses_per_rank.has("melee_stamina_cost_mult") and float(node.bonuses_per_rank["melee_stamina_cost_mult"]) < 0.0:
-			neg_stam_nodes.append(String(node.skill_id))
-
-	print("  Nodos totales: %d | Nodos de construccion/mecanico a reemplazar: %d | Signo invertido melee_stamina: %s" % [
-		total_nodes, mech_nodes, (", ".join(neg_stam_nodes) if not neg_stam_nodes.is_empty() else "ninguno")
+		if node != null and (node.is_pending or node.pending_blocks_purchase):
+			pending_nodes += 1
+	print("  Nodos totales: %d | Nodos pendientes: %d | Presupuesto Lv%d: %d pts arbol, %d pts stats" % [
+		total_nodes,
+		pending_nodes,
+		config.max_level,
+		config.max_level * config.skill_points_per_level,
+		config.max_level * config.stat_points_per_level,
 	])
 
-	# Verificar cuántos pasos cuesta hoy saltar desde start_soldier a especializaciones de otras armas
 	var targets: Array[StringName] = [&"soldier_a1", &"sniper_a1", &"hunter_a1", &"raider_a1", &"breacher_a1", &"gunslinger_a1"]
 	var dists: Array[String] = []
 	for tgt: StringName in targets:
 		var d: int = _bfs_distance(skill_tree, &"start_soldier", tgt)
 		dists.append("%s=%d" % [String(tgt), d])
-	print("  Distancia actual en grafo desde start_soldier hasta rama arma: %s" % " | ".join(dists))
+	print("  Distancia en grafo desde start_soldier hasta rama arma: %s" % " | ".join(dists))
 
-	# Simulación real de build Lv 25 con las clases reales actuales (Soldado con tirada media=12)
+	# Build real Lv max_level: 1 Keystone de arma (soldier_ka, 16 pts) + 1 Keystone de utilidad (zone_dist_ka, 7 pts) + 7 flex pts
 	var rolled: Dictionary = {}
 	for sid: StringName in StatDefinitionData.ROLLED_STAT_ORDER:
-		rolled[sid] = 12
+		rolled[sid] = config.stat_roll_neutral
 	var stat_logic := StatUpgradeLogic.new(config, rolled)
 	var xp_logic := XpLevelLogic.new(config)
 	for _lvl: int in range(1, config.max_level):
 		xp_logic.add_xp(config.get_xp_for_level(xp_logic.level))
 	var graph := SkillTreeGraphLogic.new(skill_tree)
 
+	var total_skill_pts: int = xp_logic.available_skill_points
+	var total_stat_pts: int = xp_logic.available_stat_points
+
 	var soldier_path: Array[StringName] = [
-		&"start_soldier", &"soldier_r1", &"soldier_r2", &"soldier_hub",
-		&"soldier_a1", &"soldier_a2", &"soldier_a3", &"soldier_an", &"soldier_ka",
-		&"soldier_l1", &"soldier_l2", &"soldier_l3", &"hex2_5", &"hex2_0",
-		&"zone_dist_1", &"zone_dist_2", &"zone_dist_a1", &"zone_dist_a2", &"zone_dist_a3", &"zone_dist_an", &"zone_dist_ka",
-		&"soldier_b1", &"soldier_b2", &"soldier_b3", &"soldier_bn"
+		&"start_soldier", &"soldier_l1", &"soldier_l2", &"soldier_hub",
+		&"soldier_ap1", &"soldier_ad1a", &"soldier_am1",
+		&"soldier_ap2", &"soldier_ad2a", &"soldier_ad3a", &"soldier_am2",
+		&"soldier_ap3", &"soldier_a1", &"soldier_a2", &"soldier_an", &"soldier_ka",
+		&"soldier_l3", &"hex2_5", &"zone_dist_l", &"zone_dist_a1", &"zone_dist_a2", &"zone_dist_an", &"zone_dist_ka",
+		&"soldier_r1", &"soldier_r2", &"soldier_r3", &"soldier_bridge", &"soldier_bm1", &"soldier_bp2", &"soldier_bm2",
 	]
 	for sk: StringName in soldier_path:
 		graph.invest(sk, xp_logic)
-	for sid: StringName in [StatDefinitionData.STAT_MAX_HP, StatDefinitionData.STAT_DAMAGE_REDUCTION, StatDefinitionData.STAT_MAX_STAMINA, StatDefinitionData.STAT_MOBILITY, StatDefinitionData.STAT_DODGE_COOLDOWN]:
+	for sid: StringName in [
+		StatDefinitionData.STAT_MAX_HP,
+		StatDefinitionData.STAT_DAMAGE_REDUCTION,
+		StatDefinitionData.STAT_MAX_STAMINA,
+		StatDefinitionData.STAT_STAMINA_REGEN,
+		StatDefinitionData.STAT_MOBILITY,
+		StatDefinitionData.STAT_DODGE_COOLDOWN,
+	]:
 		while stat_logic.can_invest(sid, xp_logic.available_stat_points):
 			stat_logic.invest(sid, xp_logic)
 
 	var eff: Dictionary = EffectiveStatsCalculator.compute(config, stat_logic, graph, {})
 	var rifle_dmg_mult: float = float((eff["ranged_category_damage_mult"] as Dictionary).get(RangedWeaponData.WeaponCategory.ASSAULT_RIFLE, 1.0))
+	var rifle_rel_mult: float = float((eff["ranged_category_reload_mult"] as Dictionary).get(RangedWeaponData.WeaponCategory.ASSAULT_RIFLE, 1.0))
 	var dr: float = float(eff["damage_reduction"])
 	var hp: float = float(eff["max_hp"])
-	print("  Build real ACTUAL Lv25 (Soldado, roll 12, %d/%d pts usados): HP=%.0f | DR=%.0f%% | EHP=%.0f | RifleDmg x%.2f | Pierce=%d" % [
-		25 - xp_logic.available_skill_points,
-		50 - xp_logic.available_stat_points,
-		hp, dr * 100.0, hp / maxf(0.1, 1.0 - dr),
-		rifle_dmg_mult, int(eff.get("ranged_pierce_count", 0))
+	print("  Build real Lv%d (Soldado + Distancia, roll %d, %d/%d arbol, %d/%d stats): HP=%.0f | DR=%.1f%% | EHP=%.0f | RifleDmg x%.2f | Reload x%.2f | Pierce=%d" % [
+		config.max_level,
+		config.stat_roll_neutral,
+		total_skill_pts - xp_logic.available_skill_points,
+		total_skill_pts,
+		total_stat_pts - xp_logic.available_stat_points,
+		total_stat_pts,
+		hp,
+		dr * 100.0,
+		hp / maxf(0.1, 1.0 - dr),
+		rifle_dmg_mult,
+		rifle_rel_mult,
+		int((eff["ranged_category_pierce_count"] as Dictionary).get(RangedWeaponData.WeaponCategory.ASSAULT_RIFLE, 0)),
 	])
 
 
@@ -250,45 +231,62 @@ func _bfs_distance(tree: SkillTreeData, start_id: StringName, target_id: StringN
 
 
 # ==============================================================================
-# [3] MATRIZ DEL MODELO PROPUESTO: TIRADAS x PUNTOS DE NIVEL x ARBOL (COMUN = PTS)
+# [3] MATRIZ DE ARQUETIPOS LV MAX: IMPACTO REAL DE TIRADA INICIAL VS PROGRESION
 # ==============================================================================
-func _sim_proposed_archetypes_matrix(common: ZombieArchetypeData, tank: ZombieArchetypeData) -> void:
-	print("\n[3] MODELO PROPUESTO: TIRADAS (5/11/16/20) x PUNTOS NIVEL (2/nv) x ARBOL (1/nv, nodos comunes = pts)")
-	print("    * Nota: 'Puntos efectivos' = Tirada inicial + pts ganados en nodos comunes del arbol (pueden pasar de 20).")
+func _sim_archetypes_matrix(config: ProgressionConfigData, common: ZombieArchetypeData, tank: ZombieArchetypeData) -> void:
+	print("\n[3] IMPACTO TIRADA (%d..%d) VS PROGRESION COMPLETA (Lv%d, %d pts stats + %d pts arbol)" % [
+		config.stat_roll_min,
+		config.stat_roll_max,
+		config.max_level,
+		config.max_level * config.stat_points_per_level,
+		config.max_level * config.skill_points_per_level,
+	])
 
 	var archetypes: Array[Dictionary] = [
 		{
-			"name": "Especialista Rifle + Logistica (Lv25)",
-			"stat_lvls": {"hp": 10, "dr": 10, "stam": 10, "regen": 8, "mob": 6, "dodge": 3, "carry": 3},
-			"tree_pts": {"hp": 4, "stam": 3, "regen": 2, "mob": 2, "dodge": 2, "carry": 4, "dr_pct": 0.04},
-			"dmg_mult": 1.45,
+			"name": "Soldado Rifle + Distancia",
+			"stat_lvls": {"hp": 10, "dr": 10, "stam": 10, "regen": 10, "mob": 10, "dodge": 7, "carry": 3},
+			"tree_pts": {"hp": 4, "stam": 3, "regen": 2, "mob": 2, "dodge": 2, "carry": 2, "dr_pct": 0.03},
+			"hp_mult": 0.16,
 		},
 		{
-			"name": "Breacher Escopeta + Resistencia/Melee (Lv25)",
-			"stat_lvls": {"hp": 10, "dr": 10, "stam": 10, "regen": 6, "mob": 4, "dodge": 4, "carry": 6},
-			"tree_pts": {"hp": 6, "stam": 4, "regen": 2, "mob": 1, "dodge": 1, "carry": 3, "dr_pct": 0.08},
-			"dmg_mult": 1.40,
+			"name": "Breacher Escopeta + Resistencia",
+			"stat_lvls": {"hp": 10, "dr": 10, "stam": 10, "regen": 9, "mob": 6, "dodge": 6, "carry": 9},
+			"tree_pts": {"hp": 7, "stam": 5, "regen": 3, "mob": 1, "dodge": 1, "carry": 2, "dr_pct": 0.23},
+			"hp_mult": 0.36,
 		},
 		{
-			"name": "Sniper / Ballesta + Medico/Movilidad (Lv25)",
-			"stat_lvls": {"hp": 8, "dr": 6, "stam": 10, "regen": 10, "mob": 8, "dodge": 8, "carry": 0},
-			"tree_pts": {"hp": 2, "stam": 4, "regen": 5, "mob": 5, "dodge": 5, "carry": 1, "dr_pct": 0.00},
-			"dmg_mult": 1.50,
+			"name": "Sniper / Ballesta + Movilidad/Medico",
+			"stat_lvls": {"hp": 10, "dr": 8, "stam": 10, "regen": 10, "mob": 10, "dodge": 10, "carry": 2},
+			"tree_pts": {"hp": 2, "stam": 4, "regen": 5, "mob": 6, "dodge": 5, "carry": 1, "dr_pct": 0.00},
+			"hp_mult": 0.08,
 		},
 	]
 
-	var endgame_scaling: Dictionary = _enemy_scaling(20, 25, false)
+	var endgame_scaling: Dictionary = _enemy_scaling(config, 20, config.max_level, false)
 	var c_dmg_end: float = common.attack_damage * float(endgame_scaling["dmg_mult"])
 	var t_dmg_end: float = tank.attack_damage * float(endgame_scaling["dmg_mult"])
 
 	for arch: Dictionary in archetypes:
-		print("\n  Arquetipo: %s (Dano arma x%.2f)" % [str(arch["name"]), float(arch["dmg_mult"])])
-		for sc: Dictionary in ROLL_SCENARIOS:
+		print("\n  Arquetipo: %s" % str(arch["name"]))
+		var min_ehp: float = 0.0
+		var max_ehp: float = 0.0
+		for sc: Dictionary in _get_roll_scenarios(config):
 			var r: int = int(sc["roll"])
-			var eff_stats: Dictionary = _compute_proposed_survivor_stats(r, arch["stat_lvls"] as Dictionary, arch["tree_pts"] as Dictionary)
+			var eff_stats: Dictionary = _compute_survivor_stats(
+				config,
+				r,
+				arch["stat_lvls"] as Dictionary,
+				arch["tree_pts"] as Dictionary,
+				float(arch["hp_mult"])
+			)
 			var hp: float = float(eff_stats["max_hp"])
 			var dr: float = float(eff_stats["dr"])
 			var ehp: float = float(eff_stats["ehp"])
+			if r == config.stat_roll_min:
+				min_ehp = ehp
+			if r == config.stat_roll_max:
+				max_ehp = ehp
 			var hits_common: int = ceili(ehp / c_dmg_end)
 			var hits_tank: int = ceili(ehp / t_dmg_end)
 			print("    %s -> HP %3.0f | DR %2.0f%% | EHP %4.0f | Stam %3.0f (+%.1f/s) | Mob x%.2f | Dodge %.2fs | Filas %d | Aguanta %dc / %dT" % [
@@ -298,9 +296,20 @@ func _sim_proposed_archetypes_matrix(common: ZombieArchetypeData, tank: ZombieAr
 				float(eff_stats["mobility_mult"]), float(eff_stats["dodge_cooldown"]),
 				int(eff_stats["carry_rows"]), hits_common, hits_tank
 			])
+		if min_ehp > 0.0:
+			print("    Brecha EHP roll Min->Max al Lv%d: +%.1f%%" % [
+				config.max_level, ((max_ehp - min_ehp) / min_ehp) * 100.0
+			])
 
 
-func _compute_proposed_survivor_stats(roll: int, stat_lvls: Dictionary, tree_pts: Dictionary) -> Dictionary:
+func _compute_survivor_stats(
+	config: ProgressionConfigData,
+	roll: int,
+	stat_lvls: Dictionary,
+	tree_pts: Dictionary,
+	skill_hp_mult: float
+) -> Dictionary:
+	var neutral: int = config.stat_roll_neutral
 	var eff_hp: int = roll + int(tree_pts.get("hp", 0))
 	var eff_stam: int = roll + int(tree_pts.get("stam", 0))
 	var eff_regen: int = roll + int(tree_pts.get("regen", 0))
@@ -308,27 +317,36 @@ func _compute_proposed_survivor_stats(roll: int, stat_lvls: Dictionary, tree_pts
 	var eff_dodge: int = roll + int(tree_pts.get("dodge", 0))
 	var eff_carry: int = roll + int(tree_pts.get("carry", 0))
 
-	var hp_base: float = PROP_BASE_HP + float(eff_hp - 10) * PROP_HP_PER_EFF_PT
-	var stam_base: float = PROP_BASE_STAM + float(eff_stam - 10) * PROP_STAM_PER_EFF_PT
-	var regen_base: float = PROP_BASE_REGEN + float(eff_regen - 10) * PROP_REGEN_PER_EFF_PT
+	var hp_base: float = config.base_max_hp + float(eff_hp - neutral) * config.hp_per_roll_point
+	var stam_base: float = config.base_max_stamina + float(eff_stam - neutral) * config.stamina_per_roll_point
+	var regen_base: float = config.base_stamina_regen + float(eff_regen - neutral) * config.stamina_regen_per_roll_point
 
-	var max_hp: float = hp_base * (1.0 + float(int(stat_lvls.get("hp", 0))) * PROP_STAT_HP_PER_LVL)
-	var max_stamina: float = stam_base * (1.0 + float(int(stat_lvls.get("stam", 0))) * PROP_STAT_STAM_PER_LVL)
-	var stamina_regen: float = regen_base * (1.0 + float(int(stat_lvls.get("regen", 0))) * PROP_STAT_REGEN_PER_LVL)
+	var max_hp: float = hp_base * (1.0 + float(int(stat_lvls.get("hp", 0))) * config.get_stat_point_bonus(StatDefinitionData.STAT_MAX_HP) + skill_hp_mult)
+	var max_stamina: float = stam_base * (1.0 + float(int(stat_lvls.get("stam", 0))) * config.get_stat_point_bonus(StatDefinitionData.STAT_MAX_STAMINA))
+	var stamina_regen: float = regen_base * (1.0 + float(int(stat_lvls.get("regen", 0))) * config.get_stat_point_bonus(StatDefinitionData.STAT_STAMINA_REGEN))
 
-	var mob_base: float = 1.0 + float(eff_mob - 10) * PROP_MOB_PER_EFF_PT
-	var mobility_mult: float = clampf(mob_base * (1.0 + float(int(stat_lvls.get("mob", 0))) * PROP_STAT_MOB_PER_LVL), 0.55, 2.05)
+	var mob_base: float = 1.0 + float(eff_mob - neutral) * config.mobility_per_roll_point
+	var mobility_mult: float = clampf(
+		mob_base * (1.0 + float(int(stat_lvls.get("mob", 0))) * config.get_stat_point_bonus(StatDefinitionData.STAT_MOBILITY)),
+		config.min_mobility_mult,
+		config.max_mobility_mult
+	)
 
-	var dodge_factor: float = maxf(0.5, 1.0 + float(eff_dodge - 10) * PROP_DODGE_PER_EFF_PT)
-	var dodge_cd: float = clampf((2.40 / dodge_factor) * (1.0 - float(int(stat_lvls.get("dodge", 0))) * PROP_STAT_DODGE_PER_LVL), 0.60, 4.0)
+	var dodge_factor: float = maxf(config.min_dodge_roll_factor, 1.0 + float(eff_dodge - neutral) * config.dodge_per_roll_point)
+	var dodge_cd: float = clampf(
+		(config.base_dodge_cooldown / dodge_factor) * (1.0 - float(int(stat_lvls.get("dodge", 0))) * config.get_stat_point_bonus(StatDefinitionData.STAT_DODGE_COOLDOWN)),
+		config.min_dodge_cooldown,
+		config.max_dodge_cooldown
+	)
 
 	var dr_lvl: int = int(stat_lvls.get("dr", 0))
-	var stat_dr: float = 1.0 - pow(1.0 - PROP_STAT_DR_PER_LVL, float(dr_lvl))
-	var total_dr: float = clampf(stat_dr + float(tree_pts.get("dr_pct", 0.0)), 0.0, 0.70)
+	var stat_dr: float = 1.0 - pow(1.0 - config.get_stat_point_bonus(StatDefinitionData.STAT_DAMAGE_REDUCTION), float(dr_lvl))
+	var skill_dr: float = clampf(float(tree_pts.get("dr_pct", 0.0)), 0.0, config.max_damage_reduction)
+	var total_dr: float = clampf(1.0 - (1.0 - stat_dr) * (1.0 - skill_dr), 0.0, config.max_damage_reduction)
 
-	var carry_roll_rows: int = (1 if eff_carry >= PROP_CARRY_THRESHOLD_1 else 0) + (1 if eff_carry >= PROP_CARRY_THRESHOLD_2 else 0)
-	var carry_lvl_rows: int = int(stat_lvls.get("carry", 0)) / 3
-	var carry_rows: int = clampi(4 + carry_roll_rows + carry_lvl_rows, 4, 13)
+	var carry_roll_rows: int = config.get_carry_roll_bonus_rows(eff_carry)
+	var carry_lvl_rows: int = config.get_carry_points_bonus_rows(int(stat_lvls.get("carry", 0)))
+	var carry_rows: int = clampi(config.base_grid_rows + carry_roll_rows + carry_lvl_rows, config.base_grid_rows, config.max_grid_rows)
 
 	return {
 		"max_hp": max_hp,
@@ -346,28 +364,28 @@ func _compute_proposed_survivor_stats(roll: int, stat_lvls: Dictionary, tree_pts
 # [4] CALIBRACION COMPLETA DE ARMAS (6 RANGO + 5 MELEE) + ACOMPANANTE
 # ==============================================================================
 func _sim_all_weapons_calibration(
+	config: ProgressionConfigData,
 	melee_map: Dictionary,
 	ranged_map: Dictionary,
 	common: ZombieArchetypeData,
 	tank: ZombieArchetypeData
 ) -> void:
-	print("\n[4] TABLA COMPLETA DE ARMAS (Lv1 Base vs Lv25 Especializado c/ Stats Nuevos)")
-	var end_s: Dictionary = _enemy_scaling(20, 25, false)
+	print("\n[4] TABLA COMPLETA DE ARMAS (Lv1 Base vs Lv%d Especializado)" % config.max_level)
+	var end_s: Dictionary = _enemy_scaling(config, 20, config.max_level, false)
 	var end_c_hp: float = common.max_hp * float(end_s["hp_mult"])
 	var end_t_hp: float = tank.max_hp * float(end_s["hp_mult"])
 
-	print("  Zombi Comun: Lv1=%.0f HP | Lv25/Dia20=%.0f HP | Tanque: Lv1=%.0f HP | Lv25/Dia20=%.0f HP" % [
-		common.max_hp, end_c_hp, tank.max_hp, end_t_hp
+	print("  Zombi Comun: Lv1=%.0f HP | Lv%d/Dia20=%.0f HP | Tanque: Lv1=%.0f HP | Lv%d/Dia20=%.0f HP" % [
+		common.max_hp, config.max_level, end_c_hp, tank.max_hp, config.max_level, end_t_hp
 	])
 
-	# Perfil de especialización propuesto al Lv25 para cada categoría de arma a distancia
 	var ranged_specs: Dictionary = {
-		&"pistol": {"dmg": 1.35, "rof": 1.15, "mag": 1.25, "reload": 1.35, "hs": 1.25, "pellets": 0, "range": 1.10, "pierce": 0},
-		&"smg": {"dmg": 1.35, "rof": 1.25, "mag": 1.40, "reload": 1.30, "hs": 1.10, "pellets": 0, "range": 1.10, "pierce": 0},
-		&"assault_rifle": {"dmg": 1.45, "rof": 1.18, "mag": 1.30, "reload": 1.30, "hs": 1.15, "pellets": 0, "range": 1.15, "pierce": 2},
-		&"shotgun": {"dmg": 1.35, "rof": 1.12, "mag": 1.25, "reload": 1.35, "hs": 1.10, "pellets": 3, "range": 1.35, "pierce": 0},
-		&"sniper": {"dmg": 1.45, "rof": 1.10, "mag": 1.20, "reload": 1.25, "hs": 1.35, "pellets": 0, "range": 1.30, "pierce": 3},
-		&"crossbow": {"dmg": 1.45, "rof": 1.00, "mag": 1.00, "reload": 1.45, "hs": 1.30, "pellets": 0, "range": 1.25, "pierce": 1},
+		&"pistol": {"dmg": 1.45, "rof": 1.15, "mag": 1.25, "reload": 1.35, "hs": 1.25, "pellets": 0, "range": 1.10, "pierce": 0},
+		&"smg": {"dmg": 1.40, "rof": 1.25, "mag": 1.40, "reload": 1.30, "hs": 1.10, "pellets": 0, "range": 1.10, "pierce": 0},
+		&"assault_rifle": {"dmg": 1.80, "rof": 1.24, "mag": 1.30, "reload": 1.30, "hs": 1.15, "pellets": 0, "range": 1.15, "pierce": 3},
+		&"shotgun": {"dmg": 1.40, "rof": 1.12, "mag": 1.25, "reload": 1.35, "hs": 1.10, "pellets": 3, "range": 1.35, "pierce": 0},
+		&"sniper": {"dmg": 1.50, "rof": 1.10, "mag": 1.20, "reload": 1.25, "hs": 1.35, "pellets": 0, "range": 1.30, "pierce": 3},
+		&"crossbow": {"dmg": 1.50, "rof": 1.00, "mag": 1.00, "reload": 1.50, "hs": 1.30, "pellets": 0, "range": 1.25, "pierce": 2},
 	}
 
 	print("\n  --- ARMAS A DISTANCIA (6 categorias) ---")
@@ -378,20 +396,19 @@ func _sim_all_weapons_calibration(
 			continue
 		var sp: Dictionary = ranged_specs.get(wid, {}) as Dictionary
 
-		# Lv 1 Base
 		var base_shot: float = rw.damage * float(rw.pellets)
-		var base_hs: float = base_shot * ZombieDamageLogic.HEADSHOT_DAMAGE_MULT
+		var base_hs: float = base_shot * HEADSHOT_BASE_MULT
 		var base_dps_sust: float = _sustained_dps(base_shot, rw.fire_rate, rw.magazine_size, rw.reload_time)
 		var base_c_b: int = ceili(common.max_hp / base_shot)
 		var base_c_h: int = ceili(common.max_hp / base_hs)
 
-		# Lv 25 Especializado
 		var eff_pellets: int = rw.pellets + int(sp.get("pellets", 0))
 		var eff_shot: float = rw.damage * float(sp.get("dmg", 1.0)) * float(eff_pellets)
 		var eff_rof: float = rw.fire_rate * float(sp.get("rof", 1.0))
 		var eff_mag: int = maxi(1, int(roundf(float(rw.magazine_size) * float(sp.get("mag", 1.0)))))
-		var eff_rel: float = rw.reload_time / float(sp.get("reload", 1.0))
-		var eff_hs_mult: float = PROP_HEADSHOT_MULT * float(sp.get("hs", 1.0))
+		var rel_mult: float = clampf(float(sp.get("reload", 1.0)), config.min_reload_mult, config.max_reload_mult)
+		var eff_rel: float = rw.reload_time / rel_mult
+		var eff_hs_mult: float = HEADSHOT_BASE_MULT * float(sp.get("hs", 1.0))
 		var eff_hs: float = eff_shot * eff_hs_mult
 		var eff_dps_sust: float = _sustained_dps(eff_shot, eff_rof, eff_mag, eff_rel)
 		var pierce_n: int = int(sp.get("pierce", 0))
@@ -402,19 +419,19 @@ func _sim_all_weapons_calibration(
 		var end_t_b: int = ceili(end_t_hp / eff_shot)
 		var end_t_h: int = ceili(end_t_hp / eff_hs)
 
-		# Acompañante con misma arma (0.85x dmg, min 0.18s cd)
-		var comp_rof: float = minf(eff_rof, 1.0 / PROP_COMPANION_MIN_RANGED_CD)
-		var comp_dps: float = _sustained_dps(eff_shot * PROP_COMPANION_RANGED_SCALE, comp_rof, eff_mag, eff_rel)
+		var comp_rof: float = minf(eff_rof, 1.0 / COMPANION_MIN_RANGED_CD)
+		var comp_dps: float = _sustained_dps(eff_shot * COMPANION_RANGED_SCALE, comp_rof, eff_mag, eff_rel)
 
-		print("    %-19s | Lv1: %3.0fd (%db/%dh, %.0f DPS) | Lv25: %3.0fd x%d mag=%d rel=%.2fs rng=%.0fm | Comun:%db/%dh Tanque:%db/%dh | DPS=%.0f (Piercing x%d=%.0f) | Comp=%.0f DPS" % [
+		print("    %-19s | Lv1: %3.0fd (%db/%dh, %.0f DPS) | Lv%d: %3.0fd x%d mag=%d rel=%.2fs rng=%.0fm | Comun:%db/%dh Tanque:%db/%dh | DPS=%.0f (Piercing x%d=%.0f) | Comp=%.0f DPS" % [
 			rw.display_name,
 			base_shot, base_c_b, base_c_h, base_dps_sust,
+			config.max_level,
 			eff_shot, eff_pellets, eff_mag, eff_rel, rw.max_range * float(sp.get("range", 1.0)),
 			end_c_b, end_c_h, end_t_b, end_t_h,
 			eff_dps_sust, 1 + pierce_n, pierce_dps, comp_dps
 		])
 
-	print("\n  --- ARMAS CUERPO A CUERPO (5 armas, con Lv25 +45% dmg / +25% vel / -25% stam) ---")
+	print("\n  --- ARMAS CUERPO A CUERPO (5 armas, con Lv%d +45%% dmg / +25%% vel / -25%% stam) ---" % config.max_level)
 	var melee_order: Array[StringName] = [&"combat_knife", &"crowbar", &"machete", &"spiked_bat", &"fire_axe"]
 	for mwid: StringName in melee_order:
 		var mw: MeleeWeaponData = melee_map.get(mwid, null) as MeleeWeaponData
@@ -424,20 +441,21 @@ func _sim_all_weapons_calibration(
 		var lv1_hits: int = ceili(common.max_hp / mw.damage)
 		var lv1_exp: float = _expected_hits_with_ik(lv1_hits, mw.instant_kill_chance)
 		var lv1_ttk: float = float(lv1_hits - 1) * mw.cooldown
-		var lv1_z_per_bar: float = 105.0 / (float(lv1_hits) * mw.stamina_cost)
+		var lv1_z_per_bar: float = config.base_max_stamina / (float(lv1_hits) * mw.stamina_cost)
 
-		var lv25_dmg: float = mw.damage * 1.45
-		var lv25_cd: float = maxf(0.18, mw.cooldown / 1.25)
-		var lv25_stam: float = mw.stamina_cost * 0.75
-		var lv25_c_hits: int = ceili(end_c_hp / lv25_dmg)
-		var lv25_t_hits: int = ceili(end_t_hp / lv25_dmg)
-		var lv25_dps: float = lv25_dmg / lv25_cd
-		var lv25_z_per_bar: float = 185.0 / maxf(1.0, float(lv25_c_hits) * lv25_stam)
+		var end_dmg: float = mw.damage * 1.45
+		var end_cd: float = maxf(0.18, mw.cooldown / 1.25)
+		var end_stam: float = mw.stamina_cost * 0.75
+		var end_c_hits: int = ceili(end_c_hp / end_dmg)
+		var end_t_hits: int = ceili(end_t_hp / end_dmg)
+		var end_dps: float = end_dmg / end_cd
+		var end_z_per_bar: float = 185.0 / maxf(1.0, float(end_c_hits) * end_stam)
 
-		print("    %-19s | Lv1: %2.0fd %dg (%.2f c/IK %.0f%%) %.2fs TTK %.1f z/barra | Lv25: %3.0fd %.2fs cd | Comun:%dg Tanque:%dg | DPS=%.0f | %.1f z/barra" % [
+		print("    %-19s | Lv1: %2.0fd %dg (%.2f c/IK %.0f%%) %.2fs TTK %.1f z/barra | Lv%d: %3.0fd %.2fs cd | Comun:%dg Tanque:%dg | DPS=%.0f | %.1f z/barra" % [
 			mw.display_name,
 			mw.damage, lv1_hits, lv1_exp, mw.instant_kill_chance * 100.0, lv1_ttk, lv1_z_per_bar,
-			lv25_dmg, lv25_cd, lv25_c_hits, lv25_t_hits, lv25_dps, lv25_z_per_bar
+			config.max_level,
+			end_dmg, end_cd, end_c_hits, end_t_hits, end_dps, end_z_per_bar
 		])
 
 
@@ -448,40 +466,41 @@ func _sustained_dps(shot_dmg: float, fire_rate: float, mag_size: int, reload_tim
 
 
 # ==============================================================================
-# [5] CURVA DE XP Y ESCALAMIENTO HIBRIDO (DIA + NIVEL + NOCHE)
+# [5] CURVA CUADRATICA DE XP Y ESCALAMIENTO HIBRIDO (CONFIG-DRIVEN)
 # ==============================================================================
 func _sim_xp_and_threat_curve(config: ProgressionConfigData, common: ZombieArchetypeData, tank: ZombieArchetypeData) -> void:
-	print("\n[5] CURVA DE XP Y ESCALAMIENTO HIBRIDO (Dia + Nivel + Noche)")
-	var cur_total: int = 0
-	var prop_total: int = 0
-	var avg_base_xp: float = float(common.xp_reward) * 0.93 + float(tank.xp_reward) * 0.07
-
-	for lvl: int in range(1, config.max_level):
-		cur_total += config.get_xp_for_level(lvl)
-		prop_total += _get_proposed_xp_for_level(lvl)
-
-	print("  XP Actual (100 + 40*d)             : Lv1->2=%d | Lv24->25=%d | Total=%d (~%.0f bajas)" % [
-		config.get_xp_for_level(1), config.get_xp_for_level(config.max_level - 1), cur_total, float(cur_total) / avg_base_xp
+	print("\n[5] CURVA DE XP (%d + %d*d + %d*d^2) Y ESCALAMIENTO HIBRIDO (Lv1..Lv%d)" % [
+		config.xp_base, config.xp_step_per_level, config.xp_quad_per_level, config.max_level
 	])
-	print("  XP Propuesta (260 + 180*d + 42*d^2): Lv1->2=%d | Lv24->25=%d | Total=%d" % [
-		_get_proposed_xp_for_level(1), _get_proposed_xp_for_level(config.max_level - 1), prop_total
+	var total_xp: int = 0
+	for lvl: int in range(1, config.max_level):
+		total_xp += config.get_xp_for_level(lvl)
+
+	print("  Lv1->2=%d | Lv%d->%d=%d | Total acumulado Lv%d=%d XP" % [
+		config.get_xp_for_level(1),
+		config.max_level - 1,
+		config.max_level,
+		config.get_xp_for_level(config.max_level - 1),
+		config.max_level,
+		total_xp,
 	])
 
 	var est_hours: float = 0.0
 	var est_kills: float = 0.0
 	var acc_xp: int = 0
+	var max_span: float = maxf(1.0, float(config.max_level - 2))
 	for lvl: int in range(1, config.max_level):
-		var req: int = _get_proposed_xp_for_level(lvl)
-		var th: float = _hybrid_threat(lvl, lvl)
+		var req: int = config.get_xp_for_level(lvl)
+		var th: float = _hybrid_threat(config, lvl, lvl)
 		var tank_r: float = minf(0.24, 0.07 + 0.12 * th)
 		var base_xp: float = float(common.xp_reward) * (1.0 - tank_r) + float(tank.xp_reward) * tank_r
 		var eff_xp_kill: float = base_xp * (1.0 + 0.40 * th)
-		var pace_kph: float = 85.0 + float(lvl - 1) / 23.0 * 115.0
+		var pace_kph: float = 85.0 + float(lvl - 1) / max_span * 115.0
 		var kills_lvl: float = float(req) / eff_xp_kill
 		est_kills += kills_lvl
 		est_hours += kills_lvl / pace_kph
 		acc_xp += req
-		if lvl in [1, 4, 9, 14, 19, 24]:
+		if lvl in [1, 4, 9, 14, 19, 24, config.max_level - 1]:
 			print("    Hito Lv %2d | Req=%5d XP | Acum=%6d XP | ~%.0f bajas | ~%.1fh" % [
 				lvl + 1, req, acc_xp, est_kills, est_hours
 			])
@@ -489,13 +508,13 @@ func _sim_xp_and_threat_curve(config: ProgressionConfigData, common: ZombieArche
 	var stages: Array[Dictionary] = [
 		{"label": "Dia 1  Lv 1  (Dia)  ", "day": 1, "lvl": 1, "night": false},
 		{"label": "Dia 5  Lv 5  (Dia)  ", "day": 5, "lvl": 5, "night": false},
-		{"label": "Dia 10 Lv 12 (Dia)  ", "day": 10, "lvl": 12, "night": false},
-		{"label": "Dia 20 Lv 25 (Dia)  ", "day": 20, "lvl": 25, "night": false},
-		{"label": "Dia 25 Lv 25 (Noche)", "day": 25, "lvl": 25, "night": true},
+		{"label": "Dia 12 Lv 15 (Dia)  ", "day": 12, "lvl": 15, "night": false},
+		{"label": "Dia 22 Lv %d (Dia)  " % config.max_level, "day": 22, "lvl": config.max_level, "night": false},
+		{"label": "Dia 25 Lv %d (Noche)" % config.max_level, "day": 25, "lvl": config.max_level, "night": true},
 	]
 	print("\n  Proyeccion de amenaza por etapa:")
 	for st: Dictionary in stages:
-		var s: Dictionary = _enemy_scaling(int(st["day"]), int(st["lvl"]), bool(st["night"]))
+		var s: Dictionary = _enemy_scaling(config, int(st["day"]), int(st["lvl"]), bool(st["night"]))
 		var c_hp: float = common.max_hp * float(s["hp_mult"])
 		var c_dmg: float = common.attack_damage * float(s["dmg_mult"])
 		var t_hp: float = tank.max_hp * float(s["hp_mult"])
@@ -506,21 +525,16 @@ func _sim_xp_and_threat_curve(config: ProgressionConfigData, common: ZombieArche
 		])
 
 
-func _get_proposed_xp_for_level(p_level: int) -> int:
-	var d: int = maxi(0, p_level - 1)
-	return PROP_XP_BASE + PROP_XP_STEP * d + PROP_XP_QUAD * d * d
-
-
-func _hybrid_threat(day: int, player_lvl: int) -> float:
+func _hybrid_threat(config: ProgressionConfigData, day: int, player_lvl: int) -> float:
 	var eff_d: float = float(maxi(0, day - 1))
 	var eff_l: float = float(maxi(0, player_lvl - 1))
 	var t_day: float = (eff_d / (eff_d + 14.0)) * 1.45
-	var t_lvl: float = eff_l / 24.0
+	var t_lvl: float = eff_l / maxf(1.0, float(config.max_level - 1))
 	return 0.50 * t_day + 0.50 * t_lvl
 
 
-func _enemy_scaling(day: int, player_lvl: int, is_night: bool) -> Dictionary:
-	var threat: float = _hybrid_threat(day, player_lvl)
+func _enemy_scaling(config: ProgressionConfigData, day: int, player_lvl: int, is_night: bool) -> Dictionary:
+	var threat: float = _hybrid_threat(config, day, player_lvl)
 	var night_hp: float = 1.12 if is_night else 1.0
 	var night_dmg: float = 1.15 if is_night else 1.0
 	var night_spd: float = 1.08 if is_night else 1.0

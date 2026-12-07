@@ -108,8 +108,6 @@ func _rebuild_stats(prog: CharacterProgressionLogic, eff: Dictionary) -> void:
 		c.queue_free()
 
 	var tree_pts_map: Dictionary = eff.get("tree_attribute_points", {}) as Dictionary
-	var roll_min_f: float = float(prog.config.stat_roll_min)
-	var roll_max_f: float = float(prog.config.stat_roll_max)
 
 	for stat_id: StringName in StatDefinitionData.STAT_ORDER:
 		var lvl: int = int(prog.stat_upgrade_levels.get(stat_id, 0))
@@ -133,7 +131,7 @@ func _rebuild_stats(prog: CharacterProgressionLogic, eff: Dictionary) -> void:
 		lbl.modulate = UiPalette.TEXT_TITLE if can_invest else UiPalette.TEXT_PRIMARY
 		row.add_child(lbl)
 
-		var bar := UiSegmentedStatBar.new(0.0, 100.0, 0.0, UiPalette.STATUS_OK, 6)
+		var bar := UiSegmentedStatBar.new(0.0, 100.0, 0.0, UiPalette.STATUS_OK, 5)
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bar.custom_minimum_size = Vector2(0, 8)
@@ -159,7 +157,7 @@ func _rebuild_stats(prog: CharacterProgressionLogic, eff: Dictionary) -> void:
 			var tree_pts: int = int(tree_pts_map.get(stat_id, 0))
 			var eff_roll: int = base_roll + tree_pts
 			var roll_str: String = "%d+%d" % [base_roll, tree_pts] if tree_pts > 0 else "%d" % base_roll
-			bar.set_values(roll_min_f, roll_max_f + float(max_pts), float(eff_roll + lvl), Color(0.56, 0.76, 0.48, 0.96), 6)
+			bar.set_values(0.0, float(maxi(1, max_pts)), float(lvl), Color(0.56, 0.76, 0.48, 0.96), 5)
 			if is_carry:
 				var bonus_rows: int = prog.config.get_carry_roll_bonus_rows(eff_roll) + prog.config.get_carry_points_bonus_rows(lvl)
 				lbl.text = "%s: %s (+%df · %d/%d)" % [StatDefinitionData.get_stat_label(stat_id), roll_str, bonus_rows, lvl, max_pts]
@@ -222,12 +220,29 @@ func _refresh_role_summary(prog: CharacterProgressionLogic, eff: Dictionary) -> 
 	var blueprints: Array = eff.get("unlocked_blueprints", []) as Array
 	var bp_line: String = GameDataCatalog.format_blueprint_list(blueprints) if not blueprints.is_empty() else "Ninguno"
 
+	var extra_tactical_bits: Array[String] = []
+	var close_dmg: float = float(eff.get("close_range_damage_mult", 0.0))
+	if close_dmg > 0.005:
+		extra_tactical_bits.append("Cercano +%d%%" % int(roundf(close_dmg * 100.0)))
+	var stat_dmg: float = float(eff.get("stationary_damage_mult", 0.0))
+	if stat_dmg > 0.005:
+		extra_tactical_bits.append("Quieto +%d%%" % int(roundf(stat_dmg * 100.0)))
+	var no_sprint_dr: float = float(eff.get("not_sprinting_dr_pct", 0.0))
+	if no_sprint_dr > 0.005:
+		extra_tactical_bits.append("DR sin esprint +%d%%" % int(roundf(no_sprint_dr * 100.0)))
+	var int_res: float = float(eff.get("interruption_resistance", 0.0))
+	if int_res > 0.005:
+		extra_tactical_bits.append("Aplomo +%d%%" % int(roundf(int_res * 100.0)))
+	var kill_mob: float = float(eff.get("on_kill_mobility_boost", 0.0))
+	if kill_mob > 0.005:
+		extra_tactical_bits.append("Impulso/baja +%d%%" % int(roundf(kill_mob * 100.0)))
+
 	var lines: Array[String] = [
 		"SUPERVIVENCIA Y MOVILIDAD",
 		"• Vida máx: %.0f   |   Stamina: %.0f (%.1f/s)" % [
-			float(eff.get("max_hp", 110.0)),
-			float(eff.get("max_stamina", 105.0)),
-			float(eff.get("stamina_regen", 24.0)),
+			float(eff.get("max_hp", prog.config.base_max_hp)),
+			float(eff.get("max_stamina", prog.config.base_max_stamina)),
+			float(eff.get("stamina_regen", prog.config.base_stamina_regen)),
 		],
 		"• Reducción de daño: %d%% (máx. %d%%)" % [dr_pct, int(roundf(prog.config.max_damage_reduction * 100.0))],
 		"• Movilidad: x%.2f   |   Ruido: x%.2f" % [
@@ -235,32 +250,41 @@ func _refresh_role_summary(prog: CharacterProgressionLogic, eff: Dictionary) -> 
 			float(eff.get("noise_mult", 1.0)),
 		],
 		"• Cooldown esquive: %.2fs   |   Mochila: 8x%d filas (máx %d)" % [
-			float(eff.get("dodge_cooldown", 2.4)),
+			float(eff.get("dodge_cooldown", prog.config.base_dodge_cooldown)),
 			int(eff.get("carry_grid_rows", prog.config.base_grid_rows)),
 			prog.config.max_grid_rows,
 		],
 		"",
 		"COMBATE Y MAESTRÍAS",
-		"• Melee: Daño x%.2f   |   Vel x%.2f   |   Arco x%.2f" % [
+		"• Melee: Daño x%.2f   |   Vel x%.2f   |   Arco x%.2f   |   Stam x%.2f" % [
 			float(eff.get("melee_damage_mult", 1.0)),
 			float(eff.get("melee_speed_mult", 1.0)),
 			float(eff.get("melee_arc_mult", 1.0)),
+			float(eff.get("melee_stamina_cost_mult", 1.0)),
 		],
-		"• Fuego global: Daño x%.2f (Rec. x%.2f)   |   Headshot: x%.2f" % [
+		"• Fuego global: Daño x%.2f (Rec. x%.2f)   |   Disp x%.2f   |   Retro x%.2f   |   HS x%.2f" % [
 			global_ranged_dmg,
 			global_reload,
+			float(eff.get("spread_mult", 1.0)),
+			float(eff.get("recoil_mult", 1.0)),
 			float(eff.get("headshot_damage_mult", 1.0)),
 		],
 		"• Maestrías activas: %s" % masteries_line,
 		"• Críticos Melee: +%d%% Desm · +%d%% Derribo · +%d%% Instakill" % [dism_pct, kd_pct, ik_pct],
-		"• Curación: x%.2f (+%.0f base)   |   Stamina/baja: +%.0f" % [
+		"• Curación: x%.2f (+%.0f base, vel x%.2f)   |   Munición x%.2f   |   Stam/baja +%.0f" % [
 			float(eff.get("healing_efficiency_mult", 1.0)),
 			float(eff.get("base_heal_power", 0.0)),
+			float(eff.get("heal_speed_mult", 1.0)),
+			float(eff.get("extra_ammo_mult", 1.0)),
 			float(eff.get("stamina_on_own_kill", 0.0)),
 		],
+	]
+	if not extra_tactical_bits.is_empty():
+		lines.append("• Bonos tácticos: %s" % " · ".join(extra_tactical_bits))
+	lines.append_array([
 		"",
 		"ACCESO Y PLANOS",
 		"• Armamento: Todas las armas a distancia y melee disponibles",
 		"• Planos desbloqueados: %s" % bp_line,
-	]
+	])
 	_role_summary_label.text = "\n".join(lines)

@@ -1,22 +1,22 @@
 class_name StatUpgradeLogic
 extends RefCounted
 
-## Gestión de tirada inicial 3..20 con rareza y mejora directa de los 7 stats comunes.
+## Gestión de tirada inicial configurada en `ProgressionConfigData` y mejora directa de los 7 stats comunes.
 
 static var STAT_ORDER: Array[StringName] = StatDefinitionData.ROLLED_STAT_ORDER
 
 var config: ProgressionConfigData
-var rolled_base_stats: Dictionary = {} # StringName -> int (3..20 para los 6 tirados)
+var rolled_base_stats: Dictionary = {} # StringName -> int (rango configurado para los 6 tirados)
 var stat_upgrade_levels: Dictionary = {} # StringName -> int
 
 
 func _init(p_config: ProgressionConfigData = null, p_rolled_stats: Dictionary = {}) -> void:
 	config = p_config if p_config != null else GameDataCatalog.load_progression_config()
-	rolled_base_stats = p_rolled_stats.duplicate() if not p_rolled_stats.is_empty() else roll_all_stats()
+	rolled_base_stats = p_rolled_stats.duplicate() if not p_rolled_stats.is_empty() else roll_all_stats(null, config)
 
 
-static func roll_all_stats(rng: RandomNumberGenerator = null) -> Dictionary:
-	return StatDefinitionData.roll_all_3d6_rare_20(rng)
+static func roll_all_stats(rng: RandomNumberGenerator = null, p_config: ProgressionConfigData = null) -> Dictionary:
+	return StatDefinitionData.roll_all_stats(p_config, rng)
 
 
 func get_stat_max_points(stat_id: StringName) -> int:

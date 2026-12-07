@@ -5,33 +5,44 @@ extends Resource
 ## Fuente única compartida de reglas y topes en `data/`.
 
 @export_group("Niveles y Puntos")
-@export var max_level: int = 24
+@export var max_level: int = 30
 @export var skill_points_per_level: int = 1
 @export var stat_points_per_level: int = 2
 
 @export_group("Curva de XP")
-@export var xp_base: int = 100
-@export var xp_step_per_level: int = 40
+@export var xp_base: int = 220
+@export var xp_step_per_level: int = 130
+@export var xp_quad_per_level: int = 30
 @export var xp_by_entity_type: Dictionary = {
 	&"zombie_common": 30,
 	&"zombie_tank": 130,
 }
 
 @export_group("Atributos y Fórmulas")
-@export var stat_roll_min: int = 3
-@export var stat_roll_max: int = 20
+@export var stat_roll_min: int = 7
+@export var stat_roll_max: int = 15
 @export var stat_roll_neutral: int = 10
+@export var stat_roll_dice_count: int = 2
+@export var stat_roll_dice_sides: int = 4
+@export var stat_roll_dice_offset: int = 5
+@export var stat_roll_overdrive_threshold: int = 12
+@export var stat_roll_overdrive_chance: float = 0.25
+@export var stat_roll_overdrive_max_steps: int = 2
+@export var stat_roll_high_threshold: int = 12
+@export var stat_roll_low_threshold: int = 8
+@export var stat_roll_tier_veteran_total: int = 64
+@export var stat_roll_tier_elite_total: int = 69
 @export var base_max_hp: float = 110.0
-@export var hp_per_roll_point: float = 4.5
+@export var hp_per_roll_point: float = 2.0
 @export var base_max_stamina: float = 105.0
-@export var stamina_per_roll_point: float = 4.5
+@export var stamina_per_roll_point: float = 2.0
 @export var base_stamina_regen: float = 24.0
-@export var stamina_regen_per_roll_point: float = 1.0
-@export var mobility_per_roll_point: float = 0.03
+@export var stamina_regen_per_roll_point: float = 0.5
+@export var mobility_per_roll_point: float = 0.015
 @export var min_mobility_mult: float = 0.55
 @export var max_mobility_mult: float = 2.05
 @export var min_equipment_mobility_factor: float = 0.55
-@export var dodge_per_roll_point: float = 0.035
+@export var dodge_per_roll_point: float = 0.015
 @export var min_dodge_roll_factor: float = 0.5
 @export var min_equipment_dodge_factor: float = 0.55
 @export var min_dodge_stat_skill_factor: float = 0.25
@@ -55,6 +66,8 @@ extends Resource
 @export_group("Límites de Combate y Modificadores")
 @export var min_melee_stamina_cost_mult: float = 0.35
 @export var max_melee_stamina_cost_mult: float = 1.0
+@export var min_reload_mult: float = 0.50
+@export var max_reload_mult: float = 2.25
 @export var min_spread_mult: float = 0.25
 @export var max_spread_mult: float = 1.4
 @export var min_recoil_mult: float = 0.25
@@ -75,14 +88,31 @@ extends Resource
 @export var base_grid_rows: int = 4
 @export var max_grid_rows: int = 13
 @export var carry_roll_bonus_threshold: int = 13
-@export var carry_roll_bonus_threshold_2: int = 18
+@export var carry_roll_bonus_threshold_2: int = 17
 @export var carry_points_per_row: int = 3
 @export var max_carry_skill_rows: int = 2
 @export var max_carry_equipment_rows: int = 3
 
 
 func get_xp_for_level(p_level: int) -> int:
-	return xp_base + xp_step_per_level * maxi(0, p_level - 1)
+	var d: int = maxi(0, p_level - 1)
+	return maxi(1, xp_base + xp_step_per_level * d + xp_quad_per_level * d * d)
+
+
+func get_roll_formula_label() -> String:
+	if stat_roll_dice_offset > 0:
+		return "%dd%d+%d" % [stat_roll_dice_count, stat_roll_dice_sides, stat_roll_dice_offset]
+	if stat_roll_dice_offset < 0:
+		return "%dd%d-%d" % [stat_roll_dice_count, stat_roll_dice_sides, absi(stat_roll_dice_offset)]
+	return "%dd%d" % [stat_roll_dice_count, stat_roll_dice_sides]
+
+
+func get_roll_tier_id(total: int) -> String:
+	if total >= stat_roll_tier_elite_total:
+		return "Élite"
+	if total >= stat_roll_tier_veteran_total:
+		return "Veterano"
+	return "Superviviente"
 
 
 func get_stat_max_points(stat_id: StringName) -> int:

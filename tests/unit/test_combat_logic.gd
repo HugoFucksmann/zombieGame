@@ -35,9 +35,13 @@ func _test_health_and_stamina() -> void:
 	assert_near(hp.current_hp, 65.0, 0.01, "remaining hp")
 	assert_near(hp.heal(20.0), 20.0, 0.01, "heals partially")
 
-	# Reducción de daño general (cap 70%) e invulnerabilidad temporal
+	# Reducción de daño multiplicativa (general + situacional + melee, cap 70%) e invulnerabilidad temporal
 	hp.set_damage_reduction(0.50)
 	assert_near(hp.apply_damage(40.0, &"attacker"), 20.0, 0.01, "50% damage reduction mitigates damage in half")
+	hp.set_situational_damage_reduction(0.20)
+	assert_near(hp.apply_damage(100.0, &"attacker"), 40.0, 0.01, "combines 50% base DR and 20% situational DR multiplicatively to 60%")
+	assert_near(hp.apply_damage(100.0, &"attacker", 0.25), 30.0, 0.01, "combines base + situational + 25% melee DR multiplicatively to 70% cap")
+	hp.set_situational_damage_reduction(0.0)
 	hp.set_damage_reduction(0.95)
 	assert_near(hp.damage_reduction, HealthLogic.MAX_DAMAGE_REDUCTION, 0.001, "clamps damage reduction at 70%")
 	hp.invulnerable = true

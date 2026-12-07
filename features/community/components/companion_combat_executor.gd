@@ -241,7 +241,9 @@ func perform_shot(
 			ranged_data.weapon_id,
 			dmg,
 			true,
-			pierce_count
+			pierce_count,
+			stats.close_range_damage_mult,
+			stats.point_blank_damage_mult
 		)
 		var hit_any: bool = bool(ray_res["hit_any"])
 		var impact_pos: Vector3 = ray_res["impact_pos"] as Vector3
