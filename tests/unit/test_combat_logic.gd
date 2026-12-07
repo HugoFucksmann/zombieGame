@@ -26,6 +26,7 @@ func run() -> void:
 	_test_hud_radial_menu_logic()
 	_test_combat_event_binder()
 	_test_action_rules_dodge_and_reload_locomotion()
+	_test_optic_fov_bipod_and_spread_sampling()
 
 
 func _test_health_and_stamina() -> void:
@@ -921,5 +922,75 @@ func _test_action_rules_dodge_and_reload_locomotion() -> void:
 
 	var unarmed_melee: Dictionary = PlayerActionRulesLogic.resolve_primary_intent(false, false, false, true, false, true, true)
 	assert_eq(int(unarmed_melee["intent"]), PlayerActionRulesLogic.PrimaryIntent.MELEE, "allows melee even if aim held when no ranged weapon equipped")
+
+
+func _test_optic_fov_bipod_and_spread_sampling() -> void:
+	var ranged_map: Dictionary = GameDataCatalog.load_ranged_weapon_map()
+	var mod_map: Dictionary = GameDataCatalog.load_weapon_mod_map()
+	var rifle: RangedWeaponData = ranged_map.get(&"assault_rifle", null) as RangedWeaponData
+	var scope_4x: WeaponModData = mod_map.get(&"mod_scope_4x", null) as WeaponModData
+	var bipod: WeaponModData = mod_map.get(&"mod_bipod", null) as WeaponModData
+	assert_true(rifle != null and scope_4x != null and bipod != null, "rifle, 4x scope, and bipod load from catalog")
+
+	if rifle != null and scope_4x != null:
+		var eff_scope: Dictionary = rifle.compute_effective_stats([scope_4x], false)
+		var weapon := RangedWeaponLogic.new(rifle)
+		weapon.apply_mod_stats(eff_scope)
+		assert_near(weapon.effective_aim_fov, float(eff_scope["aim_fov"]), 0.01, "RangedWeaponLogic stores optic aim_fov")
+		assert_true(weapon.effective_aim_fov < rifle.aim_fov - 5.0, "4x scope tightens effective aim_fov")
+
+		var cam := CombatCameraLogic.new()
+		cam.apply_weapon_profile(weapon.data, weapon.effective_aim_fov)
+		for _i: int in 40:
+			cam.step(0.05, true)
+		assert_near(cam.get_fov(), weapon.effective_aim_fov, 0.5, "CombatCameraLogic zooms to effective optic aim_fov")
+
+	if rifle != null and bipod != null:
+		var eff_mov: Dictionary = rifle.compute_effective_stats([bipod], false)
+		var eff_stat: Dictionary = rifle.compute_effective_stats([bipod], true)
+		var bipod_weapon := RangedWeaponLogic.new(rifle)
+		bipod_weapon.apply_mod_stats(eff_mov)
+
+		var mov_spread: float = bipod_weapon.get_spread_rad(1.0, false)
+		var stat_spread: float = bipod_weapon.get_spread_rad(1.0, true)
+		assert_true(stat_spread < mov_spread, "bipod reduces spread when stationary")
+		assert_near(
+			rad_to_deg(stat_spread),
+			float(eff_stat["spread_deg"]),
+			0.01,
+			"stationary bipod spread matches compute_effective_stats(is_stationary=true)"
+		)
+
+		var mov_recoil: float = bipod_weapon.get_effective_recoil_kick(1.0, false)
+		var stat_recoil: float = bipod_weapon.get_effective_recoil_kick(1.0, true)
+		assert_true(stat_recoil < mov_recoil, "bipod reduces recoil when stationary")
+		assert_near(
+			stat_recoil,
+			float(eff_stat["recoil_kick"]),
+			0.01,
+			"stationary bipod recoil matches compute_effective_stats(is_stationary=true)"
+		)
+
+	assert_true(PlayerLocomotionLogic.is_stationary(0.0, false, Vector2.ZERO), "zero speed without dodge/input counts as stationary")
+	assert_false(PlayerLocomotionLogic.is_stationary(1.5, false, Vector2.ZERO), "moving above threshold is not stationary")
+	assert_false(PlayerLocomotionLogic.is_stationary(0.0, true, Vector2.ZERO), "dodging is not stationary")
+	assert_false(PlayerLocomotionLogic.is_stationary(0.0, false, Vector2.RIGHT), "active move input is not stationary")
+
+	assert_true(
+		CombatBallisticsUtils.sample_spread_offsets(0.0).is_equal_approx(Vector2.ZERO),
+		"zero spread returns zero offset"
+	)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9001
+	var sum_r: float = 0.0
+	var max_r: float = 0.0
+	for _i: int in 250:
+		var off: Vector2 = CombatBallisticsUtils.sample_spread_offsets(0.2, rng)
+		var r: float = off.length()
+		sum_r += r
+		max_r = maxf(max_r, r)
+	var mean_r: float = sum_r / 250.0
+	assert_true(max_r <= 0.2001, "spread sample offsets stay within spread_rad cone")
+	assert_true(mean_r > 0.115, "sqrt disk sampling avoids center clustering (expected ~2/3 of 0.2)")
 
 

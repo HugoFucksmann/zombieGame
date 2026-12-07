@@ -42,6 +42,15 @@ static func add_spread_jitter(
 	return out.normalized() if out.length_squared() > 0.00001 else direction.normalized()
 
 
+static func sample_spread_offsets(spread_rad: float, rng: RandomNumberGenerator = null) -> Vector2:
+	if spread_rad <= 0.0:
+		return Vector2.ZERO
+	var angle: float = rng.randf_range(0.0, TAU) if rng != null else randf_range(0.0, TAU)
+	var u: float = rng.randf() if rng != null else randf()
+	var mag: float = sqrt(u) * spread_rad
+	return Vector2(cos(angle) * mag, sin(angle) * mag)
+
+
 static func resolve_hitscan_ray(
 	space_state: PhysicsDirectSpaceState3D,
 	fire_origin: Vector3,

@@ -53,8 +53,8 @@ func add_look_input(relative: Vector2) -> void:
 	pitch = clampf(pitch, deg_to_rad(min_pitch_deg), deg_to_rad(max_pitch_deg))
 
 
-func set_weapon_profile(weapon: RangedWeaponData) -> void:
-	logic.apply_weapon_profile(weapon)
+func set_weapon_profile(weapon: RangedWeaponData, effective_aim_fov: float = -1.0) -> void:
+	logic.apply_weapon_profile(weapon, effective_aim_fov)
 
 
 func set_aiming(aiming: bool) -> void:
@@ -84,11 +84,8 @@ func get_aim_ray(spread_rad: float = 0.0, advance_past_point: Vector3 = Vector3.
 		var push: float = maxf(0.0, (advance_past_point - origin).dot(dir) + 0.35)
 		origin += dir * push
 	if spread_rad > 0.0:
-		var angle: float = randf_range(0.0, TAU)
-		var mag: float = randf_range(0.0, spread_rad)
-		var rx: float = cos(angle) * mag
-		var ry: float = sin(angle) * mag
-		dir = (dir + _camera.global_basis.x * rx + _camera.global_basis.y * ry).normalized()
+		var offset: Vector2 = CombatBallisticsUtils.sample_spread_offsets(spread_rad)
+		dir = (dir + _camera.global_basis.x * offset.x + _camera.global_basis.y * offset.y).normalized()
 	return {"origin": origin, "direction": dir}
 
 

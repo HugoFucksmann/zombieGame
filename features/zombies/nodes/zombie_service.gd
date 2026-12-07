@@ -329,21 +329,38 @@ func _on_shot_fired(
 		hits_left -= 1
 
 
-func _on_projectile_segment_stepped(projectile_id: int, shooter_id: StringName, from_pos: Vector3, to_pos: Vector3, damage: float, weapon_id: StringName = &"") -> void:
+func _on_projectile_segment_stepped(
+	projectile_id: int,
+	shooter_id: StringName,
+	from_pos: Vector3,
+	to_pos: Vector3,
+	damage: float,
+	weapon_id: StringName = &"",
+	remaining_hits: int = 1
+) -> void:
+	if remaining_hits <= 0 or damage <= 0.0:
+		return
 	var seg: Vector3 = to_pos - from_pos
 	var seg_len: float = seg.length()
-	if seg_len <= 0.0001 or damage <= 0.0:
+	if seg_len <= 0.0001:
 		return
 	var dir: Vector3 = seg / seg_len
-	var excluded: Array[StringName] = _ballistics.get_pierced_mid(projectile_id)
-	var mid_hit: Dictionary = sim.find_mid_ray_hit(from_pos, dir, seg_len, excluded)
-	if mid_hit.is_empty():
-		return
-	var mid_id: StringName = mid_hit["zombie_id"] as StringName
-	var hit_pos: Vector3 = mid_hit["position"]
-	if _apply_mid_zombie_hit(mid_id, shooter_id, hit_pos, damage, weapon_id):
+	_record_shooter_weapon(shooter_id, weapon_id)
+	var hits_left: int = remaining_hits
+	var excluded: Array[StringName] = _ballistics.get_pierced_mid(projectile_id).duplicate()
+	while hits_left > 0:
+		var mid_hit: Dictionary = sim.find_mid_ray_hit(from_pos, dir, seg_len, excluded)
+		if mid_hit.is_empty():
+			break
+		var mid_id: StringName = mid_hit["zombie_id"] as StringName
+		var hit_pos: Vector3 = mid_hit["position"] as Vector3
+		if not _apply_mid_zombie_hit(mid_id, shooter_id, hit_pos, damage, weapon_id):
+			excluded.append(mid_id)
+			continue
 		_ballistics.record_pierced_mid(projectile_id, mid_id)
 		EventBus.projectile_mid_hit.emit(projectile_id, hit_pos)
+		excluded.append(mid_id)
+		hits_left -= 1
 
 
 func _apply_mid_zombie_hit(z_id: StringName, shooter_id: StringName, hit_pos: Vector3, damage: float, weapon_id: StringName = &"") -> bool:

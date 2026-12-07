@@ -12,6 +12,7 @@ const CROUCH_NOISE_INTERVAL: float = 0.78
 const SPRINT_NOISE_RADIUS: float = EntityTags.FOOTSTEP_NOISE_SPRINT
 const WALK_NOISE_RADIUS: float = EntityTags.FOOTSTEP_NOISE_WALK
 const CROUCH_NOISE_RADIUS: float = EntityTags.FOOTSTEP_NOISE_CROUCH
+const STATIONARY_SPEED_THRESHOLD: float = 0.25
 
 var sprint_noise_timer: float = 0.0
 var walk_noise_timer: float = 0.0
@@ -80,6 +81,10 @@ static func resolve_dodge_fallback_dir(cam_fwd: Vector3, visual_fwd: Vector3) ->
 	if back_vis != Vector3.ZERO:
 		return back_vis
 	return Vector3.BACK
+
+
+static func is_stationary(flat_speed: float, is_dodging: bool, move_axes: Vector2 = Vector2.ZERO) -> bool:
+	return (not is_dodging) and flat_speed <= STATIONARY_SPEED_THRESHOLD and move_axes.length_squared() <= 0.01
 
 
 static func compute_dodge_ready_ratio(dodge: DodgeLogic) -> float:

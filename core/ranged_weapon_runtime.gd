@@ -37,6 +37,8 @@ var effective_magazine_size: int = 30
 var effective_reload_time: float = 1.5
 var effective_max_range: float = 120.0
 var effective_aim_fov: float = 44.0
+var stationary_spread_mult: float = 1.0
+var stationary_recoil_mult: float = 1.0
 
 
 func configure(base_stats: Dictionary, eff_stats: Dictionary = {}, reset_ammo: bool = true) -> void:
@@ -66,6 +68,8 @@ func apply_effective_stats(eff: Dictionary) -> void:
 	effective_reload_time = maxf(0.1, float(eff.get("reload_time", base_reload_time)))
 	_mod_max_range = maxf(5.0, float(eff.get("max_range", base_max_range)))
 	effective_aim_fov = clampf(float(eff.get("aim_fov", base_aim_fov)), 16.0, 75.0)
+	stationary_spread_mult = clampf(float(eff.get("stationary_spread_mult", 1.0)), 0.15, 2.0)
+	stationary_recoil_mult = clampf(float(eff.get("stationary_recoil_mult", 1.0)), 0.15, 2.0)
 	_recompute_character_scaled_stats()
 
 
@@ -132,8 +136,14 @@ func start_reload(reserve_available: int = -1) -> bool:
 	return true
 
 
-func get_spread_rad(spread_mult: float = 1.0, min_deg: float = 0.02) -> float:
-	return deg_to_rad(maxf(min_deg, effective_spread_deg * maxf(0.15, spread_mult)))
+func get_spread_rad(spread_mult: float = 1.0, min_deg: float = 0.02, is_stationary: bool = false) -> float:
+	var stat_mult: float = stationary_spread_mult if is_stationary else 1.0
+	return deg_to_rad(maxf(min_deg, effective_spread_deg * maxf(0.15, spread_mult) * stat_mult))
+
+
+func get_effective_recoil_kick(recoil_mult: float = 1.0, is_stationary: bool = false) -> float:
+	var stat_mult: float = stationary_recoil_mult if is_stationary else 1.0
+	return effective_recoil_kick * maxf(0.15, recoil_mult) * stat_mult
 
 
 func get_reload_progress() -> float:

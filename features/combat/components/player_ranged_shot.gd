@@ -12,13 +12,14 @@ static func fire(
 	facing_forward: Vector3,
 	weapon: RangedWeaponLogic,
 	shooter_id: StringName,
-	stats: CombatStatsSnapshot
+	stats: CombatStatsSnapshot,
+	is_stationary: bool = false
 ) -> void:
 	var space_state: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
 	var scene_root: Node = body.get_tree().current_scene
 	var muzzle_pos: Vector3 = muzzle_marker.global_position
 	var chest_pos: Vector3 = body.global_position + Vector3(0.0, 1.35, 0.0)
-	var spread_rad: float = weapon.get_spread_rad(stats.spread_mult)
+	var spread_rad: float = weapon.get_spread_rad(stats.spread_mult, is_stationary)
 	var cat: int = int(weapon.data.category)
 	var dmg_mult: float = stats.get_ranged_damage_mult(cat)
 	var shot_damage: float = weapon.effective_damage * dmg_mult

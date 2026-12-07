@@ -17,7 +17,7 @@ var _traveled: float = 0.0
 var _stuck: bool = false
 var _hits_remaining: int = 1
 var _life_timer: float = CombatBallisticsUtils.CROSSBOW_BOLT_MAX_LIFE
-var _mid_hit_received: bool = false
+var _mid_hit_count: int = 0
 var _mid_hit_pos: Vector3 = Vector3.ZERO
 var _bound_events: Array[Array] = []
 
@@ -76,7 +76,7 @@ func _exit_tree() -> void:
 func _on_projectile_mid_hit(projectile_id: int, hit_pos: Vector3) -> void:
 	if projectile_id != get_instance_id():
 		return
-	_mid_hit_received = true
+	_mid_hit_count += 1
 	_mid_hit_pos = hit_pos
 
 
@@ -93,28 +93,36 @@ func _physics_process(delta: float) -> void:
 	_velocity.y -= gravity * delta
 	var prev_pos: Vector3 = global_position
 	var step_vec: Vector3 = _velocity * delta
+	var step_len: float = step_vec.length()
 	var next_pos: Vector3 = prev_pos + step_vec
+	var dir_n: Vector3 = step_vec / step_len if step_len > 0.00001 else Vector3.FORWARD
 
+	var cur_pos: Vector3 = prev_pos
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var hit: Dictionary = ObstacleProbeUtils.cast_ray(
-		space_state, prev_pos, next_pos, exclude_rids, CombatBallisticsUtils.HITSCAN_COLLISION_MASK
-	)
+	var substeps: int = 0
 
-	var hit_any: bool = not hit.is_empty()
-	var hit_entity: bool = false
-	var seg_end: Vector3 = next_pos
-	if hit_any:
-		seg_end = hit["position"]
-		var collider: Object = hit["collider"]
-		if collider != null and collider.has_meta(EntityTags.META_ENTITY_ID):
-			hit_entity = true
+	while _hits_remaining > 0 and substeps < 8:
+		substeps += 1
+		var hit: Dictionary = ObstacleProbeUtils.cast_ray(
+			space_state, cur_pos, next_pos, exclude_rids, CombatBallisticsUtils.HITSCAN_COLLISION_MASK
+		)
 
-	if not hit_entity:
-		_mid_hit_received = false
+		var hit_any: bool = not hit.is_empty()
+		var hit_entity: bool = false
+		var seg_end: Vector3 = next_pos
+		if hit_any:
+			seg_end = hit["position"]
+			var collider: Object = hit["collider"]
+			if collider != null and collider.has_meta(EntityTags.META_ENTITY_ID):
+				hit_entity = true
+
+		_mid_hit_count = 0
 		_mid_hit_pos = Vector3.ZERO
-		EventBus.projectile_segment_stepped.emit(get_instance_id(), shooter_id, prev_pos, seg_end, damage, weapon_id)
-		if _mid_hit_received:
-			_hits_remaining -= 1
+		EventBus.projectile_segment_stepped.emit(
+			get_instance_id(), shooter_id, cur_pos, seg_end, damage, weapon_id, _hits_remaining
+		)
+		if _mid_hit_count > 0:
+			_hits_remaining -= _mid_hit_count
 			if _hits_remaining <= 0:
 				global_position = _mid_hit_pos
 				_stuck = true
@@ -122,30 +130,44 @@ func _physics_process(delta: float) -> void:
 				queue_free()
 				return
 
-	if hit_any:
-		if hit_entity:
-			var collider_ent: Object = hit["collider"]
-			var target_id: StringName = collider_ent.get_meta(EntityTags.META_ENTITY_ID)
+		if not hit_any:
+			break
+
+		if not hit_entity:
+			global_position = seg_end
+			_stuck = true
+			_life_timer = CombatBallisticsUtils.CROSSBOW_BOLT_STICK_LIFE
+			return
+
+		var collider_ent: Object = hit["collider"]
+		var target_id: StringName = collider_ent.get_meta(EntityTags.META_ENTITY_ID)
+		if target_id != shooter_id:
 			EventBus.damage_requested.emit(target_id, damage, shooter_id, seg_end, false, weapon_id)
 			_hits_remaining -= 1
-			if _hits_remaining > 0:
-				var hit_rid_var: Variant = hit.get("rid", null)
-				if hit_rid_var is RID:
-					exclude_rids.append(hit_rid_var as RID)
-				elif collider_ent is CollisionObject3D:
-					exclude_rids.append((collider_ent as CollisionObject3D).get_rid())
-				var dir_n: Vector3 = step_vec.normalized() if step_vec.length_squared() > 0.00001 else Vector3.FORWARD
-				global_position = seg_end + dir_n * 0.08
-				_traveled += seg_end.distance_to(prev_pos)
-				return
-		global_position = seg_end
-		_stuck = true
-		_life_timer = CombatBallisticsUtils.CROSSBOW_BOLT_STICK_LIFE
-		return
+
+		var hit_rid_var: Variant = hit.get("rid", null)
+		if hit_rid_var is RID:
+			var hit_rid: RID = hit_rid_var as RID
+			if not exclude_rids.has(hit_rid):
+				exclude_rids.append(hit_rid)
+		elif collider_ent is CollisionObject3D:
+			var co_rid: RID = (collider_ent as CollisionObject3D).get_rid()
+			if not exclude_rids.has(co_rid):
+				exclude_rids.append(co_rid)
+
+		if _hits_remaining <= 0:
+			global_position = seg_end
+			_stuck = true
+			_life_timer = CombatBallisticsUtils.CROSSBOW_BOLT_STICK_LIFE
+			return
+
+		cur_pos = seg_end + dir_n * 0.08
+		if (cur_pos - prev_pos).dot(dir_n) >= step_len - 0.0001:
+			break
 
 	global_position = next_pos
 	if _velocity.length_squared() > 0.1:
 		look_at(next_pos + _velocity.normalized(), Vector3.UP)
-	_traveled += step_vec.length()
+	_traveled += step_len
 	if _traveled >= max_range:
 		queue_free()

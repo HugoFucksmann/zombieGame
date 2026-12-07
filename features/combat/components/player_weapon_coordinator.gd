@@ -112,7 +112,12 @@ func step_prepare_and_aim(frame: PlayerInputFrame, delta: float, entity_id: Stri
 	return is_reloading_now
 
 
-func step_fire_or_melee(frame: PlayerInputFrame, entity_id: StringName, is_dodging: bool = false) -> void:
+func step_fire_or_melee(
+	frame: PlayerInputFrame,
+	entity_id: StringName,
+	is_dodging: bool = false,
+	is_stationary: bool = false
+) -> void:
 	var weapon: RangedWeaponLogic = active_ranged()
 	var melee: MeleeWeaponLogic = active_melee()
 	var reloading_now: bool = weapon != null and weapon.is_reloading
@@ -138,7 +143,7 @@ func step_fire_or_melee(frame: PlayerInputFrame, entity_id: StringName, is_dodgi
 				else:
 					_notify_no_ammo()
 			elif weapon.try_fire(frame.primary_pressed, frame.primary_held):
-				_execute_ranged_shot(weapon, entity_id)
+				_execute_ranged_shot(weapon, entity_id, is_stationary)
 		PlayerActionRulesLogic.PrimaryIntent.MELEE:
 			_execute_melee_attack(melee, entity_id)
 
@@ -171,7 +176,7 @@ func apply_loadout(loadout: Dictionary, entity_id: StringName) -> void:
 		if aw != null:
 			aw.cancel_reload()
 			if _camera_rig != null:
-				_camera_rig.set_weapon_profile(aw.data)
+				_camera_rig.set_weapon_profile(aw.data, aw.effective_aim_fov)
 		else:
 			if is_aiming:
 				is_aiming = false
@@ -279,7 +284,7 @@ func _handle_weapon_switch(frame: PlayerInputFrame, entity_id: StringName) -> vo
 			_arsenal.active_ranged_index = new_index
 			var active: RangedWeaponLogic = active_ranged()
 			if _camera_rig != null:
-				_camera_rig.set_weapon_profile(active.data)
+				_camera_rig.set_weapon_profile(active.data, active.effective_aim_fov)
 			if is_aiming:
 				EventBus.aim_state_changed.emit(entity_id, true, active.data.weapon_id, active.data.reticle_type)
 			changed = true
@@ -313,16 +318,17 @@ func _execute_melee_attack(melee: MeleeWeaponLogic, entity_id: StringName) -> vo
 	PlayerMeleeStrike.resolve_hits(_body, melee, _melee_shape, entity_id, atk_forward, atk_origin, _mods)
 
 
-func _execute_ranged_shot(weapon: RangedWeaponLogic, entity_id: StringName) -> void:
+func _execute_ranged_shot(weapon: RangedWeaponLogic, entity_id: StringName, is_stationary: bool = false) -> void:
+	var recoil_kick: float = weapon.get_effective_recoil_kick(_mods.recoil_mult, is_stationary)
 	if _camera_rig != null:
-		_camera_rig.add_recoil(weapon.effective_recoil_kick * _mods.recoil_mult)
+		_camera_rig.add_recoil(recoil_kick)
 	if _visual_rig != null:
-		_visual_rig.trigger_shot_recoil(clampf(weapon.effective_recoil_kick * 0.45, 0.4, 1.8))
+		_visual_rig.trigger_shot_recoil(clampf(recoil_kick * 0.45, 0.4, 1.8))
 	EventBus.noise_emitted.emit(_body.global_position, weapon.effective_noise_radius * _mods.noise_mult, entity_id, &"gunshot")
 	EventBus.character_ammo_sync.emit(
 		entity_id, weapon.data.weapon_id, weapon.current_ammo, _arsenal.get_reserve(weapon.data.weapon_id)
 	)
 
 	PlayerRangedShot.fire(
-		_body, _camera_rig, _visual_rig.get_muzzle_marker(), _visual_rig.get_forward_dir(), weapon, entity_id, _mods
+		_body, _camera_rig, _visual_rig.get_muzzle_marker(), _visual_rig.get_forward_dir(), weapon, entity_id, _mods, is_stationary
 	)

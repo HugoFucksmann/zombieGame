@@ -36,6 +36,7 @@ func run() -> void:
 	_test_zombie_ballistics_tracker()
 	_test_zombie_service_mid_pierce_and_state_roundtrip()
 	_test_zombie_service_mid_hitscan_pierce()
+	_test_zombie_service_mid_projectile_single_step_pierce()
 
 
 func _test_mid_zombies_respect_move_blocker() -> void:
@@ -1379,6 +1380,41 @@ func _test_zombie_service_mid_hitscan_pierce() -> void:
 	assert_near(z_h3.hp, z_h3.max_hp, 0.01, "remaining_hits=2 stops after two hits without hitting zm_h3")
 
 	EventBus.mid_shot_hit.disconnect(hit_cb)
+	zs.free()
+
+
+func _test_zombie_service_mid_projectile_single_step_pierce() -> void:
+	var zs := ZombieService.new()
+	zs._ranged_catalog = GameDataCatalog.load_ranged_weapon_map()
+	var arch: ZombieArchetypeData = _make_common_arch()
+	arch.max_hp = 300.0
+	arch.instant_kill_resistance = 1.0
+	zs.sim.register_archetype(arch)
+
+	var z_m1 := zs.sim.spawn_zombie(&"zm_sp1", &"common", Vector3(0.0, 0.0, -60.0))
+	var z_m2 := zs.sim.spawn_zombie(&"zm_sp2", &"common", Vector3(0.0, 0.0, -61.5))
+	var z_m3 := zs.sim.spawn_zombie(&"zm_sp3", &"common", Vector3(0.0, 0.0, -63.0))
+	z_m1.lod_tier = SimLod.Tier.MID
+	z_m2.lod_tier = SimLod.Tier.MID
+	z_m3.lod_tier = SimLod.Tier.MID
+
+	var mid_hits: Array[Vector3] = []
+	var hit_cb := func(proj_id: int, pos: Vector3) -> void:
+		if proj_id == 88:
+			mid_hits.append(pos)
+	EventBus.projectile_mid_hit.connect(hit_cb)
+
+	zs._on_projectile_segment_stepped(88, &"p1", Vector3(0.0, 1.0, -59.0), Vector3(0.0, 1.0, -64.0), 40.0, &"crossbow", 2)
+	assert_eq(mid_hits.size(), 2, "remaining_hits=2 pierces two MID zombies in a single projectile step")
+	assert_true(z_m1.hp < z_m1.max_hp, "single-step pierce damages first MID zombie zm_sp1")
+	assert_true(z_m2.hp < z_m2.max_hp, "single-step pierce damages second MID zombie zm_sp2")
+	assert_near(z_m3.hp, z_m3.max_hp, 0.01, "single-step pierce stops after exhausting remaining_hits=2")
+
+	zs._on_projectile_segment_stepped(88, &"p1", Vector3(0.0, 1.0, -59.0), Vector3(0.0, 1.0, -64.0), 40.0, &"crossbow", 1)
+	assert_eq(mid_hits.size(), 3, "subsequent step skips already pierced MID zombies and hits zm_sp3")
+	assert_true(z_m3.hp < z_m3.max_hp, "subsequent step damages third MID zombie zm_sp3")
+
+	EventBus.projectile_mid_hit.disconnect(hit_cb)
 	zs.free()
 
 

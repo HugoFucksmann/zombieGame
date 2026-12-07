@@ -33,10 +33,10 @@ var _current_aim_lateral: float = 0.85
 var _current_aim_height: float = 1.55
 
 
-func apply_weapon_profile(weapon: RangedWeaponData) -> void:
+func apply_weapon_profile(weapon: RangedWeaponData, effective_aim_fov: float = -1.0) -> void:
 	if weapon == null:
 		return
-	aim_fov = weapon.aim_fov
+	aim_fov = clampf(effective_aim_fov, 16.0, 75.0) if effective_aim_fov > 0.0 else weapon.aim_fov
 	aim_distance = weapon.aim_distance
 	aim_lateral_offset = weapon.aim_lateral_offset
 	aim_height_offset = weapon.aim_height_offset

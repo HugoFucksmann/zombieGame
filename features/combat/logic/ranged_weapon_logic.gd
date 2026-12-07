@@ -98,5 +98,9 @@ func get_reload_progress() -> float:
 	return runtime.get_reload_progress()
 
 
-func get_spread_rad(spread_mult: float = 1.0) -> float:
-	return runtime.get_spread_rad(spread_mult)
+func get_spread_rad(spread_mult: float = 1.0, is_stationary: bool = false) -> float:
+	return runtime.get_spread_rad(spread_mult, 0.02, is_stationary)
+
+
+func get_effective_recoil_kick(recoil_mult: float = 1.0, is_stationary: bool = false) -> float:
+	return runtime.get_effective_recoil_kick(recoil_mult, is_stationary)

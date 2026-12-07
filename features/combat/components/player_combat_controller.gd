@@ -91,7 +91,10 @@ func _ready() -> void:
 	_camera_rig.name = "CombatCameraRig"
 	add_child(_camera_rig)
 	var init_weapon: RangedWeaponLogic = _arsenal.active_ranged()
-	_camera_rig.set_weapon_profile(init_weapon.data if init_weapon != null else null)
+	_camera_rig.set_weapon_profile(
+		init_weapon.data if init_weapon != null else null,
+		init_weapon.effective_aim_fov if init_weapon != null else -1.0
+	)
 
 	_weapons.setup(self, _arsenal, _mods, stamina, health_component, _camera_rig, _visual_rig)
 
@@ -229,7 +232,10 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 
 	_weapons.step_prepare_and_aim(frame, delta, entity_id)
 	_camera_rig.update_rig(delta, is_crouching, _last_flat_speed, _last_sprinting)
-	_weapons.step_fire_or_melee(frame, entity_id, dodge.is_dodging())
+	var stationary: bool = PlayerLocomotionLogic.is_stationary(
+		_last_flat_speed, dodge.is_dodging(), frame.move_axes
+	)
+	_weapons.step_fire_or_melee(frame, entity_id, dodge.is_dodging(), stationary)
 
 	var move_res: Dictionary = _step_movement_and_noise(frame, delta)
 	_step_visual_rig(

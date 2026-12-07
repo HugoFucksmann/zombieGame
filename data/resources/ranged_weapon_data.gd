@@ -91,6 +91,8 @@ func compute_effective_stats(mods: Array, is_stationary: bool = false) -> Dictio
 	var range_bonus: float = 0.0
 	var fov_delta: float = 0.0
 	var enables_flashlight: bool = false
+	var stat_spread_bonus: float = 0.0
+	var stat_recoil_bonus: float = 0.0
 
 	for mod_entry: Variant in mods:
 		var m: WeaponModData = mod_entry as WeaponModData
@@ -105,11 +107,19 @@ func compute_effective_stats(mods: Array, is_stationary: bool = false) -> Dictio
 		reload_time_mult += m.reload_time_mult_bonus
 		range_bonus += m.max_range_bonus
 		fov_delta += m.aim_fov_delta
+		stat_spread_bonus += m.stationary_spread_mult_bonus
+		stat_recoil_bonus += m.stationary_recoil_mult_bonus
 		if m.enables_flashlight:
 			enables_flashlight = true
 		if is_stationary:
 			spread_mult += m.stationary_spread_mult_bonus
 			recoil_mult += m.stationary_recoil_mult_bonus
+
+	var stat_spread_ratio: float = 1.0
+	var stat_recoil_ratio: float = 1.0
+	if not is_stationary:
+		stat_spread_ratio = maxf(0.15, spread_mult + stat_spread_bonus) / maxf(0.15, spread_mult)
+		stat_recoil_ratio = maxf(0.15, recoil_mult + stat_recoil_bonus) / maxf(0.15, recoil_mult)
 
 	return {
 		"damage": maxf(1.0, damage * maxf(0.25, dmg_mult)),
@@ -122,4 +132,6 @@ func compute_effective_stats(mods: Array, is_stationary: bool = false) -> Dictio
 		"max_range": maxf(10.0, max_range + range_bonus),
 		"aim_fov": clampf(aim_fov + fov_delta, 16.0, 70.0),
 		"enables_flashlight": enables_flashlight,
+		"stationary_spread_mult": stat_spread_ratio,
+		"stationary_recoil_mult": stat_recoil_ratio,
 	}
