@@ -51,6 +51,7 @@ func _ready() -> void:
 		[EventBus.character_weapons_sync, _on_character_weapons_sync],
 		[EventBus.medkit_use_requested, _on_medkit_use_requested],
 		[EventBus.loot_pickup_requested, _on_loot_pickup_requested],
+		[EventBus.supply_consume_requested, _on_supply_consume_requested],
 		[EventBus.world_state_reset, _on_world_state_reset],
 	])
 
@@ -443,7 +444,41 @@ func _on_loot_pickup_requested(pickup_id: StringName, char_id: StringName, picku
 		var rec: Dictionary = roster.members.get(char_id, {})
 		EventBus.character_loadout_updated.emit(char_id, CommunitySupplyLogic.build_loadout_snapshot(inv, rec))
 		EventBus.loot_collected.emit(char_id, pickup_type, added)
+		_emit_supply_counts(char_id, pickup_type)
 	EventBus.loot_pickup_resolved.emit(pickup_id, int(res["remaining"]))
+
+
+func _on_supply_consume_requested(
+	request_id: StringName,
+	char_id: StringName,
+	item_id: StringName,
+	amount: int,
+	include_base_stash: bool
+) -> void:
+	var target_cid: StringName = char_id if char_id != &"" else roster.active_char_id
+	var inv: CharacterInventoryLogic = get_inventory(target_cid)
+	var allow_stash: bool = include_base_stash and is_player_in_base()
+	var res: Dictionary = CommunitySupplyLogic.consume_supply_quantity(
+		inv, base_stash, item_id, amount, allow_stash, _item_templates
+	)
+	var ok: bool = bool(res["ok"])
+	var consumed: int = int(res["consumed"])
+	if ok and consumed > 0:
+		if int(res["from_backpack"]) > 0 and inv != null:
+			var rec: Dictionary = roster.members.get(target_cid, {})
+			EventBus.character_loadout_updated.emit(target_cid, CommunitySupplyLogic.build_loadout_snapshot(inv, rec))
+		_emit_supply_counts(target_cid, item_id)
+		roster_changed.emit()
+	EventBus.supply_consume_resolved.emit(request_id, ok, consumed)
+
+
+func _emit_supply_counts(char_id: StringName, item_id: StringName) -> void:
+	if item_id != &"mat_scrap":
+		return
+	var inv: CharacterInventoryLogic = get_inventory(char_id)
+	var bp_cnt: int = inv.backpack.get_total_count(item_id) if inv != null else 0
+	var st_cnt: int = base_stash.grid.get_total_count(item_id) if base_stash != null else 0
+	EventBus.supply_counts_changed.emit(char_id, item_id, bp_cnt, st_cnt)
 
 
 func export_state() -> Dictionary:

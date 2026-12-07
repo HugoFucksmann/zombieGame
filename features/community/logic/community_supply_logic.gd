@@ -167,3 +167,52 @@ static func apply_effective_stats(
 		"hp": float(rec["hp"]),
 		"max_hp": float(rec["max_hp"]),
 	}
+
+
+static func get_available_supply_count(
+	inv: CharacterInventoryLogic,
+	base_stash: BaseStashLogic,
+	item_id: StringName,
+	include_base_stash: bool
+) -> int:
+	var total: int = 0
+	if inv != null:
+		total += inv.backpack.get_total_count(item_id)
+	if include_base_stash and base_stash != null:
+		total += base_stash.grid.get_total_count(item_id)
+	return total
+
+
+static func consume_supply_quantity(
+	inv: CharacterInventoryLogic,
+	base_stash: BaseStashLogic,
+	item_id: StringName,
+	amount: int,
+	include_base_stash: bool,
+	item_templates: Dictionary = {}
+) -> Dictionary:
+	if amount <= 0:
+		return {"ok": true, "consumed": 0, "from_backpack": 0, "from_stash": 0}
+	var available: int = get_available_supply_count(inv, base_stash, item_id, include_base_stash)
+	if available < amount:
+		return {"ok": false, "consumed": 0, "from_backpack": 0, "from_stash": 0}
+
+	var tmpls: Dictionary = item_templates if not item_templates.is_empty() else (inv.templates if inv != null else {})
+	var remaining: int = amount
+	var from_stash: int = 0
+	var from_backpack: int = 0
+
+	if include_base_stash and base_stash != null and remaining > 0:
+		from_stash = base_stash.grid.consume_item_quantity(item_id, remaining, tmpls)
+		remaining -= from_stash
+
+	if inv != null and remaining > 0:
+		from_backpack = inv.backpack.consume_item_quantity(item_id, remaining, inv.templates)
+		remaining -= from_backpack
+
+	return {
+		"ok": remaining <= 0,
+		"consumed": from_stash + from_backpack,
+		"from_backpack": from_backpack,
+		"from_stash": from_stash,
+	}

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BasePieceData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/base_piece_data.gd" id="1_bp"]
+
+[resource]
+script = ExtResource("1_bp")
+piece_id = &"base_wall"
+display_name = "Muro"
+description = "Cubo sólido completo. Bloquea zombis y sirve como plataforma o techo al subir por rampa."
+category = &"defense"
+max_hp = 260.0
+scrap_cost = 6
+blocks_movement = true
+blocks_zombies = true
+is_door = false
+is_ramp = false
+is_trap = false
+trap_damage = 0.0
+trap_slow_factor = 1.0
+trap_slow_duration_sec = 0.0
+trap_tick_interval_sec = 0.5
+trap_wear_per_hit = 0.0
+required_blueprint_id = &""

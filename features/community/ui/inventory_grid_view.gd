@@ -291,7 +291,7 @@ func _draw() -> void:
 		InventoryItemVisuals.draw_item_graphic(self, icon_rect, inst.item_id, tmpl)
 
 		# Contador limpio en esquina superior izquierda (pila, medicina o cargador)
-		if inst.stack_count > 1 or tmpl is MedicineData or tmpl is AmmoTypeData:
+		if inst.stack_count > 1 or tmpl is MedicineData or tmpl is AmmoTypeData or tmpl is MaterialItemData:
 			draw_string(font, tile_rect.position + Vector2(5.0, 12.0), "%d" % inst.stack_count, HORIZONTAL_ALIGNMENT_LEFT, tile_rect.size.x - 10.0, 10, UiPalette.TEXT_TITLE)
 		elif tmpl is RangedWeaponData:
 			draw_string(font, tile_rect.position + Vector2(5.0, 12.0), "%d" % inst.mag_ammo, HORIZONTAL_ALIGNMENT_LEFT, tile_rect.size.x - 10.0, 10, UiPalette.TEXT_SECONDARY)

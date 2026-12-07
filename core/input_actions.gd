@@ -32,6 +32,9 @@ const TOGGLE_FLASHLIGHT: StringName = &"toggle_flashlight"
 const QUICK_SAVE: StringName = &"quick_save"
 const QUICK_LOAD: StringName = &"quick_load"
 const RADIAL_WHEEL: StringName = &"radial_wheel"
+const TOGGLE_BUILD_MODE: StringName = &"toggle_build_mode"
+const BUILD_ROTATE: StringName = &"build_rotate"
+const BUILD_DEMOLISH: StringName = &"build_demolish"
 
 
 static func ensure_registered() -> void:
@@ -61,6 +64,9 @@ static func ensure_registered() -> void:
 	_ensure_key(TOGGLE_FLASHLIGHT, [KEY_T])
 	_ensure_key(QUICK_SAVE, [KEY_F5])
 	_ensure_key(QUICK_LOAD, [KEY_F9])
+	_ensure_key(TOGGLE_BUILD_MODE, [KEY_B])
+	_ensure_key(BUILD_ROTATE, [KEY_R])
+	_ensure_key(BUILD_DEMOLISH, [KEY_X])
 
 	_ensure_mouse(PRIMARY_ATTACK, MOUSE_BUTTON_LEFT)
 	_ensure_mouse(AIM, MOUSE_BUTTON_RIGHT)

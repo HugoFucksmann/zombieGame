@@ -17,6 +17,7 @@ const GROUP_CLIMBABLE_OBSTACLE: StringName = &"climbable_obstacle"
 ## Legado: equivale a `GROUP_CLIMBABLE_OBSTACLE`. Se mantiene para no romper escenas existentes.
 const GROUP_VAULTABLE_OBSTACLE: StringName = &"vaultable_obstacle"
 const GROUP_HIGH_OBSTACLE: StringName = &"high_obstacle"
+const GROUP_BASE_STRUCTURE: StringName = &"base_structure"
 const GROUP_TRANSIENT_FX: StringName = &"combat_transient_fx"
 
 # Metadato con el ID de la entidad (set_meta / get_meta / has_meta)
@@ -44,9 +45,10 @@ const TYPE_COMPANION: StringName = &"companion"
 const TYPE_TARGET_DUMMY: StringName = &"target_dummy"
 const TYPE_ZOMBIE_COMMON: StringName = &"zombie_common"
 const TYPE_ZOMBIE_TANK: StringName = &"zombie_tank"
+const TYPE_BASE_STRUCTURE: StringName = &"base_structure"
 
 ## Tipos de entidad aliada o neutral: su muerte no otorga XP.
-const NON_XP_TYPES: Array[StringName] = [TYPE_PLAYER, TYPE_SURVIVOR, TYPE_COMPANION, TYPE_TARGET_DUMMY]
+const NON_XP_TYPES: Array[StringName] = [TYPE_PLAYER, TYPE_SURVIVOR, TYPE_COMPANION, TYPE_TARGET_DUMMY, TYPE_BASE_STRUCTURE]
 
 # Órdenes tácticas de acompañantes (contrato compartido para UI / EventBus / IA)
 const ORDER_FOLLOW: StringName = &"follow"

@@ -125,13 +125,20 @@ static func roll_loot_bundle(
 
 	var bonus_chance: float = clampf(0.18 + float(tier - 1) * 0.14, 0.18, 0.75)
 	if rng.randf() < bonus_chance:
-		if tier >= 2 and rng.randf() < 0.38:
+		if tier >= 2 and rng.randf() < 0.35:
 			var rare_id: StringName = RARE_LOOT_POOL[rng.randi_range(0, RARE_LOOT_POOL.size() - 1)]
 			items.append({"item_id": rare_id, "amount": 1})
 		elif rng.randf() < 0.55:
 			items.append({"item_id": &"ammo", "amount": rng.randi_range(5, 12)})
 		else:
 			items.append({"item_id": &"med_bandage", "amount": 1})
+
+	# Chatarra de construcción presente de forma consistente en cajas del mundo abierto
+	if rng.randf() < 0.72:
+		items.append({
+			"item_id": &"mat_scrap",
+			"amount": rng.randi_range(3 + tier, 7 + tier * 2),
+		})
 
 	return items
 

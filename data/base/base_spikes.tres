@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BasePieceData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/base_piece_data.gd" id="1_bp"]
+
+[resource]
+script = ExtResource("1_bp")
+piece_id = &"base_spikes"
+display_name = "Pinchos"
+description = "Trampa de suelo. Daña y ralentiza zombis al pasar, perdiendo durabilidad con cada golpe."
+category = &"trap"
+max_hp = 120.0
+scrap_cost = 5
+blocks_movement = false
+blocks_zombies = false
+is_door = false
+is_ramp = false
+is_trap = true
+trap_damage = 14.0
+trap_slow_factor = 0.48
+trap_slow_duration_sec = 0.9
+trap_tick_interval_sec = 0.55
+trap_wear_per_hit = 4.0
+required_blueprint_id = &""

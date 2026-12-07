@@ -7,6 +7,14 @@ extends RefCounted
 const PROGRESSION_CONFIG_PATH: String = "res://data/progression/progression_config.tres"
 const SHARED_SKILL_TREE_PATH: String = "res://data/progression/shared_skill_tree.tres"
 const TREE_LAYOUT_CONFIG_PATH: String = "res://data/progression/tree_layout_config.tres"
+const BASE_CONFIG_PATH: String = "res://data/base/base_config.tres"
+
+const BASE_PIECE_PATHS: Array[String] = [
+	"res://data/base/base_wall.tres",
+	"res://data/base/base_door.tres",
+	"res://data/base/base_spikes.tres",
+	"res://data/base/base_ramp.tres",
+]
 
 const RANGED_WEAPON_PATHS: Array[String] = [
 	"res://data/weapons/shotgun.tres",
@@ -67,6 +75,10 @@ const AMMO_PATHS: Array[String] = [
 	"res://data/items/ammo_bolt.tres",
 	"res://data/items/ammo_rifle.tres",
 	"res://data/items/ammo_smg.tres",
+]
+
+const MATERIAL_PATHS: Array[String] = [
+	"res://data/items/mat_scrap.tres",
 ]
 
 const WEAPON_DISPLAY_NAMES: Dictionary = {
@@ -259,8 +271,45 @@ static func load_ammo_map() -> Dictionary:
 	return result
 
 
+static func load_materials() -> Array[MaterialItemData]:
+	var result: Array[MaterialItemData] = []
+	for path: String in MATERIAL_PATHS:
+		var mat := load(path) as MaterialItemData
+		if mat != null:
+			result.append(mat)
+	return result
+
+
+static func load_material_map() -> Dictionary:
+	var result: Dictionary = {}
+	for mat: MaterialItemData in load_materials():
+		result[mat.item_id] = mat
+	return result
+
+
+static func load_base_config() -> BaseConfigData:
+	var cfg := load(BASE_CONFIG_PATH) as BaseConfigData
+	return cfg if cfg != null else BaseConfigData.new()
+
+
+static func load_base_pieces() -> Array[BasePieceData]:
+	var result: Array[BasePieceData] = []
+	for path: String in BASE_PIECE_PATHS:
+		var bp := load(path) as BasePieceData
+		if bp != null:
+			result.append(bp)
+	return result
+
+
+static func load_base_piece_map() -> Dictionary:
+	var result: Dictionary = {}
+	for bp: BasePieceData in load_base_pieces():
+		result[bp.piece_id] = bp
+	return result
+
+
 static func load_all_item_templates() -> Dictionary:
-	## Devuelve diccionario unificado item_id -> Resource (armas, equipo, mods, medicinas y munición).
+	## Devuelve diccionario unificado item_id -> Resource (armas, equipo, mods, medicinas, munición y materiales).
 	var result: Dictionary = {}
 	for rw: RangedWeaponData in load_ranged_weapons():
 		result[rw.weapon_id] = rw
@@ -274,6 +323,8 @@ static func load_all_item_templates() -> Dictionary:
 		result[med.item_id] = med
 	for am: AmmoTypeData in load_ammo_types():
 		result[am.item_id] = am
+	for mat: MaterialItemData in load_materials():
+		result[mat.item_id] = mat
 	return result
 
 
@@ -292,6 +343,8 @@ static func get_item_grid_size(template: Resource) -> Vector2i:
 		return (template as MedicineData).grid_size
 	if template is AmmoTypeData:
 		return (template as AmmoTypeData).grid_size
+	if template is MaterialItemData:
+		return (template as MaterialItemData).grid_size
 	return Vector2i.ONE
 
 
@@ -300,6 +353,8 @@ static func get_item_max_stack(template: Resource) -> int:
 		return maxi(1, (template as MedicineData).max_stack)
 	if template is AmmoTypeData:
 		return maxi(1, (template as AmmoTypeData).max_stack)
+	if template is MaterialItemData:
+		return maxi(1, (template as MaterialItemData).max_stack)
 	return 1
 
 

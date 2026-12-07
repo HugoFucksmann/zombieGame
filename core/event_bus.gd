@@ -58,3 +58,12 @@ signal weather_changed(weather_id: StringName, visibility_factor: float)
 signal world_chunk_loaded(chunk_coord: Vector2i, world_origin: Vector3, chunk_size_m: float, zone_id: StringName, danger_tier: int, chunk_seed: int, is_first_visit: bool)
 signal world_chunk_lod_changed(chunk_coord: Vector2i, lod_tier: int)
 signal world_chunk_unloaded(chunk_coord: Vector2i)
+
+# --- Suministros y Base ---
+signal supply_consume_requested(request_id: StringName, char_id: StringName, item_id: StringName, amount: int, include_base_stash: bool)
+signal supply_consume_resolved(request_id: StringName, success: bool, consumed_amount: int)
+signal supply_counts_changed(char_id: StringName, item_id: StringName, backpack_count: int, stash_count: int)
+signal entity_slow_requested(entity_id: StringName, slow_factor: float, duration_sec: float)
+signal base_structure_placed(structure_id: StringName, piece_id: StringName, cell: Vector2i, level: int)
+signal base_structure_damaged(structure_id: StringName, current_hp: float, max_hp: float)
+signal base_structure_destroyed(structure_id: StringName, piece_id: StringName, cell: Vector2i, level: int)

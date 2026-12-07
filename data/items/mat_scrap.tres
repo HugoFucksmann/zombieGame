@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MaterialItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/material_item_data.gd" id="1_mat"]
+
+[resource]
+script = ExtResource("1_mat")
+item_id = &"mat_scrap"
+display_name = "Chatarra"
+description = "Material recuperado para construir, reforzar y reparar defensas de la base (1x1, apila hasta 50)."
+grid_size = Vector2i(1, 1)
+max_stack = 50
