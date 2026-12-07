@@ -161,7 +161,7 @@ func refresh_aim() -> Dictionary:
 	var hit_normal: Vector3 = Vector3.UP
 	var hit_collider: Object = null
 
-	var world_3d: World3D = _base_service.get_world_3d()
+	var world_3d: World3D = cam.get_world_3d()
 	if world_3d != null:
 		var space_state: PhysicsDirectSpaceState3D = world_3d.direct_space_state
 		if space_state != null:
