@@ -139,7 +139,7 @@ func _test_progression_7_stats_dr_and_skill_tree() -> void:
 	assert_true(float(capped_eff["damage_reduction"]) <= 0.7001, "damage reduction capped at 70%")
 	var cat_dmg: Dictionary = capped_eff["ranged_category_damage_mult"] as Dictionary
 	var cat_rel: Dictionary = capped_eff["ranged_category_reload_mult"] as Dictionary
-	assert_near(float(cat_dmg[RangedWeaponData.WeaponCategory.SHOTGUN]), 1.0, 0.001, "common rail does not leak global damage mult")
+	assert_near(float(cat_dmg[RangedWeaponData.WeaponCategory.SHOTGUN]), 1.06, 0.001, "origin grants +6% to shotgun only while common rail adds no global damage")
 	assert_near(float(cat_dmg[RangedWeaponData.WeaponCategory.PISTOL]), 1.0, 0.001, "common rail keeps pistol damage isolated")
 	assert_near(float(cat_rel[RangedWeaponData.WeaponCategory.SHOTGUN]), 1.08, 0.001, "common rail boosts reload globally")
 	assert_near(float(capped_eff["spread_mult"]), 0.94, 0.001, "common rail reduces spread globally")

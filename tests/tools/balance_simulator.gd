@@ -10,7 +10,7 @@ extends SceneTree
 
 const ROLL_SAMPLES: int = 25000
 const HEADSHOT_BASE_MULT: float = ZombieDamageLogic.HEADSHOT_DAMAGE_MULT
-const COMPANION_RANGED_SCALE: float = CompanionCombatExecutor.COMPANION_RANGED_DAMAGE_SCALE
+const COMPANION_RANGED_SCALE: float = 0.85  # igual a CompanionCombatExecutor.COMPANION_RANGED_DAMAGE_SCALE
 const COMPANION_MIN_RANGED_CD: float = 0.18
 
 
