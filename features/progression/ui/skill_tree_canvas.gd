@@ -17,6 +17,8 @@ var hovered_skill_id: StringName = &""
 var _camera := SkillTreeCamera.new()
 var _cache := SkillTreeRenderCache.new()
 var _last_char_id: StringName = &""
+var _known_owned_ranks: Dictionary = {}
+var _unlock_fx: Array[Dictionary] = []
 var _needs_initial_fit: bool = true
 
 var _inspector: SkillNodeInspector
@@ -25,7 +27,6 @@ var _points_sub_label: Label
 var _xp_bar: UiSegmentedStatBar
 var _xp_caption_label: Label
 var _controls_bar: HBoxContainer
-var _hints_label: Label
 
 var zoom: float:
 	get: return _camera.zoom
@@ -44,6 +45,7 @@ func _init() -> void:
 	custom_minimum_size = Vector2(420, 320)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
+	set_process(false)
 	_build_floating_inspector()
 	_build_bottom_points_hud()
 	_build_bottom_right_controls()
@@ -151,13 +153,6 @@ func _build_bottom_right_controls() -> void:
 	btn_start.pressed.connect(center_on_start)
 	_controls_bar.add_child(btn_start)
 
-	_hints_label = Label.new()
-	_hints_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_hints_label.add_theme_font_size_override("font_size", 10)
-	_hints_label.modulate = Color(0.58, 0.62, 0.69, 0.85)
-	_hints_label.text = "Rueda: Zoom · Arrastrar: Mover · Doble clic: Adquirir"
-	br_col.add_child(_hints_label)
-
 
 func _make_overlay_btn(text_val: String, tip: String) -> Button:
 	var btn := Button.new()
@@ -186,10 +181,23 @@ func _make_overlay_btn(text_val: String, tip: String) -> Button:
 
 func set_data(p_prog: CharacterProgressionLogic, p_selected: StringName) -> void:
 	var char_changed: bool = (p_prog != null and p_prog.char_id != _last_char_id)
+	var prev_ranks: Dictionary = {}
+	if not char_changed and p_prog != null and p_prog.char_id == _last_char_id:
+		prev_ranks = _known_owned_ranks.duplicate()
 	prog = p_prog
 	selected_skill_id = p_selected
 	if prog != null:
 		_last_char_id = prog.char_id
+		if char_changed:
+			_unlock_fx.clear()
+			set_process(false)
+		else:
+			_spawn_unlock_fx_if_needed(prev_ranks, prog)
+		_known_owned_ranks = prog.skill_ranks.duplicate()
+	else:
+		_known_owned_ranks.clear()
+		_unlock_fx.clear()
+		set_process(false)
 	_cache.mark_progression_dirty()
 	if char_changed or _needs_initial_fit:
 		_needs_initial_fit = false
@@ -198,6 +206,53 @@ func set_data(p_prog: CharacterProgressionLogic, p_selected: StringName) -> void
 		_cache.sync(prog, _camera, size)
 		queue_redraw()
 	_sync_hud_overlays()
+
+
+func _spawn_unlock_fx_if_needed(prev_ranks: Dictionary, active_prog: CharacterProgressionLogic) -> void:
+	if active_prog == null or active_prog.skill_tree == null:
+		return
+	var tree: SkillTreeData = active_prog.skill_tree
+	for sid_var: Variant in active_prog.skill_ranks.keys():
+		var sid: StringName = sid_var as StringName
+		var new_r: int = int(active_prog.skill_ranks.get(sid, 0))
+		var old_r: int = int(prev_ranks.get(sid, 0))
+		if new_r <= old_r:
+			continue
+		var source_ids: Array[StringName] = []
+		var awakened_ids: Array[StringName] = []
+		for nb_id: StringName in tree.get_neighbors(sid):
+			if int(prev_ranks.get(nb_id, 0)) > 0:
+				source_ids.append(nb_id)
+			elif int(active_prog.skill_ranks.get(nb_id, 0)) <= 0:
+				var nb_st: Dictionary = active_prog.get_skill_status(nb_id)
+				if bool(nb_st.get("can_buy", false)):
+					awakened_ids.append(nb_id)
+		_unlock_fx.append({
+			"skill_id": sid,
+			"elapsed": 0.0,
+			"duration": 0.65,
+			"source_ids": source_ids,
+			"awakened_ids": awakened_ids,
+		})
+	if not _unlock_fx.is_empty():
+		set_process(true)
+
+
+func _process(delta: float) -> void:
+	if _unlock_fx.is_empty():
+		set_process(false)
+		return
+	for i: int in range(_unlock_fx.size() - 1, -1, -1):
+		var fx: Dictionary = _unlock_fx[i]
+		var next_elapsed: float = float(fx.get("elapsed", 0.0)) + delta
+		var dur: float = float(fx.get("duration", 0.65))
+		if next_elapsed >= dur:
+			_unlock_fx.remove_at(i)
+		else:
+			fx["elapsed"] = next_elapsed
+	queue_redraw()
+	if _unlock_fx.is_empty():
+		set_process(false)
 
 
 func _sync_hud_overlays() -> void:
@@ -315,4 +370,4 @@ func _draw() -> void:
 	if prog == null:
 		return
 	_cache.sync(prog, _camera, size)
-	SkillTreeRenderer.draw(self, _camera, _cache, selected_skill_id, hovered_skill_id, ThemeDB.fallback_font)
+	SkillTreeRenderer.draw(self, _camera, _cache, selected_skill_id, hovered_skill_id, ThemeDB.fallback_font, _unlock_fx)

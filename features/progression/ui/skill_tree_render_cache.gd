@@ -15,6 +15,7 @@ var section_labels: Array[Dictionary] = []
 var clusters: Array[Dictionary] = []
 var sub_rings: Array[Dictionary] = []
 var edges: Array[Dictionary] = []
+var edge_by_key: Dictionary = {} # String -> Dictionary
 
 var status_by_id: Dictionary = {} # StringName -> Dictionary
 var node_draw_states: Dictionary = {} # StringName -> Dictionary
@@ -74,6 +75,7 @@ func sync_topology(tree: SkillTreeData) -> void:
 	clusters.clear()
 	sub_rings.clear()
 	edges.clear()
+	edge_by_key.clear()
 	section_labels.clear()
 
 	if tree != null and tree.layout_config != null:
@@ -153,7 +155,7 @@ func sync_topology(tree: SkillTreeData) -> void:
 				or node_b.node_type == SkillNodeData.NodeType.KEYSTONE
 			)
 
-			edges.append({
+			var edge_dict := {
 				"id_a": id_a,
 				"id_b": id_b,
 				"same_cluster_ring": same_cluster_ring,
@@ -163,7 +165,9 @@ func sync_topology(tree: SkillTreeData) -> void:
 				"touches_keystone": touches_keystone,
 				"cluster_center": cl_center,
 				"cluster_radius": cl_radius,
-			})
+			}
+			edges.append(edge_dict)
+			edge_by_key[key] = edge_dict
 
 
 func sync_progression(prog: CharacterProgressionLogic) -> void:
@@ -335,6 +339,7 @@ static func _build_node_draw_state(node: SkillNodeData, st: Dictionary, icon_id:
 	var is_keystone: bool = (node.node_type == SkillNodeData.NodeType.KEYSTONE)
 	var is_special: bool = (node.node_scope == SkillNodeData.NodeScope.SPECIAL)
 	var has_cluster: bool = (node.cluster_id != &"")
+	var is_stone_locked: bool = (not owned and not can_buy and not is_start_node and not pending_blocked)
 
 	var fill_col: Color = SkillTreePalette.NODE_LOCKED_FILL
 	var rim_col: Color = SkillTreePalette.NODE_PENDING_LOCKED_RIM if (pending_warn and not pending_blocked) else SkillTreePalette.NODE_LOCKED_RIM
@@ -380,6 +385,8 @@ static func _build_node_draw_state(node: SkillNodeData, st: Dictionary, icon_id:
 		"is_keystone": is_keystone,
 		"is_special": is_special,
 		"has_cluster": has_cluster,
+		"cluster_theme": node.cluster_theme,
+		"is_stone_locked": is_stone_locked,
 		"icon_id": icon_id,
 		"fill_col": fill_col,
 		"rim_col": rim_col,

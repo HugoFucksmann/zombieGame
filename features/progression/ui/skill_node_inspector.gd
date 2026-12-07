@@ -11,7 +11,6 @@ var _cost_label: Label
 var _branch_label: Label
 var _desc_label: Label
 var _invest_skill_btn: Button
-var _hint_label: Label
 var _selected_skill_id: StringName = &""
 
 
@@ -114,13 +113,6 @@ func _build_ui() -> void:
 	)
 	action_row.add_child(_invest_skill_btn)
 
-	_hint_label = Label.new()
-	_hint_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_hint_label.add_theme_font_size_override("font_size", 10)
-	_hint_label.modulate = SkillTreePalette.INSPECTOR_META_MUTED
-	_hint_label.text = "Doble clic en nodo"
-	action_row.add_child(_hint_label)
-
 
 func refresh(prog: CharacterProgressionLogic, skill_id: StringName) -> void:
 	_selected_skill_id = skill_id
@@ -131,16 +123,15 @@ func refresh(prog: CharacterProgressionLogic, skill_id: StringName) -> void:
 	if node == null:
 		var is_empty_tree: bool = prog.skill_ranks.is_empty()
 		_title_label.text = "ELIGE TU ORIGEN" if is_empty_tree else "ÁRBOL DE HABILIDADES"
-		_cost_label.text = "1 PUNTO INICIAL" if is_empty_tree else "EXPLORA LOS NODOS"
+		_cost_label.text = "1 PUNTO INICIAL" if is_empty_tree else ""
 		_cost_label.modulate = SkillTreePalette.INSPECTOR_COST_BUYABLE if is_empty_tree else SkillTreePalette.INSPECTOR_COST_LOCKED
-		_branch_label.text = "6 puertas abiertas" if is_empty_tree else ""
+		_branch_label.text = ""
 		_desc_label.text = (
-			"Selecciona cualquiera de los 6 nodos de origen iluminados en el centro para iniciar tu especialización."
+			"Elige uno de los 6 nodos de origen en el anillo interior."
 			if is_empty_tree
-			else "Selecciona un nodo del árbol para inspeccionar su mejora."
+			else "Selecciona un nodo para ver su mejora."
 		)
 		_invest_skill_btn.visible = false
-		_hint_label.visible = false
 		return
 
 	var st: Dictionary = prog.get_skill_status(node.skill_id)
@@ -207,7 +198,6 @@ func refresh(prog: CharacterProgressionLogic, skill_id: StringName) -> void:
 	else:
 		_invest_skill_btn.text = "Bloqueado"
 	_invest_skill_btn.disabled = not can_buy
-	_hint_label.visible = can_buy
 
 
 static func _get_node_type_label(node_type: SkillNodeData.NodeType) -> String:
