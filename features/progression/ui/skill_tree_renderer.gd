@@ -71,26 +71,53 @@ static func _draw_backdrop_and_guides(
 	font: Font
 ) -> void:
 	var vp_size: Vector2 = canvas.size
+	var vp_w: float = vp_size.x
+	var vp_h: float = vp_size.y
+	var zoom: float = camera.zoom
 	canvas.draw_rect(Rect2(Vector2.ZERO, vp_size), SkillTreePalette.BG_OBSIDIAN, true)
 
 	var cfg: SkillTreeLayoutConfig = cache.layout_config if cache.layout_config != null else SkillTreeLayoutConfig.get_default()
 	var origin: Vector2 = camera.world_to_screen(Vector2.ZERO, vp_size)
 
-	# Foco radial atmosférico en capas concéntricas suaves (sin texturas)
-	var max_span: float = maxf(vp_size.x, vp_size.y)
-	var spot_r: float = clampf(1650.0 * camera.zoom, max_span * 0.45, max_span * 1.05)
+	# Fondo gris pizarra con foco radial suave (sin texturas)
+	var max_span: float = maxf(vp_w, vp_h)
+	var spot_r: float = clampf(1750.0 * zoom, max_span * 0.50, max_span * 1.15)
 	var spot_col: Color = SkillTreePalette.BG_SPOTLIGHT
 	for step_i: int in 6:
 		var frac: float = 1.0 - float(step_i) * 0.14
-		var layer_a: float = 0.08 + float(step_i) * 0.025
+		var layer_a: float = 0.14 + float(step_i) * 0.055
 		canvas.draw_circle(origin, spot_r * frac, Color(spot_col.r, spot_col.g, spot_col.b, layer_a))
-	canvas.draw_circle(origin, spot_r * 0.48, SkillTreePalette.BG_CRIMSON_GLOW)
+	canvas.draw_circle(origin, spot_r * 0.45, SkillTreePalette.BG_CRIMSON_GLOW)
+
+	# Grabado ritual precalculado: círculos/zócalos con viewport culling
+	for bc: Dictionary in cache.bg_circles:
+		if zoom < float(bc["min_zoom"]):
+			continue
+		var c_px: Vector2 = origin + (bc["center"] as Vector2) * zoom
+		var r_px: float = float(bc["radius"]) * zoom
+		if c_px.x + r_px < -12.0 or c_px.x - r_px > vp_w + 12.0 or c_px.y + r_px < -12.0 or c_px.y - r_px > vp_h + 12.0:
+			continue
+		var is_major: bool = bool(bc["is_major"])
+		var segs: int = clampi(int(r_px * 0.28), 16, 84)
+		var col: Color = SkillTreePalette.BG_INK_MAJOR if is_major else SkillTreePalette.BG_INK_FINE
+		canvas.draw_arc(c_px, r_px, 0.0, TAU, segs, col, 1.3 if is_major else 1.0)
+		if is_major and zoom >= 0.28 and r_px >= 14.0:
+			canvas.draw_arc(c_px, r_px + 1.0, 0.0, TAU, segs, SkillTreePalette.BG_ETCH_LIGHT, 1.0)
+
+	# Trazos rectos, estrellas, hexagramas, runas y muescas de zócalo en 1-2 llamadas GPU
+	if not cache.bg_major_segments.is_empty() or not cache.bg_fine_segments.is_empty():
+		canvas.draw_set_transform(origin, 0.0, Vector2(zoom, zoom))
+		if not cache.bg_major_segments.is_empty():
+			canvas.draw_multiline(cache.bg_major_segments, SkillTreePalette.BG_INK_MAJOR, 1.35 / maxf(0.05, zoom))
+		if zoom >= 0.22 and not cache.bg_fine_segments.is_empty():
+			canvas.draw_multiline(cache.bg_fine_segments, SkillTreePalette.BG_INK_FINE, 1.05 / maxf(0.05, zoom))
+		canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	var ring_radii: Array[float] = cfg.ring_radii
 	var hex_radii: Array[float] = cfg.hex_ring_radii
 	for r_world: float in ring_radii:
-		var r_px: float = r_world * camera.zoom
-		if origin.x + r_px < -16.0 or origin.x - r_px > vp_size.x + 16.0 or origin.y + r_px < -16.0 or origin.y - r_px > vp_size.y + 16.0:
+		var r_px: float = r_world * zoom
+		if origin.x + r_px < -16.0 or origin.x - r_px > vp_w + 16.0 or origin.y + r_px < -16.0 or origin.y - r_px > vp_h + 16.0:
 			continue
 		var is_hex_r: bool = false
 		for hr: float in hex_radii:
@@ -99,12 +126,12 @@ static func _draw_backdrop_and_guides(
 				break
 		var ring_col: Color = SkillTreePalette.GUIDE_HEX_RING_COLOR if is_hex_r else SkillTreePalette.GUIDE_OUTER_RING_COLOR
 		var segs: int = clampi(int(r_px * 0.18), 48, 96)
-		canvas.draw_arc(origin, r_px, 0.0, TAU, segs, ring_col, 1.0)
+		canvas.draw_arc(origin, r_px, 0.0, TAU, segs, ring_col, 1.2)
 
 	var total_spokes: int = maxi(1, cfg.arm_count) * 2
 	var spoke_step_deg: float = 360.0 / float(total_spokes)
 	var minor_spoke_end_r: float = cfg.get_outer_hex_radius()
-	var minor_spoke_col := Color(SkillTreePalette.GUIDE_ARM_COLOR.r, SkillTreePalette.GUIDE_ARM_COLOR.g, SkillTreePalette.GUIDE_ARM_COLOR.b, 0.042)
+	var minor_spoke_col := Color(SkillTreePalette.GUIDE_ARM_COLOR.r, SkillTreePalette.GUIDE_ARM_COLOR.g, SkillTreePalette.GUIDE_ARM_COLOR.b, 0.22)
 	for spoke_idx: int in total_spokes:
 		var ang: float = deg_to_rad(cfg.arm_start_deg + float(spoke_idx) * spoke_step_deg)
 		var dir := Vector2(cos(ang), sin(ang))
@@ -114,8 +141,8 @@ static func _draw_backdrop_and_guides(
 		var p_end: Vector2 = camera.world_to_screen(dir * end_r, vp_size)
 		canvas.draw_line(p_start, p_end, SkillTreePalette.GUIDE_ARM_COLOR if is_major_spoke else minor_spoke_col, 1.0)
 
-	if camera.zoom >= cfg.min_label_zoom and font != null:
-		var fsize: int = clampi(int(roundf(16.0 * clampf(camera.zoom * 1.45, 0.55, 1.15))), 10, 16)
+	if zoom >= cfg.min_label_zoom and font != null:
+		var fsize: int = clampi(int(roundf(16.0 * clampf(zoom * 1.45, 0.55, 1.15))), 10, 16)
 		var label_bounds := Rect2(Vector2(-120.0, -32.0), vp_size + Vector2(240.0, 64.0))
 		for spec: Dictionary in cache.section_labels:
 			var sp: Vector2 = camera.world_to_screen(spec["pos"] as Vector2, vp_size)
@@ -123,6 +150,15 @@ static func _draw_backdrop_and_guides(
 				continue
 			var txt: String = str(spec["text"]).to_upper()
 			var box_w: float = 190.0
+			canvas.draw_string(
+				font,
+				sp + Vector2(-box_w * 0.5, 5.0),
+				txt,
+				HORIZONTAL_ALIGNMENT_CENTER,
+				box_w,
+				fsize,
+				SkillTreePalette.SECTION_LABEL_SHADOW
+			)
 			canvas.draw_string(
 				font,
 				sp + Vector2(-box_w * 0.5, 4.0),
@@ -138,9 +174,9 @@ static func _draw_backdrop_and_guides(
 				Vector2(sp.x - rule_half, rule_y),
 				Vector2(sp.x + rule_half, rule_y),
 				SkillTreePalette.SECTION_SUB_LINE_COLOR,
-				1.0
+				1.2
 			)
-			canvas.draw_circle(Vector2(sp.x, rule_y), 1.8, SkillTreePalette.GUIDE_ACCENT_COLOR)
+			canvas.draw_circle(Vector2(sp.x, rule_y), 2.0, SkillTreePalette.GUIDE_ACCENT_COLOR)
 
 
 static func _draw_cluster_arcs(
@@ -380,32 +416,18 @@ static func _draw_nodes_base(
 				"r": radius,
 				"icon_id": icon_id,
 				"icon_col": icon_col,
-				"emboss": (owned or can_buy) and radius >= 10.5,
 			})
 
-	# Pasada 2: símbolos vectoriales nativos agrupados (con ligero bajorrelieve en nodos activos)
+	# Pasada 2: símbolos vectoriales nativos agrupados
 	for item: Dictionary in visible_items:
-		var c: Vector2 = item["c"] as Vector2
 		var r: float = float(item["r"])
-		var icon_id: StringName = item["icon_id"] as StringName
-		var half_s: float = r * 0.56
-		var icon_w: float = clampf(r * 0.11, 1.1, 2.1)
-		if bool(item["emboss"]):
-			SkillTreeVectorIcons.draw_symbol(
-				canvas,
-				icon_id,
-				c + Vector2(0.0, 1.0),
-				half_s,
-				SkillTreePalette.NODE_ICON_SHADOW,
-				icon_w
-			)
 		SkillTreeVectorIcons.draw_symbol(
 			canvas,
-			icon_id,
-			c,
-			half_s,
+			item["icon_id"] as StringName,
+			item["c"] as Vector2,
+			r * 0.56,
 			item["icon_col"] as Color,
-			icon_w
+			clampf(r * 0.11, 1.1, 2.1)
 		)
 
 
