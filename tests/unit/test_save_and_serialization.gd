@@ -370,7 +370,8 @@ func _test_autosave_logic_and_multislot_repository() -> void:
 	logic.min_cooldown_sec = 15.0
 
 	assert_false(logic.step(90.0, true), "does not trigger autosave before interval")
-	assert_true(logic.step(95.0, false), "clamps elapsed to interval when blocked")
+	assert_false(logic.step(95.0, false), "does not fire while can_autosave is false")
+	assert_near(logic.elapsed_since_autosave, 180.0, 0.001, "clamps elapsed to interval when blocked")
 	assert_false(logic.step(0.0, false), "zero delta does not trigger")
 	# Still blocked:
 	assert_false(logic.step(1.0, false), "blocked when can_autosave is false")
@@ -441,9 +442,9 @@ func _test_save_service_autosave_interval_and_day_change() -> void:
 	svc.repository.delete_slot("slot_1")
 	svc.autosave_interval_sec = 30.0
 	svc.autosave.min_cooldown_sec = 5.0
-	var allow_auto: bool = false
+	var auto_gate: Dictionary = {"allow": false}
 	svc.can_autosave_provider = func() -> bool:
-		return allow_auto
+		return bool(auto_gate["allow"])
 
 	var saved_state: Dictionary = {"day": 1}
 	svc.register_section(
@@ -460,7 +461,7 @@ func _test_save_service_autosave_interval_and_day_change() -> void:
 	svc._process(35.0)
 	assert_false(svc.has_save("autosave"), "does not autosave while can_autosave_provider returns false")
 
-	allow_auto = true
+	auto_gate["allow"] = true
 	svc._process(1.0)
 	assert_true(svc.has_save("autosave"), "triggers interval autosave once safe")
 
@@ -480,12 +481,12 @@ func _test_save_service_autosave_interval_and_day_change() -> void:
 	assert_false(svc.has_save("autosave"), "loading day 4 save does not fire spurious day-change autosave")
 	assert_eq(svc.autosave.last_recorded_day, 4, "syncs autosave day counter from loaded world")
 
-	if root.get_parent() != null:
-		root.get_parent().remove_child(root)
-	root.free()
 	svc.repository.delete_slot("autosave")
 	svc.repository.delete_slot("slot_1")
 	DirAccess.remove_absolute(TEST_SAVE_DIR)
+	if root.get_parent() != null:
+		root.get_parent().remove_child(root)
+	root.free()
 
 	assert_eq(
 		EventBus.get_signal_connection_list(&"world_time_updated").size(),

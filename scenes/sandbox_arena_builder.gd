@@ -4,9 +4,10 @@ extends RefCounted
 ## Constructor de entorno 3D, iluminación, coberturas y perímetro base para GameSandbox.
 
 
-static func build(parent: Node3D, base_radius: float = 22.0) -> void:
+static func build(parent: Node3D, base_radius: float = 22.0, include_ground: bool = true) -> void:
 	_setup_sky_and_sun(parent)
-	_setup_ground(parent)
+	if include_ground:
+		_setup_ground(parent)
 
 	var concrete_mat := StandardMaterial3D.new()
 	concrete_mat.albedo_texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_ASPHALT_GROUND)
@@ -34,7 +35,6 @@ static func build(parent: Node3D, base_radius: float = 22.0) -> void:
 		{"pos": Vector3(17.5, 1.35, -15.0), "size": Vector3(5.6, 2.7, 2.4), "mat": concrete_mat, "rot": -0.45},
 		{"pos": Vector3(-20.0, 0.9, 13.0), "size": Vector3(4.0, 1.8, 0.8), "mat": concrete_mat, "rot": 0.4},
 		{"pos": Vector3(15.5, 0.75, 19.0), "size": Vector3(4.2, 1.5, 1.9), "mat": rust_mat, "rot": -0.6},
-		{"pos": Vector3(-28.0, 1.35, -35.0), "size": Vector3(6.0, 2.7, 2.4), "mat": rust_mat, "rot": 0.2},
 	]
 	for spec: Dictionary in cover_specs:
 		_spawn_static_box(

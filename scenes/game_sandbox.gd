@@ -8,6 +8,8 @@ var _progression: ProgressionService
 var _community: CommunityService
 var _zombies: ZombieService
 var _world_atmosphere: WorldAtmosphereService
+var _world_chunks: WorldChunkService
+var _world_terrain: WorldChunkTerrainService
 var _save: SaveService
 var _base_stash_chest: BaseStashChest3D
 var _ui: SandboxUiCoordinator
@@ -17,7 +19,7 @@ func _ready() -> void:
 	InputActions.ensure_registered()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
-	SandboxArenaBuilder.build(self, CommunityService.BASE_ZONE_RADIUS)
+	SandboxArenaBuilder.build(self, CommunityService.BASE_ZONE_RADIUS, false)
 
 	_progression = ProgressionService.new()
 	_progression.name = "ProgressionService"
@@ -73,12 +75,22 @@ func _ready() -> void:
 	_zombies.sim.safe_zone_center = _community.base_position
 	_zombies.sim.safe_zone_radius = CommunityService.BASE_ZONE_RADIUS
 	_zombies.set_hostility_enabled(false)
-	_zombies.spawn_test_population(196, Vector3.ZERO, 22.0, 140.0, 0.07)
 	# Zombis visibles al frente para probar rápido común, tanque, ruido y desmembramiento
 	_zombies.spawn_zombie(&"common", Vector3(-2.5, 0.05, -23.5))
 	_zombies.spawn_zombie(&"common", Vector3(2.8, 0.05, -22.0))
 	_zombies.spawn_zombie(&"common", Vector3(0.0, 0.05, -26.0))
 	_zombies.spawn_zombie(&"tank", Vector3(4.5, 0.05, -30.0))
+
+	_world_chunks = WorldChunkService.new()
+	_world_chunks.name = "WorldChunkService"
+	_world_chunks.base_center = _community.base_position
+	_world_chunks.follow_target = _player
+
+	_world_terrain = WorldChunkTerrainService.new()
+	_world_terrain.name = "WorldChunkTerrainService"
+	_world_terrain.bind_chunk_service(_world_chunks)
+	add_child(_world_terrain)
+	add_child(_world_chunks)
 
 	_save = SaveService.new()
 	_save.name = "SaveService"
@@ -88,6 +100,7 @@ func _ready() -> void:
 	_save.register_section(&"player", Callable(_player, "export_state"), Callable(_player, "import_state"), 30)
 	_save.register_section(&"zombies", Callable(_zombies, "export_state"), Callable(_zombies, "import_state"), 40)
 	_save.register_section(&"world", Callable(_world_atmosphere, "export_state"), Callable(_world_atmosphere, "import_state"), 50)
+	_save.register_section(&"world_chunks", Callable(_world_chunks, "export_state"), Callable(_world_chunks, "import_state"), 55)
 	_save.summary_provider = Callable(self, "_build_save_summary")
 	_save.can_autosave_provider = Callable(self, "_can_autosave")
 
