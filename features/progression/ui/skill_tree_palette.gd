@@ -1,8 +1,8 @@
 class_name SkillTreePalette
 extends RefCounted
 
-## Paleta Dark Horror grabada sobre gris pizarra medio ("gris no tan oscuro"):
-## - Fondo gris pizarra con grabados rituales en tinta oscura y zócalos exactos por nodo.
+## Paleta Dark Horror sobre gris pizarra medio ("gris no tan oscuro"):
+## - Fondo gris pizarra atmosférico limpio y zócalos suaves por nodo.
 ## - Líneas activas en blanco marfil nítido, rutas alcanzables en plata y dormidas en acero.
 
 # Fondo gris pizarra atmosférico (no tan oscuro)
@@ -13,7 +13,6 @@ const BG_CRIMSON_GLOW := Color(0.22, 0.055, 0.060, 0.055)
 # Guías radiales y títulos de sección
 const GUIDE_HEX_RING_COLOR := Color(0.58, 0.62, 0.70, 0.13)
 const GUIDE_OUTER_RING_COLOR := Color(0.48, 0.52, 0.60, 0.08)
-const GUIDE_ARM_COLOR := Color(0.52, 0.56, 0.64, 0.09)
 const GUIDE_ACCENT_COLOR := Color(0.84, 0.22, 0.22, 0.45)
 const SECTION_LABEL_COLOR := Color(0.88, 0.89, 0.92, 0.90)
 const SECTION_LABEL_SHADOW := Color(0.03, 0.035, 0.045, 0.80)
@@ -36,11 +35,8 @@ const EDGE_BLOCKED_COLOR := Color(0.32, 0.19, 0.20, 0.68)
 const EDGE_KEYSTONE_COLOR := Color(0.46, 0.48, 0.54, 0.86)
 const EDGE_SHADOW_COLOR := Color(0.032, 0.036, 0.045, 0.92)
 
-# Profundidad y brillo metálico de medallones
-const NODE_SOCKET_SHADOW := Color(0.036, 0.040, 0.050, 0.92)
-const NODE_INNER_RECESS := Color(0.028, 0.032, 0.040, 0.62)
-const NODE_SPECULAR_SHEEN := Color(1.0, 1.0, 1.0, 0.30)
-const NODE_OWNED_SHEEN := Color(1.0, 1.0, 1.0, 0.58)
+# Sombra suave de socket bajo medallones
+const NODE_SOCKET_SHADOW := Color(0.036, 0.040, 0.050, 0.82)
 
 # Medallones de nodos
 const NODE_OWNED_FILL := Color(0.90, 0.91, 0.94, 1.0)
@@ -84,7 +80,6 @@ const RING_START_BUYABLE_COLOR := Color(0.74, 0.76, 0.82, 0.90)
 const RING_START_IDLE_COLOR := Color(0.54, 0.57, 0.64, 0.76)
 const RING_HOVER_COLOR := Color(0.92, 0.94, 0.98, 0.90)
 const RING_SELECTED_COLOR := Color(0.98, 0.99, 1.0, 1.0)
-const RING_SELECTED_ACCENT := Color(0.86, 0.19, 0.20, 0.96)
 const RING_GAP_BG := Color(0.055, 0.060, 0.070, 0.96)
 
 # Efectos de avance al desbloquear un nodo
