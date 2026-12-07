@@ -12,13 +12,13 @@ Construcción modular de base sobre grilla 3D multinivel, piezas defensivas/inte
   - `BasePlacementRulesLogic`: conversión mundo ↔ celda/nivel, rotaciones en pasos de `90°`, chequeo de planos y detección de solapamiento con actores para no encerrar personajes al construir.
   - `BaseGridLogic`: grilla pura multinivel en `RefCounted` (validación, colocación, puertas abiertas/cerradas, daño y destrucción, reparación, reembolso por demolición, puesto inicial editable y serialización `to_dict`/`from_dict`).
 - `components/`:
-  - `BaseStructure3D`: nodo 3D por estructura (`StaticBody3D` en `EntityTags.GROUP_BASE_STRUCTURE`, puerta abatible `[E]` que deshabilita bloqueo al abrirse, pinchos de desgaste y rampa con `ConvexPolygonShape3D`).
+  - `BaseStructure3D`: nodo 3D por estructura (`StaticBody3D` en `EntityTags.GROUP_BASE_STRUCTURE`, puerta abatible `[E]` que deshabilita bloqueo al abrirse, pinchos de desgaste marcados en `GROUP_HAZARD_TRAP` y rampa con `ConvexPolygonShape3D`).
   - `BaseGhostPreview3D`: silueta translúcida verde/roja alineada a la grilla para colocación.
   - `BaseBuildController`: modo construcción interactivo (`[B]`, `1-4`, `[R]`, `Click izq.`, `[X]` / `Shift+X`) con raycast snap multinivel (piso, tope de cubos y caras laterales) y validación de actores/chatarra sin acoplarse a `combat/` ni `community/`.
 - `ui/`:
   - `BaseBuildHud`: barra táctica inferior del modo construcción con costos de chatarra, orientación/nivel y aviso contextual de reparación o demolición.
 - `nodes/`:
-  - `BaseService`: coordinador de escena con `export_state`/`import_state`, construcción/reparación/demolición con cobro de chatarra vía `EventBus`, interacción de puertas `[E]` (respetando prioridades de UI/alijo) y paso de trampas contra `GROUP_ZOMBIE`.
+  - `BaseService`: coordinador de escena con `export_state`/`import_state`, construcción/reparación/demolición con cobro de chatarra vía `EventBus`, bloqueo de fuego amigo aliado contra estructuras, interacción de puertas `[E]` (respetando prioridades de UI/alijo) y paso de trampas contra `GROUP_ZOMBIE`, `GROUP_PLAYER` y `GROUP_COMPANION`.
 
 ## Eventos (`EventBus`)
 

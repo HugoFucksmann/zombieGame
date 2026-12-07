@@ -12,6 +12,7 @@ func run() -> void:
 	_test_base_grid_crud_damage_repair_demolish_and_save()
 	_test_base_service_build_door_repair_demolish_and_save()
 	_test_spikes_trap_slow_and_zombie_barrier_attack()
+	_test_base_friendly_fire_and_trap_damage_to_survivors()
 	_test_build_controller_aim_combat_suppression_and_hud()
 	_test_sandbox_arena_has_no_perimeter_barricade_ring()
 
@@ -510,6 +511,78 @@ func _test_spikes_trap_slow_and_zombie_barrier_attack() -> void:
 
 	assert_eq(EventBus.get_signal_connection_list(&"entity_slow_requested").size(), base_slow_conns, "zero leaked entity_slow_requested connections")
 	assert_eq(EventBus.get_signal_connection_list(&"damage_requested").size(), base_dmg_conns, "zero leaked damage_requested connections after trap+zombie test")
+
+
+func _test_base_friendly_fire_and_trap_damage_to_survivors() -> void:
+	var base_slow_conns: int = EventBus.get_signal_connection_list(&"entity_slow_requested").size()
+	var base_dmg_conns: int = EventBus.get_signal_connection_list(&"damage_requested").size()
+
+	var root := Node3D.new()
+	root.name = "TestBaseFriendlyFireTrapsRoot"
+	root.process_mode = Node.PROCESS_MODE_DISABLED
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		tree.root.add_child(root)
+
+	var player := PlayerCombatController.new()
+	var comp := CompanionFollower3D.new()
+	var base_svc := BaseService.new()
+	root.add_child(player)
+	root.add_child(comp)
+	root.add_child(base_svc)
+
+	comp.char_id = &"comp_trap_test"
+	comp.set_meta(EntityTags.META_ENTITY_ID, comp.char_id)
+	comp.max_hp = 100.0
+	comp.current_hp = 100.0
+
+	var wall_res: Dictionary = base_svc.build_structure(&"base_wall", Vector2i(0, -3), 0, 0, &"", [], true)
+	assert_true(bool(wall_res["ok"]), "places wall for friendly-fire test")
+	var wall_id: StringName = (wall_res["record"] as Dictionary)["id"] as StringName
+	var wall_hp_before: float = float(base_svc.grid.get_structure(wall_id)["hp"])
+
+	# Fuego amigo de jugador y acompañante no daña estructuras de base
+	assert_true(EntityTags.is_allied_actor_id(tree, player.entity_id), "EntityTags recognizes player as allied actor")
+	assert_true(EntityTags.is_allied_actor_id(tree, comp.char_id), "EntityTags recognizes companion as allied actor")
+	EventBus.damage_requested.emit(wall_id, 75.0, player.entity_id, Vector3.ZERO, false, &"pistol")
+	EventBus.damage_requested.emit(wall_id, 75.0, comp.char_id, Vector3.ZERO, true, &"crowbar")
+	assert_near(float(base_svc.grid.get_structure(wall_id)["hp"]), wall_hp_before, 0.01, "friendly fire from player and companion deals zero damage to base structure")
+
+	# Zombi sí daña la estructura
+	EventBus.damage_requested.emit(wall_id, 40.0, &"zombie_99", Vector3.ZERO, true, &"")
+	assert_near(float(base_svc.grid.get_structure(wall_id)["hp"]), wall_hp_before - 40.0, 0.01, "non-allied zombie damage still damages base structure")
+
+	# Pinchos dañan y ralentizan tanto al jugador como al acompañante (respetando invulnerabilidad de esquive)
+	var spike_res: Dictionary = base_svc.build_structure(&"base_spikes", Vector2i(0, 0), 0, 0, &"", [], true)
+	var spike_id: StringName = (spike_res["record"] as Dictionary)["id"] as StringName
+	var spike_node: BaseStructure3D = base_svc.structures_3d[spike_id] as BaseStructure3D
+	assert_true(spike_node.is_in_group(EntityTags.GROUP_HAZARD_TRAP), "spikes register in GROUP_HAZARD_TRAP")
+
+	player.global_position = Vector3(0.1, 0.0, 0.1)
+	comp.global_position = Vector3(-0.2, 0.0, -0.2)
+	var p_hp_before: float = player.health_component.logic.current_hp
+	var c_hp_before: float = comp.current_hp
+
+	# Esquive invulnerable protege al jugador del daño/ralentización de los pinchos
+	player.health_component.logic.invulnerable = true
+	base_svc.step_traps(0.05)
+	assert_near(player.health_component.logic.current_hp, p_hp_before, 0.01, "invulnerable dodge protects player from spikes")
+	assert_near(player._slow_factor, 1.0, 0.001, "invulnerable dodge prevents spike slow on player")
+	assert_near(comp.current_hp, c_hp_before - 14.0, 0.05, "spikes damage companion stepping on trap")
+	assert_near(comp._slow_factor, 0.48, 0.01, "spikes slow companion stepping on trap")
+
+	# Jugador vulnerable recibe daño y slow
+	player.health_component.logic.invulnerable = false
+	base_svc.step_traps(0.05)
+	assert_near(player.health_component.logic.current_hp, p_hp_before - 14.0, 0.05, "spikes damage vulnerable player stepping on trap")
+	assert_near(player._slow_factor, 0.48, 0.01, "spikes slow vulnerable player stepping on trap")
+
+	if root.get_parent() != null:
+		root.get_parent().remove_child(root)
+	root.free()
+
+	assert_eq(EventBus.get_signal_connection_list(&"entity_slow_requested").size(), base_slow_conns, "zero leaked entity_slow_requested connections after survivor trap test")
+	assert_eq(EventBus.get_signal_connection_list(&"damage_requested").size(), base_dmg_conns, "zero leaked damage_requested connections after friendly-fire+trap test")
 
 
 func _test_build_controller_aim_combat_suppression_and_hud() -> void:

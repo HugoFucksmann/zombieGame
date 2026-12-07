@@ -83,14 +83,35 @@ func compute_move_velocity(
 	sensor: Dictionary,
 	char_id: StringName,
 	can_vault_now: bool,
-	config: CompanionAiConfigData
+	config: CompanionAiConfigData,
+	hazards: Array[Dictionary] = []
 ) -> Dictionary:
 	var sep_leader: Vector3 = SteeringNavUtils.compute_separation_from_points(pos, [leader_pos], config.leader_separation_radius)
 	var sep_allies: Vector3 = SteeringNavUtils.compute_separation_from_points(pos, other_companion_positions, config.ally_separation_radius)
 	var separation: Vector3 = (sep_leader + sep_allies) * config.separation_weight
 
 	var flat_desired: Vector3 = MathUtils.flat_direction(desired_dir)
+	var fallback_turn: float = SteeringNavUtils.hash_turn_dir(char_id)
+	var preferred_turn: float = avoid_turn_dir if (avoid_commit_timer > 0.0 and absf(avoid_turn_dir) > 0.5) else fallback_turn
+	var hazard_res: Dictionary = SteeringNavUtils.compute_hazard_avoid_steer(
+		pos,
+		flat_desired,
+		hazards,
+		preferred_turn,
+		config.trap_avoid_margin,
+		config.trap_avoid_lookahead,
+		config.trap_avoid_weight
+	)
+	var hazard_steer: Vector3 = hazard_res["steer"] as Vector3
+	var hazard_inside: bool = bool(hazard_res["inside_or_edge"])
+
 	if flat_desired.length_squared() < 0.001 or base_speed <= 0.01:
+		if hazard_inside and hazard_steer.length_squared() > 0.001:
+			var escape_dir: Vector3 = MathUtils.flat_direction(hazard_steer + separation * 0.35)
+			return {
+				"velocity": escape_dir * maxf(base_speed, 4.2),
+				"wants_vault": false,
+			}
 		var idle_vel: Vector3 = separation * (base_speed * 0.45)
 		return {
 			"velocity": Vector3(idle_vel.x, 0.0, idle_vel.z),
@@ -104,7 +125,10 @@ func compute_move_velocity(
 	var vault_landing_ok: bool = bool(sensor.get("vault_landing_ok", false))
 	var landing_free: bool = bool(sensor.get("landing_free", false))
 
-	if can_vault_now and vault_cooldown_timer <= 0.0 and is_vaultable and center_blocked and vault_landing_ok and landing_free:
+	var vault_land_pos: Vector3 = sensor.get("landing_pos", pos) as Vector3
+	var vault_lands_in_hazard: bool = SteeringNavUtils.is_point_in_hazards(vault_land_pos, hazards, 0.45)
+
+	if can_vault_now and vault_cooldown_timer <= 0.0 and is_vaultable and center_blocked and vault_landing_ok and landing_free and not vault_lands_in_hazard:
 		return {
 			"velocity": Vector3.ZERO,
 			"wants_vault": true,
@@ -112,9 +136,8 @@ func compute_move_velocity(
 
 	var obstacle_steer := Vector3.ZERO
 	if center_blocked or left_blocked or right_blocked:
-		var fallback: float = SteeringNavUtils.hash_turn_dir(char_id)
 		var turn_dir: float = SteeringNavUtils.pick_clear_turn_dir(
-			left_blocked, right_blocked, avoid_turn_dir, avoid_commit_timer, fallback
+			left_blocked, right_blocked, avoid_turn_dir, avoid_commit_timer, fallback_turn
 		)
 		if center_blocked or avoid_commit_timer <= 0.0:
 			avoid_turn_dir = turn_dir
@@ -129,10 +152,14 @@ func compute_move_velocity(
 			avoid_turn_dir, config.avoid_steer_weight, stuck_escape_timer
 		)
 
-	var combined: Vector3 = flat_desired + obstacle_steer + separation
+	if hazard_steer.length_squared() > 0.01 and avoid_commit_timer <= 0.0:
+		avoid_turn_dir = float(hazard_res["turn_dir"])
+		avoid_commit_timer = config.avoid_commit_duration * 0.75
+
+	var combined: Vector3 = flat_desired + obstacle_steer + hazard_steer + separation
 	var final_dir: Vector3 = MathUtils.flat_direction(combined)
 	if final_dir.length_squared() < 0.001:
-		final_dir = flat_desired
+		final_dir = MathUtils.flat_direction(hazard_steer) if hazard_steer.length_squared() > 0.001 else flat_desired
 
 	return {
 		"velocity": final_dir * base_speed,

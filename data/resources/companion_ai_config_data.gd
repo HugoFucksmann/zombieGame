@@ -60,6 +60,9 @@ extends Resource
 @export_group("Evasión, Atasco y Salto")
 @export var avoid_commit_duration: float = 0.62
 @export var avoid_steer_weight: float = 1.65
+@export var trap_avoid_margin: float = 0.65
+@export var trap_avoid_lookahead: float = 2.20
+@export var trap_avoid_weight: float = 2.60
 @export var stuck_timeout_sec: float = 0.95
 @export var stuck_min_progress: float = 0.40
 @export var stuck_escape_duration: float = 0.85

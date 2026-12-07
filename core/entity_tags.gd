@@ -18,6 +18,7 @@ const GROUP_CLIMBABLE_OBSTACLE: StringName = &"climbable_obstacle"
 const GROUP_VAULTABLE_OBSTACLE: StringName = &"vaultable_obstacle"
 const GROUP_HIGH_OBSTACLE: StringName = &"high_obstacle"
 const GROUP_BASE_STRUCTURE: StringName = &"base_structure"
+const GROUP_HAZARD_TRAP: StringName = &"hazard_trap"
 const GROUP_TRANSIENT_FX: StringName = &"combat_transient_fx"
 
 # Metadato con el ID de la entidad (set_meta / get_meta / has_meta)
@@ -31,6 +32,9 @@ const META_ATTACKING: StringName = &"attacking"
 const META_THREAT_ID: StringName = &"threat_id"
 # Metadato opcional de un obstáculo (StaticBody3D): su tipo, para sonido y reacciones al chocar.
 const META_OBSTACLE_KIND: StringName = &"obstacle_kind"
+# Metadatos de trampa de peligro ambiental para evasión de acompañantes.
+const META_HAZARD_RADIUS: StringName = &"hazard_radius"
+const META_HAZARD_HALF_EXTENT: StringName = &"hazard_half_extent"
 
 # Tipos de obstáculo (valor de META_OBSTACLE_KIND)
 const OBSTACLE_KIND_FENCE: StringName = &"fence"
@@ -111,6 +115,32 @@ static func is_actor_flashlight_on(node: Node) -> bool:
 		return false
 	var light_val: Variant = node.get(&"flashlight_on")
 	return bool(light_val) if light_val is bool else false
+
+
+static func is_actor_invulnerable(node: Node) -> bool:
+	if node == null:
+		return false
+	var inv_val: Variant = node.get(&"is_invulnerable")
+	if inv_val is bool and bool(inv_val):
+		return true
+	var hc: Variant = node.get(&"health_component")
+	if hc is Object:
+		var logic_val: Variant = (hc as Object).get(&"logic")
+		if logic_val is Object:
+			var logic_inv: Variant = (logic_val as Object).get(&"invulnerable")
+			if logic_inv is bool:
+				return bool(logic_inv)
+	return false
+
+
+static func is_allied_actor_id(tree: SceneTree, entity_id: StringName) -> bool:
+	if tree == null or entity_id == &"":
+		return false
+	for group_name: StringName in [GROUP_PLAYER, GROUP_COMPANION]:
+		for node: Node in tree.get_nodes_in_group(group_name):
+			if node != null and node.get_meta(META_ENTITY_ID, &"") == entity_id:
+				return true
+	return false
 
 
 static func get_actor_aim_forward(node: Node3D) -> Vector3:

@@ -119,7 +119,8 @@ func _physics_process(delta: float) -> void:
 		if hit_any:
 			seg_end = hit["position"]
 			var collider: Object = hit["collider"]
-			if collider != null and collider.has_meta(EntityTags.META_ENTITY_ID):
+			var is_base_struct: bool = (collider is Node) and (collider as Node).is_in_group(EntityTags.GROUP_BASE_STRUCTURE)
+			if collider != null and not is_base_struct and collider.has_meta(EntityTags.META_ENTITY_ID):
 				hit_entity = true
 
 		_mid_hit_count = 0

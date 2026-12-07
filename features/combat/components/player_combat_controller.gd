@@ -67,6 +67,8 @@ var _last_sprinting: bool = false
 var _queued_radial_cmds: Dictionary = {}
 var _combat_suppress_until_ms: int = 0
 var build_mode_active: bool = false
+var _slow_factor: float = 1.0
+var _slow_timer: float = 0.0
 var _bound_events: Array[Array] = []
 
 
@@ -117,6 +119,7 @@ func _get_event_bindings() -> Array[Array]:
 		[EventBus.character_loadout_updated, _on_character_loadout_updated],
 		[EventBus.character_vitals_updated, _on_character_vitals_updated],
 		[EventBus.character_healed, _on_character_healed],
+		[EventBus.entity_slow_requested, _on_entity_slow_requested],
 		[EventBus.kill_confirmed, _on_kill_confirmed],
 		[EventBus.character_died_permanently, _on_character_died_permanently],
 		[EventBus.world_state_reset, _on_world_state_reset],
@@ -300,13 +303,18 @@ func _step_movement_and_noise(frame: PlayerInputFrame, delta: float) -> Dictiona
 		_capsule_shape.height = MathUtils.damp_float(_capsule_shape.height, target_h, 12.0, delta)
 		_capsule_col.position.y = _capsule_shape.height * 0.5
 
+	if _slow_timer > 0.0:
+		_slow_timer = maxf(0.0, _slow_timer - delta)
+		if _slow_timer <= 0.0:
+			_slow_factor = 1.0
+
 	if dodge.is_dodging():
 		velocity.x = dodge.dodge_direction.x * dodge.dodge_speed
 		velocity.z = dodge.dodge_direction.z * dodge.dodge_speed
 	else:
 		var effective_mobility_mult: float = _locomotion.get_effective_mobility_mult(
 			_mods.mobility_mult, _mods.on_kill_mobility_boost
-		)
+		) * _slow_factor
 		var target_vel: Vector3 = PlayerLocomotionLogic.compute_target_velocity(
 			wish_dir,
 			is_crouching,
@@ -396,6 +404,16 @@ func _on_character_healed(target_id: StringName, heal_amount: float) -> void:
 		health_component.logic.heal(heal_amount)
 
 
+func _on_entity_slow_requested(p_entity_id: StringName, slow_factor: float, duration_sec: float) -> void:
+	if p_entity_id != entity_id or health_component == null or health_component.logic.is_dead:
+		return
+	if health_component.logic.invulnerable or duration_sec <= 0.0:
+		return
+	var clamped_factor: float = clampf(slow_factor, 0.15, 1.0)
+	_slow_factor = minf(_slow_factor, clamped_factor) if _slow_timer > 0.0 else clamped_factor
+	_slow_timer = maxf(_slow_timer, duration_sec)
+
+
 func _on_kill_confirmed(killer_id: StringName, _target_id: StringName, _target_type: StringName, _pos: Vector3) -> void:
 	if killer_id != entity_id or health_component == null or health_component.logic.is_dead:
 		return
@@ -411,6 +429,8 @@ func _on_character_switched(new_active_id: StringName, previous_active_id: Strin
 	entity_id = new_active_id
 	dodge.active_timer = 0.0
 	_locomotion.reset()
+	_slow_factor = 1.0
+	_slow_timer = 0.0
 	velocity = Vector3.ZERO
 	set_meta(EntityTags.META_ENTITY_ID, entity_id)
 	health_component.entity_id = entity_id
@@ -510,6 +530,8 @@ func _on_world_state_reset() -> void:
 	stealth_visibility_mult = 1.0
 	_last_flat_speed = 0.0
 	_last_sprinting = false
+	_slow_factor = 1.0
+	_slow_timer = 0.0
 	if health_component != null:
 		health_component.entity_id = &""
 		health_component.logic.invulnerable = false

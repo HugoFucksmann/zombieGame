@@ -80,7 +80,7 @@ func set_prompt_visible(show_prompt: bool, prompt_text: String = "") -> void:
 		_prompt_label.text = prompt_text
 
 
-func step_trap(delta: float, zombie_nodes: Array[Node]) -> Dictionary:
+func step_trap(delta: float, target_nodes: Array[Node]) -> Dictionary:
 	if piece_data == null or not piece_data.is_trap:
 		return {"hits": 0, "total_wear": 0.0}
 
@@ -100,33 +100,35 @@ func step_trap(delta: float, zombie_nodes: Array[Node]) -> Dictionary:
 	var hits: int = 0
 	var total_wear: float = 0.0
 
-	for node: Node in zombie_nodes:
+	for node: Node in target_nodes:
 		var n3 := node as Node3D
-		if n3 == null or not is_instance_valid(n3):
+		if n3 == null or not is_instance_valid(n3) or not n3.visible:
 			continue
-		var z_id: StringName = n3.get_meta(EntityTags.META_ENTITY_ID, &"") as StringName
-		if z_id == &"" or _trap_cooldowns.has(z_id):
+		if EntityTags.is_actor_dead(n3) or EntityTags.is_actor_invulnerable(n3):
 			continue
-		var z_pos: Vector3 = n3.global_position if n3.is_inside_tree() else n3.position
-		if absf(z_pos.x - center.x) > half_xz or absf(z_pos.z - center.z) > half_xz:
+		var actor_id: StringName = n3.get_meta(EntityTags.META_ENTITY_ID, &"") as StringName
+		if actor_id == &"" or _trap_cooldowns.has(actor_id):
 			continue
-		if absf(z_pos.y - center.y) > 0.90:
+		var actor_pos: Vector3 = n3.global_position if n3.is_inside_tree() else n3.position
+		if absf(actor_pos.x - center.x) > half_xz or absf(actor_pos.z - center.z) > half_xz:
+			continue
+		if absf(actor_pos.y - center.y) > 0.65:
 			continue
 
-		_trap_cooldowns[z_id] = maxf(0.1, piece_data.trap_tick_interval_sec)
+		_trap_cooldowns[actor_id] = maxf(0.1, piece_data.trap_tick_interval_sec)
 		hits += 1
 		total_wear += maxf(0.0, piece_data.trap_wear_per_hit)
 		EventBus.damage_requested.emit(
-			z_id,
+			actor_id,
 			piece_data.trap_damage,
 			&"",
-			z_pos + Vector3(0.0, 0.55, 0.0),
+			actor_pos + Vector3(0.0, 0.55, 0.0),
 			true,
 			&""
 		)
 		if piece_data.trap_slow_factor < 1.0 and piece_data.trap_slow_duration_sec > 0.0:
 			EventBus.entity_slow_requested.emit(
-				z_id,
+				actor_id,
 				piece_data.trap_slow_factor,
 				piece_data.trap_slow_duration_sec
 			)
@@ -356,6 +358,9 @@ func _build_ramp(cs: float, lh: float) -> void:
 
 
 func _build_spikes(cs: float) -> void:
+	add_to_group(EntityTags.GROUP_HAZARD_TRAP)
+	set_meta(EntityTags.META_HAZARD_HALF_EXTENT, cs * 0.47)
+	set_meta(EntityTags.META_HAZARD_RADIUS, cs * 0.65)
 	var base_mat: StandardMaterial3D = _make_wood_mat(Color(0.36, 0.28, 0.22, 1.0))
 	var spike_mat: StandardMaterial3D = _make_metal_mat(Color(0.58, 0.60, 0.62, 1.0), 0.80, 0.36)
 

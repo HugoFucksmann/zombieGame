@@ -7,7 +7,7 @@ Gestión de la comunidad (hasta 8 miembros), expediciones con acompañantes, rel
 - **Roster sin clases**: hasta `8` supervivientes vivos con aspecto cosmético seleccionable (`skin_id`) y hasta `2` acompañantes simultáneos (`CompanionFollower3D`). En nueva partida (`game_sandbox`) se inicia con el protagonista + `1` acompañante que difiere solo en su arma melee inicial (`crowbar`).
 - **Inventario y baúl**: kit de supervivencia común (sin armadura inicial, `pistol` + `combat_knife`/`crowbar`, `45` `ammo_pistol`, `2` vendas, `1` analgésico), 4 ranuras de equipo (`HEAD`, `BODY`, `LEGS`, `FEET`), 2 ranuras a distancia libres (sin bloqueo por categoría) + 1 melee, y mochila en grilla sin rotación (`8×4` base hasta `8×13` según Capacidad de Carga y equipo). El baúl compartido de base (`BaseStashLogic`) es una grilla `10×8`.
 - **Relevo**: solo a miembros cercanos (`<= 25 m`) o si ambos están dentro de la zona de base (`<= 22 m`).
-- **Acompañantes**: IA con bandas por arma, histéresis, salto de obstáculos, selección de amenazas (`alerted`, `attacking`, reparto por `threat_id`) y órdenes (`follow`, `hold`, `stealth`).
+- **Acompañantes**: IA con bandas por arma, histéresis, salto de obstáculos, evasión activa de trampas (`GROUP_HAZARD_TRAP`), selección de amenazas (`alerted`, `attacking`, reparto por `threat_id`), recarga sin consumo de munición del inventario y órdenes (`follow`, `hold`, `stealth`).
 - **Descanso en base**: los miembros en campamento recuperan `2` HP cada `5 s`.
 
 ## Capas

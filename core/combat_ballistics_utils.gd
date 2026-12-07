@@ -104,7 +104,8 @@ static func resolve_hitscan_ray(
 		hit_any = true
 		impact_pos = hit["position"] as Vector3
 		var collider: Object = hit["collider"]
-		if collider == null or not collider.has_meta(EntityTags.META_ENTITY_ID):
+		var is_base_struct: bool = (collider is Node) and (collider as Node).is_in_group(EntityTags.GROUP_BASE_STRUCTURE)
+		if collider == null or is_base_struct or not collider.has_meta(EntityTags.META_ENTITY_ID):
 			blocked_by_geometry = true
 			break
 

@@ -11,6 +11,7 @@ func run() -> void:
 	_test_tactical_movement_and_friendly_fire_sidestep()
 	_test_companion_steering_separation_stuck_and_vault()
 	_test_stealth_order_and_companion_stat_parity()
+	_test_companion_hazard_avoidance_and_slow()
 
 
 func _test_config_resource_loads_and_weapon_bands() -> void:
@@ -328,7 +329,12 @@ func _test_stealth_order_and_companion_stat_parity() -> void:
 	assert_eq(exec.mag_ammo, 0, "companion executor zeroes mag_ammo when unarmed")
 	assert_eq(exec.reserve_ammo, 0, "companion executor zeroes reserve_ammo when unarmed")
 
-	# 5) CompanionCombatExecutor recarga compartida vía RangedWeaponRuntime y melee compartido vía MeleeCombatUtils
+	# 5) CompanionCombatExecutor recarga cargador completo sin consumir reserva ni mutar inventario vía character_ammo_sync
+	var sync_state := {"count": 0}
+	var on_ammo_sync := func(_cid: StringName, _wid: StringName, _mag: int, _res: int) -> void:
+		sync_state["count"] = int(sync_state["count"]) + 1
+	EventBus.character_ammo_sync.connect(on_ammo_sync)
+
 	exec.apply_loadout({
 		"equipped_ranged_id": &"pistol",
 		"equipped_melee_id": &"combat_knife",
@@ -338,9 +344,79 @@ func _test_stealth_order_and_companion_stat_parity() -> void:
 		"slot_effective_stats": [{"magazine_size": 16, "reload_time": 0.4}],
 		"reserve_ammo": {&"pistol": 6},
 	}, {})
-	assert_true(exec.try_start_reload(), "companion starts reload via shared RangedWeaponRuntime when empty with reserve")
+	assert_true(exec.try_start_reload(), "companion starts reload even without touching reserve")
 	exec.tick_timers(&"comp_reload", 0.5)
 	assert_false(exec.is_reloading, "companion finishes reload after timer expires")
-	assert_eq(exec.mag_ammo, 6, "companion loads exact available reserve rounds")
-	assert_eq(exec.reserve_ammo, 0, "companion deducts reloaded ammo from reserve")
+	assert_eq(exec.mag_ammo, 16, "companion loads full magazine without consuming reserve")
+	assert_eq(exec.reserve_ammo, 6, "companion keeps character reserve_ammo untouched after reload")
+
+	exec.reserve_ammo = 0
+	exec.mag_ammo = 0
+	assert_true(exec.try_start_reload(), "companion reloads even when character backpack reserve is 0")
+	exec.tick_timers(&"comp_reload", 0.5)
+	assert_eq(exec.mag_ammo, 16, "companion refills full magazine with zero reserve")
+	assert_eq(int(sync_state["count"]), 0, "companion reload never emits character_ammo_sync to real inventory")
+	EventBus.character_ammo_sync.disconnect(on_ammo_sync)
+
+
+func _test_companion_hazard_avoidance_and_slow() -> void:
+	var cfg := CompanionAiConfigData.new()
+	var steering := CompanionSteeringLogic.new()
+	steering.reset_navigation(Vector3.ZERO)
+
+	var hazards: Array[Dictionary] = [
+		{"pos": Vector3(0.0, 0.0, -2.5), "half_extent": 1.18, "radius": 1.62},
+	]
+
+	# 1. Al caminar directo hacia unos pinchos (-Z), desvía lateralmente para rodearlos
+	var approach_res: Dictionary = steering.compute_move_velocity(
+		Vector3(0.0, 0.0, 0.2),
+		Vector3(0.0, 0.0, -1.0),
+		5.0,
+		Vector3(0.0, 0.0, -8.0),
+		[],
+		{"center_blocked": false, "left_blocked": false, "right_blocked": false},
+		&"comp_haz",
+		true,
+		cfg,
+		hazards
+	)
+	var approach_vel: Vector3 = approach_res["velocity"] as Vector3
+	assert_true(absf(approach_vel.x) > 1.5, "companion steers laterally around upcoming spike trap")
+
+	# 2. Incluso estando quieto (desired_dir = ZERO) si queda parado encima/borde de la trampa, sale de ella
+	var stand_on_trap_res: Dictionary = steering.compute_move_velocity(
+		Vector3(0.3, 0.0, -2.5),
+		Vector3.ZERO,
+		5.0,
+		Vector3(5.0, 0.0, 0.0),
+		[],
+		{"center_blocked": false, "left_blocked": false, "right_blocked": false},
+		&"comp_haz",
+		true,
+		cfg,
+		hazards
+	)
+	var escape_vel: Vector3 = stand_on_trap_res["velocity"] as Vector3
+	assert_true(escape_vel.length() > 1.0, "idle companion actively steps off trap when overlapping hazard")
+
+	# 3. No salta sobre una valla si el punto de aterrizaje cae encima de pinchos
+	var vault_onto_trap: Dictionary = steering.compute_move_velocity(
+		Vector3(0.0, 0.0, -0.5),
+		Vector3(0.0, 0.0, -1.0),
+		5.0,
+		Vector3(0.0, 0.0, -8.0),
+		[],
+		{
+			"center_blocked": true, "left_blocked": false, "right_blocked": false,
+			"is_vaultable": true, "vault_landing_ok": true, "landing_free": true,
+			"landing_pos": Vector3(0.0, 0.0, -2.5), "barrier_top_y": 1.0
+		},
+		&"comp_haz",
+		true,
+		cfg,
+		hazards
+	)
+	assert_false(bool(vault_onto_trap["wants_vault"]), "suppresses vault when landing point overlaps spike trap")
+	assert_true((vault_onto_trap["velocity"] as Vector3).length() > 1.0, "falls back to detour velocity instead of freezing on suppressed vault")
 

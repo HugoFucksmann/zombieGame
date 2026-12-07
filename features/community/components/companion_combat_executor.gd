@@ -98,7 +98,7 @@ func load_catalogs() -> void:
 	melee_catalog = GameDataCatalog.load_melee_weapon_map()
 
 
-func tick_timers(char_id: StringName, delta: float) -> float:
+func tick_timers(_char_id: StringName, delta: float) -> float:
 	melee_cooldown = maxf(0.0, melee_cooldown - delta)
 	medkit_cooldown = maxf(0.0, medkit_cooldown - delta)
 	var swing_t: float = 0.0
@@ -108,12 +108,10 @@ func tick_timers(char_id: StringName, delta: float) -> float:
 
 	var cat_idx: int = get_ranged_category()
 	var eff_reload_mult: float = stats.get_reload_speed_mult(cat_idx)
-	var loaded: int = ranged_runtime.step_with_reserve(
-		delta, eff_reload_mult, reserve_ammo, stats.get_resolved_post_reload_shots()
-	)
-	if loaded >= 0 and ranged_data != null:
-		reserve_ammo -= loaded
-		EventBus.character_ammo_sync.emit(char_id, ranged_data.weapon_id, ranged_runtime.current_ammo, reserve_ammo)
+	if ranged_data != null:
+		ranged_runtime.step_with_reserve(
+			delta, eff_reload_mult, ranged_runtime.effective_magazine_size, stats.get_resolved_post_reload_shots()
+		)
 
 	return swing_t
 
@@ -125,9 +123,9 @@ func try_auto_medkit(char_id: StringName, current_hp: float, max_hp: float, conf
 
 
 func try_start_reload() -> bool:
-	if ranged_data == null or ranged_runtime.current_ammo > 0:
+	if ranged_data == null or ranged_runtime.current_ammo >= ranged_runtime.effective_magazine_size:
 		return false
-	return ranged_runtime.start_reload(reserve_ammo)
+	return ranged_runtime.start_reload(-1)
 
 
 func get_melee_range() -> float:
@@ -186,7 +184,6 @@ func perform_shot(
 	if ranged_data == null or not ranged_runtime.try_fire(true, true, 0.18, 0.5):
 		return false
 
-	EventBus.character_ammo_sync.emit(char_id, ranged_data.weapon_id, ranged_runtime.current_ammo, reserve_ammo)
 	EventBus.noise_emitted.emit(
 		shooter_pos,
 		ranged_runtime.effective_noise_radius * stats.get_effective_noise_mult(),

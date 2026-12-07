@@ -123,10 +123,12 @@ func find_nearest_door_id(world_pos: Vector3, max_dist: float = DOOR_INTERACT_RA
 func damage_structure(
 	structure_id: StringName,
 	amount: float,
-	_source_id: StringName = &""
+	source_id: StringName = &""
 ) -> Dictionary:
 	if not grid.structures.has(structure_id):
 		return {"valid": false, "destroyed": false}
+	if EntityTags.is_allied_actor_id(get_tree(), source_id):
+		return {"valid": false, "destroyed": false, "blocked_friendly_fire": true}
 	var current_rec: Dictionary = grid.get_structure(structure_id)
 	var piece: BasePieceData = grid.get_piece(current_rec.get("piece_id", &"") as StringName)
 	if piece != null and piece.is_door and bool(current_rec.get("is_open", false)):
@@ -201,7 +203,11 @@ func step_traps(delta: float) -> void:
 	var tree: SceneTree = get_tree()
 	if tree == null:
 		return
-	var zombie_nodes: Array[Node] = tree.get_nodes_in_group(EntityTags.GROUP_ZOMBIE)
+	var target_nodes: Array[Node] = []
+	for group_name: StringName in [EntityTags.GROUP_ZOMBIE, EntityTags.GROUP_PLAYER, EntityTags.GROUP_COMPANION]:
+		for node: Node in tree.get_nodes_in_group(group_name):
+			if node != null and is_instance_valid(node):
+				target_nodes.append(node)
 	var trap_ids: Array[StringName] = []
 	for sid_var: Variant in structures_3d.keys():
 		var node3d: BaseStructure3D = structures_3d[sid_var] as BaseStructure3D
@@ -212,7 +218,7 @@ func step_traps(delta: float) -> void:
 		var trap_node: BaseStructure3D = structures_3d.get(sid, null) as BaseStructure3D
 		if trap_node == null:
 			continue
-		var res: Dictionary = trap_node.step_trap(delta, zombie_nodes)
+		var res: Dictionary = trap_node.step_trap(delta, target_nodes)
 		var wear: float = float(res.get("total_wear", 0.0))
 		if wear > 0.0:
 			damage_structure(sid, wear, &"trap_wear")

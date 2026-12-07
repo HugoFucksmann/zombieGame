@@ -165,3 +165,37 @@ static func find_ground_y(
 	if not hit.is_empty():
 		return float((hit["position"] as Vector3).y)
 	return pos.y
+
+
+static func gather_nearby_hazards(
+	tree: SceneTree,
+	self_pos: Vector3,
+	max_range: float = 7.5
+) -> Array[Dictionary]:
+	var hazards: Array[Dictionary] = []
+	if tree == null:
+		return hazards
+	var max_sq: float = max_range * max_range
+	for n: Node in tree.get_nodes_in_group(EntityTags.GROUP_HAZARD_TRAP):
+		var hz := n as Node3D
+		if hz == null or not is_instance_valid(hz) or not hz.visible:
+			continue
+		var hpos: Vector3 = hz.global_position if hz.is_inside_tree() else hz.position
+		if absf(hpos.y - self_pos.y) > 1.25:
+			continue
+		if SimLod.flat_distance_sq(self_pos, hpos) > max_sq:
+			continue
+		hazards.append({
+			"pos": hpos,
+			"half_extent": float(hz.get_meta(EntityTags.META_HAZARD_HALF_EXTENT, 1.18)),
+			"radius": float(hz.get_meta(EntityTags.META_HAZARD_RADIUS, 1.62)),
+		})
+	return hazards
+
+
+static func is_point_in_hazard(
+	point: Vector3,
+	hazards: Array[Dictionary],
+	margin: float = 0.45
+) -> bool:
+	return SteeringNavUtils.is_point_in_hazards(point, hazards, margin)

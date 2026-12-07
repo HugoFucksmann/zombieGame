@@ -50,6 +50,8 @@ var _bound_events: Array[Array] = []
 var _last_flat_speed: float = 0.0
 var _is_sprinting_now: bool = false
 var _on_kill_boost_timer: float = 0.0
+var _slow_factor: float = 1.0
+var _slow_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -66,6 +68,7 @@ func _ready() -> void:
 	_bound_events = SignalBinder.bind([
 		[EventBus.damage_requested, _on_damage_requested],
 		[EventBus.character_healed, _on_character_healed],
+		[EventBus.entity_slow_requested, _on_entity_slow_requested],
 		[EventBus.character_effective_stats_updated, _on_effective_stats_updated],
 		[EventBus.character_loadout_updated, _on_loadout_updated],
 		[EventBus.kill_confirmed, _on_kill_confirmed],
@@ -109,6 +112,8 @@ func reset_after_load() -> void:
 	_last_flat_speed = 0.0
 	_is_sprinting_now = false
 	_on_kill_boost_timer = 0.0
+	_slow_factor = 1.0
+	_slow_timer = 0.0
 	_cached_threat = null
 	_cached_threat_id = &""
 	_mode_commit_timer = 0.0
@@ -163,6 +168,8 @@ func configure(
 	_last_flat_speed = 0.0
 	_is_sprinting_now = false
 	_on_kill_boost_timer = 0.0
+	_slow_factor = 1.0
+	_slow_timer = 0.0
 	if ai_state == CompanionStateMachine.AiState.DEAD:
 		ai_state = CompanionStateMachine.AiState.FOLLOW
 
@@ -192,6 +199,10 @@ func _physics_process(delta: float) -> void:
 	_mode_commit_timer = maxf(0.0, _mode_commit_timer - delta)
 	_ff_sidestep_timer = maxf(0.0, _ff_sidestep_timer - delta)
 	_on_kill_boost_timer = maxf(0.0, _on_kill_boost_timer - delta)
+	if _slow_timer > 0.0:
+		_slow_timer = maxf(0.0, _slow_timer - delta)
+		if _slow_timer <= 0.0:
+			_slow_factor = 1.0
 	var swing_t: float = _combat.tick_timers(char_id, delta)
 	_combat.try_auto_medkit(char_id, current_hp, max_hp, _ai_config)
 
@@ -237,7 +248,7 @@ func _evaluate_ai_and_friendly_fire(
 	var engage_range: float = float(band["engage_range"])
 	var ideal_dist: float = float(band["ideal_dist"])
 	var kite_enter: float = float(band["kite_enter_dist"])
-	var has_any_ammo: bool = _combat.ranged_data != null and (_combat.mag_ammo > 0 or _combat.reserve_ammo > 0 or _combat.is_reloading)
+	var has_any_ammo: bool = _combat.ranged_data != null
 	var scan_range: float = engage_range if has_any_ammo else minf(engage_range, _ai_config.melee_aggro_range)
 
 	_refresh_threat_target(space_state, exclude_rids, scan_range, delta)
@@ -249,6 +260,7 @@ func _evaluate_ai_and_friendly_fire(
 
 	var weapon_is_quiet: bool = _combat.is_quiet_weapon(_ai_config.quiet_weapon_noise_threshold)
 	var prev_state: CompanionStateMachine.AiState = ai_state
+	var effective_reserve: int = maxi(1, _combat.reserve_ammo) if _combat.ranged_data != null else 0
 	ai_state = CompanionStateMachine.resolve_next_state(
 		ai_state,
 		has_threat,
@@ -256,7 +268,7 @@ func _evaluate_ai_and_friendly_fire(
 		has_los,
 		_combat.ranged_data != null,
 		_combat.mag_ammo,
-		_combat.reserve_ammo,
+		effective_reserve,
 		_combat.is_reloading,
 		_combat.get_melee_range(),
 		kite_enter,
@@ -331,9 +343,9 @@ func _execute_combat_actions(space_state: PhysicsDirectSpaceState3D, eval: Dicti
 				var is_stationary: bool = _last_flat_speed <= STATIONARY_SPEED_THRESHOLD
 				if _combat.perform_shot(char_id, global_position, muzzle_pos, _cached_threat, space_state, get_rid(), _rng, is_stationary):
 					_visual_rig.trigger_shot_recoil(0.75)
-			elif _combat.mag_ammo <= 0 and not _combat.is_reloading and _combat.reserve_ammo > 0:
+			elif _combat.mag_ammo <= 0 and not _combat.is_reloading:
 				_combat.try_start_reload()
-	elif _combat.mag_ammo <= 0 and not _combat.is_reloading and _combat.reserve_ammo > 0 and CompanionStateMachine.can_move(ai_state):
+	elif _combat.ranged_data != null and _combat.mag_ammo < _combat.ranged_runtime.effective_magazine_size and not _combat.is_reloading and CompanionStateMachine.can_move(ai_state):
 		_combat.try_start_reload()
 	_set_aiming_emitted(is_actively_aiming)
 
@@ -349,7 +361,7 @@ func _step_tactical_navigation_and_motion(
 		(1.0 + _combat.stats.on_kill_mobility_boost)
 		if (_on_kill_boost_timer > 0.0 and _combat.stats.on_kill_mobility_boost > 0.0)
 		else 1.0
-	)
+	) * _slow_factor
 	var move_plan: Dictionary = CompanionTacticsLogic.compute_tactical_movement(
 		ai_state,
 		global_position,
@@ -373,8 +385,12 @@ func _step_tactical_navigation_and_motion(
 	is_crouching = bool(move_plan.get("is_crouching", false))
 	var plan_sprinting: bool = bool(move_plan.get("is_sprinting", false))
 	var formation_pos: Vector3 = _leader_node.global_position + (_leader_node.global_basis * formation_offset)
+	var hazards: Array[Dictionary] = CompanionObstacleSensor.gather_nearby_hazards(get_tree(), global_position)
 
 	if current_order != EntityTags.ORDER_HOLD and SimLod.flat_distance_sq(global_position, formation_pos) > _ai_config.emergency_teleport_dist * _ai_config.emergency_teleport_dist:
+		var leader_hazards: Array[Dictionary] = CompanionObstacleSensor.gather_nearby_hazards(get_tree(), _leader_node.global_position)
+		if CompanionObstacleSensor.is_point_in_hazard(formation_pos, leader_hazards, 0.50):
+			formation_pos = _pick_safe_teleport_pos(_leader_node.global_position, leader_hazards)
 		# Apoya al compañero en el suelo real bajo la formación (no flotando ni dentro de un obstáculo)
 		formation_pos.y = CompanionObstacleSensor.find_ground_y(space_state, formation_pos, exclude_rids)
 		global_position = formation_pos
@@ -397,21 +413,24 @@ func _step_tactical_navigation_and_motion(
 		_last_env_sensor,
 		char_id,
 		CompanionStateMachine.can_vault(ai_state),
-		_ai_config
+		_ai_config,
+		hazards
 	)
 
 	if bool(steer_res["wants_vault"]):
-		ai_state = CompanionStateMachine.AiState.VAULTING
-		collision_mask = 0
-		velocity = Vector3.ZERO
-		var vault_yaw: float = _steering.start_vault(
-			global_position,
-			_last_env_sensor["landing_pos"] as Vector3,
-			float(_last_env_sensor["barrier_top_y"]),
-			_ai_config
-		)
-		_visual_rig.set_yaw(vault_yaw)
-		return
+		var vault_land: Vector3 = _last_env_sensor["landing_pos"] as Vector3
+		if not CompanionObstacleSensor.is_point_in_hazard(vault_land, hazards, 0.45):
+			ai_state = CompanionStateMachine.AiState.VAULTING
+			collision_mask = 0
+			velocity = Vector3.ZERO
+			var vault_yaw: float = _steering.start_vault(
+				global_position,
+				vault_land,
+				float(_last_env_sensor["barrier_top_y"]),
+				_ai_config
+			)
+			_visual_rig.set_yaw(vault_yaw)
+			return
 
 	var target_vel: Vector3 = steer_res["velocity"] as Vector3
 	var damp_rate: float = 10.0 if target_vel.length_squared() > 0.01 else 12.0
@@ -542,6 +561,31 @@ func _set_aiming_emitted(active: bool) -> void:
 	var w_id: StringName = _combat.ranged_data.weapon_id if _combat.ranged_data != null else &""
 	var ret: int = int(_combat.ranged_data.reticle_type) if _combat.ranged_data != null else 0
 	EventBus.aim_state_changed.emit(char_id, active, w_id, ret)
+
+
+func _pick_safe_teleport_pos(leader_pos: Vector3, leader_hazards: Array[Dictionary]) -> Vector3:
+	var candidate_offsets: Array[Vector3] = [
+		Vector3(0.0, 0.0, 0.0),
+		Vector3(2.0, 0.0, 0.0),
+		Vector3(-2.0, 0.0, 0.0),
+		Vector3(0.0, 0.0, 2.0),
+		Vector3(0.0, 0.0, -2.0),
+		Vector3(2.2, 0.0, 2.2),
+		Vector3(-2.2, 0.0, 2.2),
+	]
+	for off: Vector3 in candidate_offsets:
+		var cand: Vector3 = leader_pos + off
+		if not CompanionObstacleSensor.is_point_in_hazard(cand, leader_hazards, 0.50):
+			return cand
+	return leader_pos
+
+
+func _on_entity_slow_requested(p_entity_id: StringName, slow_factor: float, duration_sec: float) -> void:
+	if is_dead or p_entity_id != char_id or duration_sec <= 0.0:
+		return
+	var clamped_factor: float = clampf(slow_factor, 0.15, 1.0)
+	_slow_factor = minf(_slow_factor, clamped_factor) if _slow_timer > 0.0 else clamped_factor
+	_slow_timer = maxf(_slow_timer, duration_sec)
 
 
 func _on_character_healed(target_id: StringName, heal_amount: float) -> void:

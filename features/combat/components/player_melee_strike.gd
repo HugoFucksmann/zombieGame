@@ -27,6 +27,8 @@ static func resolve_hits(
 		var collider: Object = hit_entry["collider"]
 		if collider == null or not collider.has_meta(EntityTags.META_ENTITY_ID):
 			continue
+		if collider is Node and (collider as Node).is_in_group(EntityTags.GROUP_BASE_STRUCTURE):
+			continue
 		var target_node: Node3D = collider as Node3D
 		if target_node == null:
 			continue

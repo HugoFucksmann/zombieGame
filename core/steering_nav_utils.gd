@@ -173,3 +173,95 @@ static func compute_vault_arc_position(
 	var base_y: float = lerpf(start_pos.y, end_pos.y, t)
 	var arc_lift: float = maxf(0.0, peak_y - base_y) * sin(t * PI)
 	return Vector3(xz.x, base_y + arc_lift, xz.z)
+
+
+static func compute_hazard_avoid_steer(
+	pos: Vector3,
+	flat_desired: Vector3,
+	hazards: Array[Dictionary],
+	preferred_turn_dir: float,
+	margin: float = 0.65,
+	lookahead: float = 2.20,
+	weight: float = 2.60
+) -> Dictionary:
+	var total_steer := Vector3.ZERO
+	var inside_or_edge: bool = false
+	var chosen_turn: float = preferred_turn_dir
+	if hazards.is_empty():
+		return {"steer": Vector3.ZERO, "inside_or_edge": false, "turn_dir": chosen_turn}
+
+	var has_desired: bool = flat_desired.length_squared() > 0.001
+	var fwd: Vector3 = flat_desired.normalized() if has_desired else Vector3.ZERO
+	var right_vec := Vector3(-fwd.z, 0.0, fwd.x) if has_desired else Vector3.RIGHT
+	var fallback_side: float = -1.0 if preferred_turn_dir < 0.0 else 1.0
+
+	for hz: Dictionary in hazards:
+		var hpos: Vector3 = hz.get("pos", Vector3.ZERO) as Vector3
+		var half_ext: float = maxf(0.25, float(hz.get("half_extent", 1.18)))
+		var pad_ext: float = half_ext + maxf(0.15, margin)
+		var dx: float = pos.x - hpos.x
+		var dz: float = pos.z - hpos.z
+		var ax: float = absf(dx)
+		var az: float = absf(dz)
+
+		# 1. Empuje directo si está dentro o rozando el borde de la trampa
+		if ax < pad_ext and az < pad_ext:
+			inside_or_edge = true
+			var pen_x: float = pad_ext - ax
+			var pen_z: float = pad_ext - az
+			var push_dir := Vector3.ZERO
+			if pen_x < pen_z:
+				push_dir = Vector3(1.0 if dx >= 0.0 else -1.0, 0.0, 0.0)
+			else:
+				push_dir = Vector3(0.0, 0.0, 1.0 if dz >= 0.0 else -1.0)
+			var urgency: float = clampf(maxf(pen_x, pen_z) / maxf(0.25, margin), 0.55, 1.65)
+			total_steer += push_dir * (weight * urgency)
+			continue
+
+		if not has_desired:
+			continue
+
+		# 2. Lookahead sobre el corredor de avance para rodear la trampa antes de pisarla
+		var rel_to_center := Vector3(hpos.x - pos.x, 0.0, hpos.z - pos.z)
+		var forward_proj: float = rel_to_center.dot(fwd)
+		var outer_reach: float = lookahead + pad_ext
+		if forward_proj <= -pad_ext * 0.35 or forward_proj >= outer_reach:
+			continue
+
+		# Muestreo rápido de 3 puntos hacia adelante contra el AABB ampliado
+		var hits_corridor: bool = false
+		for frac: float in [0.35, 0.70, 1.0]:
+			var probe: Vector3 = pos + fwd * (lookahead * frac)
+			if absf(probe.x - hpos.x) < pad_ext and absf(probe.z - hpos.z) < pad_ext:
+				hits_corridor = true
+				break
+		if not hits_corridor:
+			continue
+
+		var lateral_offset: float = rel_to_center.dot(right_vec)
+		var side_sign: float = (-1.0 if lateral_offset > 0.0 else 1.0) if absf(lateral_offset) > 0.12 else fallback_side
+		chosen_turn = side_sign
+		var proximity: float = clampf(1.0 - maxf(0.0, forward_proj - pad_ext) / maxf(0.4, lookahead), 0.35, 1.15)
+		total_steer += right_vec * (side_sign * weight * proximity)
+		total_steer -= fwd * (weight * 0.42 * proximity)
+
+	return {
+		"steer": total_steer,
+		"inside_or_edge": inside_or_edge,
+		"turn_dir": chosen_turn,
+	}
+
+
+static func is_point_in_hazards(
+	point: Vector3,
+	hazards: Array[Dictionary],
+	margin: float = 0.45
+) -> bool:
+	for hz: Dictionary in hazards:
+		var hpos: Vector3 = hz.get("pos", Vector3.ZERO) as Vector3
+		if absf(point.y - hpos.y) > 1.25:
+			continue
+		var half_ext: float = maxf(0.25, float(hz.get("half_extent", 1.18))) + maxf(0.0, margin)
+		if absf(point.x - hpos.x) <= half_ext and absf(point.z - hpos.z) <= half_ext:
+			return true
+	return false
