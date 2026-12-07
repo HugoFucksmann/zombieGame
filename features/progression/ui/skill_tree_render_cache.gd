@@ -24,10 +24,6 @@ var sub_ring_draw_states: Array[Dictionary] = []
 var edge_draw_states: Array[Dictionary] = []
 var screen_centers: Dictionary = {} # StringName -> Vector2
 
-var bg_circles: Array[Dictionary] = [] # {center, radius, is_major, min_zoom}
-var bg_major_segments: PackedVector2Array = PackedVector2Array()
-var bg_fine_segments: PackedVector2Array = PackedVector2Array()
-
 var _topo_tree: SkillTreeData
 var _topo_node_count: int = -1
 var _topo_version: int = 0
@@ -81,9 +77,6 @@ func sync_topology(tree: SkillTreeData) -> void:
 	edges.clear()
 	edge_by_key.clear()
 	section_labels.clear()
-	bg_circles.clear()
-	bg_major_segments = PackedVector2Array()
-	bg_fine_segments = PackedVector2Array()
 
 	if tree != null and tree.layout_config != null:
 		layout_config = tree.layout_config
@@ -175,8 +168,6 @@ func sync_topology(tree: SkillTreeData) -> void:
 			}
 			edges.append(edge_dict)
 			edge_by_key[key] = edge_dict
-
-	_build_ritual_backdrop_geometry()
 
 
 func sync_progression(prog: CharacterProgressionLogic) -> void:
@@ -406,164 +397,3 @@ static func _build_node_draw_state(node: SkillNodeData, st: Dictionary, icon_id:
 		"halo_col": halo_col,
 		"cap_col": cap_col,
 	}
-
-
-func _build_ritual_backdrop_geometry() -> void:
-	var cfg: SkillTreeLayoutConfig = layout_config if layout_config != null else SkillTreeLayoutConfig.get_default()
-	var rings: Array[float] = cfg.ring_radii
-	var start_rad: float = deg_to_rad(cfg.arm_start_deg)
-	var major_pts: Array[Vector2] = []
-	var fine_pts: Array[Vector2] = []
-
-	# 1. Sello central con hexagrama inscrito alineado a las 6 armas
-	if not rings.is_empty():
-		var r0: float = rings[0]
-		bg_circles.append({"center": Vector2.ZERO, "radius": r0 * 0.42, "is_major": true, "min_zoom": 0.0})
-		bg_circles.append({"center": Vector2.ZERO, "radius": r0 * 0.48, "is_major": false, "min_zoom": 0.18})
-		bg_circles.append({"center": Vector2.ZERO, "radius": r0 * 0.84, "is_major": true, "min_zoom": 0.0})
-		bg_circles.append({"center": Vector2.ZERO, "radius": r0 * 1.13, "is_major": false, "min_zoom": 0.18})
-		_append_star_polygon(major_pts, Vector2.ZERO, r0 * 0.84, 6, 2, start_rad)
-		_append_star_polygon(fine_pts, Vector2.ZERO, r0 * 0.48, 3, 1, start_rad)
-		_append_rune_band(fine_pts, Vector2.ZERO, r0 * 0.86, r0 * 0.98, 48, start_rad)
-
-	# 2. Bandas dobles concéntricas y marcas rúnicas en los anillos globales
-	for idx_r: int in rings.size():
-		var r_w: float = rings[idx_r]
-		bg_circles.append({"center": Vector2.ZERO, "radius": r_w - 11.0, "is_major": false, "min_zoom": 0.18})
-		bg_circles.append({"center": Vector2.ZERO, "radius": r_w + 11.0, "is_major": false, "min_zoom": 0.18})
-		var tick_count: int = clampi(int(roundf(r_w * 0.065)), 48, 120)
-		_append_rune_band(fine_pts, Vector2.ZERO, r_w - 8.5, r_w + 8.5, tick_count, start_rad + float(idx_r) * 0.17)
-
-	if not rings.is_empty():
-		var r_outer: float = rings[rings.size() - 1]
-		bg_circles.append({"center": Vector2.ZERO, "radius": r_outer + 42.0, "is_major": true, "min_zoom": 0.0})
-		bg_circles.append({"center": Vector2.ZERO, "radius": r_outer + 58.0, "is_major": false, "min_zoom": 0.16})
-		_append_tick_ring(major_pts, Vector2.ZERO, r_outer + 42.0, r_outer + 58.0, 24, start_rad)
-
-	# 3. Círculos alquímicos y estrellas inscritas para los 18 clusters y 6 sub-anillos
-	for cl_idx: int in clusters.size():
-		var cl: Dictionary = clusters[cl_idx]
-		var cc: Vector2 = cl["center"] as Vector2
-		var cr: float = float(cl["radius"])
-		var base_ang: float = cc.angle() if not cc.is_zero_approx() else 0.0
-		bg_circles.append({"center": cc, "radius": cr * 0.82, "is_major": true, "min_zoom": 0.16})
-		bg_circles.append({"center": cc, "radius": cr * 1.10, "is_major": false, "min_zoom": 0.18})
-		bg_circles.append({"center": cc, "radius": cr * 1.22, "is_major": false, "min_zoom": 0.22})
-		if cl_idx % 2 == 0:
-			_append_star_polygon(major_pts, cc, cr * 0.82, 6, 2, base_ang)
-		else:
-			_append_star_polygon(major_pts, cc, cr * 0.82, 5, 2, base_ang)
-		_append_rune_band(fine_pts, cc, cr * 1.11, cr * 1.20, 28, base_ang)
-
-	for sr: Dictionary in sub_rings:
-		var sc: Vector2 = sr["center"] as Vector2
-		var srad: float = float(sr["radius"])
-		var sang: float = sc.angle() if not sc.is_zero_approx() else 0.0
-		bg_circles.append({"center": sc, "radius": srad * 0.82, "is_major": false, "min_zoom": 0.20})
-		bg_circles.append({"center": sc, "radius": srad * 1.14, "is_major": false, "min_zoom": 0.22})
-		_append_star_polygon(fine_pts, sc, srad * 0.82, 3, 1, sang)
-		_append_star_polygon(fine_pts, sc, srad * 0.82, 3, 1, sang + PI)
-
-	# 4. Zócalos ornamentales exactos para cada uno de los 318 nodos
-	for node: SkillNodeData in nodes:
-		if node == null or node.skill_id == &"":
-			continue
-		var p: Vector2 = node.graph_pos
-		var wr: float = float(node_radii.get(node.skill_id, 15.0))
-		var base_a: float = p.angle() if not p.is_zero_approx() else start_rad
-		var is_special: bool = (node.node_scope == SkillNodeData.NodeScope.SPECIAL)
-		var has_cluster: bool = (node.cluster_id != &"")
-
-		if node.node_type == SkillNodeData.NodeType.KEYSTONE:
-			bg_circles.append({"center": p, "radius": wr + 8.0, "is_major": true, "min_zoom": 0.0})
-			bg_circles.append({"center": p, "radius": wr + 16.0, "is_major": true, "min_zoom": 0.0})
-			bg_circles.append({"center": p, "radius": wr + 24.0, "is_major": false, "min_zoom": 0.18})
-			_append_tick_ring(major_pts, p, wr + 8.0, wr + 33.0, 8, base_a)
-			_append_star_polygon(major_pts, p, wr + 24.0, 4, 1, base_a)
-			_append_star_polygon(fine_pts, p, wr + 24.0, 4, 1, base_a + PI * 0.25)
-		elif node.node_type == SkillNodeData.NodeType.CENTER:
-			bg_circles.append({"center": p, "radius": wr + 8.0, "is_major": true, "min_zoom": 0.0})
-			bg_circles.append({"center": p, "radius": wr + 16.0, "is_major": false, "min_zoom": 0.16})
-			_append_tick_ring(major_pts, p, wr + 8.0, wr + 24.0, 12, start_rad)
-		elif node.node_type == SkillNodeData.NodeType.START:
-			bg_circles.append({"center": p, "radius": wr + 7.0, "is_major": true, "min_zoom": 0.0})
-			bg_circles.append({"center": p, "radius": wr + 14.0, "is_major": false, "min_zoom": 0.18})
-			_append_tick_ring(major_pts, p, wr + 7.0, wr + 19.0, 6, base_a)
-		elif is_special and not has_cluster:
-			bg_circles.append({"center": p, "radius": wr + 6.5, "is_major": true, "min_zoom": 0.15})
-			bg_circles.append({"center": p, "radius": wr + 13.0, "is_major": false, "min_zoom": 0.20})
-			_append_tick_ring(major_pts, p, wr + 6.5, wr + 20.0, 4, base_a)
-			_append_star_polygon(fine_pts, p, wr + 13.0, 4, 1, base_a + PI * 0.25)
-		elif node.node_type == SkillNodeData.NodeType.NOTABLE or is_special:
-			bg_circles.append({"center": p, "radius": wr + 5.5, "is_major": true, "min_zoom": 0.20})
-			bg_circles.append({"center": p, "radius": wr + 10.0, "is_major": false, "min_zoom": 0.26})
-			_append_tick_ring(fine_pts, p, wr + 5.5, wr + 13.5, 4, base_a)
-		else:
-			bg_circles.append({"center": p, "radius": wr + 4.8, "is_major": false, "min_zoom": 0.25})
-			_append_tick_ring(fine_pts, p, wr + 4.8, wr + 9.5, 2, base_a)
-
-	bg_major_segments = PackedVector2Array(major_pts)
-	bg_fine_segments = PackedVector2Array(fine_pts)
-
-
-static func _append_star_polygon(pts: Array[Vector2], center: Vector2, radius: float, sides: int, step: int, angle_offset: float) -> void:
-	if sides < 3:
-		return
-	var step_ang: float = TAU / float(sides)
-	for i: int in sides:
-		var a1: float = angle_offset + float(i) * step_ang
-		var a2: float = angle_offset + float((i + step) % sides) * step_ang
-		pts.append(center + Vector2(cos(a1), sin(a1)) * radius)
-		pts.append(center + Vector2(cos(a2), sin(a2)) * radius)
-
-
-static func _append_tick_ring(pts: Array[Vector2], center: Vector2, r_in: float, r_out: float, count: int, angle_offset: float) -> void:
-	if count <= 0:
-		return
-	var step_ang: float = TAU / float(count)
-	for i: int in count:
-		var a: float = angle_offset + float(i) * step_ang
-		var dir := Vector2(cos(a), sin(a))
-		pts.append(center + dir * r_in)
-		pts.append(center + dir * r_out)
-
-
-static func _append_rune_band(pts: Array[Vector2], center: Vector2, r_in: float, r_out: float, count: int, angle_offset: float) -> void:
-	if count <= 0:
-		return
-	var step_ang: float = TAU / float(count)
-	var mid_r: float = (r_in + r_out) * 0.5
-	var half_span: float = (r_out - r_in) * 0.42
-	for i: int in count:
-		var a: float = angle_offset + float(i) * step_ang
-		var rad_dir := Vector2(cos(a), sin(a))
-		var tan_dir := Vector2(-rad_dir.y, rad_dir.x)
-		var c: Vector2 = center + rad_dir * mid_r
-		var kind: int = (i * 5 + 3) % 6
-		match kind:
-			0:
-				pts.append(c - rad_dir * half_span)
-				pts.append(c + rad_dir * half_span)
-			1:
-				pts.append(c - rad_dir * half_span - tan_dir * (half_span * 0.45))
-				pts.append(c + rad_dir * half_span + tan_dir * (half_span * 0.45))
-			2:
-				pts.append(c - rad_dir * half_span)
-				pts.append(c + rad_dir * half_span)
-				pts.append(c + rad_dir * half_span - tan_dir * (half_span * 0.55))
-				pts.append(c + rad_dir * half_span + tan_dir * (half_span * 0.55))
-			3:
-				pts.append(c - tan_dir * (half_span * 0.65))
-				pts.append(c + tan_dir * (half_span * 0.65))
-				pts.append(c - rad_dir * half_span)
-				pts.append(c + rad_dir * half_span)
-			4:
-				pts.append(c - rad_dir * half_span - tan_dir * (half_span * 0.5))
-				pts.append(c + rad_dir * half_span)
-				pts.append(c + rad_dir * half_span)
-				pts.append(c - rad_dir * half_span + tan_dir * (half_span * 0.5))
-			_:
-				pts.append(c - rad_dir * (half_span * 0.7) - tan_dir * (half_span * 0.35))
-				pts.append(c + rad_dir * (half_span * 0.7) - tan_dir * (half_span * 0.35))
-				pts.append(c - rad_dir * (half_span * 0.7) + tan_dir * (half_span * 0.35))
-				pts.append(c + rad_dir * (half_span * 0.7) + tan_dir * (half_span * 0.35))

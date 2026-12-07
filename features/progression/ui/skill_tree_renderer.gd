@@ -89,30 +89,6 @@ static func _draw_backdrop_and_guides(
 		canvas.draw_circle(origin, spot_r * frac, Color(spot_col.r, spot_col.g, spot_col.b, layer_a))
 	canvas.draw_circle(origin, spot_r * 0.45, SkillTreePalette.BG_CRIMSON_GLOW)
 
-	# Grabado ritual precalculado: círculos/zócalos con viewport culling
-	for bc: Dictionary in cache.bg_circles:
-		if zoom < float(bc["min_zoom"]):
-			continue
-		var c_px: Vector2 = origin + (bc["center"] as Vector2) * zoom
-		var r_px: float = float(bc["radius"]) * zoom
-		if c_px.x + r_px < -12.0 or c_px.x - r_px > vp_w + 12.0 or c_px.y + r_px < -12.0 or c_px.y - r_px > vp_h + 12.0:
-			continue
-		var is_major: bool = bool(bc["is_major"])
-		var segs: int = clampi(int(r_px * 0.28), 16, 84)
-		var col: Color = SkillTreePalette.BG_INK_MAJOR if is_major else SkillTreePalette.BG_INK_FINE
-		canvas.draw_arc(c_px, r_px, 0.0, TAU, segs, col, 1.3 if is_major else 1.0)
-		if is_major and zoom >= 0.28 and r_px >= 14.0:
-			canvas.draw_arc(c_px, r_px + 1.0, 0.0, TAU, segs, SkillTreePalette.BG_ETCH_LIGHT, 1.0)
-
-	# Trazos rectos, estrellas, hexagramas, runas y muescas de zócalo en 1-2 llamadas GPU
-	if not cache.bg_major_segments.is_empty() or not cache.bg_fine_segments.is_empty():
-		canvas.draw_set_transform(origin, 0.0, Vector2(zoom, zoom))
-		if not cache.bg_major_segments.is_empty():
-			canvas.draw_multiline(cache.bg_major_segments, SkillTreePalette.BG_INK_MAJOR, 1.35 / maxf(0.05, zoom))
-		if zoom >= 0.22 and not cache.bg_fine_segments.is_empty():
-			canvas.draw_multiline(cache.bg_fine_segments, SkillTreePalette.BG_INK_FINE, 1.05 / maxf(0.05, zoom))
-		canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
 	var ring_radii: Array[float] = cfg.ring_radii
 	var hex_radii: Array[float] = cfg.hex_ring_radii
 	for r_world: float in ring_radii:

@@ -5,40 +5,36 @@ extends RefCounted
 ## - Fondo gris pizarra con grabados rituales en tinta oscura y zócalos exactos por nodo.
 ## - Líneas activas en blanco marfil nítido, rutas alcanzables en plata y dormidas en acero.
 
-# Fondo gris pizarra atmosférico (no tan oscuro) y tintas de grabado ritual
-const BG_OBSIDIAN := Color(0.108, 0.114, 0.128, 1.0)
-const BG_SPOTLIGHT := Color(0.172, 0.178, 0.194, 1.0)
-const BG_CRIMSON_GLOW := Color(0.24, 0.06, 0.065, 0.065)
-
-const BG_INK_MAJOR := Color(0.050, 0.054, 0.064, 0.58)
-const BG_INK_FINE := Color(0.058, 0.062, 0.072, 0.42)
-const BG_ETCH_LIGHT := Color(0.28, 0.295, 0.325, 0.24)
+# Fondo gris pizarra atmosférico (no tan oscuro)
+const BG_OBSIDIAN := Color(0.086, 0.092, 0.106, 1.0)
+const BG_SPOTLIGHT := Color(0.148, 0.155, 0.172, 1.0)
+const BG_CRIMSON_GLOW := Color(0.22, 0.055, 0.060, 0.055)
 
 # Guías radiales y títulos de sección
-const GUIDE_HEX_RING_COLOR := Color(0.052, 0.056, 0.066, 0.48)
-const GUIDE_OUTER_RING_COLOR := Color(0.056, 0.060, 0.070, 0.34)
-const GUIDE_ARM_COLOR := Color(0.052, 0.056, 0.066, 0.36)
-const GUIDE_ACCENT_COLOR := Color(0.76, 0.19, 0.20, 0.55)
+const GUIDE_HEX_RING_COLOR := Color(0.58, 0.62, 0.70, 0.13)
+const GUIDE_OUTER_RING_COLOR := Color(0.48, 0.52, 0.60, 0.08)
+const GUIDE_ARM_COLOR := Color(0.52, 0.56, 0.64, 0.09)
+const GUIDE_ACCENT_COLOR := Color(0.84, 0.22, 0.22, 0.45)
 const SECTION_LABEL_COLOR := Color(0.88, 0.89, 0.92, 0.90)
 const SECTION_LABEL_SHADOW := Color(0.03, 0.035, 0.045, 0.80)
-const SECTION_SUB_LINE_COLOR := Color(0.055, 0.060, 0.070, 0.55)
+const SECTION_SUB_LINE_COLOR := Color(0.58, 0.60, 0.66, 0.30)
 
 # Sub-arcos de cluster
-const CLUSTER_ARC_IDLE_COLOR := Color(0.060, 0.065, 0.076, 0.45)
-const CLUSTER_ARC_BUYABLE_COLOR := Color(0.58, 0.60, 0.66, 0.42)
-const CLUSTER_ARC_OWNED_COLOR := Color(0.92, 0.93, 0.96, 0.62)
-const SUB_RING_ARC_IDLE_COLOR := Color(0.060, 0.065, 0.076, 0.36)
-const SUB_RING_ARC_BUYABLE_COLOR := Color(0.54, 0.56, 0.62, 0.34)
-const SUB_RING_ARC_OWNED_COLOR := Color(0.90, 0.91, 0.95, 0.50)
+const CLUSTER_ARC_IDLE_COLOR := Color(0.44, 0.47, 0.54, 0.20)
+const CLUSTER_ARC_BUYABLE_COLOR := Color(0.66, 0.68, 0.74, 0.30)
+const CLUSTER_ARC_OWNED_COLOR := Color(0.92, 0.93, 0.96, 0.50)
+const SUB_RING_ARC_IDLE_COLOR := Color(0.40, 0.42, 0.50, 0.15)
+const SUB_RING_ARC_BUYABLE_COLOR := Color(0.62, 0.64, 0.70, 0.24)
+const SUB_RING_ARC_OWNED_COLOR := Color(0.90, 0.91, 0.95, 0.38)
 
-# Conexiones entre nodos (blanco marfil en activas, plata discreta en disponibles, acero sobre tinta en dormidas)
-const EDGE_DEFAULT_COLOR := Color(0.32, 0.34, 0.38, 0.86)
+# Conexiones entre nodos (blanco marfil en activas, plata discreta en disponibles)
+const EDGE_DEFAULT_COLOR := Color(0.28, 0.30, 0.35, 0.84)
 const EDGE_OWNED_COLOR := Color(0.95, 0.96, 0.99, 0.98)
-const EDGE_BUYABLE_COLOR := Color(0.62, 0.65, 0.72, 0.88)
+const EDGE_BUYABLE_COLOR := Color(0.62, 0.65, 0.72, 0.86)
 const EDGE_BLOCKED_ACTIVE_COLOR := Color(0.58, 0.26, 0.26, 0.82)
 const EDGE_BLOCKED_COLOR := Color(0.32, 0.19, 0.20, 0.68)
 const EDGE_KEYSTONE_COLOR := Color(0.46, 0.48, 0.54, 0.86)
-const EDGE_SHADOW_COLOR := Color(0.038, 0.042, 0.052, 0.92)
+const EDGE_SHADOW_COLOR := Color(0.032, 0.036, 0.045, 0.92)
 
 # Profundidad y brillo metálico de medallones
 const NODE_SOCKET_SHADOW := Color(0.036, 0.040, 0.050, 0.92)
