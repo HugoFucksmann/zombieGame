@@ -89,6 +89,7 @@ func _ready() -> void:
 	_save.register_section(&"zombies", Callable(_zombies, "export_state"), Callable(_zombies, "import_state"), 40)
 	_save.register_section(&"world", Callable(_world_atmosphere, "export_state"), Callable(_world_atmosphere, "import_state"), 50)
 	_save.summary_provider = Callable(self, "_build_save_summary")
+	_save.can_autosave_provider = Callable(self, "_can_autosave")
 
 	_ui = SandboxUiCoordinator.new()
 	_ui.name = "SandboxUiCoordinator"
@@ -109,6 +110,7 @@ func _on_main_character_confirmed(display_name: String, skin_id: StringName, rol
 	if _save != null:
 		_save.playtime_sec = 0.0
 		_save.tracking_playtime = true
+		_save.autosave.reset(1)
 	if _world_atmosphere != null:
 		_world_atmosphere.reset_cycle()
 
@@ -155,11 +157,23 @@ func _seed_starter_base_stash() -> void:
 			_community.base_stash.add_item(inst, tmpls)
 
 
+func _can_autosave() -> bool:
+	if _community == null or _community.roster.get_alive_count() <= 0:
+		return false
+	if _ui != null and _ui.is_game_over_visible():
+		return false
+	return true
+
+
 func _build_save_summary() -> Dictionary:
 	var active_rec: Dictionary = _community.roster.members.get(_community.roster.active_char_id, {})
 	var active_prog: CharacterProgressionLogic = _progression.get_profile(_community.roster.active_char_id)
+	var day_num: int = 1
+	if _world_atmosphere != null and _world_atmosphere.logic != null:
+		day_num = maxi(1, _world_atmosphere.logic.day_count)
 	return {
 		"active_name": str(active_rec.get("name", "Superviviente")),
 		"alive_count": _community.roster.get_alive_count(),
 		"level": active_prog.level if active_prog != null else 1,
+		"day": day_num,
 	}

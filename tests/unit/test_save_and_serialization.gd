@@ -14,6 +14,8 @@ func run() -> void:
 	_test_save_envelope_and_repository_backup_recovery()
 	_test_save_service_priority_order_and_reset()
 	_test_rejects_v1_save_without_modifying_file()
+	_test_autosave_logic_and_multislot_repository()
+	_test_save_service_autosave_interval_and_day_change()
 
 
 func _json_roundtrip(payload: Dictionary) -> Dictionary:
@@ -360,3 +362,133 @@ func _test_rejects_v1_save_without_modifying_file() -> void:
 	svc.free()
 	repo.delete_slot("legacy_v1")
 	DirAccess.remove_absolute(TEST_SAVE_DIR)
+
+
+func _test_autosave_logic_and_multislot_repository() -> void:
+	var logic := SaveAutosaveLogic.new()
+	logic.interval_sec = 180.0
+	logic.min_cooldown_sec = 15.0
+
+	assert_false(logic.step(90.0, true), "does not trigger autosave before interval")
+	assert_true(logic.step(95.0, false), "clamps elapsed to interval when blocked")
+	assert_false(logic.step(0.0, false), "zero delta does not trigger")
+	# Still blocked:
+	assert_false(logic.step(1.0, false), "blocked when can_autosave is false")
+	# Becomes safe again:
+	assert_true(logic.step(0.1, true), "fires immediately once can_autosave becomes true")
+	logic.mark_autosaved()
+	assert_near(logic.elapsed_since_autosave, 0.0, 0.001, "mark_autosaved resets timer")
+
+	# Day change cooldown guard:
+	assert_false(logic.on_day_changed(1, true), "same day does not trigger autosave")
+	assert_false(logic.on_day_changed(2, true), "day change within min cooldown is skipped")
+	assert_true(logic.step(20.0, true) == false, "20s elapsed stays below 180s interval")
+	assert_true(logic.on_day_changed(3, true), "day change after min cooldown triggers autosave")
+	assert_eq(SaveAutosaveLogic.get_slot_display_name("autosave"), "AUTOGUARDADO", "formats autosave display label")
+	assert_eq(SaveAutosaveLogic.get_slot_display_name("slot_2"), "RANURA 2", "formats manual slot display label")
+
+	var repo := SaveRepositoryLogic.new(TEST_SAVE_DIR)
+	for s: String in ["autosave", "quicksave", "slot_1", "slot_2"]:
+		repo.delete_slot(s)
+
+	var env_a := SaveEnvelopeLogic.create_envelope({"test": {"v": 1}}, {"active_name": "A", "day": 1}, 10.0)
+	env_a["saved_at_unix"] = 1000
+	var env_b := SaveEnvelopeLogic.create_envelope({"test": {"v": 2}}, {"active_name": "B", "day": 2}, 25.0)
+	env_b["saved_at_unix"] = 2000
+	var env_c := SaveEnvelopeLogic.create_envelope({"test": {"v": 3}}, {"active_name": "C", "day": 3}, 40.0)
+	env_c["saved_at_unix"] = 1500
+
+	assert_true(bool(repo.save_slot("slot_1", env_a)["ok"]), "saves slot_1")
+	assert_true(bool(repo.save_slot("autosave", env_b)["ok"]), "saves autosave")
+	assert_true(bool(repo.save_slot("quicksave", env_c)["ok"]), "saves quicksave")
+
+	var latest: Dictionary = repo.get_latest_slot()
+	assert_eq(str(latest.get("slot_name", "")), "autosave", "get_latest_slot returns newest valid save")
+
+	var inspected: Array[Dictionary] = repo.inspect_slots(["autosave", "quicksave", "slot_1", "slot_2"])
+	assert_eq(inspected.size(), 4, "inspect_slots preserves requested order")
+	assert_true(bool(inspected[0]["ok"]), "autosave slot valid")
+	assert_eq(int(inspected[0]["summary"]["day"]), 2, "inspect_slot preserves day summary")
+	assert_false(bool(inspected[3]["exists"]), "empty slot_2 reports exists=false")
+
+	# Corrupt slot_1 primary after overwriting so list_slots recovers from .bak
+	var env_a2 := SaveEnvelopeLogic.create_envelope({"test": {"v": 9}}, {"active_name": "A2", "day": 1}, 12.0)
+	env_a2["saved_at_unix"] = 1100
+	assert_true(bool(repo.save_slot("slot_1", env_a2)["ok"]), "overwrites slot_1 creating backup")
+	var corrupt_f: FileAccess = FileAccess.open(repo.get_slot_path("slot_1"), FileAccess.WRITE)
+	corrupt_f.store_string("{corrupt")
+	corrupt_f.close()
+	var listed: Array[Dictionary] = repo.list_slots()
+	assert_eq(listed.size(), 3, "list_slots still finds all 3 valid slots via .bak fallback")
+
+	for s: String in ["autosave", "quicksave", "slot_1", "slot_2"]:
+		repo.delete_slot(s)
+	DirAccess.remove_absolute(TEST_SAVE_DIR)
+
+
+func _test_save_service_autosave_interval_and_day_change() -> void:
+	var base_time_conns: int = EventBus.get_signal_connection_list(&"world_time_updated").size()
+	var root := Node3D.new()
+	root.name = "TestSaveAutoRoot"
+	root.process_mode = Node.PROCESS_MODE_DISABLED
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		tree.root.add_child(root)
+
+	var svc := SaveService.new()
+	svc.repository = SaveRepositoryLogic.new(TEST_SAVE_DIR)
+	svc.repository.delete_slot("autosave")
+	svc.repository.delete_slot("slot_1")
+	svc.autosave_interval_sec = 30.0
+	svc.autosave.min_cooldown_sec = 5.0
+	var allow_auto: bool = false
+	svc.can_autosave_provider = func() -> bool:
+		return allow_auto
+
+	var saved_state: Dictionary = {"day": 1}
+	svc.register_section(
+		&"world",
+		func() -> Dictionary: return saved_state.duplicate(),
+		func(d: Dictionary) -> void:
+			saved_state = d.duplicate()
+			EventBus.world_time_updated.emit(6.0, &"dawn", int(d.get("day", 1))),
+		50
+	)
+	root.add_child(svc)
+
+	svc.tracking_playtime = true
+	svc._process(35.0)
+	assert_false(svc.has_save("autosave"), "does not autosave while can_autosave_provider returns false")
+
+	allow_auto = true
+	svc._process(1.0)
+	assert_true(svc.has_save("autosave"), "triggers interval autosave once safe")
+
+	# Day change triggers autosave after cooldown
+	svc.repository.delete_slot("autosave")
+	svc._process(6.0)
+	saved_state["day"] = 2
+	EventBus.world_time_updated.emit(6.0, &"dawn", 2)
+	assert_true(svc.has_save("autosave"), "triggers autosave on day change after cooldown")
+
+	# Loading a Day 4 manual save must sync day without firing spurious autosave during load
+	assert_true(svc.save_game("slot_1"), "saves manual slot_1")
+	svc.repository.delete_slot("autosave")
+	saved_state["day"] = 4
+	assert_true(svc.save_game("slot_1"), "updates slot_1 to day 4")
+	assert_true(svc.load_game("slot_1"), "loads manual slot_1")
+	assert_false(svc.has_save("autosave"), "loading day 4 save does not fire spurious day-change autosave")
+	assert_eq(svc.autosave.last_recorded_day, 4, "syncs autosave day counter from loaded world")
+
+	if root.get_parent() != null:
+		root.get_parent().remove_child(root)
+	root.free()
+	svc.repository.delete_slot("autosave")
+	svc.repository.delete_slot("slot_1")
+	DirAccess.remove_absolute(TEST_SAVE_DIR)
+
+	assert_eq(
+		EventBus.get_signal_connection_list(&"world_time_updated").size(),
+		base_time_conns,
+		"SaveService _exit_tree leaves zero leaked EventBus connections"
+	)

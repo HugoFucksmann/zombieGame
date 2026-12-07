@@ -7,6 +7,8 @@ extends Control
 signal resume_requested()
 signal quick_save_requested()
 signal quick_load_requested()
+signal save_slots_requested()
+signal load_slots_requested()
 signal options_requested()
 signal restart_requested()
 signal main_menu_requested()
@@ -15,6 +17,8 @@ signal quit_requested()
 var _resume_btn: UiHorrorMenuButton
 var _save_btn: UiHorrorMenuButton
 var _load_btn: UiHorrorMenuButton
+var _save_slots_btn: UiHorrorMenuButton
+var _load_slots_btn: UiHorrorMenuButton
 var _options_btn: UiHorrorMenuButton
 var _restart_btn: UiHorrorMenuButton
 var _main_menu_btn: UiHorrorMenuButton
@@ -60,6 +64,8 @@ func _rewire_focus() -> void:
 		_resume_btn,
 		_save_btn,
 		_load_btn,
+		_save_slots_btn,
+		_load_slots_btn,
 		_options_btn,
 		_restart_btn,
 		_main_menu_btn,
@@ -94,14 +100,14 @@ func _build_ui() -> void:
 	margin.anchor_right = 0.40
 	margin.anchor_bottom = 1.0
 	margin.add_theme_constant_override("margin_left", 72)
-	margin.add_theme_constant_override("margin_top", 60)
+	margin.add_theme_constant_override("margin_top", 48)
 	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_bottom", 36)
+	margin.add_theme_constant_override("margin_bottom", 32)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(margin)
 
 	var root_v := VBoxContainer.new()
-	root_v.add_theme_constant_override("separation", 16)
+	root_v.add_theme_constant_override("separation", 14)
 	root_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(root_v)
 
@@ -112,26 +118,34 @@ func _build_ui() -> void:
 
 	var top_sp := Control.new()
 	top_sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	top_sp.size_flags_stretch_ratio = 0.40
+	top_sp.size_flags_stretch_ratio = 0.30
 	top_sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_v.add_child(top_sp)
 
 	var nav_v := VBoxContainer.new()
 	nav_v.custom_minimum_size = Vector2(320.0, 0.0)
-	nav_v.add_theme_constant_override("separation", 4)
+	nav_v.add_theme_constant_override("separation", 3)
 	root_v.add_child(nav_v)
 
-	_resume_btn = UiHorrorMenuButton.new("REANUDAR", &"action_continue", true, "ESC", 48.0)
+	_resume_btn = UiHorrorMenuButton.new("REANUDAR", &"action_continue", true, "ESC", 46.0)
 	_resume_btn.pressed.connect(func() -> void: resume_requested.emit())
 	nav_v.add_child(_resume_btn)
 
-	_save_btn = UiHorrorMenuButton.new("GUARDAR", &"action_save", false, "F5", 42.0)
+	_save_btn = UiHorrorMenuButton.new("GUARDADO RÁPIDO", &"action_save", false, "F5", 38.0)
 	_save_btn.pressed.connect(func() -> void: quick_save_requested.emit())
 	nav_v.add_child(_save_btn)
 
-	_load_btn = UiHorrorMenuButton.new("CARGAR", &"action_load", false, "F9", 42.0)
+	_load_btn = UiHorrorMenuButton.new("CARGA RÁPIDA", &"action_load", false, "F9", 38.0)
 	_load_btn.pressed.connect(func() -> void: quick_load_requested.emit())
 	nav_v.add_child(_load_btn)
+
+	_save_slots_btn = UiHorrorMenuButton.new("GUARDAR PARTIDA...", &"action_save", false, "", 38.0)
+	_save_slots_btn.pressed.connect(func() -> void: save_slots_requested.emit())
+	nav_v.add_child(_save_slots_btn)
+
+	_load_slots_btn = UiHorrorMenuButton.new("CARGAR PARTIDA...", &"action_load", false, "", 38.0)
+	_load_slots_btn.pressed.connect(func() -> void: load_slots_requested.emit())
+	nav_v.add_child(_load_slots_btn)
 
 	_save_chip = HBoxContainer.new()
 	_save_chip.add_theme_constant_override("separation", 8)
@@ -157,21 +171,21 @@ func _build_ui() -> void:
 	_save_info_label.modulate = UiPalette.TEXT_SECONDARY
 	_save_chip.add_child(_save_info_label)
 
-	_options_btn = UiHorrorMenuButton.new("OPCIONES", &"action_options", false, "", 42.0)
+	_options_btn = UiHorrorMenuButton.new("OPCIONES", &"action_options", false, "", 38.0)
 	_options_btn.pressed.connect(func() -> void: options_requested.emit())
 	nav_v.add_child(_options_btn)
 
 	nav_v.add_child(UiChrome.make_divider_rule(0.18, Color.WHITE))
 
-	_restart_btn = UiHorrorMenuButton.new("REINICIAR", &"action_restart", false, "", 40.0)
+	_restart_btn = UiHorrorMenuButton.new("REINICIAR", &"action_restart", false, "", 38.0)
 	_restart_btn.pressed.connect(func() -> void: restart_requested.emit())
 	nav_v.add_child(_restart_btn)
 
-	_main_menu_btn = UiHorrorMenuButton.new("MENÚ PRINCIPAL", &"action_home", false, "", 40.0)
+	_main_menu_btn = UiHorrorMenuButton.new("MENÚ PRINCIPAL", &"action_home", false, "", 38.0)
 	_main_menu_btn.pressed.connect(func() -> void: main_menu_requested.emit())
 	nav_v.add_child(_main_menu_btn)
 
-	_quit_btn = UiHorrorMenuButton.new("SALIR", &"action_quit", false, "", 40.0)
+	_quit_btn = UiHorrorMenuButton.new("SALIR", &"action_quit", false, "", 38.0)
 	_quit_btn.pressed.connect(func() -> void: quit_requested.emit())
 	nav_v.add_child(_quit_btn)
 
@@ -194,9 +208,11 @@ func _build_ui() -> void:
 	]))
 
 
-func set_load_available(available: bool, note_text: String = "", summary_text: String = "") -> void:
+func set_load_available(available: bool, note_text: String = "", summary_text: String = "", has_any_save: bool = false) -> void:
 	if _load_btn != null:
 		_load_btn.disabled = not available
+	if _load_slots_btn != null:
+		_load_slots_btn.disabled = not (available or has_any_save)
 	if _save_chip != null and _save_info_label != null and _save_dot != null:
 		var clean_sum: String = summary_text.strip_edges()
 		_save_chip.visible = not clean_sum.is_empty()

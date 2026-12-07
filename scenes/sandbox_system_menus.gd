@@ -13,6 +13,9 @@ const CONFIRM_RESTART: StringName = &"restart_match"
 const CONFIRM_MAIN_MENU: StringName = &"return_main_menu"
 const CONFIRM_QUIT: StringName = &"quit_app"
 const CONFIRM_DISCARD_OPTIONS: StringName = &"discard_options"
+const CONFIRM_OVERWRITE_SLOT: StringName = &"overwrite_save_slot"
+const CONFIRM_LOAD_SLOT: StringName = &"load_save_slot"
+const CONFIRM_DELETE_SLOT: StringName = &"delete_save_slot"
 
 var _save: SaveService
 var _menu_router: MenuRouter
@@ -25,11 +28,14 @@ var _main_menu_panel: MainMenuPanel
 var _creator_panel: CharacterCreatorPanel
 var _game_over_panel: GameOverPanel
 var _options_panel: OptionsMenuPanel
+var _save_slots_modal: SaveSlotsModal
 var _confirm_modal: ConfirmDialogModal
 
 var _current_day: int = 1
 var _zombies_killed: int = 0
 var _survivors_lost: int = 0
+var _pending_slot_name: String = ""
+var _latest_valid_slot: String = SaveAutosaveLogic.SLOT_QUICKSAVE
 
 
 func _init() -> void:
@@ -71,11 +77,17 @@ func set_initial_settings(cfg: Dictionary) -> void:
 func is_blocking_input() -> bool:
 	var confirm_open: bool = _confirm_modal != null and _confirm_modal.visible
 	var options_open: bool = _options_panel != null and _options_panel.visible
-	return confirm_open or options_open
+	var slots_open: bool = _save_slots_modal != null and _save_slots_modal.visible
+	return confirm_open or options_open or slots_open
 
 
 func is_game_over_visible() -> bool:
 	return _game_over_panel != null and _game_over_panel.visible
+
+
+func load_latest_save() -> void:
+	if _save != null:
+		_save.load_game(_latest_valid_slot)
 
 
 func handle_pre_game_input(event: InputEvent) -> bool:
@@ -93,11 +105,14 @@ func hide_all_modals() -> void:
 		_creator_panel.visible = false
 	if _options_panel != null:
 		_options_panel.close_immediately()
+	if _save_slots_modal != null:
+		_save_slots_modal.close_silent()
 	if _confirm_modal != null:
 		_confirm_modal.close_silent()
 	if _game_over_panel != null:
 		_game_over_panel.clear_load_error()
 		_game_over_panel.visible = false
+	_pending_slot_name = ""
 
 
 func _format_save_summary(info_res: Dictionary) -> String:
@@ -107,36 +122,84 @@ func _format_save_summary(info_res: Dictionary) -> String:
 		return ""
 	var lvl: int = int(s.get("level", 1))
 	var alive: int = int(s.get("alive_count", 0))
-	return "%s Nv.%d · %d sup." % [aname, lvl, alive]
+	var day_num: int = int(s.get("day", 1))
+	return "%s Nv.%d · %d sup. · Día %d" % [aname, lvl, alive, day_num]
+
+
+func _build_slots_view_data() -> Array[Dictionary]:
+	if _save == null:
+		return []
+	var raw_slots: Array[Dictionary] = _save.inspect_known_slots(SaveAutosaveLogic.STANDARD_SLOTS)
+	var out: Array[Dictionary] = []
+	for info: Dictionary in raw_slots:
+		var row: Dictionary = info.duplicate(true)
+		var sname: String = str(row.get("slot_name", ""))
+		row["display_name"] = SaveAutosaveLogic.get_slot_display_name(sname)
+		row["is_autosave"] = SaveAutosaveLogic.is_autosave_slot(sname)
+		out.append(row)
+	return out
+
+
+func _find_first_incompatible_error() -> String:
+	if _save == null:
+		return ""
+	for info: Dictionary in _save.inspect_known_slots(SaveAutosaveLogic.STANDARD_SLOTS):
+		if bool(info.get("exists", false)) and not bool(info.get("ok", false)):
+			return str(info.get("error", "Partida guardada incompatible."))
+	return ""
+
+
+func _has_any_slot_on_disk() -> bool:
+	if _save == null:
+		return false
+	if not _save.list_saves().is_empty():
+		return true
+	for info: Dictionary in _save.inspect_known_slots(SaveAutosaveLogic.STANDARD_SLOTS):
+		if bool(info.get("exists", false)):
+			return true
+	return false
 
 
 func update_main_menu_continue_state() -> void:
 	if _main_menu_panel == null or _save == null:
 		return
-	var info_res: Dictionary = _save.inspect_save("quicksave")
-	if not bool(info_res.get("exists", false)):
-		_main_menu_panel.clear_save_error()
-		_main_menu_panel.set_continue_available(false)
+	var latest: Dictionary = _save.get_latest_save()
+	var any_slot: bool = _has_any_slot_on_disk()
+	if not latest.is_empty():
+		_latest_valid_slot = str(latest.get("slot_name", SaveAutosaveLogic.SLOT_QUICKSAVE))
+		var slot_lbl: String = SaveAutosaveLogic.get_slot_display_name(_latest_valid_slot)
+		var sum_txt: String = _format_save_summary(latest)
+		var chip_txt: String = "%s · %s" % [sum_txt, slot_lbl] if not sum_txt.is_empty() else slot_lbl
+		_main_menu_panel.set_continue_available(true, chip_txt)
+		_main_menu_panel.set_load_menu_available(true)
 		return
-	if not bool(info_res.get("ok", false)):
-		_main_menu_panel.set_continue_incompatible(str(info_res.get("error", "Partida guardada incompatible.")))
+
+	_latest_valid_slot = SaveAutosaveLogic.SLOT_QUICKSAVE
+	var incomp_err: String = _find_first_incompatible_error()
+	if not incomp_err.is_empty():
+		_main_menu_panel.set_continue_incompatible(incomp_err)
+		_main_menu_panel.set_load_menu_available(any_slot)
 		return
-	_main_menu_panel.set_continue_available(true, _format_save_summary(info_res))
+
+	_main_menu_panel.clear_save_error()
+	_main_menu_panel.set_continue_available(false)
+	_main_menu_panel.set_load_menu_available(any_slot)
 
 
 func refresh_pause_load_state(note_text: String = "") -> void:
 	if _pause_panel == null or _save == null:
 		return
-	var info: Dictionary = _save.inspect_save("quicksave")
+	var info: Dictionary = _save.inspect_save(SaveAutosaveLogic.SLOT_QUICKSAVE)
 	var exists: bool = bool(info.get("exists", false))
 	var ok: bool = exists and bool(info.get("ok", false))
+	var has_any: bool = not _save.list_saves().is_empty()
 	var summary_txt: String = "Sin guardado rápido"
 	if ok:
 		var formatted: String = _format_save_summary(info)
-		summary_txt = "Guardado: %s" % formatted if not formatted.is_empty() else "Guardado disponible"
+		summary_txt = "Rápido: %s" % formatted if not formatted.is_empty() else "Guardado rápido disponible"
 	elif exists:
-		summary_txt = "Guardado incompatible"
-	_pause_panel.set_load_available(ok, note_text, summary_txt)
+		summary_txt = "Guardado rápido incompatible"
+	_pause_panel.set_load_available(ok, note_text, summary_txt, has_any)
 
 
 func show_game_over() -> void:
@@ -144,20 +207,30 @@ func show_game_over() -> void:
 		return
 	var playtime: float = _save.playtime_sec if _save != null else 0.0
 	_game_over_panel.set_run_summary(_current_day, playtime, _zombies_killed, _survivors_lost)
-	var save_info: Dictionary = _save.inspect_save("quicksave") if _save != null else {"exists": false, "ok": false, "error": ""}
-	if bool(save_info.get("exists", false)):
-		if bool(save_info.get("ok", false)):
-			_game_over_panel.set_load_available(true)
-		else:
-			_game_over_panel.set_load_incompatible(str(save_info.get("error", "Partida guardada incompatible.")))
+	var all_valid: Array[Dictionary] = _save.list_saves() if _save != null else []
+	var latest: Dictionary = _save.get_latest_save() if _save != null else {}
+	if not latest.is_empty():
+		_latest_valid_slot = str(latest.get("slot_name", SaveAutosaveLogic.SLOT_QUICKSAVE))
+		_game_over_panel.set_load_available(
+			true,
+			SaveAutosaveLogic.get_slot_display_name(_latest_valid_slot),
+			all_valid.size() > 1
+		)
 	else:
-		_game_over_panel.clear_load_error()
-		_game_over_panel.set_load_available(false)
+		_latest_valid_slot = SaveAutosaveLogic.SLOT_QUICKSAVE
+		var incomp_err: String = _find_first_incompatible_error()
+		if not incomp_err.is_empty():
+			_game_over_panel.set_load_incompatible(incomp_err)
+		else:
+			_game_over_panel.clear_load_error()
+			_game_over_panel.set_load_available(false)
 	_game_over_panel.visible = true
 
 
 func handle_load_game_completed(success: bool, message: String) -> void:
 	if not success:
+		if _save_slots_modal != null and _save_slots_modal.visible:
+			_save_slots_modal.show_error(message)
 		if _main_menu_panel != null and _main_menu_panel.visible:
 			_main_menu_panel.show_save_error(message)
 		if _game_over_panel != null and _game_over_panel.visible:
@@ -200,6 +273,9 @@ func _build_modal_layers() -> void:
 	_options_panel = OptionsMenuPanel.new()
 	_overlay_modal_layer.add_child(_options_panel)
 
+	_save_slots_modal = SaveSlotsModal.new()
+	_overlay_modal_layer.add_child(_save_slots_modal)
+
 	_confirm_modal = ConfirmDialogModal.new()
 	_overlay_modal_layer.add_child(_confirm_modal)
 
@@ -211,8 +287,10 @@ func _wire_signals() -> void:
 	EventBus.world_state_reset.connect(_on_world_state_reset)
 
 	_main_menu_panel.continue_requested.connect(func() -> void:
-		if _save != null:
-			_save.load_game("quicksave")
+		load_latest_save()
+	)
+	_main_menu_panel.load_game_requested.connect(func() -> void:
+		_open_save_slots(SaveSlotsModal.Mode.LOAD)
 	)
 	_main_menu_panel.new_game_requested.connect(func() -> void:
 		_creator_panel.modulate.a = 1.0
@@ -248,15 +326,21 @@ func _wire_signals() -> void:
 		)
 		_pause_panel.quick_save_requested.connect(func() -> void:
 			if _save != null:
-				if _save.save_game("quicksave"):
-					refresh_pause_load_state("Partida guardada")
+				if _save.save_game(SaveAutosaveLogic.SLOT_QUICKSAVE):
+					refresh_pause_load_state("Guardado rápido listo")
 				else:
 					refresh_pause_load_state()
 					_pause_panel.show_load_error("Error al guardar")
 		)
 		_pause_panel.quick_load_requested.connect(func() -> void:
 			if _save != null:
-				_save.load_game("quicksave")
+				_save.load_game(SaveAutosaveLogic.SLOT_QUICKSAVE)
+		)
+		_pause_panel.save_slots_requested.connect(func() -> void:
+			_open_save_slots(SaveSlotsModal.Mode.SAVE)
+		)
+		_pause_panel.load_slots_requested.connect(func() -> void:
+			_open_save_slots(SaveSlotsModal.Mode.LOAD)
 		)
 		_pause_panel.options_requested.connect(func() -> void:
 			_options_panel.open_options()
@@ -293,13 +377,20 @@ func _wire_signals() -> void:
 		)
 
 	_game_over_panel.load_save_requested.connect(func() -> void:
-		if _save != null:
-			_save.load_game("quicksave")
+		load_latest_save()
+	)
+	_game_over_panel.load_slots_requested.connect(func() -> void:
+		_open_save_slots(SaveSlotsModal.Mode.LOAD)
 	)
 	_game_over_panel.main_menu_requested.connect(func() -> void:
 		get_tree().paused = false
 		get_tree().reload_current_scene()
 	)
+
+	_save_slots_modal.slot_save_requested.connect(_on_slot_save_requested)
+	_save_slots_modal.slot_load_requested.connect(_on_slot_load_requested)
+	_save_slots_modal.slot_delete_requested.connect(_on_slot_delete_requested)
+	_save_slots_modal.close_requested.connect(_on_save_slots_closed)
 
 	_options_panel.settings_applied.connect(func(cfg: Dictionary) -> void:
 		GameSettings.save_and_apply(cfg, get_tree())
@@ -312,6 +403,83 @@ func _wire_signals() -> void:
 	_options_panel.close_requested.connect(_on_options_close_requested)
 	_confirm_modal.confirmed.connect(_on_confirm_modal_accepted)
 	_confirm_modal.cancelled.connect(_on_confirm_modal_cancelled)
+
+
+func _open_save_slots(mode: int) -> void:
+	if _save_slots_modal == null:
+		return
+	_save_slots_modal.open_slots(mode, _build_slots_view_data())
+
+
+func _on_slot_save_requested(slot_name: String, slot_exists: bool) -> void:
+	if slot_exists:
+		_pending_slot_name = slot_name
+		var disp: String = SaveAutosaveLogic.get_slot_display_name(slot_name)
+		_confirm_modal.open_confirm(
+			CONFIRM_OVERWRITE_SLOT,
+			"SOBRESCRIBIR RANURA",
+			"¿Sobrescribir %s con el progreso actual?" % disp,
+			"SOBRESCRIBIR",
+			"CANCELAR [ESC]",
+			false
+		)
+		return
+	_execute_save_to_slot(slot_name)
+
+
+func _on_slot_load_requested(slot_name: String) -> void:
+	if _menu_router != null and _menu_router.is_open(&"pause"):
+		_pending_slot_name = slot_name
+		var disp: String = SaveAutosaveLogic.get_slot_display_name(slot_name)
+		_confirm_modal.open_confirm(
+			CONFIRM_LOAD_SLOT,
+			"CARGAR PARTIDA",
+			"¿Cargar %s? Se perderá el progreso no guardado de la sesión actual." % disp,
+			"CARGAR",
+			"CANCELAR [ESC]",
+			false
+		)
+		return
+	if _save != null:
+		_save.load_game(slot_name)
+
+
+func _on_slot_delete_requested(slot_name: String) -> void:
+	_pending_slot_name = slot_name
+	var disp: String = SaveAutosaveLogic.get_slot_display_name(slot_name)
+	_confirm_modal.open_confirm(
+		CONFIRM_DELETE_SLOT,
+		"BORRAR PARTIDA",
+		"¿Eliminar permanentemente %s? Esta acción no se puede deshacer." % disp,
+		"BORRAR",
+		"CANCELAR [ESC]",
+		true
+	)
+
+
+func _on_save_slots_closed() -> void:
+	_pending_slot_name = ""
+	if _main_menu_panel != null and _main_menu_panel.visible:
+		update_main_menu_continue_state()
+	elif _menu_router != null and _menu_router.is_open(&"pause"):
+		refresh_pause_load_state()
+	elif _game_over_panel != null and _game_over_panel.visible:
+		show_game_over()
+	_restore_underlying_focus()
+
+
+func _execute_save_to_slot(slot_name: String) -> void:
+	if _save == null:
+		return
+	var ok: bool = _save.save_game(slot_name)
+	if ok:
+		var disp: String = SaveAutosaveLogic.get_slot_display_name(slot_name)
+		if _save_slots_modal != null:
+			_save_slots_modal.close_silent()
+		refresh_pause_load_state("Partida guardada (%s)" % disp)
+		_restore_underlying_focus()
+	elif _save_slots_modal != null and _save_slots_modal.visible:
+		_save_slots_modal.show_error("No se pudo guardar en '%s'." % slot_name)
 
 
 func _on_options_close_requested() -> void:
@@ -340,10 +508,30 @@ func _return_to_main_menu_from_creator() -> void:
 
 
 func _on_confirm_modal_accepted(action_id: StringName) -> void:
+	var target_slot: String = _pending_slot_name
+	_pending_slot_name = ""
 	match action_id:
 		CONFIRM_DISCARD_OPTIONS:
 			if _options_panel != null:
 				_options_panel.discard_and_close()
+			_restore_underlying_focus()
+		CONFIRM_OVERWRITE_SLOT:
+			if not target_slot.is_empty():
+				_execute_save_to_slot(target_slot)
+		CONFIRM_LOAD_SLOT:
+			if _save != null and not target_slot.is_empty():
+				_save.load_game(target_slot)
+		CONFIRM_DELETE_SLOT:
+			if _save != null and not target_slot.is_empty():
+				_save.delete_save(target_slot)
+			if _save_slots_modal != null and _save_slots_modal.visible:
+				_save_slots_modal.refresh_slots(_build_slots_view_data())
+			if _main_menu_panel != null and _main_menu_panel.visible:
+				update_main_menu_continue_state()
+			elif _menu_router != null and _menu_router.is_open(&"pause"):
+				refresh_pause_load_state()
+			elif _game_over_panel != null and _game_over_panel.visible:
+				show_game_over()
 			_restore_underlying_focus()
 		CONFIRM_RESTART, CONFIRM_MAIN_MENU:
 			get_tree().paused = false
@@ -354,6 +542,7 @@ func _on_confirm_modal_accepted(action_id: StringName) -> void:
 
 
 func _on_confirm_modal_cancelled(action_id: StringName) -> void:
+	_pending_slot_name = ""
 	if action_id == CONFIRM_DISCARD_OPTIONS and _options_panel != null and _options_panel.visible:
 		_options_panel.focus_default()
 		return
@@ -361,10 +550,14 @@ func _on_confirm_modal_cancelled(action_id: StringName) -> void:
 
 
 func _restore_underlying_focus() -> void:
-	if _menu_router != null and _menu_router.is_open(&"pause") and _pause_panel != null:
+	if _save_slots_modal != null and _save_slots_modal.visible:
+		_save_slots_modal.focus_default()
+	elif _menu_router != null and _menu_router.is_open(&"pause") and _pause_panel != null:
 		_pause_panel.focus_default()
 	elif _main_menu_panel != null and _main_menu_panel.visible:
 		_main_menu_panel.focus_default()
+	elif _game_over_panel != null and _game_over_panel.visible:
+		_game_over_panel.focus_default()
 
 
 func _on_world_time_updated(_hours: float, _phase_id: StringName, day_count: int) -> void:

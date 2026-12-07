@@ -137,15 +137,20 @@ func load_slot(slot_name: String) -> Dictionary:
 
 func inspect_slot(slot_name: String) -> Dictionary:
 	## Inspección de solo lectura de una ranura sin modificar ni borrar archivos en disco.
-	var slot_path: String = get_slot_path(slot_name)
-	var bak_path: String = get_backup_path(slot_name)
+	var clean_slot: String = sanitize_slot_name(slot_name)
+	var slot_path: String = get_slot_path(clean_slot)
+	var bak_path: String = get_backup_path(clean_slot)
 	var has_primary: bool = FileAccess.file_exists(slot_path)
 	var has_bak: bool = FileAccess.file_exists(bak_path)
 	if not has_primary and not has_bak:
 		return {
+			"slot_name": clean_slot,
 			"exists": false,
 			"ok": false,
 			"error": "",
+			"saved_at_unix": 0,
+			"saved_at_iso": "",
+			"playtime_sec": 0.0,
 			"summary": {},
 			"from_backup": false,
 		}
@@ -156,9 +161,13 @@ func inspect_slot(slot_name: String) -> Dictionary:
 		if bool(primary_res.get("ok", false)):
 			var p_data: Dictionary = primary_res["data"] as Dictionary
 			return {
+				"slot_name": clean_slot,
 				"exists": true,
 				"ok": true,
 				"error": "",
+				"saved_at_unix": int(p_data.get("saved_at_unix", 0)),
+				"saved_at_iso": str(p_data.get("saved_at_iso", "")),
+				"playtime_sec": float(p_data.get("playtime_sec", 0.0)),
 				"summary": (p_data.get("summary", {}) as Dictionary).duplicate(true),
 				"from_backup": false,
 			}
@@ -169,23 +178,38 @@ func inspect_slot(slot_name: String) -> Dictionary:
 		if bool(bak_res.get("ok", false)):
 			var b_data: Dictionary = bak_res["data"] as Dictionary
 			return {
+				"slot_name": clean_slot,
 				"exists": true,
 				"ok": true,
 				"error": "",
+				"saved_at_unix": int(b_data.get("saved_at_unix", 0)),
+				"saved_at_iso": str(b_data.get("saved_at_iso", "")),
+				"playtime_sec": float(b_data.get("playtime_sec", 0.0)),
 				"summary": (b_data.get("summary", {}) as Dictionary).duplicate(true),
 				"from_backup": true,
 			}
 
 	var err_msg: String = str(primary_res.get("error", "")) if has_primary else str(bak_res.get("error", ""))
 	if err_msg.is_empty():
-		err_msg = "Partida guardada inválida o incompatible en '%s'." % sanitize_slot_name(slot_name)
+		err_msg = "Partida guardada inválida o incompatible en '%s'." % clean_slot
 	return {
+		"slot_name": clean_slot,
 		"exists": true,
 		"ok": false,
 		"error": err_msg,
+		"saved_at_unix": 0,
+		"saved_at_iso": "",
+		"playtime_sec": 0.0,
 		"summary": {},
 		"from_backup": false,
 	}
+
+
+func inspect_slots(slot_names: Array[String]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for sname: String in slot_names:
+		out.append(inspect_slot(sname))
+	return out
 
 
 func delete_slot(slot_name: String) -> bool:
@@ -203,28 +227,50 @@ func list_slots() -> Array[Dictionary]:
 	if dir == null:
 		return items
 
+	var seen_slots: Dictionary = {} # String -> bool
+	var ordered_slots: Array[String] = []
 	dir.list_dir_begin()
 	var fname: String = dir.get_next()
 	while not fname.is_empty():
-		if not dir.current_is_dir() and fname.ends_with(".json"):
-			var slot_name: String = fname.trim_suffix(".json")
-			var res: Dictionary = _try_read_and_validate(base_dir.path_join(fname))
-			if bool(res["ok"]):
-				var d: Dictionary = res["data"] as Dictionary
-				items.append({
-					"slot_name": slot_name,
-					"saved_at_unix": int(d.get("saved_at_unix", 0)),
-					"saved_at_iso": str(d.get("saved_at_iso", "")),
-					"playtime_sec": float(d.get("playtime_sec", 0.0)),
-					"summary": (d.get("summary", {}) as Dictionary).duplicate(true),
-				})
+		if not dir.current_is_dir():
+			var slot_name: String = ""
+			if fname.ends_with(".json"):
+				slot_name = fname.trim_suffix(".json")
+			elif fname.ends_with(".json.bak"):
+				slot_name = fname.trim_suffix(".json.bak")
+			if not slot_name.is_empty() and not seen_slots.has(slot_name):
+				seen_slots[slot_name] = true
+				ordered_slots.append(slot_name)
 		fname = dir.get_next()
 	dir.list_dir_end()
 
+	for slot_name: String in ordered_slots:
+		var info: Dictionary = inspect_slot(slot_name)
+		if bool(info.get("ok", false)):
+			items.append({
+				"slot_name": slot_name,
+				"saved_at_unix": int(info.get("saved_at_unix", 0)),
+				"saved_at_iso": str(info.get("saved_at_iso", "")),
+				"playtime_sec": float(info.get("playtime_sec", 0.0)),
+				"summary": (info.get("summary", {}) as Dictionary).duplicate(true),
+				"from_backup": bool(info.get("from_backup", false)),
+			})
+
 	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return int(a["saved_at_unix"]) > int(b["saved_at_unix"])
+		var ta: int = int(a["saved_at_unix"])
+		var tb: int = int(b["saved_at_unix"])
+		if ta != tb:
+			return ta > tb
+		return str(a["slot_name"]) < str(b["slot_name"])
 	)
 	return items
+
+
+func get_latest_slot() -> Dictionary:
+	var slots: Array[Dictionary] = list_slots()
+	if slots.is_empty():
+		return {}
+	return slots[0]
 
 
 func _try_read_and_validate(path: String) -> Dictionary:

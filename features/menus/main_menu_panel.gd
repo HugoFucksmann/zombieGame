@@ -6,11 +6,13 @@ extends Control
 ## Aislada en `features/menus/`: solo depende de `res://core/`.
 
 signal continue_requested()
+signal load_game_requested()
 signal new_game_requested()
 signal options_requested()
 signal quit_requested()
 
 var _continue_btn: UiHorrorMenuButton
+var _load_btn: UiHorrorMenuButton
 var _new_game_btn: UiHorrorMenuButton
 var _options_btn: UiHorrorMenuButton
 var _quit_btn: UiHorrorMenuButton
@@ -45,7 +47,7 @@ func _notification(what: int) -> void:
 
 
 func _rewire_focus() -> void:
-	UiChrome.wire_vertical_focus([_continue_btn, _new_game_btn, _options_btn, _quit_btn])
+	UiChrome.wire_vertical_focus([_continue_btn, _load_btn, _new_game_btn, _options_btn, _quit_btn])
 
 
 func focus_default() -> void:
@@ -57,6 +59,8 @@ func _focus_default_button() -> void:
 		return
 	if _continue_btn != null and _continue_btn.visible and not _continue_btn.disabled:
 		_continue_btn.call_deferred("grab_focus")
+	elif _load_btn != null and _load_btn.visible and not _load_btn.disabled:
+		_load_btn.call_deferred("grab_focus")
 	elif _new_game_btn != null:
 		_new_game_btn.call_deferred("grab_focus")
 
@@ -162,6 +166,11 @@ func _build_ui() -> void:
 	_save_error_label.visible = false
 	nav_v.add_child(_save_error_label)
 
+	_load_btn = UiHorrorMenuButton.new("CARGAR PARTIDA", &"action_load", false, "", 44.0)
+	_load_btn.visible = false
+	_load_btn.pressed.connect(func() -> void: load_game_requested.emit())
+	nav_v.add_child(_load_btn)
+
 	_new_game_btn = UiHorrorMenuButton.new("NUEVA PARTIDA", &"action_new_game", true, "", 48.0)
 	_new_game_btn.pressed.connect(func() -> void: new_game_requested.emit())
 	nav_v.add_child(_new_game_btn)
@@ -221,6 +230,14 @@ func set_continue_available(available: bool, info_text: String = "") -> void:
 		_save_info_label.modulate = UiPalette.TEXT_SECONDARY
 	if available:
 		clear_save_error()
+	_rewire_focus()
+	_focus_default_button()
+
+
+func set_load_menu_available(available: bool) -> void:
+	if _load_btn != null:
+		_load_btn.visible = available
+		_load_btn.disabled = not available
 	_rewire_focus()
 	_focus_default_button()
 

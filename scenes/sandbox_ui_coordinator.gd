@@ -69,13 +69,21 @@ func _notification(what: int) -> void:
 		GameSettings.set_application_focused(true)
 
 
+func is_game_over_visible() -> bool:
+	return _system_menus != null and _system_menus.is_game_over_visible()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if _system_menus != null and _system_menus.is_blocking_input():
 		return
 
 	if _save != null and event.is_action_pressed(InputActions.QUICK_LOAD):
-		if _game_started or (_system_menus != null and _system_menus.is_game_over_visible()):
-			_save.load_game("quicksave")
+		if _system_menus != null and _system_menus.is_game_over_visible():
+			_system_menus.load_latest_save()
+			get_viewport().set_input_as_handled()
+			return
+		if _game_started:
+			_save.load_game(SaveAutosaveLogic.SLOT_QUICKSAVE)
 			get_viewport().set_input_as_handled()
 			return
 

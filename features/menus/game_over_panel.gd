@@ -6,11 +6,13 @@ extends Control
 ## Aislada en `features/menus/`: solo depende de `res://core/`.
 
 signal load_save_requested()
+signal load_slots_requested()
 signal main_menu_requested()
 
 var _content_box: VBoxContainer
 var _load_error_label: Label
 var _load_last_btn: UiHorrorMenuButton
+var _load_slots_btn: UiHorrorMenuButton
 var _main_menu_btn: UiHorrorMenuButton
 var _days_val_lbl: Label
 var _time_val_lbl: Label
@@ -35,7 +37,11 @@ func _notification(what: int) -> void:
 
 
 func _rewire_focus() -> void:
-	UiChrome.wire_vertical_focus([_load_last_btn, _main_menu_btn])
+	UiChrome.wire_vertical_focus([_load_last_btn, _load_slots_btn, _main_menu_btn])
+
+
+func focus_default() -> void:
+	_focus_primary_action()
 
 
 func _focus_primary_action() -> void:
@@ -43,6 +49,8 @@ func _focus_primary_action() -> void:
 		return
 	if _load_last_btn != null and _load_last_btn.visible and not _load_last_btn.disabled:
 		_load_last_btn.call_deferred("grab_focus")
+	elif _load_slots_btn != null and _load_slots_btn.visible and not _load_slots_btn.disabled:
+		_load_slots_btn.call_deferred("grab_focus")
 	elif _main_menu_btn != null:
 		_main_menu_btn.call_deferred("grab_focus")
 
@@ -140,6 +148,11 @@ func _build_ui() -> void:
 	_load_last_btn.pressed.connect(func() -> void: load_save_requested.emit())
 	actions_v.add_child(_load_last_btn)
 
+	_load_slots_btn = UiHorrorMenuButton.new("CARGAR OTRA PARTIDA...", &"action_load", false, "", 42.0)
+	_load_slots_btn.visible = false
+	_load_slots_btn.pressed.connect(func() -> void: load_slots_requested.emit())
+	actions_v.add_child(_load_slots_btn)
+
 	_main_menu_btn = UiHorrorMenuButton.new("VOLVER AL MENÚ PRINCIPAL", &"action_home", true, "", 48.0)
 	_main_menu_btn.pressed.connect(func() -> void: main_menu_requested.emit())
 	actions_v.add_child(_main_menu_btn)
@@ -209,12 +222,16 @@ func clear_load_error() -> void:
 	show_load_error("")
 
 
-func set_load_available(available: bool) -> void:
+func set_load_available(available: bool, slot_label: String = "", has_multiple_saves: bool = false) -> void:
 	if _load_last_btn != null:
 		_load_last_btn.visible = available
 		_load_last_btn.disabled = false
-		_load_last_btn.set_label_text("CARGAR ÚLTIMO GUARDADO")
+		var suffix: String = " (%s)" % slot_label if not slot_label.strip_edges().is_empty() else ""
+		_load_last_btn.set_label_text("CARGAR ÚLTIMO GUARDADO" + suffix)
 		_load_last_btn.set_primary(available)
+	if _load_slots_btn != null:
+		_load_slots_btn.visible = available and has_multiple_saves
+		_load_slots_btn.disabled = not (available and has_multiple_saves)
 	if _main_menu_btn != null:
 		_main_menu_btn.set_primary(not available)
 	if available:
@@ -229,6 +246,8 @@ func set_load_incompatible(error_text: String) -> void:
 		_load_last_btn.disabled = true
 		_load_last_btn.set_label_text("GUARDADO INCOMPATIBLE")
 		_load_last_btn.set_primary(false)
+	if _load_slots_btn != null:
+		_load_slots_btn.visible = false
 	if _main_menu_btn != null:
 		_main_menu_btn.set_primary(true)
 	show_load_error(error_text)
