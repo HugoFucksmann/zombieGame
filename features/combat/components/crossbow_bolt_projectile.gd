@@ -10,6 +10,8 @@ var speed: float = CombatBallisticsUtils.CROSSBOW_BOLT_SPEED
 var gravity: float = CombatBallisticsUtils.CROSSBOW_BOLT_GRAVITY
 var max_range: float = 90.0
 var pierce_count: int = 0
+var close_range_damage_mult: float = 0.0
+var point_blank_damage_mult: float = 0.0
 var exclude_rids: Array[RID] = []
 
 var _velocity: Vector3 = Vector3.ZERO
@@ -31,7 +33,9 @@ static func spawn(
 	p_max_range: float,
 	p_exclude: Array[RID] = [],
 	p_pierce_count: int = 0,
-	p_weapon_id: StringName = &""
+	p_weapon_id: StringName = &"",
+	p_close_range_damage_mult: float = 0.0,
+	p_point_blank_damage_mult: float = 0.0
 ) -> CrossbowBoltProjectile:
 	if parent == null:
 		return null
@@ -41,6 +45,8 @@ static func spawn(
 	bolt.damage = p_damage
 	bolt.max_range = p_max_range
 	bolt.pierce_count = maxi(0, p_pierce_count)
+	bolt.close_range_damage_mult = maxf(0.0, p_close_range_damage_mult)
+	bolt.point_blank_damage_mult = maxf(0.0, p_point_blank_damage_mult)
 	bolt._hits_remaining = 1 + bolt.pierce_count
 	bolt.exclude_rids = p_exclude.duplicate()
 	bolt._velocity = direction.normalized() * bolt.speed
@@ -142,7 +148,11 @@ func _physics_process(delta: float) -> void:
 		var collider_ent: Object = hit["collider"]
 		var target_id: StringName = collider_ent.get_meta(EntityTags.META_ENTITY_ID)
 		if target_id != shooter_id:
-			EventBus.damage_requested.emit(target_id, damage, shooter_id, seg_end, false, weapon_id)
+			var hit_dist: float = _traveled + prev_pos.distance_to(seg_end)
+			var applied_dmg: float = damage * CombatBallisticsUtils.compute_distance_damage_mult(
+				hit_dist, close_range_damage_mult, point_blank_damage_mult
+			)
+			EventBus.damage_requested.emit(target_id, applied_dmg, shooter_id, seg_end, false, weapon_id)
 			_hits_remaining -= 1
 
 		var hit_rid_var: Variant = hit.get("rid", null)

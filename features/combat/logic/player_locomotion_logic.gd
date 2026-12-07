@@ -13,14 +13,36 @@ const SPRINT_NOISE_RADIUS: float = EntityTags.FOOTSTEP_NOISE_SPRINT
 const WALK_NOISE_RADIUS: float = EntityTags.FOOTSTEP_NOISE_WALK
 const CROUCH_NOISE_RADIUS: float = EntityTags.FOOTSTEP_NOISE_CROUCH
 const STATIONARY_SPEED_THRESHOLD: float = 0.25
+const ON_KILL_MOBILITY_DURATION: float = 4.0
 
 var sprint_noise_timer: float = 0.0
 var walk_noise_timer: float = 0.0
+var on_kill_boost_timer: float = 0.0
+
+
+func reset_noise_timers() -> void:
+	sprint_noise_timer = 0.0
+	walk_noise_timer = 0.0
 
 
 func reset() -> void:
-	sprint_noise_timer = 0.0
-	walk_noise_timer = 0.0
+	reset_noise_timers()
+	on_kill_boost_timer = 0.0
+
+
+func trigger_on_kill_boost() -> void:
+	on_kill_boost_timer = ON_KILL_MOBILITY_DURATION
+
+
+func step_timers(delta: float) -> void:
+	if on_kill_boost_timer > 0.0 and delta > 0.0:
+		on_kill_boost_timer = maxf(0.0, on_kill_boost_timer - delta)
+
+
+func get_effective_mobility_mult(base_mobility_mult: float, on_kill_bonus: float) -> float:
+	if on_kill_boost_timer > 0.0 and on_kill_bonus > 0.0:
+		return base_mobility_mult * (1.0 + on_kill_bonus)
+	return base_mobility_mult
 
 
 static func compute_wish_dir(cam_fwd: Vector3, cam_right: Vector3, move_axes: Vector2) -> Vector3:
@@ -119,5 +141,5 @@ func step_footstep_noise(
 			return base_radius * noise_mult
 		return -1.0
 
-	reset()
+	reset_noise_timers()
 	return -1.0

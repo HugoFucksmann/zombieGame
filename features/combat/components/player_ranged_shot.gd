@@ -21,7 +21,7 @@ static func fire(
 	var chest_pos: Vector3 = body.global_position + Vector3(0.0, 1.35, 0.0)
 	var spread_rad: float = weapon.get_spread_rad(stats.spread_mult, is_stationary)
 	var cat: int = int(weapon.data.category)
-	var dmg_mult: float = stats.get_ranged_damage_mult(cat)
+	var dmg_mult: float = stats.get_ranged_damage_mult(cat, is_stationary)
 	var shot_damage: float = weapon.effective_damage * dmg_mult
 	var max_range: float = weapon.effective_max_range
 	var pellet_count: int = maxi(1, weapon.data.pellets + stats.get_pellets_bonus(cat))
@@ -59,7 +59,9 @@ static func fire(
 			weapon.data.weapon_id,
 			shot_damage,
 			true,
-			pierce_count
+			pierce_count,
+			stats.close_range_damage_mult,
+			stats.point_blank_damage_mult
 		)
 		ShotTracer.spawn(
 			scene_root,

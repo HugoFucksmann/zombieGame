@@ -116,6 +116,7 @@ func _get_event_bindings() -> Array[Array]:
 		[EventBus.character_loadout_updated, _on_character_loadout_updated],
 		[EventBus.character_vitals_updated, _on_character_vitals_updated],
 		[EventBus.character_healed, _on_character_healed],
+		[EventBus.kill_confirmed, _on_kill_confirmed],
 		[EventBus.character_died_permanently, _on_character_died_permanently],
 		[EventBus.world_state_reset, _on_world_state_reset],
 	]
@@ -249,6 +250,7 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 
 
 func _step_movement_and_noise(frame: PlayerInputFrame, delta: float) -> Dictionary:
+	_locomotion.step_timers(delta)
 	var cam_fwd: Vector3 = _camera_rig.get_forward_flat()
 	aim_forward_dir = cam_fwd
 	var wish_dir: Vector3 = PlayerLocomotionLogic.compute_wish_dir(
@@ -273,6 +275,10 @@ func _step_movement_and_noise(frame: PlayerInputFrame, delta: float) -> Dictiona
 		frame.sprint, is_aiming, is_crouching, dodge.is_dodging(), is_reloading, wish_dir
 	)
 	var can_sprint: bool = stamina.step(delta, trying_sprint)
+	var is_sprinting_or_dodging: bool = can_sprint or dodge.is_dodging()
+	var situational_dr: float = _mods.sprint_dodge_dr_pct if is_sprinting_or_dodging else _mods.not_sprinting_dr_pct
+	if health_component != null and health_component.logic != null:
+		health_component.logic.set_situational_damage_reduction(situational_dr)
 
 	if _capsule_shape != null and _capsule_col != null:
 		var target_h: float = PlayerLocomotionLogic.CROUCH_CAPSULE_HEIGHT if is_crouching else PlayerLocomotionLogic.STAND_CAPSULE_HEIGHT
@@ -283,6 +289,9 @@ func _step_movement_and_noise(frame: PlayerInputFrame, delta: float) -> Dictiona
 		velocity.x = dodge.dodge_direction.x * dodge.dodge_speed
 		velocity.z = dodge.dodge_direction.z * dodge.dodge_speed
 	else:
+		var effective_mobility_mult: float = _locomotion.get_effective_mobility_mult(
+			_mods.mobility_mult, _mods.on_kill_mobility_boost
+		)
 		var target_vel: Vector3 = PlayerLocomotionLogic.compute_target_velocity(
 			wish_dir,
 			is_crouching,
@@ -292,7 +301,7 @@ func _step_movement_and_noise(frame: PlayerInputFrame, delta: float) -> Dictiona
 			base_crouch_speed,
 			base_aim_walk_speed,
 			base_sprint_speed,
-			_mods.mobility_mult
+			effective_mobility_mult
 		)
 		velocity.x = MathUtils.damp_float(velocity.x, target_vel.x, acceleration, delta)
 		velocity.z = MathUtils.damp_float(velocity.z, target_vel.z, acceleration, delta)
@@ -356,7 +365,9 @@ func _step_visual_rig(
 
 func _on_health_changed(current_hp: float, p_max_hp: float) -> void:
 	if current_hp < _roster_state.prev_hp - 0.5 and _visual_rig != null:
-		_visual_rig.trigger_stagger(1.0)
+		var stagger_scale: float = _mods.get_stagger_scale()
+		if stagger_scale > 0.01:
+			_visual_rig.trigger_stagger(stagger_scale)
 	_roster_state.prev_hp = current_hp
 	EventBus.character_vitals_updated.emit(entity_id, current_hp, p_max_hp)
 
@@ -370,11 +381,21 @@ func _on_character_healed(target_id: StringName, heal_amount: float) -> void:
 		health_component.logic.heal(heal_amount)
 
 
+func _on_kill_confirmed(killer_id: StringName, _target_id: StringName, _target_type: StringName, _pos: Vector3) -> void:
+	if killer_id != entity_id or health_component == null or health_component.logic.is_dead:
+		return
+	if _mods.stamina_on_own_kill > 0.0:
+		stamina.restore(_mods.stamina_on_own_kill)
+	if _mods.on_kill_mobility_boost > 0.0:
+		_locomotion.trigger_on_kill_boost()
+
+
 func _on_character_switched(new_active_id: StringName, previous_active_id: StringName) -> void:
 	_roster_state.save_before_switch(previous_active_id, health_component.logic, stamina)
 
 	entity_id = new_active_id
 	dodge.active_timer = 0.0
+	_locomotion.reset()
 	velocity = Vector3.ZERO
 	set_meta(EntityTags.META_ENTITY_ID, entity_id)
 	health_component.entity_id = entity_id

@@ -10,6 +10,8 @@ const CROSSBOW_BOLT_SPEED: float = 68.0
 const CROSSBOW_BOLT_GRAVITY: float = 3.4
 const CROSSBOW_BOLT_MAX_LIFE: float = 1.6
 const CROSSBOW_BOLT_STICK_LIFE: float = 0.75
+const CLOSE_RANGE_DISTANCE: float = 12.0
+const POINT_BLANK_DISTANCE: float = 4.5
 
 
 static func compute_gravity_compensated_direction(
@@ -51,6 +53,20 @@ static func sample_spread_offsets(spread_rad: float, rng: RandomNumberGenerator 
 	return Vector2(cos(angle) * mag, sin(angle) * mag)
 
 
+static func compute_distance_damage_mult(
+	distance: float,
+	close_range_mult: float = 0.0,
+	point_blank_mult: float = 0.0
+) -> float:
+	var bonus: float = 0.0
+	if distance >= 0.0:
+		if close_range_mult > 0.0 and distance <= CLOSE_RANGE_DISTANCE:
+			bonus += close_range_mult
+		if point_blank_mult > 0.0 and distance <= POINT_BLANK_DISTANCE:
+			bonus += point_blank_mult
+	return 1.0 + bonus
+
+
 static func resolve_hitscan_ray(
 	space_state: PhysicsDirectSpaceState3D,
 	fire_origin: Vector3,
@@ -61,7 +77,9 @@ static func resolve_hitscan_ray(
 	weapon_id: StringName,
 	damage: float,
 	emit_mid_shot: bool = true,
-	pierce_count: int = 0
+	pierce_count: int = 0,
+	close_range_damage_mult: float = 0.0,
+	point_blank_damage_mult: float = 0.0
 ) -> Dictionary:
 	var dir_norm: Vector3 = fire_dir.normalized()
 	var fire_end: Vector3 = fire_origin + dir_norm * max_range
@@ -94,7 +112,11 @@ static func resolve_hitscan_ray(
 		if target_id != shooter_id:
 			hit_entity = true
 			entities_hit += 1
-			EventBus.damage_requested.emit(target_id, damage, shooter_id, impact_pos, false, weapon_id)
+			var hit_dist: float = fire_origin.distance_to(impact_pos)
+			var applied_dmg: float = damage * compute_distance_damage_mult(
+				hit_dist, close_range_damage_mult, point_blank_damage_mult
+			)
+			EventBus.damage_requested.emit(target_id, applied_dmg, shooter_id, impact_pos, false, weapon_id)
 
 		if entities_hit >= max_entity_hits:
 			break

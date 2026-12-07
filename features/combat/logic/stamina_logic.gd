@@ -29,6 +29,14 @@ func try_spend(cost: float) -> bool:
 	return true
 
 
+func restore(amount: float) -> float:
+	if amount <= 0.0 or current_stamina >= max_stamina:
+		return 0.0
+	var before: float = current_stamina
+	current_stamina = minf(max_stamina, current_stamina + amount)
+	return current_stamina - before
+
+
 func step(delta: float, is_sprinting: bool, sprint_cost_per_sec: float = 18.0) -> bool:
 	## Actualiza drenaje por sprint o regeneración. Devuelve true si sigue teniendo stamina para sprintar.
 	if delta <= 0.0:

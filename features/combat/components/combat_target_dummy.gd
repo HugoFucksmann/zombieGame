@@ -16,6 +16,7 @@ var _flash_timer: float = 0.0
 var _knockdown_timer: float = 0.0
 var _respawn_timer: float = 0.0
 var _base_color: Color = Color(0.55, 0.38, 0.28, 1.0)
+var _last_melee_attacker_id: StringName = &""
 var _bound_events: Array[Array] = []
 
 
@@ -64,6 +65,7 @@ func _ready() -> void:
 	health_component.died.connect(_on_died)
 
 	_bound_events = CombatEventBinder.bind([
+		[EventBus.melee_attack_performed, _on_melee_attack_performed],
 		[EventBus.melee_outcome_triggered, _on_melee_outcome],
 	])
 
@@ -97,16 +99,24 @@ func _process(delta: float) -> void:
 			_material.albedo_color = _base_color
 
 
-func _on_melee_outcome(target_id: StringName, dismembered: bool, knocked_down: bool, instant_kill: bool, _hit_pos: Vector3) -> void:
-	if target_id != dummy_id:
+func _on_melee_attack_performed(attacker_id: StringName, _origin: Vector3, _direction: Vector3, _weapon_id: StringName) -> void:
+	_last_melee_attacker_id = attacker_id
+
+
+func _on_melee_outcome(target_id: StringName, dismembered: bool, knocked_down: bool, instant_kill: bool, hit_pos: Vector3) -> void:
+	if target_id != dummy_id or health_component == null or health_component.logic.is_dead:
 		return
-	if instant_kill and not health_component.logic.is_dead:
-		health_component.logic.apply_damage(99999.0, &"melee_instakill")
+	if instant_kill:
+		health_component.logic.apply_damage(99999.0, &"melee_instakill", true)
+		EventBus.melee_outcome_confirmed.emit(_last_melee_attacker_id, dummy_id, dismembered, false, true, hit_pos)
 		return
-	if dismembered:
+	var applied_dism: bool = dismembered and _arm_mesh.visible
+	if applied_dism:
 		_arm_mesh.visible = false
 	if knocked_down:
 		_knockdown_timer = 1.4
+	if applied_dism or knocked_down:
+		EventBus.melee_outcome_confirmed.emit(_last_melee_attacker_id, dummy_id, applied_dism, knocked_down, false, hit_pos)
 
 
 func _on_health_changed(current_hp: float, p_max_hp: float) -> void:

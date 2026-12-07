@@ -16,7 +16,7 @@ func _ready() -> void:
 		[EventBus.shot_visual_requested, _on_shot_visual_requested],
 		[EventBus.melee_attack_performed, _on_melee_attack_performed],
 		[EventBus.hit_confirmed, _on_hit_confirmed],
-		[EventBus.melee_outcome_triggered, _on_melee_outcome_triggered],
+		[EventBus.melee_outcome_confirmed, _on_melee_outcome_confirmed],
 		[EventBus.noise_emitted, _on_noise_emitted],
 		[EventBus.world_state_reset, _on_world_state_reset],
 	])
@@ -109,7 +109,7 @@ func _on_hit_confirmed(target_id: StringName, _amount: float, killed: bool, hit_
 	CombatImpactVfx.spawn_hit_burst(scene_root, hit_pos, is_flesh, killed)
 
 
-func _on_melee_outcome_triggered(_target_id: StringName, dismembered: bool, _knocked_down: bool, instant_kill: bool, hit_pos: Vector3) -> void:
+func _on_melee_outcome_confirmed(_attacker_id: StringName, _target_id: StringName, dismembered: bool, _knocked_down: bool, instant_kill: bool, hit_pos: Vector3) -> void:
 	if not dismembered and not instant_kill:
 		return
 	var scene_root: Node = get_tree().current_scene

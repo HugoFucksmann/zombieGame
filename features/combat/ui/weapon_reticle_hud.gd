@@ -192,7 +192,7 @@ func _get_event_bindings() -> Array[Array]:
 		[EventBus.damage_requested, _on_damage_requested],
 		[EventBus.mid_shot_hit, _on_mid_shot_hit],
 		[EventBus.hit_confirmed, _on_hit_confirmed],
-		[EventBus.melee_outcome_triggered, _on_melee_outcome_triggered],
+		[EventBus.melee_outcome_confirmed, _on_melee_outcome_confirmed],
 		[EventBus.system_notification, _on_system_notification],
 		[EventBus.character_recruited, _on_character_recruited],
 		[EventBus.character_switched, _on_character_switched],
@@ -348,7 +348,9 @@ func _on_hit_confirmed(target_id: StringName, amount: float, killed: bool, _hit_
 		_sync_reticle_feedback()
 
 
-func _on_melee_outcome_triggered(_target_id: StringName, dismembered: bool, knocked_down: bool, instant_kill: bool, _hit_pos: Vector3) -> void:
+func _on_melee_outcome_confirmed(attacker_id: StringName, _target_id: StringName, dismembered: bool, knocked_down: bool, instant_kill: bool, _hit_pos: Vector3) -> void:
+	if attacker_id == &"" or not _feedback.is_player_entity(attacker_id, _squad_row.get_active_char_id()):
+		return
 	if _banner_overlay != null:
 		_banner_overlay.show_melee_outcome(dismembered, knocked_down, instant_kill)
 

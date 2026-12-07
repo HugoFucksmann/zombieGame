@@ -89,6 +89,8 @@ func apply_effective_stats_for_active(
 		"stamina": stamina.current_stamina,
 	}
 	mods.apply(stats)
+	health.set_melee_damage_reduction(mods.melee_incoming_dr_pct)
+	health.set_situational_damage_reduction(mods.not_sprinting_dr_pct)
 	dodge.cooldown_duration = mods.dodge_cooldown
 
 

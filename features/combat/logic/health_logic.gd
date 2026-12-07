@@ -12,6 +12,8 @@ signal died(source_id: StringName)
 var max_hp: float = 100.0
 var current_hp: float = 100.0
 var damage_reduction: float = 0.0
+var situational_damage_reduction: float = 0.0
+var melee_damage_reduction: float = 0.0
 var is_dead: bool = false
 var invulnerable: bool = false
 
@@ -20,6 +22,8 @@ func _init(p_max_hp: float = 100.0, p_damage_reduction: float = 0.0) -> void:
 	max_hp = maxf(1.0, p_max_hp)
 	current_hp = max_hp
 	damage_reduction = clampf(p_damage_reduction, 0.0, MAX_DAMAGE_REDUCTION)
+	situational_damage_reduction = 0.0
+	melee_damage_reduction = 0.0
 	is_dead = false
 	invulnerable = false
 
@@ -28,10 +32,19 @@ func set_damage_reduction(p_dr: float) -> void:
 	damage_reduction = clampf(p_dr, 0.0, MAX_DAMAGE_REDUCTION)
 
 
-func apply_damage(amount: float, source_id: StringName = &"") -> float:
+func set_situational_damage_reduction(p_dr: float) -> void:
+	situational_damage_reduction = clampf(p_dr, 0.0, MAX_DAMAGE_REDUCTION)
+
+
+func set_melee_damage_reduction(p_dr: float) -> void:
+	melee_damage_reduction = clampf(p_dr, 0.0, MAX_DAMAGE_REDUCTION)
+
+
+func apply_damage(amount: float, source_id: StringName = &"", is_melee: bool = false) -> float:
 	if is_dead or invulnerable or amount <= 0.0:
 		return 0.0
-	var mitigated: float = amount * (1.0 - clampf(damage_reduction, 0.0, MAX_DAMAGE_REDUCTION))
+	var total_dr: float = damage_reduction + situational_damage_reduction + (melee_damage_reduction if is_melee else 0.0)
+	var mitigated: float = amount * (1.0 - clampf(total_dr, 0.0, MAX_DAMAGE_REDUCTION))
 	var actual: float = minf(current_hp, maxf(0.0, mitigated))
 	current_hp = maxf(0.0, current_hp - actual)
 	changed.emit(current_hp, max_hp)

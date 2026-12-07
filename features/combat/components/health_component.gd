@@ -46,10 +46,10 @@ func reset_full() -> void:
 		logic.reset_full()
 
 
-func _on_damage_requested(target_id: StringName, amount: float, source_id: StringName, hit_position: Vector3, _is_melee: bool, _weapon_id: StringName = &"") -> void:
+func _on_damage_requested(target_id: StringName, amount: float, source_id: StringName, hit_position: Vector3, is_melee: bool, _weapon_id: StringName = &"") -> void:
 	if target_id != entity_id or logic == null or logic.is_dead:
 		return
-	var applied: float = logic.apply_damage(amount, source_id)
+	var applied: float = logic.apply_damage(amount, source_id, is_melee)
 	if applied > 0.0:
 		EventBus.hit_confirmed.emit(entity_id, applied, logic.is_dead, hit_position)
 

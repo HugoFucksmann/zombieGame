@@ -29,6 +29,14 @@ var ranged_pierce_count: int = 0
 var ranged_category_pierce_count: Dictionary = {}
 
 var stamina_on_own_kill: float = 0.0
+var stationary_damage_mult: float = 0.0
+var close_range_damage_mult: float = 0.0
+var point_blank_damage_mult: float = 0.0
+var on_kill_mobility_boost: float = 0.0
+var not_sprinting_dr_pct: float = 0.0
+var sprint_dodge_dr_pct: float = 0.0
+var melee_incoming_dr_pct: float = 0.0
+var interruption_resistance: float = 0.0
 var spread_mult: float = 1.0
 var recoil_mult: float = 1.0
 var noise_mult: float = 1.0
@@ -62,7 +70,15 @@ func apply(stats: Dictionary) -> void:
 	ranged_pierce_count = int(stats.get("ranged_pierce_count", 0))
 	ranged_category_pierce_count = _dup_dict(stats.get("ranged_category_pierce_count", {}))
 
-	stamina_on_own_kill = float(stats.get("stamina_on_own_kill", 0.0))
+	stamina_on_own_kill = maxf(0.0, float(stats.get("stamina_on_own_kill", 0.0)))
+	stationary_damage_mult = maxf(0.0, float(stats.get("stationary_damage_mult", 0.0)))
+	close_range_damage_mult = maxf(0.0, float(stats.get("close_range_damage_mult", 0.0)))
+	point_blank_damage_mult = maxf(0.0, float(stats.get("point_blank_damage_mult", 0.0)))
+	on_kill_mobility_boost = maxf(0.0, float(stats.get("on_kill_mobility_boost", 0.0)))
+	not_sprinting_dr_pct = clampf(float(stats.get("not_sprinting_dr_pct", 0.0)), 0.0, 0.70)
+	sprint_dodge_dr_pct = clampf(float(stats.get("sprint_dodge_dr_pct", 0.0)), 0.0, 0.70)
+	melee_incoming_dr_pct = clampf(float(stats.get("melee_incoming_dr_pct", 0.0)), 0.0, 0.70)
+	interruption_resistance = clampf(float(stats.get("interruption_resistance", 0.0)), 0.0, 1.0)
 	spread_mult = float(stats.get("spread_mult", 1.0))
 	recoil_mult = float(stats.get("recoil_mult", 1.0))
 	noise_mult = float(stats.get("noise_mult", 1.0))
@@ -75,10 +91,15 @@ func _dup_dict(raw: Variant) -> Dictionary:
 	return (raw as Dictionary).duplicate() if raw is Dictionary else {}
 
 
-func get_ranged_damage_mult(category: int) -> float:
-	if ranged_category_damage_mult.has(category):
-		return float(ranged_category_damage_mult[category])
-	return ranged_damage_mult
+func get_ranged_damage_mult(category: int, is_stationary: bool = false) -> float:
+	var base: float = float(ranged_category_damage_mult[category]) if ranged_category_damage_mult.has(category) else ranged_damage_mult
+	if is_stationary and stationary_damage_mult > 0.0:
+		return base * (1.0 + stationary_damage_mult)
+	return base
+
+
+func get_stagger_scale() -> float:
+	return clampf(1.0 - interruption_resistance, 0.0, 1.0)
 
 
 func get_reload_speed_mult(category: int) -> float:

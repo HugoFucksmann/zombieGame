@@ -22,6 +22,7 @@ var _multimesh_renderer: ZombieMultiMeshRenderer
 var _melee_catalog: Dictionary = {} # weapon_id -> MeleeWeaponData
 var _ranged_catalog: Dictionary = {} # weapon_id -> RangedWeaponData
 var _recent_melee_attacks: Dictionary = {} # attacker_id -> {"dir": Vector3, "knockback": float}
+var _last_melee_attacker_id: StringName = &""
 var _obstacle_sensor: ZombieObstacleSensor = ZombieObstacleSensor.new()
 var _aiming_shooters: Dictionary = {} # shooter_id -> true
 var _ballistics: ZombieBallisticsTracker = ZombieBallisticsTracker.new()
@@ -231,6 +232,7 @@ func _on_noise_emitted(origin: Vector3, radius: float, source_id: StringName, _n
 
 
 func _on_melee_attack_performed(attacker_id: StringName, _origin: Vector3, direction: Vector3, weapon_id: StringName) -> void:
+	_last_melee_attacker_id = attacker_id
 	var mw: MeleeWeaponData = _melee_catalog.get(weapon_id, null) as MeleeWeaponData
 	var kb: float = mw.knockback if mw != null else 4.0
 	_recent_melee_attacks[attacker_id] = {
@@ -244,14 +246,21 @@ func _on_melee_outcome_triggered(target_id: StringName, dismembered: bool, knock
 	if rec == null or rec.is_dead:
 		return
 	var res: Dictionary = sim.apply_melee_outcome(target_id, dismembered, knocked_down, instant_kill)
+	var killed_now: bool = bool(res["killed"])
+	var dism_now: bool = bool(res["dismembered"])
+	var kd_now: bool = bool(res["knocked_down"])
 	if res["changed"]:
 		EventBus.zombie_state_changed.emit(target_id, rec.ai_state, rec.is_dismembered)
-	if bool(res["killed"]):
+	if killed_now or dism_now or kd_now:
+		EventBus.melee_outcome_confirmed.emit(_last_melee_attacker_id, target_id, dism_now, kd_now, killed_now, hit_pos)
+	if killed_now:
 		var arch: ZombieArchetypeData = sim.get_archetype(rec.archetype_id)
 		if _near_pool != null:
 			_near_pool.trigger_hit_flash(target_id)
 		EventBus.hit_confirmed.emit(target_id, rec.max_hp, true, hit_pos)
 		EventBus.entity_died.emit(target_id, arch.entity_type, rec.position)
+		if _last_melee_attacker_id != &"":
+			EventBus.kill_confirmed.emit(_last_melee_attacker_id, target_id, arch.entity_type, rec.position)
 
 
 func _on_damage_requested(target_id: StringName, amount: float, source_id: StringName, hit_position: Vector3, is_melee: bool, weapon_id: StringName = &"") -> void:
@@ -285,6 +294,8 @@ func _on_damage_requested(target_id: StringName, amount: float, source_id: Strin
 	EventBus.hit_confirmed.emit(target_id, applied_dmg, killed, hit_position)
 	if killed:
 		EventBus.entity_died.emit(target_id, arch.entity_type, rec.position)
+		if source_id != &"":
+			EventBus.kill_confirmed.emit(source_id, target_id, arch.entity_type, rec.position)
 
 
 func _on_shot_fired(
@@ -383,6 +394,8 @@ func _apply_mid_zombie_hit(z_id: StringName, shooter_id: StringName, hit_pos: Ve
 	EventBus.hit_confirmed.emit(z_id, applied_dmg, killed, hit_pos)
 	if killed:
 		EventBus.entity_died.emit(z_id, arch.entity_type, rec.position)
+		if shooter_id != &"":
+			EventBus.kill_confirmed.emit(shooter_id, z_id, arch.entity_type, rec.position)
 	return true
 
 
@@ -390,6 +403,7 @@ func _clear_all_zombies() -> void:
 	if _near_pool != null:
 		_near_pool.release_all()
 	_recent_melee_attacks.clear()
+	_last_melee_attacker_id = &""
 	_aiming_shooters.clear()
 	_ballistics.clear_projectiles()
 	sim.aim_focuses.clear()

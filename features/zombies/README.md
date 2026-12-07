@@ -29,7 +29,7 @@ Simulación de zombis y hordas en 3 niveles (`SimLod.Tier`) para 200+ entidades 
 ## Eventos (`EventBus`)
 
 - **Escucha**: `noise_emitted`, `melee_attack_performed`, `melee_outcome_triggered`, `damage_requested`, `shot_fired`, `projectile_segment_stepped`, `aim_state_changed`, `world_state_reset`.
-- **Emite**: `damage_requested` (ataques melee de zombis), `hit_confirmed`, `mid_shot_hit`, `projectile_mid_hit`, `entity_died`, `zombie_state_changed`, `noise_emitted` (`barrier_impact`).
+- **Emite**: `damage_requested` (ataques melee de zombis), `hit_confirmed`, `melee_outcome_confirmed`, `mid_shot_hit`, `projectile_mid_hit`, `entity_died`, `kill_confirmed`, `zombie_state_changed`, `noise_emitted` (`barrier_impact`).
 
 ## Modelos esqueléticos (NEAR)
 - `ZombieVariantData.model_path` apunta a un `.glb` rigueado (`assets/models_v3/zombies/simple_zombie_*_rigged.glb`, generado con `tools/blender/rig_auto.py`).

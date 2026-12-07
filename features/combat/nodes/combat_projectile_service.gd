@@ -57,6 +57,8 @@ func _on_projectile_spawn_requested(
 	var snap: CombatStatsSnapshot = _shooter_stats.get(shooter_id, null) as CombatStatsSnapshot
 	var cat: int = int(rw.category) if rw != null else int(RangedWeaponData.WeaponCategory.BOW_CROSSBOW)
 	var pierce: int = snap.get_pierce_count(cat) if snap != null else 0
+	var close_mult: float = snap.close_range_damage_mult if snap != null else 0.0
+	var pb_mult: float = snap.point_blank_damage_mult if snap != null else 0.0
 	CrossbowBoltProjectile.spawn(
 		scene_root,
 		origin,
@@ -66,7 +68,9 @@ func _on_projectile_spawn_requested(
 		max_range,
 		resolved_excludes,
 		pierce,
-		weapon_id
+		weapon_id,
+		close_mult,
+		pb_mult
 	)
 
 
