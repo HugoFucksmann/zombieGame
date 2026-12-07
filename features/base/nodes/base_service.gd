@@ -13,6 +13,7 @@ var ghost_preview: BaseGhostPreview3D
 var _structures_root: Node3D
 var _player_node: Node3D
 var _highlighted_door_id: StringName = &""
+var interact_suppressed: bool = false
 var _pending_supply_results: Dictionary = {} # request_id -> {"ok": bool, "consumed": int}
 var _req_seq: int = 0
 var _bound_events: Array[Array] = []
@@ -229,7 +230,7 @@ func import_state(data: Dictionary) -> void:
 
 
 func _update_door_interaction() -> void:
-	if _player_node == null or not is_instance_valid(_player_node) or EntityTags.is_actor_dead(_player_node):
+	if interact_suppressed or _player_node == null or not is_instance_valid(_player_node) or EntityTags.is_actor_dead(_player_node):
 		_set_highlighted_door(&"")
 		return
 	var near_door: StringName = find_nearest_door_id(_player_node.global_position, DOOR_INTERACT_RADIUS)

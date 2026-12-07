@@ -11,6 +11,8 @@ var _world_atmosphere: WorldAtmosphereService
 var _world_chunks: WorldChunkService
 var _world_terrain: WorldChunkTerrainService
 var _save: SaveService
+var _base: BaseService
+var _build_controller: BaseBuildController
 var _base_stash_chest: BaseStashChest3D
 var _ui: SandboxUiCoordinator
 
@@ -92,6 +94,24 @@ func _ready() -> void:
 	add_child(_world_terrain)
 	add_child(_world_chunks)
 
+	_base = BaseService.new()
+	_base.name = "BaseService"
+	add_child(_base)
+	_base.bind_player_node(_player)
+
+	_build_controller = BaseBuildController.new()
+	_build_controller.name = "BaseBuildController"
+	add_child(_build_controller)
+	_build_controller.bind_services(_base, _player)
+	_build_controller.active_actor_id_provider = func() -> StringName:
+		return _community.roster.active_char_id if _community != null else &""
+	_build_controller.scrap_count_provider = func() -> int:
+		return _community.get_available_supply(&"mat_scrap", _community.roster.active_char_id, true) if _community != null else 0
+	_build_controller.build_mode_changed.connect(func(is_building: bool) -> void:
+		if _player != null:
+			_player.set_build_mode_active(is_building)
+	)
+
 	_save = SaveService.new()
 	_save.name = "SaveService"
 	add_child(_save)
@@ -99,6 +119,7 @@ func _ready() -> void:
 	_save.register_section(&"community", Callable(_community, "export_state"), Callable(_community, "import_state"), 20)
 	_save.register_section(&"player", Callable(_player, "export_state"), Callable(_player, "import_state"), 30)
 	_save.register_section(&"zombies", Callable(_zombies, "export_state"), Callable(_zombies, "import_state"), 40)
+	_save.register_section(&"base", Callable(_base, "export_state"), Callable(_base, "import_state"), 45)
 	_save.register_section(&"world", Callable(_world_atmosphere, "export_state"), Callable(_world_atmosphere, "import_state"), 50)
 	_save.register_section(&"world_chunks", Callable(_world_chunks, "export_state"), Callable(_world_chunks, "import_state"), 55)
 	_save.summary_provider = Callable(self, "_build_save_summary")
@@ -114,7 +135,9 @@ func _ready() -> void:
 		_zombies,
 		_player,
 		reticle_hud,
-		_base_stash_chest
+		_base_stash_chest,
+		_base,
+		_build_controller
 	)
 	_ui.main_character_confirmed.connect(_on_main_character_confirmed)
 
@@ -147,6 +170,8 @@ func _on_main_character_confirmed(display_name: String, skin_id: StringName, rol
 	_community.toggle_companion(comp_id)
 
 	_seed_starter_base_stash()
+	if _base != null:
+		_base.initialize_starter_outpost()
 	_zombies.set_hostility_enabled(true)
 	_ui.on_game_started()
 
@@ -168,6 +193,8 @@ func _seed_starter_base_stash() -> void:
 		if tmpls.has(item_id):
 			var inst := ItemInstanceLogic.new(_community.id_gen.next_id(&"itm"), item_id, 1)
 			_community.base_stash.add_item(inst, tmpls)
+	if tmpls.has(&"mat_scrap"):
+		_community.base_stash.grid.add_item_auto(&"mat_scrap", 200, tmpls, _community.id_gen)
 
 
 func _can_autosave() -> bool:

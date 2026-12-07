@@ -12,6 +12,8 @@ func run() -> void:
 	_test_base_grid_crud_damage_repair_demolish_and_save()
 	_test_base_service_build_door_repair_demolish_and_save()
 	_test_spikes_trap_slow_and_zombie_barrier_attack()
+	_test_build_controller_aim_combat_suppression_and_hud()
+	_test_sandbox_arena_has_no_perimeter_barricade_ring()
 
 
 func _test_material_and_loot_drops() -> void:
@@ -508,4 +510,138 @@ func _test_spikes_trap_slow_and_zombie_barrier_attack() -> void:
 
 	assert_eq(EventBus.get_signal_connection_list(&"entity_slow_requested").size(), base_slow_conns, "zero leaked entity_slow_requested connections")
 	assert_eq(EventBus.get_signal_connection_list(&"damage_requested").size(), base_dmg_conns, "zero leaked damage_requested connections after trap+zombie test")
+
+
+func _test_build_controller_aim_combat_suppression_and_hud() -> void:
+	var base_sup_conns: int = EventBus.get_signal_connection_list(&"supply_counts_changed").size()
+
+	var root := Node3D.new()
+	root.name = "TestBuildCtrlRoot"
+	root.process_mode = Node.PROCESS_MODE_DISABLED
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		tree.root.add_child(root)
+
+	var prog := ProgressionService.new()
+	var comm := CommunityService.new()
+	var player := PlayerCombatController.new()
+	var base_svc := BaseService.new()
+	var build_ctrl := BaseBuildController.new()
+	var build_hud := BaseBuildHud.new()
+
+	root.add_child(prog)
+	root.add_child(comm)
+	root.add_child(player)
+	root.add_child(base_svc)
+	root.add_child(build_ctrl)
+	root.add_child(build_hud)
+
+	comm.bind_player_node(player)
+	base_svc.bind_player_node(player)
+	build_ctrl.bind_services(base_svc, player)
+	build_ctrl.active_actor_id_provider = func() -> StringName: return comm.roster.active_char_id
+	build_ctrl.scrap_count_provider = func() -> int: return comm.get_available_supply(&"mat_scrap", comm.roster.active_char_id, true)
+	build_ctrl.build_mode_changed.connect(func(is_building: bool) -> void: player.set_build_mode_active(is_building))
+	build_ctrl.build_state_updated.connect(func(snap: Dictionary) -> void: build_hud.apply_snapshot(snap))
+
+	var stats: Dictionary = StatUpgradeLogic.roll_all_stats()
+	var c1: StringName = comm.recruit_survivor("Mila", &"survivor_01", stats, Color.WHITE)
+	prog.register_character(c1, stats)
+	var added_scrap: int = comm.base_stash.grid.add_item_auto(&"mat_scrap", 200, comm.get_item_templates(), comm.id_gen)
+	assert_eq(added_scrap, 200, "base_stash cleanly fits 200 starter mat_scrap")
+	assert_eq(comm.get_available_supply(&"mat_scrap", c1, true), 200, "get_available_supply sums stash scrap while in base")
+
+	assert_true(build_ctrl.toggle(), "BaseBuildController toggles active")
+	assert_true(player.build_mode_active, "build_mode_changed activates combat suppression on PlayerCombatController")
+	assert_true(build_hud.visible, "BaseBuildHud becomes visible when build mode activates")
+
+	# Seleccionar rampa [4] y rotar [R]
+	build_ctrl.select_slot(3)
+	assert_eq(build_ctrl.get_selected_piece_id(), &"base_ramp", "slot 3 selects base_ramp")
+	build_ctrl.rotate_cw()
+	assert_eq(build_ctrl.rot_steps, 1, "rotate_cw advances rot_steps")
+
+	# Colocar cubo en (0, -2) nivel 0 y probar snap arriba (nivel 1) y al costado (celda adyacente)
+	var wall_res: Dictionary = base_svc.build_structure(&"base_wall", Vector2i(0, -2), 0, 0, c1, [], false)
+	assert_true(bool(wall_res["ok"]), "places base_wall at (0, -2)")
+	var wall_id: StringName = (wall_res["record"] as Dictionary)["id"] as StringName
+	var wall_node: BaseStructure3D = base_svc.structures_3d[wall_id] as BaseStructure3D
+	var wall_body: StaticBody3D = wall_node.get_node("WallBody") as StaticBody3D
+
+	var top_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
+		true, Vector3(0.0, 2.0, -5.0), Vector3.UP, wall_body,
+		Vector3(0.0, 4.0, -1.0), Vector3(0.0, -0.5, -1.0).normalized(),
+		base_svc.grid, &"base_wall", [], 194, []
+	)
+	assert_true(bool(top_aim["can_build"]), "aiming top face of level-0 wall allows stacking level 1")
+	assert_eq(top_aim["cell"], Vector2i(0, -2), "top face keeps same cell XZ")
+	assert_eq(int(top_aim["level"]), 1, "top face snaps to level 1")
+	assert_eq(top_aim["target_structure_id"], wall_id, "top face detects existing wall for repair/demolish")
+
+	var side_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
+		true, Vector3(0.0, 1.0, -3.75), Vector3(0.0, 0.0, 1.0), wall_body,
+		Vector3(0.0, 1.5, 0.0), Vector3.FORWARD,
+		base_svc.grid, &"base_wall", [], 194, []
+	)
+	assert_true(bool(side_aim["can_build"]), "aiming side face snaps to adjacent free cell")
+	assert_eq(side_aim["cell"], Vector2i(0, -1), "side face along +Z snaps adjacent cell (0, -1)")
+	assert_eq(int(side_aim["level"]), 0, "side face stays on level 0")
+
+	# Pinchos sin collider físico igual son detectados por celda para [X]
+	var spike_res: Dictionary = base_svc.build_structure(&"base_spikes", Vector2i(1, -2), 0, 0, c1, [], false)
+	var spike_id: StringName = (spike_res["record"] as Dictionary)["id"] as StringName
+	var spike_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
+		true, Vector3(2.5, 0.0, -5.0), Vector3.UP, null,
+		Vector3(2.5, 2.0, -2.0), Vector3(0.0, -0.5, -1.0).normalized(),
+		base_svc.grid, &"base_wall", [], 189, []
+	)
+	assert_eq(spike_aim["target_structure_id"], spike_id, "aiming ground cell with base_spikes resolves trap structure ID without collider")
+
+	# [X] repara si está dañado, y [Shift+X] / segundo [X] demuele
+	base_svc.damage_structure(wall_id, 130.0)
+	build_ctrl._last_aim_result = top_aim
+	var rep_res: Dictionary = build_ctrl.try_repair_or_demolish(false)
+	assert_true(bool(rep_res["ok"]), "try_repair_or_demolish repairs damaged wall first")
+	assert_near(float(base_svc.grid.get_structure(wall_id)["hp"]), 260.0, 0.01, "wall repaired to full HP")
+
+	build_ctrl._last_aim_result = top_aim
+	var dem_res: Dictionary = build_ctrl.try_repair_or_demolish(false)
+	assert_true(bool(dem_res["ok"]), "try_repair_or_demolish demolishes undamaged wall")
+	assert_false(base_svc.grid.structures.has(wall_id), "demolished wall removed from grid")
+
+	build_ctrl.set_enabled(false)
+	assert_false(player.build_mode_active, "disabling build mode restores combat input")
+	assert_false(build_hud.visible, "BaseBuildHud hides when build mode exits")
+
+	if root.get_parent() != null:
+		root.get_parent().remove_child(root)
+	root.free()
+
+	assert_eq(EventBus.get_signal_connection_list(&"supply_counts_changed").size(), base_sup_conns, "zero leaked supply_counts_changed connections after build controller test")
+
+
+func _test_sandbox_arena_has_no_perimeter_barricade_ring() -> void:
+	var root := Node3D.new()
+	root.name = "TestArenaPerimeterRoot"
+	root.process_mode = Node.PROCESS_MODE_DISABLED
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		tree.root.add_child(root)
+
+	SandboxArenaBuilder.build(root, CommunityService.BASE_ZONE_RADIUS, false)
+
+	var ring_barricades: int = 0
+	var camp_lights: int = 0
+	for child: Node in root.get_children():
+		if child is OmniLight3D:
+			camp_lights += 1
+		if child.is_in_group(EntityTags.GROUP_CLIMBABLE_OBSTACLE) and child.get_meta(EntityTags.META_OBSTACLE_KIND, &"") == EntityTags.OBSTACLE_KIND_BARRICADE:
+			ring_barricades += 1
+
+	assert_eq(ring_barricades, 0, "SandboxArenaBuilder spawns zero indestructible perimeter ring barricades")
+	assert_eq(camp_lights, 5, "SandboxArenaBuilder keeps 4 perimeter light posts plus central camp fire")
+
+	if root.get_parent() != null:
+		root.get_parent().remove_child(root)
+	root.free()
 

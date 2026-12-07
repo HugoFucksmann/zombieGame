@@ -196,6 +196,7 @@ func _test_full_save_service_multi_module_roundtrip() -> void:
 	var comm := CommunityService.new()
 	var player := PlayerCombatController.new()
 	var zombies := ZombieService.new()
+	var base_svc := BaseService.new()
 	var world := WorldAtmosphereService.new()
 	var save_svc := SaveService.new()
 	save_svc.repository = SaveRepositoryLogic.new(TEST_INT_SAVE_DIR)
@@ -205,14 +206,17 @@ func _test_full_save_service_multi_module_roundtrip() -> void:
 	root.add_child(comm)
 	root.add_child(player)
 	root.add_child(zombies)
+	root.add_child(base_svc)
 	root.add_child(world)
 	root.add_child(save_svc)
 	comm.bind_player_node(player)
+	base_svc.bind_player_node(player)
 
 	save_svc.register_section(&"progression", Callable(prog, "export_state"), Callable(prog, "import_state"), 10)
 	save_svc.register_section(&"community", Callable(comm, "export_state"), Callable(comm, "import_state"), 20)
 	save_svc.register_section(&"player", Callable(player, "export_state"), Callable(player, "import_state"), 30)
 	save_svc.register_section(&"zombies", Callable(zombies, "export_state"), Callable(zombies, "import_state"), 40)
+	save_svc.register_section(&"base", Callable(base_svc, "export_state"), Callable(base_svc, "import_state"), 45)
 	save_svc.register_section(&"world", Callable(world, "export_state"), Callable(world, "import_state"), 50)
 
 	# 1) Poblar estado real en todos los módulos
@@ -239,6 +243,10 @@ func _test_full_save_service_multi_module_roundtrip() -> void:
 
 	world.set_time_hours(14.5)
 	world.set_weather(WorldAtmosphereConfigData.WEATHER_HEAVY_FOG, true)
+	base_svc.initialize_starter_outpost()
+	var extra_wall: Dictionary = base_svc.build_structure(&"base_wall", Vector2i(0, 3), 0, 1, c1, [], true)
+	assert_true(bool(extra_wall["ok"]), "builds custom base structure before save")
+	var base_count_saved: int = base_svc.structures_3d.size()
 	save_svc.playtime_sec = 42.5
 
 	assert_true(save_svc.save_game("full_roundtrip"), "saves full multi-module game state")
@@ -247,6 +255,7 @@ func _test_full_save_service_multi_module_roundtrip() -> void:
 	world.set_time_hours(2.0)
 	world.set_weather(WorldAtmosphereConfigData.WEATHER_CLEAR_HAZE, true)
 	player.global_position = Vector3(40.0, 0.1, 40.0)
+	base_svc.demolish_structure((extra_wall["record"] as Dictionary)["id"] as StringName, c1, false)
 	save_svc.playtime_sec = 0.0
 
 	var load_results: Array[bool] = []
@@ -278,6 +287,8 @@ func _test_full_save_service_multi_module_roundtrip() -> void:
 
 	assert_near(world.logic.time_of_day_hours, 14.5, 0.01, "restores world time_of_day_hours")
 	assert_eq(world.logic.current_weather, WorldAtmosphereConfigData.WEATHER_HEAVY_FOG, "restores world weather_id")
+	assert_eq(base_svc.structures_3d.size(), base_count_saved, "restores BaseService structures count in multi-module load")
+	assert_true(not base_svc.grid.get_structure_at(Vector2i(0, 3), 0).is_empty(), "restores custom built base wall in multi-module load")
 	assert_near(save_svc.playtime_sec, 42.5, 0.01, "restores SaveService playtime_sec")
 
 	save_svc.repository.delete_slot("full_roundtrip")

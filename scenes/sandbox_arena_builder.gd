@@ -21,11 +21,6 @@ static func build(parent: Node3D, base_radius: float = 22.0, include_ground: boo
 	rust_mat.roughness = 0.82
 	rust_mat.metallic = 0.42
 
-	var crate_mat := StandardMaterial3D.new()
-	crate_mat.albedo_texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_ENV_CRATE_WOOD)
-	crate_mat.albedo_color = Color(0.52, 0.45, 0.34, 1.0)
-	crate_mat.roughness = 0.88
-
 	# Coberturas urbanas/industriales variadas
 	var cover_specs: Array[Dictionary] = [
 		{"pos": Vector3(-5.0, 0.9, -6.5), "size": Vector3(3.4, 1.8, 0.7), "mat": concrete_mat, "rot": 0.12},
@@ -59,7 +54,7 @@ static func build(parent: Node3D, base_radius: float = 22.0, include_ground: boo
 		dummy.position = dummy_positions[i]
 		parent.add_child(dummy)
 
-	_build_base_perimeter(parent, base_radius, concrete_mat, crate_mat, rust_mat)
+	_build_base_perimeter(parent, base_radius, rust_mat)
 
 
 static func _setup_sky_and_sun(parent: Node3D) -> void:
@@ -128,35 +123,23 @@ static func _setup_ground(parent: Node3D) -> void:
 static func _build_base_perimeter(
 	parent: Node3D,
 	base_radius: float,
-	concrete_mat: Material,
-	wood_mat: Material,
 	rust_mat: Material
 ) -> void:
 	var segments: int = 16
 	for i: int in segments:
+		if i % 4 != 0:
+			continue
 		var ang: float = float(i) * (TAU / float(segments))
 		var pos := Vector3(cos(ang) * base_radius, 0.0, sin(ang) * base_radius)
-		# Dejar 4 accesos abiertos (0, 4, 8, 12) con postes iluminados
-		if i % 4 == 0:
-			_spawn_static_box(parent, pos + Vector3(0.0, 1.3, 0.0), Vector3(0.24, 2.6, 0.24), rust_mat, 0.0)
+		# Postes iluminados en los 4 ejes cardinales marcando el área edificable del campamento
+		_spawn_static_box(parent, pos + Vector3(0.0, 1.3, 0.0), Vector3(0.24, 2.6, 0.24), rust_mat, 0.0)
 
-			var camp_light := OmniLight3D.new()
-			camp_light.position = pos + Vector3(0.0, 2.45, 0.0)
-			camp_light.light_color = Color(0.98, 0.72, 0.36, 1.0)
-			camp_light.light_energy = 1.35
-			camp_light.omni_range = 12.0
-			parent.add_child(camp_light)
-		else:
-			# Muro bajo del perímetro: obstáculo escalable (contrato de core/README.md)
-			_spawn_static_box(
-				parent,
-				pos + Vector3(0.0, 0.24, 0.0),
-				Vector3(3.2, 0.48, 0.45),
-				concrete_mat if (i % 2 == 0) else wood_mat,
-				-ang + PI * 0.5,
-				EntityTags.GROUP_CLIMBABLE_OBSTACLE,
-				EntityTags.OBSTACLE_KIND_BARRICADE
-			)
+		var camp_light := OmniLight3D.new()
+		camp_light.position = pos + Vector3(0.0, 2.45, 0.0)
+		camp_light.light_color = Color(0.98, 0.72, 0.36, 1.0)
+		camp_light.light_energy = 1.35
+		camp_light.omni_range = 12.0
+		parent.add_child(camp_light)
 
 	# Fogata/barril en campamento central y cartel identificador
 	var barrel_body := StaticBody3D.new()

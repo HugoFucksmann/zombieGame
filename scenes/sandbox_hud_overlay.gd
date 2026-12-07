@@ -72,11 +72,11 @@ func set_radial_context(
 		_reticle_hud.set_radial_context(companions, active_order, stash_in_range, in_base)
 
 
-func sync_visibility(in_live_play: bool, menu_open: bool, stash_in_range: bool) -> void:
+func sync_visibility(in_live_play: bool, menu_open: bool, stash_in_range: bool, build_mode_active: bool = false) -> void:
 	if _status_bar != null:
 		_status_bar.visible = in_live_play and not menu_open
 	if _interact_prompt != null:
-		_interact_prompt.visible = in_live_play and not menu_open and stash_in_range
+		_interact_prompt.visible = in_live_play and not menu_open and stash_in_range and not build_mode_active
 	if _reticle_hud != null:
 		_reticle_hud.visible = in_live_play and not menu_open
 	sync_settings()
@@ -160,6 +160,9 @@ func _build_status_bar() -> void:
 
 	var wheel_hint := UiChrome.make_keycap_hint("Q", "Táctico")
 	_hud_hints_row.add_child(wheel_hint)
+
+	var build_hint := UiChrome.make_keycap_hint("B", "Construir")
+	_hud_hints_row.add_child(build_hint)
 
 
 func _build_interact_prompt() -> void:

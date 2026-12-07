@@ -17,7 +17,11 @@ var _player: Node3D
 var _reticle_hud: WeaponReticleHud
 var _base_stash_chest: BaseStashChest3D
 
+var _base: BaseService
+var _build_controller: BaseBuildController
+
 var _hud_overlay: SandboxHudOverlay
+var _build_hud: BaseBuildHud
 var _panels_bridge: SandboxPanelsBridge = SandboxPanelsBridge.new()
 var _system_menus: SandboxSystemMenus
 var _menu_router: MenuRouter
@@ -42,7 +46,9 @@ func setup(
 	p_zombies: ZombieService,
 	p_player: Node3D,
 	p_reticle_hud: WeaponReticleHud,
-	p_base_stash_chest: BaseStashChest3D
+	p_base_stash_chest: BaseStashChest3D,
+	p_base: BaseService = null,
+	p_build_controller: BaseBuildController = null
 ) -> void:
 	_community = p_community
 	_progression = p_progression
@@ -51,6 +57,8 @@ func setup(
 	_player = p_player
 	_reticle_hud = p_reticle_hud
 	_base_stash_chest = p_base_stash_chest
+	_base = p_base
+	_build_controller = p_build_controller
 
 	_build_layers_and_panels()
 	_wire_signals()
@@ -60,6 +68,7 @@ func setup(
 		_system_menus.update_main_menu_continue_state()
 	if _hud_overlay != null:
 		_hud_overlay.sync_settings()
+	_sync_base_interact_suppression()
 
 
 func _notification(what: int) -> void:
@@ -141,6 +150,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
+	if event.is_action_pressed(InputActions.TOGGLE_BUILD_MODE, false):
+		if _build_controller != null and not _menu_router.has_open_window() and not (_reticle_hud != null and _reticle_hud.is_radial_open()):
+			_build_controller.toggle()
+			get_viewport().set_input_as_handled()
+			return
+
+	if event.is_action_pressed(InputActions.RADIAL_WHEEL, false) and _build_controller != null and _build_controller.active:
+		_build_controller.set_enabled(false)
+
 	if _menu_router.has_open_window():
 		return
 
@@ -189,12 +207,18 @@ func refresh_all() -> void:
 			in_base
 		)
 	_panels_bridge.refresh(_community, _progression, active_lvl)
+	if _build_controller != null and _build_hud != null:
+		_build_hud.apply_snapshot(_build_controller.build_hud_snapshot())
+	_sync_hud_visibility()
 
 
 func _build_layers_and_panels() -> void:
 	_hud_overlay = SandboxHudOverlay.new()
 	add_child(_hud_overlay)
 	_hud_overlay.setup(_reticle_hud)
+
+	_build_hud = BaseBuildHud.new()
+	add_child(_build_hud)
 
 	_menu_router = MenuRouter.new()
 	_menu_router.layer = 24
@@ -284,6 +308,10 @@ func _wire_signals() -> void:
 	)
 
 	_community.roster_changed.connect(refresh_all)
+	if _build_controller != null:
+		_build_controller.build_mode_changed.connect(_on_build_mode_changed)
+		_build_controller.build_state_updated.connect(_on_build_state_updated)
+		_build_controller.action_feedback.connect(_on_build_action_feedback)
 	EventBus.character_progressed.connect(_on_live_data_event_3)
 	EventBus.character_effective_stats_updated.connect(_on_live_data_event_2)
 	EventBus.character_loadout_updated.connect(_on_live_data_event_2)
@@ -331,11 +359,15 @@ func _can_open_strategic_menu() -> bool:
 
 
 func _on_menu_opened() -> void:
+	if _build_controller != null and _build_controller.active:
+		_build_controller.set_enabled(false)
 	_sync_hud_visibility()
 	refresh_all()
 
 
 func _on_pause_opened() -> void:
+	if _build_controller != null and _build_controller.active:
+		_build_controller.set_enabled(false)
 	_sync_hud_visibility()
 	if _system_menus != null:
 		_system_menus.refresh_pause_load_state()
@@ -347,11 +379,38 @@ func _on_menu_closed() -> void:
 
 
 func _sync_hud_visibility() -> void:
-	if _hud_overlay == null:
-		return
 	var in_live_play: bool = _game_started and (_system_menus == null or not _system_menus.is_game_over_visible())
-	var menu_open: bool = _menu_router.has_open_window()
-	_hud_overlay.sync_visibility(in_live_play, menu_open, _stash_in_range)
+	var menu_open: bool = _menu_router != null and _menu_router.has_open_window()
+	var build_active: bool = _build_controller != null and _build_controller.active
+	if _hud_overlay != null:
+		_hud_overlay.sync_visibility(in_live_play, menu_open, _stash_in_range, build_active)
+	if _build_hud != null:
+		_build_hud.set_gameplay_visible(in_live_play, menu_open, build_active)
+	_sync_base_interact_suppression()
+
+
+func _sync_base_interact_suppression() -> void:
+	if _base == null:
+		return
+	var menu_open: bool = _menu_router != null and _menu_router.has_open_window()
+	var radial_open: bool = _reticle_hud != null and _reticle_hud.is_radial_open()
+	_base.interact_suppressed = not _game_started or menu_open or radial_open or _stash_in_range
+
+
+func _on_build_mode_changed(_is_active: bool) -> void:
+	_sync_hud_visibility()
+	if _build_hud != null and _build_controller != null:
+		_build_hud.apply_snapshot(_build_controller.build_hud_snapshot())
+
+
+func _on_build_state_updated(snapshot: Dictionary) -> void:
+	if _build_hud != null:
+		_build_hud.apply_snapshot(snapshot)
+
+
+func _on_build_action_feedback(message: String, is_error: bool) -> void:
+	if is_error and _hud_overlay != null:
+		_hud_overlay.show_alert(message)
 
 
 func _on_live_data_event_3(_a: StringName, _b: int, _c: int, _d: int) -> void:
@@ -371,6 +430,8 @@ func _on_live_vitals_event(_a: StringName, _b: float, _c: float) -> void:
 
 func _on_character_died_permanently(_dead_id: StringName, _community_id: StringName) -> void:
 	if _community.roster.get_alive_count() <= 0:
+		if _build_controller != null and _build_controller.active:
+			_build_controller.set_enabled(false)
 		if _zombies != null:
 			_zombies.set_hostility_enabled(false)
 		if _save != null:
@@ -392,6 +453,8 @@ func _on_load_game_completed(_slot_name: String, success: bool, message: String)
 
 func _on_load_succeeded() -> void:
 	_game_started = true
+	if _build_controller != null and _build_controller.active:
+		_build_controller.set_enabled(false)
 	_menu_router.gameplay_active = true
 	_menu_router.close_all()
 	_sync_hud_visibility()

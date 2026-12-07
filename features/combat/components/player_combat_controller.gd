@@ -66,6 +66,7 @@ var _last_flat_speed: float = 0.0
 var _last_sprinting: bool = false
 var _queued_radial_cmds: Dictionary = {}
 var _combat_suppress_until_ms: int = 0
+var build_mode_active: bool = false
 var _bound_events: Array[Array] = []
 
 
@@ -170,7 +171,20 @@ func _physics_process(delta: float) -> void:
 			frame.crouch_pressed = true
 		_queued_radial_cmds.clear()
 		frame.sanitize()
+	if build_mode_active:
+		frame.aim = false
+		frame.primary_pressed = false
+		frame.primary_held = false
+		frame.reload_pressed = false
+		frame.melee_cycle_pressed = false
+		frame.use_medkit_pressed = false
+		frame.weapon_slot_requested = -1
+		frame.weapon_cycle_delta = 0
 	apply_input_frame(frame, delta)
+
+
+func set_build_mode_active(active: bool) -> void:
+	build_mode_active = active
 
 
 func suppress_combat_input_ms(duration_ms: int = 100) -> void:

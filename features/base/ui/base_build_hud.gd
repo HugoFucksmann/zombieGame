@@ -1,0 +1,251 @@
+class_name BaseBuildHud
+extends CanvasLayer
+
+## HUD táctico del modo construcción (`[B]`):
+## - Muestra las 4 piezas `[1-4]` con costo de chatarra, recurso total disponible,
+##   rotación/nivel y aviso contextual de reparación o demolición (`[X]` / `Shift+X`).
+
+const CARD_BG_IDLE := Color(0.048, 0.054, 0.064, 0.88)
+const CARD_BG_SELECTED := Color(0.11, 0.14, 0.17, 0.95)
+const CARD_BORDER_IDLE := Color(0.24, 0.27, 0.32, 0.88)
+const CARD_BORDER_SELECTED := Color(0.46, 0.82, 0.62, 0.96)
+const CARD_BORDER_NO_SCRAP := Color(0.76, 0.28, 0.28, 0.90)
+
+var _root: VBoxContainer
+var _status_strip: PanelContainer
+var _status_label: Label
+var _hotbar_panel: PanelContainer
+var _cards_row: HBoxContainer
+var _scrap_value_lbl: Label
+var _orient_lbl: Label
+var _card_nodes: Array[Dictionary] = []
+
+
+func _init() -> void:
+	layer = 16
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _ready() -> void:
+	_build_ui()
+	visible = false
+
+
+func apply_snapshot(snapshot: Dictionary) -> void:
+	if _root == null:
+		return
+	var is_active: bool = bool(snapshot.get("active", false))
+	visible = is_active
+	if not is_active:
+		return
+
+	var scrap: int = int(snapshot.get("scrap_count", 0))
+	if _scrap_value_lbl != null:
+		_scrap_value_lbl.text = "%d" % scrap
+		_scrap_value_lbl.modulate = UiPalette.STATUS_OK if scrap > 0 else UiPalette.STATUS_DANGER
+
+	var dir_names: PackedStringArray = PackedStringArray(["N", "O", "S", "E"])
+	var rot_idx: int = posmod(int(snapshot.get("rot_steps", 0)), 4)
+	var lvl: int = int(snapshot.get("level", 0)) + 1
+	if _orient_lbl != null:
+		_orient_lbl.text = "NV.%d · %s" % [lvl, dir_names[rot_idx]]
+
+	var pieces: Array = snapshot.get("pieces", []) as Array
+	for i: int in mini(_card_nodes.size(), pieces.size()):
+		var card_meta: Dictionary = _card_nodes[i]
+		var pinfo: Dictionary = pieces[i] as Dictionary
+		var panel: PanelContainer = card_meta["panel"] as PanelContainer
+		var name_lbl: Label = card_meta["name"] as Label
+		var cost_lbl: Label = card_meta["cost"] as Label
+		var selected: bool = bool(pinfo.get("selected", false))
+		var affordable: bool = bool(pinfo.get("affordable", true))
+
+		name_lbl.text = str(pinfo.get("name", ""))
+		cost_lbl.text = "%d ch." % int(pinfo.get("cost", 0))
+		cost_lbl.modulate = UiPalette.STATUS_OK if affordable else UiPalette.STATUS_DANGER
+
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = CARD_BG_SELECTED if selected else CARD_BG_IDLE
+		sb.border_color = CARD_BORDER_SELECTED if selected else (CARD_BORDER_IDLE if affordable else CARD_BORDER_NO_SCRAP)
+		sb.border_width_left = 2 if selected else 1
+		sb.border_width_top = 2 if selected else 1
+		sb.border_width_right = 2 if selected else 1
+		sb.border_width_bottom = 2 if selected else 1
+		sb.set_corner_radius_all(2)
+		sb.content_margin_left = 8.0
+		sb.content_margin_top = 5.0
+		sb.content_margin_right = 8.0
+		sb.content_margin_bottom = 5.0
+		panel.add_theme_stylebox_override("panel", sb)
+
+	_update_status_strip(snapshot)
+
+
+func set_gameplay_visible(in_live_play: bool, menu_open: bool, controller_active: bool) -> void:
+	visible = in_live_play and not menu_open and controller_active
+
+
+func _update_status_strip(snapshot: Dictionary) -> void:
+	if _status_label == null:
+		return
+	var target: Dictionary = snapshot.get("target_structure", {}) as Dictionary
+	var reason: String = str(snapshot.get("reason", ""))
+	var can_build: bool = bool(snapshot.get("can_build", false))
+
+	var target_txt: String = ""
+	if not target.is_empty():
+		var t_name: String = str(target.get("name", "Estructura"))
+		var rep_cost: int = int(target.get("repair_cost", 0))
+		var refund: int = int(target.get("refund", 0))
+		if rep_cost > 0:
+			target_txt = "%s (%d/%d) · [X] Reparar (%d) · [Shift+X] Demoler (+%d)" % [
+				t_name,
+				int(roundf(float(target.get("hp", 0.0)))),
+				int(roundf(float(target.get("max_hp", 1.0)))),
+				rep_cost,
+				refund,
+			]
+		else:
+			target_txt = "%s · [X] Demoler (+%d ch.)" % [t_name, refund]
+
+	if not can_build and not reason.is_empty():
+		_status_label.text = reason if target_txt.is_empty() else "%s  |  %s" % [reason, target_txt]
+		_status_label.modulate = UiPalette.STATUS_WARN
+	elif not target_txt.is_empty():
+		_status_label.text = target_txt
+		_status_label.modulate = UiPalette.TEXT_TITLE
+	else:
+		_status_label.text = "[Click] Colocar · [R] Rotar · [X] Demoler · [B] Salir"
+		_status_label.modulate = UiPalette.TEXT_SECONDARY
+
+
+func _build_ui() -> void:
+	_root = VBoxContainer.new()
+	_root.theme = DarkThemeFactory.get_survival_theme()
+	_root.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_root.offset_left = -255
+	_root.offset_top = -124
+	_root.offset_right = 255
+	_root.offset_bottom = -16
+	_root.alignment = BoxContainer.ALIGNMENT_END
+	_root.add_theme_constant_override("separation", 6)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
+
+	_status_strip = PanelContainer.new()
+	_status_strip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_status_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var strip_sb := StyleBoxFlat.new()
+	strip_sb.bg_color = Color(0.036, 0.042, 0.050, 0.84)
+	strip_sb.border_color = UiPalette.BORDER_SUB
+	strip_sb.set_border_width_all(1)
+	strip_sb.set_corner_radius_all(2)
+	strip_sb.content_margin_left = 10.0
+	strip_sb.content_margin_top = 3.0
+	strip_sb.content_margin_right = 10.0
+	strip_sb.content_margin_bottom = 3.0
+	_status_strip.add_theme_stylebox_override("panel", strip_sb)
+	_root.add_child(_status_strip)
+
+	_status_label = Label.new()
+	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UiFonts.apply_header(_status_label, 10)
+	DarkThemeFactory.apply_text_outline(_status_label, 2)
+	_status_strip.add_child(_status_label)
+
+	_hotbar_panel = PanelContainer.new()
+	_hotbar_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bar_sb := StyleBoxFlat.new()
+	bar_sb.bg_color = Color(0.032, 0.036, 0.044, 0.90)
+	bar_sb.border_color = UiPalette.BORDER_MAIN
+	bar_sb.set_border_width_all(1)
+	bar_sb.set_corner_radius_all(2)
+	bar_sb.content_margin_left = 8.0
+	bar_sb.content_margin_top = 6.0
+	bar_sb.content_margin_right = 8.0
+	bar_sb.content_margin_bottom = 6.0
+	_hotbar_panel.add_theme_stylebox_override("panel", bar_sb)
+	_root.add_child(_hotbar_panel)
+
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 8)
+	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hotbar_panel.add_child(hbox)
+
+	_cards_row = HBoxContainer.new()
+	_cards_row.add_theme_constant_override("separation", 6)
+	_cards_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(_cards_row)
+
+	for i: int in BaseBuildController.PIECE_ORDER.size():
+		var card := PanelContainer.new()
+		card.custom_minimum_size = Vector2(92.0, 44.0)
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_cards_row.add_child(card)
+
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 2)
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(col)
+
+		var top_r := HBoxContainer.new()
+		top_r.add_theme_constant_override("separation", 5)
+		top_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(top_r)
+
+		top_r.add_child(UiChrome.make_keycap_badge(str(i + 1), 9))
+
+		var name_lbl := Label.new()
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_lbl.clip_text = true
+		UiFonts.apply_header(name_lbl, 10)
+		name_lbl.modulate = UiPalette.TEXT_TITLE
+		top_r.add_child(name_lbl)
+
+		var cost_lbl := Label.new()
+		UiFonts.apply_numeric(cost_lbl, 10)
+		cost_lbl.modulate = UiPalette.STATUS_OK
+		col.add_child(cost_lbl)
+
+		_card_nodes.append({
+			"panel": card,
+			"name": name_lbl,
+			"cost": cost_lbl,
+		})
+
+	var div := ColorRect.new()
+	div.color = UiPalette.TAB_DIVIDER
+	div.custom_minimum_size = Vector2(1.0, 36.0)
+	div.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	div.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(div)
+
+	var info_col := VBoxContainer.new()
+	info_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	info_col.add_theme_constant_override("separation", 2)
+	info_col.custom_minimum_size = Vector2(78.0, 0.0)
+	info_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(info_col)
+
+	var scrap_row := HBoxContainer.new()
+	scrap_row.add_theme_constant_override("separation", 4)
+	scrap_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info_col.add_child(scrap_row)
+
+	var scrap_lbl := Label.new()
+	scrap_lbl.text = "CHATARRA"
+	UiFonts.apply_header(scrap_lbl, 9)
+	scrap_lbl.modulate = UiPalette.TEXT_SECONDARY
+	scrap_row.add_child(scrap_lbl)
+
+	_scrap_value_lbl = Label.new()
+	_scrap_value_lbl.text = "0"
+	UiFonts.apply_numeric(_scrap_value_lbl, 12)
+	_scrap_value_lbl.modulate = UiPalette.STATUS_OK
+	scrap_row.add_child(_scrap_value_lbl)
+
+	_orient_lbl = Label.new()
+	_orient_lbl.text = "NV.1 · N"
+	UiFonts.apply_numeric(_orient_lbl, 10)
+	_orient_lbl.modulate = UiPalette.TEXT_PRIMARY
+	info_col.add_child(_orient_lbl)

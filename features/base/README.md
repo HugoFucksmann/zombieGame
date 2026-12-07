@@ -14,10 +14,13 @@ Construcción modular de base sobre grilla 3D multinivel, piezas defensivas/inte
 - `components/`:
   - `BaseStructure3D`: nodo 3D por estructura (`StaticBody3D` en `EntityTags.GROUP_BASE_STRUCTURE`, puerta abatible `[E]` que deshabilita bloqueo al abrirse, pinchos de desgaste y rampa con `ConvexPolygonShape3D`).
   - `BaseGhostPreview3D`: silueta translúcida verde/roja alineada a la grilla para colocación.
+  - `BaseBuildController`: modo construcción interactivo (`[B]`, `1-4`, `[R]`, `Click izq.`, `[X]` / `Shift+X`) con raycast snap multinivel (piso, tope de cubos y caras laterales) y validación de actores/chatarra sin acoplarse a `combat/` ni `community/`.
+- `ui/`:
+  - `BaseBuildHud`: barra táctica inferior del modo construcción con costos de chatarra, orientación/nivel y aviso contextual de reparación o demolición.
 - `nodes/`:
-  - `BaseService`: coordinador de escena con `export_state`/`import_state`, construcción/reparación/demolición con cobro de chatarra vía `EventBus`, interacción de puertas `[E]` y paso de trampas contra `GROUP_ZOMBIE`.
+  - `BaseService`: coordinador de escena con `export_state`/`import_state`, construcción/reparación/demolición con cobro de chatarra vía `EventBus`, interacción de puertas `[E]` (respetando prioridades de UI/alijo) y paso de trampas contra `GROUP_ZOMBIE`.
 
 ## Eventos (`EventBus`)
 
-- **Escucha**: `damage_requested`, `supply_consume_resolved`, `world_state_reset` (`BaseService`).
+- **Escucha**: `damage_requested`, `supply_consume_resolved`, `world_state_reset` (`BaseService`); `supply_counts_changed`, `character_loadout_updated`, `world_state_reset` (`BaseBuildController`).
 - **Emite**: `supply_consume_requested`, `loot_pickup_requested`, `base_structure_placed`, `base_structure_damaged`, `base_structure_destroyed`, `entity_died` (`BaseService`); `damage_requested`, `entity_slow_requested` (`BaseStructure3D`).

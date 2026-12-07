@@ -128,6 +128,15 @@ func get_item_templates() -> Dictionary:
 	return _item_templates
 
 
+func get_available_supply(item_id: StringName, char_id: StringName = &"", include_base_stash: bool = true) -> int:
+	var target_cid: StringName = char_id if char_id != &"" else roster.active_char_id
+	var inv: CharacterInventoryLogic = get_inventory(target_cid)
+	var total: int = inv.backpack.get_total_count(item_id) if inv != null else 0
+	if include_base_stash and is_player_in_base() and base_stash != null:
+		total += base_stash.grid.get_total_count(item_id)
+	return total
+
+
 func is_player_in_base() -> bool:
 	if _player_node == null:
 		return true
