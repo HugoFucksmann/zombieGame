@@ -15,6 +15,7 @@ Definiciones basadas en `Resource` personalizados (`.gd`) e instancias editables
 - `zombie_archetype_data.gd` (`ZombieArchetypeData`), `zombie_horde_config_data.gd` (`ZombieHordeConfigData`) y `zombie_variant_data.gd` (`ZombieVariantData`): arquetipos, parámetros tácticos de horda y variantes visuales.
 - `companion_ai_config_data.gd` (`CompanionAiConfigData`): bandas de combate, histéresis, fuego amigo y salto de acompañantes.
 - `world_atmosphere_config_data.gd` (`WorldAtmosphereConfigData`): duración del ciclo día/noche, perfiles climáticos de niebla por altura y parámetros de la capa rasante.
+- `world_stream_config_data.gd` (`WorldStreamConfigData`): semilla del mundo, tamaño de chunk, radios NEAR/MID, histéresis de bordes, zonas de peligro y tiempos de repoblación.
 - `game_data_catalog.gd` (`GameDataCatalog`): catálogo centralizado de rutas `.tres`, mapa unificado de ítems y nombres legibles (armas y planos).
 
 ## Instancias (`.tres`)
@@ -26,3 +27,4 @@ Definiciones basadas en `Resource` personalizados (`.gd`) e instancias editables
 - `items/`: **3** medicinas (`med_bandage`, `med_painkiller`, `med_medkit`) y **6** tipos de munición.
 - `zombies/`: `common_zombie.tres`, `tank_zombie.tres`, `horde_config.tres` y **6** variantes en `zombies/variants/`.
 - `companion_ai_config.tres`: configuración por defecto de IA de acompañantes.
+- `world_stream_config.tres`: configuración por defecto de streaming por chunks.

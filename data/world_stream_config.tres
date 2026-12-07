@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WorldStreamConfigData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/world_stream_config_data.gd" id="1_wscd"]
+
+[resource]
+script = ExtResource("1_wscd")
+world_seed = 202607
+chunk_size_m = 64.0
+near_chunk_radius = 2
+far_chunk_radius = 4
+hysteresis_margin_m = 8.0
+max_loads_per_step = 2
+max_unloads_per_step = 3
+safe_camp_radius_m = 36.0
+suburb_radius_m = 260.0
+industrial_radius_m = 520.0
+max_danger_tier = 5
+loot_respawn_hours = 24.0
+spawner_respawn_hours = 12.0

@@ -6,6 +6,8 @@ extends Node
 ## - No conoce otros módulos (`combat`, `zombies`, `community`, `save`); publica ciclos
 ##   de vida por `EventBus` y expone `export_state`/`import_state` para guardado por deltas.
 
+const DEFAULT_CONFIG_PATH: String = "res://data/world_stream_config.tres"
+
 var config: WorldStreamConfigData
 var grid_logic: WorldChunkGridLogic
 var state_logic: WorldChunkStateLogic = WorldChunkStateLogic.new()
@@ -18,7 +20,13 @@ var _bound_events: Array[Array] = []
 
 
 func _init(p_config: WorldStreamConfigData = null) -> void:
-	config = p_config if p_config != null else WorldStreamConfigData.new()
+	if p_config != null:
+		config = p_config
+	elif ResourceLoader.exists(DEFAULT_CONFIG_PATH):
+		var loaded_cfg: Resource = load(DEFAULT_CONFIG_PATH)
+		config = loaded_cfg as WorldStreamConfigData if loaded_cfg is WorldStreamConfigData else WorldStreamConfigData.new()
+	else:
+		config = WorldStreamConfigData.new()
 	grid_logic = WorldChunkGridLogic.new(config)
 
 
@@ -34,6 +42,12 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	SignalBinder.unbind(_bound_events)
 	_bound_events.clear()
+
+
+func bind_follow_target(p_target: Node3D, restream_now: bool = true) -> void:
+	follow_target = p_target
+	if restream_now and is_inside_tree() and streaming_enabled:
+		step_streaming_now(true)
 
 
 func _process(_delta: float) -> void:

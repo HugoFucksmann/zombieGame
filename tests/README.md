@@ -17,6 +17,8 @@ Cobertura en `tests/unit/`:
 - `test_zombies.gd`
 - `test_save_and_serialization.gd`
 - `test_world_cycle.gd`
+- `test_world_chunks.gd`
+- `test_services_integration.gd`
 
 ## Verificación con física real
 
