@@ -1015,7 +1015,7 @@ func _test_progression_and_community_edge_cases() -> void:
 		assert_true(sniper_prog.invest_skill(ssid), "invests Sniper Arm A (%s)" % String(ssid))
 	var snp_eff: Dictionary = sniper_prog.compute_effective_stats()
 	assert_eq(int((snp_eff["ranged_category_pierce_count"] as Dictionary)[RangedWeaponData.WeaponCategory.SNIPER]), 4, "Sniper Arm A grants +4 total pierce (+1/+1/+2)")
-	assert_eq(int((snp_eff["ranged_category_pierce_count"] as Dictionary)[RangedWeaponData.WeaponCategory.CROSSBOW]), 0, "Crossbow inherits 0 Sniper pierce")
+	assert_eq(int((snp_eff["ranged_category_pierce_count"] as Dictionary)[RangedWeaponData.WeaponCategory.BOW_CROSSBOW]), 0, "Crossbow inherits 0 Sniper pierce")
 
 	var hunter_prog := CharacterProgressionLogic.new(&"c_hunter_id")
 	for _lv: int in 25:
@@ -1027,8 +1027,8 @@ func _test_progression_and_community_edge_cases() -> void:
 	]:
 		assert_true(hunter_prog.invest_skill(htid), "invests Hunter Arm A (%s)" % String(htid))
 	var hnt_eff: Dictionary = hunter_prog.compute_effective_stats()
-	assert_eq(int((hnt_eff["ranged_category_pierce_count"] as Dictionary)[RangedWeaponData.WeaponCategory.CROSSBOW]), 0, "Hunter Arm A has 0 pierce")
-	assert_near(float((hnt_eff["ranged_category_reload_mult"] as Dictionary)[RangedWeaponData.WeaponCategory.CROSSBOW]), 1.92, 0.001, "Hunter Arm A stays within max_reload_mult cap (1.92x)")
+	assert_eq(int((hnt_eff["ranged_category_pierce_count"] as Dictionary)[RangedWeaponData.WeaponCategory.BOW_CROSSBOW]), 0, "Hunter Arm A has 0 pierce")
+	assert_near(float((hnt_eff["ranged_category_reload_mult"] as Dictionary)[RangedWeaponData.WeaponCategory.BOW_CROSSBOW]), 1.92, 0.001, "Hunter Arm A stays within max_reload_mult cap (1.92x)")
 
 	var raider_a_prog := CharacterProgressionLogic.new(&"c_raider_a")
 	var raider_b_prog := CharacterProgressionLogic.new(&"c_raider_b")

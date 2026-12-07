@@ -41,7 +41,10 @@ func _test_health_and_stamina() -> void:
 	assert_near(hp.apply_damage(40.0, &"attacker"), 20.0, 0.01, "50% damage reduction mitigates damage in half")
 	hp.set_situational_damage_reduction(0.20)
 	assert_near(hp.apply_damage(100.0, &"attacker"), 40.0, 0.01, "combines 50% base DR and 20% situational DR multiplicatively to 60%")
-	assert_near(hp.apply_damage(100.0, &"attacker", 0.25), 30.0, 0.01, "combines base + situational + 25% melee DR multiplicatively to 70% cap")
+	hp.reset_full()
+	hp.set_melee_damage_reduction(0.25)
+	assert_near(hp.apply_damage(100.0, &"attacker", true), 30.0, 0.01, "combines base + situational + 25% melee DR multiplicatively to 70% cap")
+	hp.set_melee_damage_reduction(0.0)
 	hp.set_situational_damage_reduction(0.0)
 	hp.set_damage_reduction(0.95)
 	assert_near(hp.damage_reduction, HealthLogic.MAX_DAMAGE_REDUCTION, 0.001, "clamps damage reduction at 70%")
@@ -1001,7 +1004,7 @@ func _test_optic_fov_bipod_and_spread_sampling() -> void:
 
 func _test_combat_stats_snapshot_body_spread_and_post_dodge() -> void:
 	var snap := CombatStatsSnapshot.new()
-	snap.apply_effective_stats({
+	snap.apply({
 		"body_damage_mult": 1.0,
 		"ranged_category_body_mult": {RangedWeaponData.WeaponCategory.SMG: 1.98},
 		"spread_mult": 1.0,
@@ -1015,9 +1018,9 @@ func _test_combat_stats_snapshot_body_spread_and_post_dodge() -> void:
 	assert_near(snap.get_spread_mult(RangedWeaponData.WeaponCategory.ASSAULT_RIFLE), 1.0, 0.001, "falls back to base spread_mult for other categories")
 	assert_eq(snap.get_resolved_post_dodge_shots(), 1, "post_dodge_damage_mult without explicit empower shots defaults to 1 retaliation shot")
 
-	snap.apply_effective_stats({"post_dodge_damage_mult": 0.40, "post_dodge_empower_shots": 2})
+	snap.apply({"post_dodge_damage_mult": 0.40, "post_dodge_empower_shots": 2})
 	assert_eq(snap.get_resolved_post_dodge_shots(), 2, "explicit post_dodge_empower_shots overrides default 1")
-	snap.apply_effective_stats({"post_dodge_damage_mult": 0.0, "post_dodge_empower_shots": 0})
+	snap.apply({"post_dodge_damage_mult": 0.0, "post_dodge_empower_shots": 0})
 	assert_eq(snap.get_resolved_post_dodge_shots(), 0, "zero post_dodge_damage_mult resolves to 0 empowered shots")
 
 
