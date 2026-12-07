@@ -39,11 +39,17 @@ var _capsule_shape: CapsuleShape3D
 var _show_ranged: bool = false
 var _aim_state_emitted: bool = false
 
+const STATIONARY_SPEED_THRESHOLD: float = 0.25
+const ON_KILL_MOBILITY_DURATION: float = 4.0
+
 var _visual_rig: HumanoidActorVisual3D
 var _base_tint: Color = Color(0.3, 0.5, 0.4, 1.0)
 var _leader_node: Node3D
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _bound_events: Array[Array] = []
+var _last_flat_speed: float = 0.0
+var _is_sprinting_now: bool = false
+var _on_kill_boost_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -62,6 +68,7 @@ func _ready() -> void:
 		[EventBus.character_healed, _on_character_healed],
 		[EventBus.character_effective_stats_updated, _on_effective_stats_updated],
 		[EventBus.character_loadout_updated, _on_loadout_updated],
+		[EventBus.kill_confirmed, _on_kill_confirmed],
 	])
 
 
@@ -99,6 +106,9 @@ func reset_after_load() -> void:
 	_steering.cancel_vault()
 	collision_mask = 1 | 4
 	velocity = Vector3.ZERO
+	_last_flat_speed = 0.0
+	_is_sprinting_now = false
+	_on_kill_boost_timer = 0.0
 	_cached_threat = null
 	_cached_threat_id = &""
 	_mode_commit_timer = 0.0
@@ -150,6 +160,9 @@ func configure(
 	max_hp = maxf(1.0, p_max_hp)
 	current_hp = clampf(p_hp, 1.0, max_hp)
 	is_dead = false
+	_last_flat_speed = 0.0
+	_is_sprinting_now = false
+	_on_kill_boost_timer = 0.0
 	if ai_state == CompanionStateMachine.AiState.DEAD:
 		ai_state = CompanionStateMachine.AiState.FOLLOW
 
@@ -178,6 +191,7 @@ func _physics_process(delta: float) -> void:
 	_steering.tick_cooldowns(delta)
 	_mode_commit_timer = maxf(0.0, _mode_commit_timer - delta)
 	_ff_sidestep_timer = maxf(0.0, _ff_sidestep_timer - delta)
+	_on_kill_boost_timer = maxf(0.0, _on_kill_boost_timer - delta)
 	var swing_t: float = _combat.tick_timers(char_id, delta)
 	_combat.try_auto_medkit(char_id, current_hp, max_hp, _ai_config)
 
@@ -209,6 +223,8 @@ func _step_vault_state(delta: float) -> void:
 		ai_state = CompanionStateMachine.AiState.HOLD_POSITION if current_order == EntityTags.ORDER_HOLD else CompanionStateMachine.AiState.FOLLOW
 		_steering.stuck_anchor_pos = global_position
 		_steering.stuck_timer = 0.0
+	_last_flat_speed = 0.0
+	_is_sprinting_now = false
 	_step_motion(delta, Vector3(0.0, 0.0, -base_move_speed * 0.85), false, false, true, false, 0.0)
 
 
@@ -312,7 +328,8 @@ func _execute_combat_actions(space_state: PhysicsDirectSpaceState3D, eval: Dicti
 				_visual_rig.damp_yaw(atan2(-look_to.x, -look_to.z), 14.0, delta)
 			if _combat.mag_ammo > 0 and not _combat.is_reloading and not ff_blocked:
 				var muzzle_pos: Vector3 = _visual_rig.get_muzzle_marker().global_position
-				if _combat.perform_shot(char_id, global_position, muzzle_pos, _cached_threat, space_state, get_rid(), _rng):
+				var is_stationary: bool = _last_flat_speed <= STATIONARY_SPEED_THRESHOLD
+				if _combat.perform_shot(char_id, global_position, muzzle_pos, _cached_threat, space_state, get_rid(), _rng, is_stationary):
 					_visual_rig.trigger_shot_recoil(0.75)
 			elif _combat.mag_ammo <= 0 and not _combat.is_reloading and _combat.reserve_ammo > 0:
 				_combat.try_start_reload()
@@ -328,6 +345,11 @@ func _step_tactical_navigation_and_motion(
 	swing_t: float,
 	delta: float
 ) -> void:
+	var effective_mobility_mult: float = _combat.mobility_mult * (
+		(1.0 + _combat.stats.on_kill_mobility_boost)
+		if (_on_kill_boost_timer > 0.0 and _combat.stats.on_kill_mobility_boost > 0.0)
+		else 1.0
+	)
 	var move_plan: Dictionary = CompanionTacticsLogic.compute_tactical_movement(
 		ai_state,
 		global_position,
@@ -341,7 +363,7 @@ func _step_tactical_navigation_and_motion(
 		float(eval["kite_enter"]),
 		bool(eval["ff_blocked"]),
 		_ff_sidestep_dir,
-		_combat.mobility_mult,
+		effective_mobility_mult,
 		current_order,
 		_ai_config
 	)
@@ -410,6 +432,8 @@ func _step_tactical_navigation_and_motion(
 
 	var flat_spd: float = Vector2(velocity.x, velocity.z).length()
 	var is_sprinting_now: bool = plan_sprinting and flat_spd > 0.5 and not is_crouching
+	_last_flat_speed = flat_spd
+	_is_sprinting_now = is_sprinting_now
 	stealth_visibility_mult = EntityTags.compute_stealth_visibility(is_crouching, is_sprinting_now, false)
 	var flat_vel := Vector3(velocity.x, 0.0, velocity.z)
 	var stepped_foot: bool = _step_motion(delta, flat_vel, CompanionStateMachine.can_shoot(ai_state), is_crouching, is_sprinting_now, _combat.is_reloading, swing_t)
@@ -480,12 +504,14 @@ func _is_threat_valid(node: Node3D) -> bool:
 	return node != null and is_instance_valid(node) and node.is_inside_tree() and node.visible and node.is_in_group(EntityTags.GROUP_ZOMBIE)
 
 
-func _on_damage_requested(target_id: StringName, amount: float, _source_id: StringName, hit_pos: Vector3, _is_melee: bool, _weapon_id: StringName = &"") -> void:
+func _on_damage_requested(target_id: StringName, amount: float, _source_id: StringName, hit_pos: Vector3, is_melee: bool, _weapon_id: StringName = &"") -> void:
 	if target_id != char_id or is_dead or amount <= 0.0:
 		return
-	var mitigated: float = amount * (1.0 - clampf(_combat.damage_reduction, 0.0, 0.70))
+	var mitigated: float = _combat.stats.compute_mitigated_damage(amount, _is_sprinting_now, is_melee)
 	current_hp = maxf(0.0, current_hp - mitigated)
-	_visual_rig.trigger_stagger(1.0)
+	var stagger_scale: float = _combat.stats.get_stagger_scale()
+	if stagger_scale > 0.01:
+		_visual_rig.trigger_stagger(stagger_scale)
 	EventBus.character_vitals_updated.emit(char_id, current_hp, max_hp)
 	EventBus.hit_confirmed.emit(char_id, mitigated, current_hp <= 0.0, hit_pos)
 	if current_hp <= 0.0:
@@ -500,6 +526,13 @@ func _on_damage_requested(target_id: StringName, amount: float, _source_id: Stri
 		ai_state = CompanionStateMachine.AiState.DEAD
 		_set_aiming_emitted(false)
 		EventBus.entity_died.emit(char_id, EntityTags.TYPE_COMPANION, global_position)
+
+
+func _on_kill_confirmed(killer_id: StringName, _target_id: StringName, _target_type: StringName, _pos: Vector3) -> void:
+	if killer_id != char_id or is_dead:
+		return
+	if _combat.stats.on_kill_mobility_boost > 0.0:
+		_on_kill_boost_timer = ON_KILL_MOBILITY_DURATION
 
 
 func _set_aiming_emitted(active: bool) -> void:

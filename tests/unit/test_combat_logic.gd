@@ -1023,5 +1023,23 @@ func _test_combat_stats_snapshot_body_spread_and_post_dodge() -> void:
 	snap.apply({"post_dodge_damage_mult": 0.0, "post_dodge_empower_shots": 0})
 	assert_eq(snap.get_resolved_post_dodge_shots(), 0, "zero post_dodge_damage_mult resolves to 0 empowered shots")
 
+	snap.apply({
+		"damage_reduction": 0.20,
+		"not_sprinting_dr_pct": 0.15,
+		"sprint_dodge_dr_pct": 0.30,
+		"melee_incoming_dr_pct": 0.25,
+		"interruption_resistance": 0.40,
+	})
+	# Idle ranged hit: 1 - (0.80 * 0.85) = 0.32 -> 100 * 0.68 = 68
+	assert_near(snap.compute_effective_damage_reduction(false, false), 0.32, 0.001, "idle ranged hit combines base + not_sprinting_dr_pct multiplicatively")
+	assert_near(snap.compute_mitigated_damage(100.0, false, false), 68.0, 0.01, "mitigates idle ranged hit cleanly")
+	# Sprinting melee hit: 1 - (0.80 * 0.70 * 0.75) = 0.58 -> 100 * 0.42 = 42
+	assert_near(snap.compute_effective_damage_reduction(true, true), 0.58, 0.001, "sprinting melee hit combines base + sprint_dodge_dr_pct + melee_incoming_dr_pct")
+	assert_near(snap.compute_mitigated_damage(100.0, true, true), 42.0, 0.01, "mitigates sprinting melee hit cleanly")
+	assert_near(snap.get_stagger_scale(), 0.60, 0.001, "stagger scale reflects interruption_resistance")
+
+	snap.apply({"damage_reduction": 0.60, "sprint_dodge_dr_pct": 0.50, "melee_incoming_dr_pct": 0.50})
+	assert_near(snap.compute_effective_damage_reduction(true, true), 0.70, 0.001, "combined DR respects 70% cap")
+
 
 

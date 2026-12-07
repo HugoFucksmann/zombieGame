@@ -4,6 +4,8 @@ extends RefCounted
 ## Snapshot unificado de multiplicadores y bonos de combate/movilidad derivados de
 ## `EventBus.character_effective_stats_updated`. Fuente única para jugador y acompañantes.
 
+const MAX_EFFECTIVE_DR: float = 0.70
+
 var mobility_mult: float = 1.0
 var dodge_cooldown: float = 2.4
 var damage_reduction: float = 0.0
@@ -122,6 +124,20 @@ func get_ranged_damage_mult(category: int, is_stationary: bool = false) -> float
 
 func get_stagger_scale() -> float:
 	return clampf(1.0 - interruption_resistance, 0.0, 1.0)
+
+
+func compute_effective_damage_reduction(is_sprinting_or_dodging: bool, is_melee: bool) -> float:
+	var base_dr: float = clampf(damage_reduction, 0.0, MAX_EFFECTIVE_DR)
+	var situational_dr: float = sprint_dodge_dr_pct if is_sprinting_or_dodging else not_sprinting_dr_pct
+	var melee_dr: float = melee_incoming_dr_pct if is_melee else 0.0
+	var total_dr: float = 1.0 - (1.0 - base_dr) * (1.0 - situational_dr) * (1.0 - melee_dr)
+	return clampf(total_dr, 0.0, MAX_EFFECTIVE_DR)
+
+
+func compute_mitigated_damage(amount: float, is_sprinting_or_dodging: bool, is_melee: bool) -> float:
+	if amount <= 0.0:
+		return 0.0
+	return amount * (1.0 - compute_effective_damage_reduction(is_sprinting_or_dodging, is_melee))
 
 
 func get_reload_speed_mult(category: int) -> float:

@@ -180,7 +180,8 @@ func perform_shot(
 	target: Node3D,
 	space_state: PhysicsDirectSpaceState3D,
 	exclude_rid: RID,
-	rng: RandomNumberGenerator
+	rng: RandomNumberGenerator,
+	is_stationary: bool = false
 ) -> bool:
 	if ranged_data == null or not ranged_runtime.try_fire(true, true, 0.18, 0.5):
 		return false
@@ -203,13 +204,13 @@ func perform_shot(
 
 	var cat: int = int(ranged_data.category)
 	var dir: Vector3 = (aim_pt - fire_origin).normalized()
-	var spread_rad: float = ranged_runtime.get_spread_rad(stats.get_spread_mult(cat), 0.03)
+	var spread_rad: float = ranged_runtime.get_spread_rad(stats.get_spread_mult(cat), 0.03, is_stationary)
 	var extra_ranged_bonus: float = 0.0
 	if stats.post_reload_damage_mult > 0.0 and ranged_runtime.consume_post_reload_empower():
 		extra_ranged_bonus += stats.post_reload_damage_mult
 	if stats.low_mag_damage_mult > 0.0 and ranged_runtime.is_low_mag_before_fired():
 		extra_ranged_bonus += stats.low_mag_damage_mult
-	var dmg: float = ranged_runtime.effective_damage * stats.get_ranged_damage_mult(cat) * (1.0 + extra_ranged_bonus) * COMPANION_RANGED_DAMAGE_SCALE
+	var dmg: float = ranged_runtime.effective_damage * stats.get_ranged_damage_mult(cat, is_stationary) * (1.0 + extra_ranged_bonus) * COMPANION_RANGED_DAMAGE_SCALE
 	var max_range: float = ranged_runtime.effective_max_range
 	var pellet_count: int = maxi(1, ranged_data.pellets + stats.get_pellets_bonus(cat))
 	var pierce_count: int = stats.get_pierce_count(cat)

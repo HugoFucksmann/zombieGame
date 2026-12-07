@@ -234,12 +234,38 @@ func _refresh_role_summary(prog: CharacterProgressionLogic, eff: Dictionary) -> 
 	var close_dmg: float = float(eff.get("close_range_damage_mult", 0.0))
 	if close_dmg > 0.005:
 		extra_tactical_bits.append("Cercano +%d%%" % int(roundf(close_dmg * 100.0)))
+	var point_blank_dmg: float = float(eff.get("point_blank_damage_mult", 0.0))
+	if point_blank_dmg > 0.005:
+		extra_tactical_bits.append("Quemarropa +%d%%" % int(roundf(point_blank_dmg * 100.0)))
 	var stat_dmg: float = float(eff.get("stationary_damage_mult", 0.0))
 	if stat_dmg > 0.005:
 		extra_tactical_bits.append("Quieto +%d%%" % int(roundf(stat_dmg * 100.0)))
+	var unalerted_dmg: float = float(eff.get("unalerted_damage_mult", 0.0))
+	if unalerted_dmg > 0.005:
+		extra_tactical_bits.append("Desprevenidos +%d%%" % int(roundf(unalerted_dmg * 100.0)))
+	var full_hp_hs: float = float(eff.get("full_hp_target_headshot_mult", 0.0))
+	if full_hp_hs > 0.005:
+		extra_tactical_bits.append("HS vida llena +%d%%" % int(roundf(full_hp_hs * 100.0)))
+	var low_mag_dmg: float = float(eff.get("low_mag_damage_mult", 0.0))
+	if low_mag_dmg > 0.005:
+		extra_tactical_bits.append("Cargador bajo +%d%%" % int(roundf(low_mag_dmg * 100.0)))
+	var post_reload_dmg: float = float(eff.get("post_reload_damage_mult", 0.0))
+	if post_reload_dmg > 0.005:
+		var reload_shots: int = maxi(1, int(eff.get("post_reload_empower_shots", 0)))
+		extra_tactical_bits.append("Post-recarga +%d%% (%d disp.)" % [int(roundf(post_reload_dmg * 100.0)), reload_shots])
+	var post_dodge_dmg: float = float(eff.get("post_dodge_damage_mult", 0.0))
+	if post_dodge_dmg > 0.005:
+		var dodge_shots: int = maxi(1, int(eff.get("post_dodge_empower_shots", 0)))
+		extra_tactical_bits.append("Post-esquive +%d%% (%d disp.)" % [int(roundf(post_dodge_dmg * 100.0)), dodge_shots])
 	var no_sprint_dr: float = float(eff.get("not_sprinting_dr_pct", 0.0))
 	if no_sprint_dr > 0.005:
 		extra_tactical_bits.append("DR sin esprint +%d%%" % int(roundf(no_sprint_dr * 100.0)))
+	var sprint_dr: float = float(eff.get("sprint_dodge_dr_pct", 0.0))
+	if sprint_dr > 0.005:
+		extra_tactical_bits.append("DR esprint/esquive +%d%%" % int(roundf(sprint_dr * 100.0)))
+	var melee_in_dr: float = float(eff.get("melee_incoming_dr_pct", 0.0))
+	if melee_in_dr > 0.005:
+		extra_tactical_bits.append("DR vs melee +%d%%" % int(roundf(melee_in_dr * 100.0)))
 	var int_res: float = float(eff.get("interruption_resistance", 0.0))
 	if int_res > 0.005:
 		extra_tactical_bits.append("Aplomo +%d%%" % int(roundf(int_res * 100.0)))
