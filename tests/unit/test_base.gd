@@ -74,7 +74,7 @@ func _test_community_supply_consumption_and_signals() -> void:
 	var inv: CharacterInventoryLogic = comm.get_inventory(c1)
 	assert_true(inv != null, "recruited survivor has inventory")
 	inv.add_item_to_backpack(&"mat_scrap", 15)
-	comm.base_stash.grid.add_item_auto(&"mat_scrap", 20, comm.get_item_templates(), comm.id_gen)
+	comm.base_stash.grid.add_stackable(&"mat_scrap", 20, comm.get_item_templates(), comm.id_gen)
 
 	var tracker: Dictionary = {
 		"resolved_count": 0,
@@ -115,7 +115,7 @@ func _test_community_supply_consumption_and_signals() -> void:
 	assert_eq(int(tracker["last_stash_count"]), 0, "supply_counts_changed reports updated stash scrap")
 
 	# Fuera de la base no puede tocar el baúl compartido aunque include_base_stash sea true
-	comm.base_stash.grid.add_item_auto(&"mat_scrap", 12, comm.get_item_templates(), comm.id_gen)
+	comm.base_stash.grid.add_stackable(&"mat_scrap", 12, comm.get_item_templates(), comm.id_gen)
 	player.global_position = Vector3(100.0, 0.0, 0.0)
 	EventBus.supply_consume_requested.emit(&"req_far_fail", c1, &"mat_scrap", 15, true)
 	assert_false(bool(tracker["last_success"]), "out-of-base ignores stash even with include_base_stash=true")
@@ -318,7 +318,7 @@ func _test_base_service_build_door_repair_demolish_and_save() -> void:
 	var stats: Dictionary = StatUpgradeLogic.roll_all_stats()
 	var c1: StringName = comm.recruit_survivor("Camila", &"survivor_01", stats, Color.WHITE)
 	prog.register_character(c1, stats)
-	comm.base_stash.grid.add_item_auto(&"mat_scrap", 100, comm.get_item_templates(), comm.id_gen)
+	comm.base_stash.grid.add_stackable(&"mat_scrap", 100, comm.get_item_templates(), comm.id_gen)
 
 	var seeded: Array[Dictionary] = base_svc.initialize_starter_outpost()
 	assert_eq(seeded.size(), 8, "BaseService seeds 8 starter outpost structures")
@@ -547,7 +547,7 @@ func _test_build_controller_aim_combat_suppression_and_hud() -> void:
 	var stats: Dictionary = StatUpgradeLogic.roll_all_stats()
 	var c1: StringName = comm.recruit_survivor("Mila", &"survivor_01", stats, Color.WHITE)
 	prog.register_character(c1, stats)
-	var added_scrap: int = comm.base_stash.grid.add_item_auto(&"mat_scrap", 200, comm.get_item_templates(), comm.id_gen)
+	var added_scrap: int = comm.base_stash.grid.add_stackable(&"mat_scrap", 200, comm.get_item_templates(), comm.id_gen)
 	assert_eq(added_scrap, 200, "base_stash cleanly fits 200 starter mat_scrap")
 	assert_eq(comm.get_available_supply(&"mat_scrap", c1, true), 200, "get_available_supply sums stash scrap while in base")
 

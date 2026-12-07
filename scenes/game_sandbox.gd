@@ -194,7 +194,7 @@ func _seed_starter_base_stash() -> void:
 			var inst := ItemInstanceLogic.new(_community.id_gen.next_id(&"itm"), item_id, 1)
 			_community.base_stash.add_item(inst, tmpls)
 	if tmpls.has(&"mat_scrap"):
-		_community.base_stash.grid.add_item_auto(&"mat_scrap", 200, tmpls, _community.id_gen)
+		_community.base_stash.grid.add_stackable(&"mat_scrap", 200, tmpls, _community.id_gen)
 
 
 func _can_autosave() -> bool:
