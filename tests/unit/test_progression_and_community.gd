@@ -260,11 +260,11 @@ func _test_catalog_skins_equipment_mods_medicines_ammo() -> void:
 	var sol_bridge: SkillNodeData = shared_tree.find_node(&"soldier_bridge")
 	assert_true(sol_bridge != null and sol_bridge.node_type == SkillNodeData.NodeType.NOTABLE and sol_bridge.neighbor_ids.has(&"soldier_am1") and sol_bridge.neighbor_ids.has(&"soldier_bm1"), "soldier_bridge connects Arm A and Arm B internally")
 	var h2_0: SkillNodeData = shared_tree.find_node(&"hex2_0")
-	assert_true(h2_0 != null and h2_0.neighbor_ids.has(&"soldier_r3") and h2_0.neighbor_ids.has(&"raider_l3") and h2_0.neighbor_ids.has(&"zone_mec_l") and h2_0.neighbor_ids.has(&"zone_mec_r"), "hex2_0 connects Soldier right rail, Raider left rail and Logística")
+	assert_true(h2_0 != null and h2_0.neighbor_ids.has(&"hunter_r3") and h2_0.neighbor_ids.has(&"soldier_l3") and h2_0.neighbor_ids.has(&"zone_mec_l") and h2_0.neighbor_ids.has(&"zone_mec_r"), "hex2_0 connects Hunter right rail, Soldier left rail and Supervivencia / Medicina")
 	var h2_5: SkillNodeData = shared_tree.find_node(&"hex2_5")
-	assert_true(h2_5 != null and h2_5.neighbor_ids.has(&"sniper_r3") and h2_5.neighbor_ids.has(&"soldier_l3") and h2_5.neighbor_ids.has(&"zone_dist_l") and h2_5.neighbor_ids.has(&"zone_dist_r"), "hex2_5 connects Sniper right rail, Soldier left rail and Distancia")
+	assert_true(h2_5 != null and h2_5.neighbor_ids.has(&"sniper_r3") and h2_5.neighbor_ids.has(&"hunter_l3") and h2_5.neighbor_ids.has(&"zone_dist_l") and h2_5.neighbor_ids.has(&"zone_dist_r"), "hex2_5 connects Sniper right rail, Hunter left rail and Movimiento / Sigilo")
 	var h3_0_c: SkillNodeData = shared_tree.find_node(&"hex3_0_c")
-	assert_true(h3_0_c != null and h3_0_c.node_type == SkillNodeData.NodeType.NOTABLE and h3_0_c.neighbor_ids.has(&"hex3_0_l") and h3_0_c.neighbor_ids.has(&"hex3_0_r"), "outer_hex3 bridges Soldier bm2 to Raider am2")
+	assert_true(h3_0_c != null and h3_0_c.node_type == SkillNodeData.NodeType.NOTABLE and h3_0_c.neighbor_ids.has(&"hex3_0_l") and h3_0_c.neighbor_ids.has(&"hex3_0_r"), "outer_hex3 bridges Hunter bm2 to Soldier am2")
 
 	var prog_cfg: ProgressionConfigData = GameDataCatalog.load_progression_config()
 	assert_eq(prog_cfg.max_level, 30, "ProgressionConfigData max_level is 30")
@@ -878,10 +878,10 @@ func _test_progression_and_community_edge_cases() -> void:
 	assert_eq(int(sol_cat_pierce[RangedWeaponData.WeaponCategory.PISTOL]), 0, "pistol does not inherit rifle pierce")
 	assert_eq(int(sol_tree_pts[StatDefinitionData.STAT_MAX_HP]), 3, "start_soldier + l1 + hub grant +3 effective max_hp points")
 
-	# Con 30 pts alcanza 1 Keystone de arma (16 pts) + 1 Keystone de zona de utilidad (Distancia, +7 pts = 23) + 7 pts flex
+	# Con 30 pts alcanza 1 Keystone de arma (16 pts) + 1 Keystone de zona lateral (+7 pts = 23) + 7 pts flex
 	var util_dist_path: Array[StringName] = [
-		&"soldier_l3", &"hex2_5",
-		&"zone_dist_l", &"zone_dist_a1", &"zone_dist_a2", &"zone_dist_an", &"zone_dist_ka",
+		&"soldier_l3", &"hex2_0",
+		&"zone_mec_l", &"zone_mec_a1", &"zone_mec_a2", &"zone_mec_an", &"zone_mec_ka",
 	]
 	for sid_u: StringName in util_dist_path:
 		assert_true(sol_prog.invest_skill(sid_u), "reaches utility zone keystone (%s)" % String(sid_u))
@@ -905,7 +905,7 @@ func _test_progression_and_community_edge_cases() -> void:
 		&"start_soldier", &"soldier_l1", &"soldier_l2", &"soldier_hub",
 		&"soldier_bp1", &"soldier_bd1b", &"soldier_bm1", &"soldier_bp2",
 		&"soldier_bd2b", &"soldier_bd3b", &"soldier_bm2",
-		&"hex3_0_l", &"hex3_0_c", &"hex3_0_r", &"raider_am2",
+		&"hex3_1_l", &"hex3_1_c", &"hex3_1_r", &"raider_am2",
 	]:
 		assert_true(hex3_prog.invest_skill(hsid), "traverses outer_hex3 cross-bridge cleanly (%s)" % String(hsid))
 
@@ -920,10 +920,10 @@ func _test_progression_and_community_edge_cases() -> void:
 	})
 	for _lv: int in 35:
 		cross_prog.add_xp(50000)
-	for sid: StringName in [&"start_soldier", &"soldier_r1", &"soldier_r2", &"soldier_r3", &"hex2_0"]:
+	for sid: StringName in [&"start_soldier", &"soldier_l1", &"soldier_l2", &"soldier_l3", &"hex2_0"]:
 		assert_true(cross_prog.invest_skill(sid), "reaches middle ring vertex hex2_0 from center origin (%s)" % String(sid))
 	assert_true(
-		cross_prog.invest_skill(&"raider_l3") and cross_prog.invest_skill(&"raider_l2") and cross_prog.invest_skill(&"raider_l1") and cross_prog.invest_skill(&"start_raider"),
+		cross_prog.invest_skill(&"hunter_r3") and cross_prog.invest_skill(&"hunter_r2") and cross_prog.invest_skill(&"hunter_r1") and cross_prog.invest_skill(&"start_hunter"),
 		"traversing middle ring reaches neighbor sector START without class lock"
 	)
 	for m_sid: StringName in [&"zone_mec_l", &"zone_mec_a1", &"zone_mec_a2", &"zone_mec_an", &"zone_mec_ka"]:
@@ -968,21 +968,21 @@ func _test_progression_and_community_edge_cases() -> void:
 	var rel_eff: Dictionary = rel_prog.compute_effective_stats()
 	assert_near(float(rel_eff["reload_speed_mult"]), rel_prog.config.max_reload_mult, 0.001, "clamps global reload_speed_mult to config.max_reload_mult")
 
-	# Médico desde puerta Hunter -> hex2_4 -> cluster Médico -> Medicina Intensiva (100% funcional)
+	# Médico desde puerta Pistolas -> hex2_4 -> cluster Oeste (temporalmente Médico hasta Paso 3)
 	var med_prog := CharacterProgressionLogic.new(&"c_med_tree")
 	for _lv: int in 20:
 		med_prog.add_xp(50000)
-	for msid: StringName in [&"start_hunter", &"hunter_r1", &"hunter_r2", &"hunter_r3", &"hex2_4", &"zone_med_r", &"zone_med_a1", &"zone_med_a3", &"zone_med_an", &"zone_med_ka"]:
-		assert_true(med_prog.invest_skill(msid), "traverses Hunter into Medic keystone cleanly (%s)" % String(msid))
+	for msid: StringName in [&"start_gunslinger", &"gunslinger_r1", &"gunslinger_r2", &"gunslinger_r3", &"hex2_4", &"zone_med_l", &"zone_med_a1", &"zone_med_a3", &"zone_med_an", &"zone_med_ka"]:
+		assert_true(med_prog.invest_skill(msid), "traverses Gunslinger into West zone keystone cleanly (%s)" % String(msid))
 	var med_eff: Dictionary = med_prog.compute_effective_stats()
 	assert_near(float(med_eff["base_heal_power"]), 48.0, 0.01, "sums pure healing base_heal_power across Medic nodes")
 	assert_near(float(med_eff["healing_efficiency_mult"]), 1.69, 0.01, "sums pure healing efficiency across Medic nodes")
 
-	# Melee en anillo medio desde Raider -> hex2_1 -> zone_mel_* (signo positivo reduce coste de stamina)
+	# Melee en anillo medio desde Soldier -> hex2_1 -> zone_mel_* (signo positivo reduce coste de stamina)
 	var mel_prog := CharacterProgressionLogic.new(&"c_mel_fix")
 	for _lv: int in 15:
 		mel_prog.add_xp(50000)
-	for mlsid: StringName in [&"start_raider", &"raider_r1", &"raider_r2", &"raider_r3", &"hex2_1", &"zone_mel_l", &"zone_mel_a1", &"zone_mel_a3"]:
+	for mlsid: StringName in [&"start_soldier", &"soldier_r1", &"soldier_r2", &"soldier_r3", &"hex2_1", &"zone_mel_l", &"zone_mel_a1", &"zone_mel_a3"]:
 		assert_true(mel_prog.invest_skill(mlsid), "invests melee path (%s)" % String(mlsid))
 	var mel_eff: Dictionary = mel_prog.compute_effective_stats()
 	assert_near(float(mel_eff["melee_stamina_cost_mult"]), 0.73, 0.001, "zone_mel_a1 + zone_mel_a3 reduce melee stamina cost by 27%")

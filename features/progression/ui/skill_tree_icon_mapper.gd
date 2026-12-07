@@ -105,7 +105,7 @@ static func _resolve_start_node_icon(skill_id: StringName, fallback: StringName)
 		&"start_sniper":
 			return &"skill_sniper"
 		&"start_hunter":
-			return &"skill_melee"
+			return &"skill_bow"
 		&"start_raider":
 			return &"skill_smg"
 		&"start_breacher":

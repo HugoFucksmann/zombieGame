@@ -157,7 +157,7 @@ func _sim_production_audit(config: ProgressionConfigData, skill_tree: SkillTreeD
 		dists.append("%s=%d" % [String(tgt), d])
 	print("  Distancia en grafo desde start_soldier hasta rama arma: %s" % " | ".join(dists))
 
-	# Build real Lv max_level: 1 Keystone de arma (soldier_ka, 16 pts) + 1 Keystone de utilidad (zone_dist_ka, 7 pts) + 7 flex pts
+	# Build real Lv max_level: 1 Keystone de arma (soldier_ka, 16 pts) + 1 Keystone de zona lateral (zone_mec_ka, 7 pts) + 7 flex pts
 	var rolled: Dictionary = {}
 	for sid: StringName in StatDefinitionData.ROLLED_STAT_ORDER:
 		rolled[sid] = config.stat_roll_neutral
@@ -175,7 +175,7 @@ func _sim_production_audit(config: ProgressionConfigData, skill_tree: SkillTreeD
 		&"soldier_ap1", &"soldier_ad1a", &"soldier_am1",
 		&"soldier_ap2", &"soldier_ad2a", &"soldier_ad3a", &"soldier_am2",
 		&"soldier_ap3", &"soldier_a1", &"soldier_a2", &"soldier_an", &"soldier_ka",
-		&"soldier_l3", &"hex2_5", &"zone_dist_l", &"zone_dist_a1", &"zone_dist_a2", &"zone_dist_an", &"zone_dist_ka",
+		&"soldier_l3", &"hex2_0", &"zone_mec_l", &"zone_mec_a1", &"zone_mec_a2", &"zone_mec_an", &"zone_mec_ka",
 		&"soldier_r1", &"soldier_r2", &"soldier_r3", &"soldier_bridge", &"soldier_bm1", &"soldier_bp2", &"soldier_bm2",
 	]
 	for sk: StringName in soldier_path:
@@ -196,7 +196,7 @@ func _sim_production_audit(config: ProgressionConfigData, skill_tree: SkillTreeD
 	var rifle_rel_mult: float = float((eff["ranged_category_reload_mult"] as Dictionary).get(RangedWeaponData.WeaponCategory.ASSAULT_RIFLE, 1.0))
 	var dr: float = float(eff["damage_reduction"])
 	var hp: float = float(eff["max_hp"])
-	print("  Build real Lv%d (Soldado + Distancia, roll %d, %d/%d arbol, %d/%d stats): HP=%.0f | DR=%.1f%% | EHP=%.0f | RifleDmg x%.2f | Reload x%.2f | Pierce=%d" % [
+	print("  Build real Lv%d (Soldado + Zona Noreste, roll %d, %d/%d arbol, %d/%d stats): HP=%.0f | DR=%.1f%% | EHP=%.0f | RifleDmg x%.2f | Reload x%.2f | Pierce=%d" % [
 		config.max_level,
 		config.stat_roll_neutral,
 		total_skill_pts - xp_logic.available_skill_points,
