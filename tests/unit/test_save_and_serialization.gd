@@ -208,7 +208,21 @@ func _test_zombie_record_and_sim_json_roundtrip() -> void:
 	assert_near(rz1.position.x, 12.5, 0.01, "preserves zombie position")
 
 
+func _clean_test_save_dir() -> void:
+	var dir: DirAccess = DirAccess.open(TEST_SAVE_DIR)
+	if dir == null:
+		return
+	dir.list_dir_begin()
+	var fname: String = dir.get_next()
+	while not fname.is_empty():
+		if not dir.current_is_dir():
+			dir.remove(fname)
+		fname = dir.get_next()
+	dir.list_dir_end()
+
+
 func _test_save_envelope_and_repository_backup_recovery() -> void:
+	_clean_test_save_dir()
 	var bad_val: Dictionary = SaveEnvelopeLogic.validate({"format": "wrong", "schema_version": 1, "sections": {}})
 	assert_false(bool(bad_val["ok"]), "rejects envelope with unknown format")
 	var bad_ver: Dictionary = SaveEnvelopeLogic.validate({"format": SaveEnvelopeLogic.FORMAT_ID, "schema_version": 999, "sections": {}})
