@@ -53,6 +53,7 @@ const NODE_WARN_HALO := Color(0.88, 0.56, 0.24, 0.18)
 const NODE_LOCKED_FILL := Color(0.082, 0.100, 0.132, 0.96)
 const NODE_LOCKED_RIM := Color(0.27, 0.32, 0.39, 0.86)
 const NODE_LOCKED_ICON := Color(0.46, 0.52, 0.60, 0.72)
+const NODE_PENDING_LOCKED_RIM := Color(0.68, 0.52, 0.30, 0.78)
 
 const NODE_START_IDLE_FILL := Color(0.095, 0.120, 0.160, 0.96)
 const NODE_START_IDLE_RIM := Color(0.46, 0.58, 0.74, 0.88)
@@ -66,6 +67,8 @@ const NODE_BLOCKED_ICON := Color(0.56, 0.34, 0.36, 0.72)
 const RING_KEYSTONE_OUTER := Color(0.74, 0.78, 0.84, 0.82)
 const RING_KEYSTONE_ACTIVE := Color(0.94, 0.96, 1.0, 0.96)
 const RING_KEYSTONE_BLOCKED := Color(0.54, 0.28, 0.28, 0.72)
+const RING_SPECIAL_IDLE := Color(0.76, 0.58, 0.40, 0.62)
+const RING_SPECIAL_ACTIVE := Color(0.94, 0.78, 0.52, 0.92)
 const RING_CENTER_COLOR := Color(0.76, 0.70, 0.56, 0.76)
 const RING_START_OWNED_COLOR := Color(0.94, 0.96, 1.0, 0.96)
 const RING_START_BUYABLE_COLOR := Color(0.90, 0.78, 0.54, 0.90)
@@ -74,7 +77,8 @@ const RING_HOVER_COLOR := Color(0.90, 0.93, 0.98, 0.78)
 const RING_SELECTED_COLOR := Color(0.99, 0.99, 1.0, 1.0)
 const RING_GAP_BG := Color(0.06, 0.075, 0.10, 0.96)
 
-const BADGE_WARN_BG := Color(0.84, 0.58, 0.34, 0.96)
+const BADGE_WARN_BG := Color(0.88, 0.62, 0.32, 0.98)
+const BADGE_WARN_RIM := Color(0.08, 0.10, 0.14, 0.95)
 const CAPTION_BG_COLOR := Color(0.055, 0.068, 0.088, 0.86)
 
 # Colores editoriales del inspector flotante y contador inferior
@@ -91,9 +95,27 @@ const POINTS_ACCENT_COPPER := Color(0.84, 0.58, 0.42, 1.0)
 const POINTS_SUB_LABEL := Color(0.62, 0.65, 0.70, 0.92)
 
 
+static func get_cluster_arc_color(theme: int, owned_cnt: int, has_buyable: bool) -> Color:
+	var base: Color
+	match theme:
+		SkillNodeData.ClusterTheme.DAMAGE:
+			base = Color(0.76, 0.44, 0.40, 1.0)
+		SkillNodeData.ClusterTheme.DEFENSE:
+			base = Color(0.44, 0.64, 0.74, 1.0)
+		SkillNodeData.ClusterTheme.MOBILITY:
+			base = Color(0.78, 0.68, 0.42, 1.0)
+		SkillNodeData.ClusterTheme.UTILITY:
+			base = Color(0.50, 0.68, 0.58, 1.0)
+		_:
+			return CLUSTER_ARC_OWNED_COLOR if owned_cnt > 0 else (CLUSTER_ARC_BUYABLE_COLOR if has_buyable else CLUSTER_ARC_IDLE_COLOR)
+	var alpha: float = 0.46 if owned_cnt > 0 else (0.36 if has_buyable else 0.24)
+	return Color(base.r, base.g, base.b, alpha)
+
+
 static func get_node_world_radius(node: SkillNodeData) -> float:
 	if node == null:
 		return 15.0
+	var is_special: bool = (node.node_scope == SkillNodeData.NodeScope.SPECIAL or node.cluster_id != &"")
 	match node.node_type:
 		SkillNodeData.NodeType.CENTER:
 			return 26.0
@@ -102,6 +124,6 @@ static func get_node_world_radius(node: SkillNodeData) -> float:
 		SkillNodeData.NodeType.START:
 			return 26.0
 		SkillNodeData.NodeType.NOTABLE:
-			return 23.0 if node.cluster_id != &"" else 21.0
+			return 23.0 if is_special else 21.0
 		_:
-			return 16.5 if node.cluster_id != &"" else 15.0
+			return 16.5 if is_special else 15.0

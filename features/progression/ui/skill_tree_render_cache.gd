@@ -98,6 +98,7 @@ func sync_topology(tree: SkillTreeData) -> void:
 		clusters.append({
 			"center": summary["center"] as Vector2,
 			"radius": radius_world,
+			"theme": int(summary.get("theme", 0)),
 			"nodes": summary["nodes"] as Array[SkillNodeData],
 		})
 
@@ -200,14 +201,22 @@ func sync_progression(prog: CharacterProgressionLogic) -> void:
 		node_draw_states[sid] = _build_node_draw_state(node, st, icon_id)
 
 	for cl: Dictionary in clusters:
-		cluster_draw_states.append(_resolve_ring_arc_state(
-			cl["nodes"] as Array[SkillNodeData],
+		var cl_nodes: Array[SkillNodeData] = cl["nodes"] as Array[SkillNodeData]
+		var cl_theme: int = int(cl.get("theme", 0))
+		var arc_state: Dictionary = _resolve_ring_arc_state(
+			cl_nodes,
 			prog.skill_ranks,
 			status_by_id,
 			SkillTreePalette.CLUSTER_ARC_IDLE_COLOR,
 			SkillTreePalette.CLUSTER_ARC_OWNED_COLOR,
 			SkillTreePalette.CLUSTER_ARC_BUYABLE_COLOR
-		))
+		)
+		arc_state["arc_col"] = SkillTreePalette.get_cluster_arc_color(
+			cl_theme,
+			int(arc_state["owned_cnt"]),
+			bool(arc_state["has_buyable"])
+		)
+		cluster_draw_states.append(arc_state)
 
 	for sr: Dictionary in sub_rings:
 		sub_ring_draw_states.append(_resolve_ring_arc_state(
@@ -314,7 +323,7 @@ static func _resolve_ring_arc_state(
 		arc_col = owned_col
 	elif has_buyable:
 		arc_col = buyable_col
-	return {"arc_col": arc_col}
+	return {"arc_col": arc_col, "owned_cnt": owned_cnt, "has_buyable": has_buyable}
 
 
 static func _build_node_draw_state(node: SkillNodeData, st: Dictionary, icon_id: StringName) -> Dictionary:
@@ -324,9 +333,11 @@ static func _build_node_draw_state(node: SkillNodeData, st: Dictionary, icon_id:
 	var pending_warn: bool = bool(st.get("pending_warn", false))
 	var pending_blocked: bool = bool(st.get("pending_blocked", false))
 	var is_keystone: bool = (node.node_type == SkillNodeData.NodeType.KEYSTONE)
+	var is_special: bool = (node.node_scope == SkillNodeData.NodeScope.SPECIAL)
+	var has_cluster: bool = (node.cluster_id != &"")
 
 	var fill_col: Color = SkillTreePalette.NODE_LOCKED_FILL
-	var rim_col: Color = SkillTreePalette.NODE_LOCKED_RIM
+	var rim_col: Color = SkillTreePalette.NODE_PENDING_LOCKED_RIM if (pending_warn and not pending_blocked) else SkillTreePalette.NODE_LOCKED_RIM
 	var icon_col: Color = SkillTreePalette.NODE_LOCKED_ICON
 	var halo_col := Color(0, 0, 0, 0)
 
@@ -367,6 +378,8 @@ static func _build_node_draw_state(node: SkillNodeData, st: Dictionary, icon_id:
 		"pending_warn": pending_warn,
 		"pending_blocked": pending_blocked,
 		"is_keystone": is_keystone,
+		"is_special": is_special,
+		"has_cluster": has_cluster,
 		"icon_id": icon_id,
 		"fill_col": fill_col,
 		"rim_col": rim_col,

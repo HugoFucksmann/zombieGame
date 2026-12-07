@@ -219,6 +219,8 @@ static func _draw_nodes(
 		var pending_warn: bool = bool(nds["pending_warn"])
 		var pending_blocked: bool = bool(nds["pending_blocked"])
 		var is_keystone: bool = bool(nds["is_keystone"])
+		var is_special: bool = bool(nds.get("is_special", false))
+		var has_cluster: bool = bool(nds.get("has_cluster", false))
 
 		var is_notable: bool = (node.node_type == SkillNodeData.NodeType.NOTABLE)
 		var is_start: bool = (node.node_type == SkillNodeData.NodeType.START)
@@ -245,7 +247,7 @@ static func _draw_nodes(
 		elif sid == hovered_skill_id:
 			canvas.draw_arc(c, radius + 3.8, 0.0, TAU, 32, SkillTreePalette.RING_HOVER_COLOR, 1.5, true)
 
-		# Aro exterior arquitectónico para Keystones / Starts / Center
+		# Aro exterior arquitectónico para Keystones / Starts / Center / Especiales independientes
 		if is_keystone:
 			var ks_ring: Color = SkillTreePalette.RING_KEYSTONE_BLOCKED if pending_blocked else (SkillTreePalette.RING_KEYSTONE_ACTIVE if (owned or can_buy) else SkillTreePalette.RING_KEYSTONE_OUTER)
 			canvas.draw_arc(c, radius + 2.4, 0.0, TAU, 32, ks_ring, clampf(1.6 * zoom + 0.6, 1.2, 2.2), true)
@@ -254,6 +256,15 @@ static func _draw_nodes(
 		elif is_start:
 			var start_ring_col: Color = SkillTreePalette.RING_START_OWNED_COLOR if owned else (SkillTreePalette.RING_START_BUYABLE_COLOR if can_buy else SkillTreePalette.RING_START_IDLE_COLOR)
 			canvas.draw_arc(c, radius + 2.2, 0.0, TAU, 28, start_ring_col, 1.5, true)
+		elif is_special and not has_cluster:
+			var sp_ring_col: Color = SkillTreePalette.RING_SPECIAL_ACTIVE if (owned or can_buy) else SkillTreePalette.RING_SPECIAL_IDLE
+			var sp_r: float = radius + 2.4
+			canvas.draw_arc(c, sp_r, 0.0, TAU, 28, sp_ring_col, clampf(1.3 * zoom + 0.5, 1.1, 1.9), true)
+			if radius >= 9.0:
+				for tick_i: int in 4:
+					var ta: float = float(tick_i) * PI * 0.5
+					var td := Vector2(cos(ta), sin(ta))
+					canvas.draw_line(c + td * (sp_r - 1.0), c + td * (sp_r + 3.2), sp_ring_col, 1.3, true)
 
 		# Cuerpo circular medallón
 		canvas.draw_circle(c, radius, fill_col)
@@ -273,7 +284,9 @@ static func _draw_nodes(
 
 		if pending_warn and not owned and not pending_blocked:
 			var badge_c: Vector2 = c + Vector2(radius * 0.72, -radius * 0.72)
-			canvas.draw_circle(badge_c, clampf(radius * 0.28, 3.2, 5.5), SkillTreePalette.BADGE_WARN_BG)
+			var badge_r: float = clampf(radius * 0.30, 3.4, 5.8)
+			canvas.draw_circle(badge_c, badge_r + 1.2, SkillTreePalette.BADGE_WARN_RIM)
+			canvas.draw_circle(badge_c, badge_r, SkillTreePalette.BADGE_WARN_BG)
 
 		if is_start_node and (owned or can_buy) and zoom >= 0.30 and font != null:
 			var tag: String = "INICIO" if owned else "ORIGEN"

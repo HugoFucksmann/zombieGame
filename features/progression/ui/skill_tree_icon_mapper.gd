@@ -105,7 +105,7 @@ static func _resolve_start_node_icon(skill_id: StringName, fallback: StringName)
 		&"start_sniper":
 			return &"skill_sniper"
 		&"start_hunter":
-			return &"skill_bow"
+			return &"skill_melee"
 		&"start_raider":
 			return &"skill_smg"
 		&"start_breacher":
@@ -117,18 +117,18 @@ static func _resolve_start_node_icon(skill_id: StringName, fallback: StringName)
 
 static func _resolve_branch_fallback(node: SkillNodeData) -> StringName:
 	var branch_low: String = node.branch_name.to_lower()
+	if branch_low.contains("munic") or branch_low.contains("recarg") or branch_low.contains("logíst") or branch_low.contains("logist"):
+		return &"skill_ammo"
+	if branch_low.contains("sigil") or branch_low.contains("movim") or branch_low.contains("movilidad"):
+		return &"skill_stealth"
+	if branch_low.contains("superviv") or branch_low.contains("médic") or branch_low.contains("medic"):
+		return &"skill_heal"
 	if branch_low.contains("distancia"):
 		return &"skill_ranged"
-	if branch_low.contains("movilidad"):
-		return &"skill_speed"
-	if branch_low.contains("médic") or branch_low.contains("medic"):
-		return &"skill_heal"
 	if branch_low.contains("melee"):
 		return &"skill_melee"
 	if branch_low.contains("resistencia"):
 		return &"skill_armor"
-	if branch_low.contains("logíst") or branch_low.contains("logist"):
-		return &"skill_carry"
 	if node.node_type == SkillNodeData.NodeType.NOTABLE:
 		return &"skill_hub"
 	return &"skill_star"

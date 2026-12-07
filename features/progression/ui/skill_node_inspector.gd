@@ -158,6 +158,8 @@ func refresh(prog: CharacterProgressionLogic, skill_id: StringName) -> void:
 	var branch_parts: Array[String] = [node.branch_name]
 	if type_tag != "Normal":
 		branch_parts.append(type_tag)
+	if node.node_scope == SkillNodeData.NodeScope.SPECIAL and node.node_type != SkillNodeData.NodeType.KEYSTONE:
+		branch_parts.append("Especial")
 	if node.weapon_category >= 0:
 		branch_parts.append(RangedWeaponData.get_category_label(node.weapon_category as RangedWeaponData.WeaponCategory))
 	_branch_label.text = " · ".join(branch_parts)
@@ -187,7 +189,9 @@ func refresh(prog: CharacterProgressionLogic, skill_id: StringName) -> void:
 	var desc_lines: Array[String] = [node.description]
 	if not node.unlocked_blueprints.is_empty():
 		desc_lines.append("Planos: %s" % GameDataCatalog.format_blueprint_list(node.unlocked_blueprints))
-	if not is_owned and not reason.is_empty():
+	if node.is_pending and not node.pending_note.is_empty():
+		desc_lines.append(node.pending_note)
+	if not is_owned and not reason.is_empty() and reason != node.pending_note:
 		desc_lines.append(reason)
 	_desc_label.text = "\n".join(desc_lines)
 
