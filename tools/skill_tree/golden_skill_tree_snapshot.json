@@ -1654,7 +1654,7 @@
     {
       "skill_id": "soldier_bridge",
       "display_name": "Nexo de Combate",
-      "branch_name": "Rifles · Común",
+      "branch_name": "Rifles · Puente",
       "description": "+10% velocidad de recarga global, -10% retroceso y +1 pt efectivo de Vida Máxima.",
       "tier": 3,
       "max_rank": 1,
@@ -3058,7 +3058,7 @@
     {
       "skill_id": "sniper_bridge",
       "display_name": "Respiración Fría",
-      "branch_name": "Precisión · Común",
+      "branch_name": "Precisión · Puente",
       "description": "-10% dispersión, -10% retroceso y +8% daño al permanecer quieto.",
       "tier": 3,
       "max_rank": 1,
@@ -4463,7 +4463,7 @@
     {
       "skill_id": "hunter_bridge",
       "display_name": "Senda Silenciosa",
-      "branch_name": "Arco y Ballesta · Común",
+      "branch_name": "Arco y Ballesta · Puente",
       "description": "-12% ruido al disparar, +6% movilidad y +10% regeneración de stamina.",
       "tier": 3,
       "max_rank": 1,
@@ -4499,7 +4499,7 @@
     {
       "skill_id": "hunter_ap1",
       "display_name": "Munición de Arco y Caza",
-      "branch_name": "Arco y Ballesta · Cazador Furtivo",
+      "branch_name": "Arco y Ballesta · Rastreador Veloz",
       "description": "+10% daño con Arcos y Ballestas.",
       "tier": 2,
       "max_rank": 1,
@@ -4534,7 +4534,7 @@
     {
       "skill_id": "hunter_ad1a",
       "display_name": "Puntería Fina",
-      "branch_name": "Arco y Ballesta · Cazador Furtivo",
+      "branch_name": "Arco y Ballesta · Rastreador Veloz",
       "description": "+8% daño a la cabeza con Arcos y Ballestas.",
       "tier": 2,
       "max_rank": 1,
@@ -4568,7 +4568,7 @@
     {
       "skill_id": "hunter_ad1b",
       "display_name": "Carga Rápida",
-      "branch_name": "Arco y Ballesta · Cazador Furtivo",
+      "branch_name": "Arco y Ballesta · Rastreador Veloz",
       "description": "+8% velocidad de recarga con Arcos y Ballestas.",
       "tier": 2,
       "max_rank": 1,
@@ -4603,7 +4603,7 @@
     {
       "skill_id": "hunter_am1",
       "display_name": "Carga Tensa",
-      "branch_name": "Arco y Ballesta · Cazador Furtivo",
+      "branch_name": "Arco y Ballesta · Rastreador Veloz",
       "description": "+16% velocidad de recarga y +10% daño a la cabeza con Arcos y Ballestas.",
       "tier": 3,
       "max_rank": 1,
@@ -4640,7 +4640,7 @@
     {
       "skill_id": "hunter_ap2",
       "display_name": "Control de Tiro",
-      "branch_name": "Arco y Ballesta · Cazador Furtivo",
+      "branch_name": "Arco y Ballesta · Rastreador Veloz",
       "description": "-8% retroceso en armas a distancia.",
       "tier": 3,
       "max_rank": 1,
@@ -4675,7 +4675,7 @@
     {
       "skill_id": "hunter_ad2a",
       "display_name": "Calibre Reforzado",
-      "branch_name": "Arco y Ballesta · Cazador Furtivo",
+      "branch_name": "Arco y Ballesta · Rastreador Veloz",
       "description": "+10% daño con Arcos y Ballestas.",
       "tier": 3,
       "max_rank": 1,
@@ -4709,7 +4709,7 @@
     {
       "skill_id": "hunter_ad2b",
       "display_name": "Muelle Ligero",
-      "branch_name": "Arco y Ballesta · Cazador Furtivo",
+      "branch_name": "Arco y Ballesta · Rastreador Veloz",
       "description": "+10% velocidad de recarga con Arcos y Ballestas.",
       "tier": 3,
       "max_rank": 1,
@@ -4743,7 +4743,7 @@
     {
       "skill_id": "hunter_ad3a",
       "display_name": "Ojo Letal",
-      "branch_name": "Arco y Ballesta · Cazador Furtivo",
+      "branch_name": "Arco y Ballesta · Rastreador Veloz",
       "description": "+10% daño a la cabeza con Arcos y Ballestas.",
       "tier": 3,
       "max_rank": 1,
@@ -4777,7 +4777,7 @@
     {
       "skill_id": "hunter_ad3b",
       "display_name": "Cañón Estabilizado",
-      "branch_name": "Arco y Ballesta · Cazador Furtivo",
+      "branch_name": "Arco y Ballesta · Rastreador Veloz",
       "description": "-8% dispersión en armas a distancia.",
       "tier": 3,
       "max_rank": 1,
@@ -4811,7 +4811,7 @@
     {
       "skill_id": "hunter_am2",
       "display_name": "Tiro Tenso",
-      "branch_name": "Arco y Ballesta · Cazador Furtivo",
+      "branch_name": "Arco y Ballesta · Rastreador Veloz",
       "description": "+18% velocidad de recarga y +20% alcance con Arcos y Ballestas.",
       "tier": 4,
       "max_rank": 1,
@@ -4848,7 +4848,7 @@
     {
       "skill_id": "hunter_ap3",
       "display_name": "Preparación Letal",
-      "branch_name": "Arco y Ballesta · Cazador Furtivo",
+      "branch_name": "Arco y Ballesta · Rastreador Veloz",
       "description": "+10% daño, +8% recarga y +12% cargador con Arcos y Ballestas.",
       "tier": 4,
       "max_rank": 1,
@@ -4884,7 +4884,7 @@
     {
       "skill_id": "hunter_a1",
       "display_name": "Foco Ofensivo",
-      "branch_name": "Arco y Ballesta · Cazador Furtivo",
+      "branch_name": "Arco y Ballesta · Rastreador Veloz",
       "description": "+8% daño con Arcos y Ballestas.",
       "tier": 4,
       "max_rank": 1,
@@ -4919,7 +4919,7 @@
     {
       "skill_id": "hunter_a2",
       "display_name": "Precisión Crítica",
-      "branch_name": "Arco y Ballesta · Cazador Furtivo",
+      "branch_name": "Arco y Ballesta · Rastreador Veloz",
       "description": "+12% daño a la cabeza con Arcos y Ballestas.",
       "tier": 4,
       "max_rank": 1,
@@ -4953,7 +4953,7 @@
     {
       "skill_id": "hunter_a3",
       "display_name": "Cargador de Asalto",
-      "branch_name": "Arco y Ballesta · Cazador Furtivo",
+      "branch_name": "Arco y Ballesta · Rastreador Veloz",
       "description": "+25% cargador y +6% daño con Arcos y Ballestas.",
       "tier": 4,
       "max_rank": 1,
@@ -4988,7 +4988,7 @@
     {
       "skill_id": "hunter_an",
       "display_name": "Cuerda Reforzada",
-      "branch_name": "Arco y Ballesta · Cazador Furtivo",
+      "branch_name": "Arco y Ballesta · Rastreador Veloz",
       "description": "+14% velocidad de recarga y +12% daño con Arcos y Ballestas.",
       "tier": 5,
       "max_rank": 1,
@@ -5024,7 +5024,7 @@
     {
       "skill_id": "hunter_ka",
       "display_name": "Tiro Continuo",
-      "branch_name": "Arco y Ballesta · Cazador Furtivo",
+      "branch_name": "Arco y Ballesta · Rastreador Veloz",
       "description": "+24% velocidad de recarga, +20% daño a la cabeza y +15% daño con Arcos y Ballestas.",
       "tier": 5,
       "max_rank": 1,
@@ -5059,7 +5059,7 @@
     {
       "skill_id": "hunter_bp1",
       "display_name": "Desenfundo Ágil",
-      "branch_name": "Arco y Ballesta · Rastreador Veloz",
+      "branch_name": "Arco y Ballesta · Cazador Furtivo",
       "description": "+10% daño con Arcos y Ballestas.",
       "tier": 2,
       "max_rank": 1,
@@ -5094,7 +5094,7 @@
     {
       "skill_id": "hunter_bd1a",
       "display_name": "Zancada Ligera",
-      "branch_name": "Arco y Ballesta · Rastreador Veloz",
+      "branch_name": "Arco y Ballesta · Cazador Furtivo",
       "description": "+1 pt efectivo de Movilidad.",
       "tier": 2,
       "max_rank": 1,
@@ -5128,7 +5128,7 @@
     {
       "skill_id": "hunter_bd1b",
       "display_name": "Esquive Corto",
-      "branch_name": "Arco y Ballesta · Rastreador Veloz",
+      "branch_name": "Arco y Ballesta · Cazador Furtivo",
       "description": "+1 pt efectivo de Esquive.",
       "tier": 2,
       "max_rank": 1,
@@ -5163,7 +5163,7 @@
     {
       "skill_id": "hunter_bm1",
       "display_name": "Paso de Monte",
-      "branch_name": "Arco y Ballesta · Rastreador Veloz",
+      "branch_name": "Arco y Ballesta · Cazador Furtivo",
       "description": "+2 pts efectivos de Movilidad y -12% ruido al disparar.",
       "tier": 3,
       "max_rank": 1,
@@ -5200,7 +5200,7 @@
     {
       "skill_id": "hunter_bp2",
       "display_name": "Manejo Dinámico",
-      "branch_name": "Arco y Ballesta · Rastreador Veloz",
+      "branch_name": "Arco y Ballesta · Cazador Furtivo",
       "description": "+8% velocidad de recarga con Arcos y Ballestas.",
       "tier": 3,
       "max_rank": 1,
@@ -5235,7 +5235,7 @@
     {
       "skill_id": "hunter_bd2a",
       "display_name": "Carrera Fluida",
-      "branch_name": "Arco y Ballesta · Rastreador Veloz",
+      "branch_name": "Arco y Ballesta · Cazador Furtivo",
       "description": "+6% velocidad de movimiento.",
       "tier": 3,
       "max_rank": 1,
@@ -5269,7 +5269,7 @@
     {
       "skill_id": "hunter_bd2b",
       "display_name": "Tiro en Movimiento",
-      "branch_name": "Arco y Ballesta · Rastreador Veloz",
+      "branch_name": "Arco y Ballesta · Cazador Furtivo",
       "description": "-8% dispersión en armas a distancia.",
       "tier": 3,
       "max_rank": 1,
@@ -5303,7 +5303,7 @@
     {
       "skill_id": "hunter_bd3a",
       "display_name": "Finta Rápida",
-      "branch_name": "Arco y Ballesta · Rastreador Veloz",
+      "branch_name": "Arco y Ballesta · Cazador Furtivo",
       "description": "-8% cooldown de esquive.",
       "tier": 3,
       "max_rank": 1,
@@ -5337,7 +5337,7 @@
     {
       "skill_id": "hunter_bd3b",
       "display_name": "Disparo Veloz",
-      "branch_name": "Arco y Ballesta · Rastreador Veloz",
+      "branch_name": "Arco y Ballesta · Cazador Furtivo",
       "description": "+8% cadencia con Arcos y Ballestas.",
       "tier": 3,
       "max_rank": 1,
@@ -5371,7 +5371,7 @@
     {
       "skill_id": "hunter_bm2",
       "display_name": "Cuerda Silenciosa",
-      "branch_name": "Arco y Ballesta · Rastreador Veloz",
+      "branch_name": "Arco y Ballesta · Cazador Furtivo",
       "description": "-15% ruido y +14% daño contra enemigos desprevenidos con Arcos y Ballestas.",
       "tier": 4,
       "max_rank": 1,
@@ -5408,7 +5408,7 @@
     {
       "skill_id": "hunter_bp3",
       "display_name": "Ritmo Imparable",
-      "branch_name": "Arco y Ballesta · Rastreador Veloz",
+      "branch_name": "Arco y Ballesta · Cazador Furtivo",
       "description": "+8% movilidad global y +10% recarga con Arcos y Ballestas.",
       "tier": 4,
       "max_rank": 1,
@@ -5443,7 +5443,7 @@
     {
       "skill_id": "hunter_b1",
       "display_name": "Asalto Ligero",
-      "branch_name": "Arco y Ballesta · Rastreador Veloz",
+      "branch_name": "Arco y Ballesta · Cazador Furtivo",
       "description": "+8% daño con Arcos y Ballestas.",
       "tier": 4,
       "max_rank": 1,
@@ -5478,7 +5478,7 @@
     {
       "skill_id": "hunter_b2",
       "display_name": "Paso Evasivo",
-      "branch_name": "Arco y Ballesta · Rastreador Veloz",
+      "branch_name": "Arco y Ballesta · Cazador Furtivo",
       "description": "+8% velocidad de movimiento y -8% cooldown de esquive.",
       "tier": 4,
       "max_rank": 1,
@@ -5513,7 +5513,7 @@
     {
       "skill_id": "hunter_b3",
       "display_name": "Recarga en Marcha",
-      "branch_name": "Arco y Ballesta · Rastreador Veloz",
+      "branch_name": "Arco y Ballesta · Cazador Furtivo",
       "description": "+15% cargador y +10% recarga con Arcos y Ballestas.",
       "tier": 4,
       "max_rank": 1,
@@ -5548,7 +5548,7 @@
     {
       "skill_id": "hunter_bn",
       "display_name": "Acecho Ligero",
-      "branch_name": "Arco y Ballesta · Rastreador Veloz",
+      "branch_name": "Arco y Ballesta · Cazador Furtivo",
       "description": "+15% daño contra desprevenidos y +8% movilidad global.",
       "tier": 5,
       "max_rank": 1,
@@ -5584,7 +5584,7 @@
     {
       "skill_id": "hunter_kb",
       "display_name": "Depredador Silencioso",
-      "branch_name": "Arco y Ballesta · Rastreador Veloz",
+      "branch_name": "Arco y Ballesta · Cazador Furtivo",
       "description": "+22% daño contra desprevenidos, -20% ruido, +12% movilidad y -15% cooldown de esquive.",
       "tier": 5,
       "max_rank": 1,
@@ -5868,7 +5868,7 @@
     {
       "skill_id": "raider_bridge",
       "display_name": "Impulso Táctico",
-      "branch_name": "Subfusiles · Común",
+      "branch_name": "Subfusiles · Puente",
       "description": "+7% movilidad global, +10% velocidad de recarga global y +1 pt efectivo de Esquive.",
       "tier": 3,
       "max_rank": 1,
@@ -7273,7 +7273,7 @@
     {
       "skill_id": "breacher_bridge",
       "display_name": "Frente Blindado",
-      "branch_name": "Escopetas · Común",
+      "branch_name": "Escopetas · Puente",
       "description": "+4% mitigación de daño, +8% Vida Máxima y -8% retroceso.",
       "tier": 3,
       "max_rank": 1,
@@ -8678,7 +8678,7 @@
     {
       "skill_id": "gunslinger_bridge",
       "display_name": "Mano Veloz",
-      "branch_name": "Pistolas · Común",
+      "branch_name": "Pistolas · Puente",
       "description": "+12% velocidad de recarga global, -10% enfriamiento de esquive y +8% daño a la cabeza.",
       "tier": 3,
       "max_rank": 1,
@@ -9912,7 +9912,7 @@
       "node_type": 0,
       "node_scope": 1,
       "cluster_id": "cluster_zone_dist",
-      "cluster_theme": 1,
+      "cluster_theme": 3,
       "cluster_center": [
         -457.1,
         -791.8
@@ -9949,7 +9949,7 @@
       "node_type": 0,
       "node_scope": 1,
       "cluster_id": "cluster_zone_dist",
-      "cluster_theme": 1,
+      "cluster_theme": 3,
       "cluster_center": [
         -457.1,
         -791.8
@@ -9984,7 +9984,7 @@
       "node_type": 0,
       "node_scope": 1,
       "cluster_id": "cluster_zone_dist",
-      "cluster_theme": 1,
+      "cluster_theme": 3,
       "cluster_center": [
         -457.1,
         -791.8
@@ -10020,7 +10020,7 @@
       "node_type": 1,
       "node_scope": 1,
       "cluster_id": "cluster_zone_dist",
-      "cluster_theme": 1,
+      "cluster_theme": 3,
       "cluster_center": [
         -457.1,
         -791.8
@@ -10056,7 +10056,7 @@
       "node_type": 2,
       "node_scope": 1,
       "cluster_id": "cluster_zone_dist",
-      "cluster_theme": 1,
+      "cluster_theme": 3,
       "cluster_center": [
         -457.1,
         -791.8
@@ -10162,7 +10162,7 @@
       "node_type": 0,
       "node_scope": 1,
       "cluster_id": "cluster_zone_mob",
-      "cluster_theme": 3,
+      "cluster_theme": 4,
       "cluster_center": [
         -457.1,
         791.8
@@ -10199,7 +10199,7 @@
       "node_type": 0,
       "node_scope": 1,
       "cluster_id": "cluster_zone_mob",
-      "cluster_theme": 3,
+      "cluster_theme": 4,
       "cluster_center": [
         -457.1,
         791.8
@@ -10234,7 +10234,7 @@
       "node_type": 0,
       "node_scope": 1,
       "cluster_id": "cluster_zone_mob",
-      "cluster_theme": 3,
+      "cluster_theme": 4,
       "cluster_center": [
         -457.1,
         791.8
@@ -10269,7 +10269,7 @@
       "node_type": 1,
       "node_scope": 1,
       "cluster_id": "cluster_zone_mob",
-      "cluster_theme": 3,
+      "cluster_theme": 4,
       "cluster_center": [
         -457.1,
         791.8
@@ -10306,7 +10306,7 @@
       "node_type": 2,
       "node_scope": 1,
       "cluster_id": "cluster_zone_mob",
-      "cluster_theme": 3,
+      "cluster_theme": 4,
       "cluster_center": [
         -457.1,
         791.8
@@ -10412,7 +10412,7 @@
       "node_type": 0,
       "node_scope": 1,
       "cluster_id": "cluster_zone_med",
-      "cluster_theme": 4,
+      "cluster_theme": 1,
       "cluster_center": [
         -914.2,
         0.0
@@ -10449,7 +10449,7 @@
       "node_type": 0,
       "node_scope": 1,
       "cluster_id": "cluster_zone_med",
-      "cluster_theme": 4,
+      "cluster_theme": 1,
       "cluster_center": [
         -914.2,
         0.0
@@ -10485,7 +10485,7 @@
       "node_type": 0,
       "node_scope": 1,
       "cluster_id": "cluster_zone_med",
-      "cluster_theme": 4,
+      "cluster_theme": 1,
       "cluster_center": [
         -914.2,
         0.0
@@ -10521,7 +10521,7 @@
       "node_type": 1,
       "node_scope": 1,
       "cluster_id": "cluster_zone_med",
-      "cluster_theme": 4,
+      "cluster_theme": 1,
       "cluster_center": [
         -914.2,
         0.0
@@ -10558,7 +10558,7 @@
       "node_type": 2,
       "node_scope": 1,
       "cluster_id": "cluster_zone_med",
-      "cluster_theme": 4,
+      "cluster_theme": 1,
       "cluster_center": [
         -914.2,
         0.0
@@ -10918,7 +10918,7 @@
       "node_type": 0,
       "node_scope": 1,
       "cluster_id": "cluster_zone_res",
-      "cluster_theme": 2,
+      "cluster_theme": 3,
       "cluster_center": [
         457.1,
         791.8
@@ -10955,7 +10955,7 @@
       "node_type": 0,
       "node_scope": 1,
       "cluster_id": "cluster_zone_res",
-      "cluster_theme": 2,
+      "cluster_theme": 3,
       "cluster_center": [
         457.1,
         791.8
@@ -10990,7 +10990,7 @@
       "node_type": 0,
       "node_scope": 1,
       "cluster_id": "cluster_zone_res",
-      "cluster_theme": 2,
+      "cluster_theme": 3,
       "cluster_center": [
         457.1,
         791.8
@@ -11026,7 +11026,7 @@
       "node_type": 1,
       "node_scope": 1,
       "cluster_id": "cluster_zone_res",
-      "cluster_theme": 2,
+      "cluster_theme": 3,
       "cluster_center": [
         457.1,
         791.8
@@ -11062,7 +11062,7 @@
       "node_type": 2,
       "node_scope": 1,
       "cluster_id": "cluster_zone_res",
-      "cluster_theme": 2,
+      "cluster_theme": 3,
       "cluster_center": [
         457.1,
         791.8

@@ -30,6 +30,8 @@ static func _resolve_keystone_icon(node: SkillNodeData) -> StringName:
 	if bonuses.has("on_kill_mobility_boost"):
 		return &"skill_dodge"
 	if bonuses.has("unalerted_damage_mult"):
+		if not bonuses.has("stationary_damage_mult"):
+			return &"skill_stealth"
 		return &"skill_headshot"
 	return _resolve_bonus_icon(node, &"skill_star")
 

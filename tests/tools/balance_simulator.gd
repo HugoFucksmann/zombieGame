@@ -3,14 +3,14 @@ extends SceneTree
 ## Simulador independiente de balance y calibración (solo lectura sobre .tres y lógica de producción).
 ## Lee parámetros directamente de ProgressionConfigData, SkillTreeData y catálogos en `data/`
 ## para auditar tiradas (2d4+5 + overdrive), progresión Lv1..Lv30, árbol de 318 nodos,
-## armas (6 rango + 5 melee) y curva cuadrática de XP sin hardcodes locales.
+## armas (12 especializaciones A/B *_ka/*_kb en 6 categorías de rango + 5 melee) y curva de XP sin hardcodes locales.
 ##
 ## Uso headless en Godot:
 ##   godot --headless --script res://tests/tools/balance_simulator.gd
 
 const ROLL_SAMPLES: int = 25000
 const HEADSHOT_BASE_MULT: float = ZombieDamageLogic.HEADSHOT_DAMAGE_MULT
-const COMPANION_RANGED_SCALE: float = 0.85
+const COMPANION_RANGED_SCALE: float = CompanionCombatExecutor.COMPANION_RANGED_DAMAGE_SCALE
 const COMPANION_MIN_RANGED_CD: float = 0.18
 
 
@@ -34,8 +34,8 @@ func _run() -> void:
 
 	_sim_dice_rolls_and_effective_points(config)
 	_sim_production_audit(config, skill_tree)
-	_sim_archetypes_matrix(config, common, tank)
-	_sim_all_weapons_calibration(config, melee_map, ranged_map, common, tank)
+	_sim_archetypes_matrix(config, skill_tree, common, tank)
+	_sim_all_weapons_calibration(config, skill_tree, melee_map, ranged_map, common, tank)
 	_sim_xp_and_threat_curve(config, common, tank)
 
 	print("========================================================================================")
@@ -231,35 +231,146 @@ func _bfs_distance(tree: SkillTreeData, start_id: StringName, target_id: StringN
 
 
 # ==============================================================================
+# HELPERS DE CONSTRUCCION DE BUILDS REALES (.tres)
+# ==============================================================================
+func _build_sim_character(
+	config: ProgressionConfigData,
+	skill_tree: SkillTreeData,
+	roll: int,
+	node_ids: Array[StringName],
+	stat_targets: Array[Array]
+) -> Dictionary:
+	var rolled: Dictionary = {}
+	for sid: StringName in StatDefinitionData.ROLLED_STAT_ORDER:
+		rolled[sid] = roll
+	var stat_logic := StatUpgradeLogic.new(config, rolled)
+	var xp_logic := XpLevelLogic.new(config)
+	for _lvl: int in range(1, config.max_level):
+		xp_logic.add_xp(config.get_xp_for_level(xp_logic.level))
+	var graph := SkillTreeGraphLogic.new(skill_tree)
+
+	var total_skill_pts: int = xp_logic.available_skill_points
+	var total_stat_pts: int = xp_logic.available_stat_points
+
+	for sk: StringName in node_ids:
+		if not graph.invest(sk, xp_logic):
+			push_warning("[balance_simulator] No se pudo invertir nodo: %s" % String(sk))
+
+	for entry: Array in stat_targets:
+		if entry.size() < 2:
+			continue
+		var stat_id: StringName = entry[0] as StringName
+		var target_pts: int = int(entry[1])
+		for _p: int in target_pts:
+			if not stat_logic.invest(stat_id, xp_logic):
+				break
+
+	var eff: Dictionary = EffectiveStatsCalculator.compute(config, stat_logic, graph, {})
+	return {
+		"eff": eff,
+		"spent_skill_pts": total_skill_pts - xp_logic.available_skill_points,
+		"total_skill_pts": total_skill_pts,
+		"spent_stat_pts": total_stat_pts - xp_logic.available_stat_points,
+		"total_stat_pts": total_stat_pts,
+	}
+
+
+func _make_arm_node_path(cls_key: String, mid_idx: int, arm: String) -> Array[StringName]:
+	var suffixes: Array[String] = [
+		"p1", "d1a", "d1b", "m1",
+		"p2", "d2a", "d2b", "d3a", "d3b", "m2",
+		"p3", "1", "2", "3", "n",
+	]
+	var path: Array[StringName] = [
+		StringName("start_%s" % cls_key),
+		StringName("%s_l1" % cls_key),
+		StringName("%s_l2" % cls_key),
+		StringName("%s_hub" % cls_key),
+		StringName("hex2_mid_%d" % mid_idx),
+	]
+	for suf: String in suffixes:
+		path.append(StringName("%s_%s%s" % [cls_key, arm, suf]))
+	path.append(StringName("%s_k%s" % [cls_key, arm]))
+	return path
+
+
+# ==============================================================================
 # [3] MATRIZ DE ARQUETIPOS LV MAX: IMPACTO REAL DE TIRADA INICIAL VS PROGRESION
 # ==============================================================================
-func _sim_archetypes_matrix(config: ProgressionConfigData, common: ZombieArchetypeData, tank: ZombieArchetypeData) -> void:
-	print("\n[3] IMPACTO TIRADA (%d..%d) VS PROGRESION COMPLETA (Lv%d, %d pts stats + %d pts arbol)" % [
+func _sim_archetypes_matrix(
+	config: ProgressionConfigData,
+	skill_tree: SkillTreeData,
+	common: ZombieArchetypeData,
+	tank: ZombieArchetypeData
+) -> void:
+	print("\n[3] IMPACTO TIRADA (%d..%d) VS PROGRESION COMPLETA (.tres Lv%d, %d pts stats + %d pts arbol)" % [
 		config.stat_roll_min,
 		config.stat_roll_max,
 		config.max_level,
 		config.max_level * config.stat_points_per_level,
 		config.max_level * config.skill_points_per_level,
 	])
+	if skill_tree == null:
+		print("  [ERROR] No se pudo cargar shared_skill_tree.tres")
+		return
+
+	var soldier_ka_nodes: Array[StringName] = _make_arm_node_path("soldier", 1, "a")
+	soldier_ka_nodes.append_array([
+		&"soldier_l3", &"hex2_0",
+		&"zone_mec_l", &"zone_mec_r", &"zone_mec_a1", &"zone_mec_a2", &"zone_mec_a3", &"zone_mec_an", &"zone_mec_ka",
+	])
+
+	var breacher_kb_nodes: Array[StringName] = _make_arm_node_path("breacher", 3, "b")
+	breacher_kb_nodes.append_array([
+		&"breacher_r1", &"breacher_r2", &"breacher_r3", &"hex2_2",
+		&"zone_res_r", &"zone_res_a1", &"zone_res_a2", &"zone_res_an", &"zone_res_ka",
+	])
+
+	var sniper_kb_nodes: Array[StringName] = _make_arm_node_path("sniper", 5, "b")
+	sniper_kb_nodes.append_array([
+		&"zone_dist_l", &"zone_dist_a1", &"zone_dist_r", &"zone_dist_a2", &"zone_dist_a3", &"zone_dist_an", &"zone_dist_ka",
+		&"sniper_r1", &"sniper_r2",
+	])
 
 	var archetypes: Array[Dictionary] = [
 		{
-			"name": "Soldado Rifle + Supervivencia/Medicina",
-			"stat_lvls": {"hp": 10, "dr": 10, "stam": 10, "regen": 10, "mob": 10, "dodge": 7, "carry": 3},
-			"tree_pts": {"hp": 5, "stam": 2, "regen": 1, "mob": 0, "dodge": 0, "carry": 0, "dr_pct": 0.19},
-			"hp_mult": 0.26,
+			"name": "Soldado Rifle (Arm A) + Supervivencia/Medicina (NE)",
+			"nodes": soldier_ka_nodes,
+			"stats": [
+				[StatDefinitionData.STAT_MAX_HP, 10],
+				[StatDefinitionData.STAT_DAMAGE_REDUCTION, 10],
+				[StatDefinitionData.STAT_MAX_STAMINA, 10],
+				[StatDefinitionData.STAT_STAMINA_REGEN, 10],
+				[StatDefinitionData.STAT_MOBILITY, 10],
+				[StatDefinitionData.STAT_DODGE_COOLDOWN, 7],
+				[StatDefinitionData.STAT_CARRY_CAPACITY, 3],
+			],
 		},
 		{
-			"name": "Breacher Escopeta + Movimiento/Sigilo",
-			"stat_lvls": {"hp": 10, "dr": 10, "stam": 10, "regen": 9, "mob": 6, "dodge": 6, "carry": 9},
-			"tree_pts": {"hp": 3, "stam": 0, "regen": 0, "mob": 2, "dodge": 1, "carry": 2, "dr_pct": 0.06},
-			"hp_mult": 0.00,
+			"name": "Breacher Escopeta (Arm B) + Movimiento/Sigilo (SE)",
+			"nodes": breacher_kb_nodes,
+			"stats": [
+				[StatDefinitionData.STAT_MAX_HP, 10],
+				[StatDefinitionData.STAT_DAMAGE_REDUCTION, 10],
+				[StatDefinitionData.STAT_MAX_STAMINA, 10],
+				[StatDefinitionData.STAT_STAMINA_REGEN, 9],
+				[StatDefinitionData.STAT_MOBILITY, 6],
+				[StatDefinitionData.STAT_DODGE_COOLDOWN, 6],
+				[StatDefinitionData.STAT_CARRY_CAPACITY, 9],
+			],
 		},
 		{
-			"name": "Sniper / Ballesta + Movimiento/Sigilo",
-			"stat_lvls": {"hp": 10, "dr": 8, "stam": 10, "regen": 10, "mob": 10, "dodge": 10, "carry": 2},
-			"tree_pts": {"hp": 0, "stam": 1, "regen": 2, "mob": 2, "dodge": 1, "carry": 0, "dr_pct": 0.00},
-			"hp_mult": 0.00,
+			"name": "Sniper (Arm B) + Movimiento/Sigilo (NO)",
+			"nodes": sniper_kb_nodes,
+			"stats": [
+				[StatDefinitionData.STAT_MAX_HP, 10],
+				[StatDefinitionData.STAT_DAMAGE_REDUCTION, 8],
+				[StatDefinitionData.STAT_MAX_STAMINA, 10],
+				[StatDefinitionData.STAT_STAMINA_REGEN, 10],
+				[StatDefinitionData.STAT_MOBILITY, 10],
+				[StatDefinitionData.STAT_DODGE_COOLDOWN, 10],
+				[StatDefinitionData.STAT_CARRY_CAPACITY, 2],
+			],
 		},
 	]
 
@@ -271,18 +382,17 @@ func _sim_archetypes_matrix(config: ProgressionConfigData, common: ZombieArchety
 		print("\n  Arquetipo: %s" % str(arch["name"]))
 		var min_ehp: float = 0.0
 		var max_ehp: float = 0.0
+		var arch_nodes: Array[StringName] = arch["nodes"] as Array[StringName]
+		var arch_stats: Array[Array] = []
+		for raw_entry: Variant in (arch["stats"] as Array):
+			arch_stats.append(raw_entry as Array)
 		for sc: Dictionary in _get_roll_scenarios(config):
 			var r: int = int(sc["roll"])
-			var eff_stats: Dictionary = _compute_survivor_stats(
-				config,
-				r,
-				arch["stat_lvls"] as Dictionary,
-				arch["tree_pts"] as Dictionary,
-				float(arch["hp_mult"])
-			)
-			var hp: float = float(eff_stats["max_hp"])
-			var dr: float = float(eff_stats["dr"])
-			var ehp: float = float(eff_stats["ehp"])
+			var built: Dictionary = _build_sim_character(config, skill_tree, r, arch_nodes, arch_stats)
+			var eff: Dictionary = built["eff"] as Dictionary
+			var hp: float = float(eff["max_hp"])
+			var dr: float = float(eff["damage_reduction"])
+			var ehp: float = hp / maxf(0.1, 1.0 - dr)
 			if r == config.stat_roll_min:
 				min_ehp = ehp
 			if r == config.stat_roll_max:
@@ -292,9 +402,9 @@ func _sim_archetypes_matrix(config: ProgressionConfigData, common: ZombieArchety
 			print("    %s -> HP %3.0f | DR %2.0f%% | EHP %4.0f | Stam %3.0f (+%.1f/s) | Mob x%.2f | Dodge %.2fs | Filas %d | Aguanta %dc / %dT" % [
 				str(sc["label"]),
 				hp, dr * 100.0, ehp,
-				float(eff_stats["max_stamina"]), float(eff_stats["stamina_regen"]),
-				float(eff_stats["mobility_mult"]), float(eff_stats["dodge_cooldown"]),
-				int(eff_stats["carry_rows"]), hits_common, hits_tank
+				float(eff["max_stamina"]), float(eff["stamina_regen"]),
+				float(eff["mobility_mult"]), float(eff["dodge_cooldown"]),
+				int(eff["carry_grid_rows"]), hits_common, hits_tank
 			])
 		if min_ehp > 0.0:
 			print("    Brecha EHP roll Min->Max al Lv%d: +%.1f%%" % [
@@ -302,75 +412,22 @@ func _sim_archetypes_matrix(config: ProgressionConfigData, common: ZombieArchety
 			])
 
 
-func _compute_survivor_stats(
-	config: ProgressionConfigData,
-	roll: int,
-	stat_lvls: Dictionary,
-	tree_pts: Dictionary,
-	skill_hp_mult: float
-) -> Dictionary:
-	var neutral: int = config.stat_roll_neutral
-	var eff_hp: int = roll + int(tree_pts.get("hp", 0))
-	var eff_stam: int = roll + int(tree_pts.get("stam", 0))
-	var eff_regen: int = roll + int(tree_pts.get("regen", 0))
-	var eff_mob: int = roll + int(tree_pts.get("mob", 0))
-	var eff_dodge: int = roll + int(tree_pts.get("dodge", 0))
-	var eff_carry: int = roll + int(tree_pts.get("carry", 0))
-
-	var hp_base: float = config.base_max_hp + float(eff_hp - neutral) * config.hp_per_roll_point
-	var stam_base: float = config.base_max_stamina + float(eff_stam - neutral) * config.stamina_per_roll_point
-	var regen_base: float = config.base_stamina_regen + float(eff_regen - neutral) * config.stamina_regen_per_roll_point
-
-	var max_hp: float = hp_base * (1.0 + float(int(stat_lvls.get("hp", 0))) * config.get_stat_point_bonus(StatDefinitionData.STAT_MAX_HP) + skill_hp_mult)
-	var max_stamina: float = stam_base * (1.0 + float(int(stat_lvls.get("stam", 0))) * config.get_stat_point_bonus(StatDefinitionData.STAT_MAX_STAMINA))
-	var stamina_regen: float = regen_base * (1.0 + float(int(stat_lvls.get("regen", 0))) * config.get_stat_point_bonus(StatDefinitionData.STAT_STAMINA_REGEN))
-
-	var mob_base: float = 1.0 + float(eff_mob - neutral) * config.mobility_per_roll_point
-	var mobility_mult: float = clampf(
-		mob_base * (1.0 + float(int(stat_lvls.get("mob", 0))) * config.get_stat_point_bonus(StatDefinitionData.STAT_MOBILITY)),
-		config.min_mobility_mult,
-		config.max_mobility_mult
-	)
-
-	var dodge_factor: float = maxf(config.min_dodge_roll_factor, 1.0 + float(eff_dodge - neutral) * config.dodge_per_roll_point)
-	var dodge_cd: float = clampf(
-		(config.base_dodge_cooldown / dodge_factor) * (1.0 - float(int(stat_lvls.get("dodge", 0))) * config.get_stat_point_bonus(StatDefinitionData.STAT_DODGE_COOLDOWN)),
-		config.min_dodge_cooldown,
-		config.max_dodge_cooldown
-	)
-
-	var dr_lvl: int = int(stat_lvls.get("dr", 0))
-	var stat_dr: float = 1.0 - pow(1.0 - config.get_stat_point_bonus(StatDefinitionData.STAT_DAMAGE_REDUCTION), float(dr_lvl))
-	var skill_dr: float = clampf(float(tree_pts.get("dr_pct", 0.0)), 0.0, config.max_damage_reduction)
-	var total_dr: float = clampf(1.0 - (1.0 - stat_dr) * (1.0 - skill_dr), 0.0, config.max_damage_reduction)
-
-	var carry_roll_rows: int = config.get_carry_roll_bonus_rows(eff_carry)
-	var carry_lvl_rows: int = config.get_carry_points_bonus_rows(int(stat_lvls.get("carry", 0)))
-	var carry_rows: int = clampi(config.base_grid_rows + carry_roll_rows + carry_lvl_rows, config.base_grid_rows, config.max_grid_rows)
-
-	return {
-		"max_hp": max_hp,
-		"max_stamina": max_stamina,
-		"stamina_regen": stamina_regen,
-		"mobility_mult": mobility_mult,
-		"dodge_cooldown": dodge_cd,
-		"dr": total_dr,
-		"ehp": max_hp / maxf(0.1, 1.0 - total_dr),
-		"carry_rows": carry_rows,
-	}
-
-
 # ==============================================================================
-# [4] CALIBRACION COMPLETA DE ARMAS (6 RANGO + 5 MELEE) + ACOMPANANTE
+# [4] CALIBRACION COMPLETA DE ARMAS (12 RAMAS A/B EN 6 CATEGORIAS + 5 MELEE)
 # ==============================================================================
 func _sim_all_weapons_calibration(
 	config: ProgressionConfigData,
+	skill_tree: SkillTreeData,
 	melee_map: Dictionary,
 	ranged_map: Dictionary,
 	common: ZombieArchetypeData,
 	tank: ZombieArchetypeData
 ) -> void:
-	print("\n[4] TABLA COMPLETA DE ARMAS (Lv1 Base vs Lv%d Especializado)" % config.max_level)
+	print("\n[4] TABLA COMPLETA DE ARMAS (.tres Lv1 Base vs Lv%d Especializado Ramas A/B)" % config.max_level)
+	if skill_tree == null:
+		print("  [ERROR] No se pudo cargar shared_skill_tree.tres")
+		return
+
 	var end_s: Dictionary = _enemy_scaling(config, 20, config.max_level, false)
 	var end_c_hp: float = common.max_hp * float(end_s["hp_mult"])
 	var end_t_hp: float = tank.max_hp * float(end_s["hp_mult"])
@@ -379,22 +436,23 @@ func _sim_all_weapons_calibration(
 		common.max_hp, config.max_level, end_c_hp, tank.max_hp, config.max_level, end_t_hp
 	])
 
-	var ranged_specs: Dictionary = {
-		&"pistol": {"dmg": 1.65, "rof": 1.26, "mag": 2.00, "reload": 1.06, "hs": 1.49, "pellets": 0, "range": 1.00, "pierce": 0},
-		&"smg": {"dmg": 1.38, "rof": 1.48, "mag": 1.49, "reload": 1.16, "hs": 1.18, "pellets": 0, "range": 1.00, "pierce": 0},
-		&"assault_rifle": {"dmg": 1.65, "rof": 1.24, "mag": 1.24, "reload": 1.20, "hs": 2.13, "pellets": 0, "range": 1.00, "pierce": 0},
-		&"shotgun": {"dmg": 1.71, "rof": 1.00, "mag": 1.20, "reload": 1.10, "hs": 1.30, "pellets": 6, "range": 1.27, "pierce": 0},
-		&"sniper": {"dmg": 1.61, "rof": 1.00, "mag": 1.15, "reload": 1.10, "hs": 1.69, "pellets": 0, "range": 1.21, "pierce": 4},
-		&"crossbow": {"dmg": 1.65, "rof": 1.00, "mag": 1.12, "reload": 1.92, "hs": 1.60, "pellets": 0, "range": 1.20, "pierce": 0},
-	}
+	var weapon_branches: Array[Dictionary] = [
+		{"wid": &"sniper", "cls": "sniper", "mid_idx": 5},
+		{"wid": &"crossbow", "cls": "hunter", "mid_idx": 0},
+		{"wid": &"assault_rifle", "cls": "soldier", "mid_idx": 1},
+		{"wid": &"smg", "cls": "raider", "mid_idx": 2},
+		{"wid": &"shotgun", "cls": "breacher", "mid_idx": 3},
+		{"wid": &"pistol", "cls": "gunslinger", "mid_idx": 4},
+	]
 
-	print("\n  --- ARMAS A DISTANCIA (6 categorias) ---")
-	var ranged_order: Array[StringName] = [&"pistol", &"smg", &"assault_rifle", &"shotgun", &"sniper", &"crossbow"]
-	for wid: StringName in ranged_order:
+	print("\n  --- ARMAS A DISTANCIA (6 categorias x Ramas A/B desde .tres, 21 pts c/u) ---")
+	for wb: Dictionary in weapon_branches:
+		var wid: StringName = wb["wid"] as StringName
+		var cls_key: String = str(wb["cls"])
+		var mid_idx: int = int(wb["mid_idx"])
 		var rw: RangedWeaponData = ranged_map.get(wid, null) as RangedWeaponData
 		if rw == null:
 			continue
-		var sp: Dictionary = ranged_specs.get(wid, {}) as Dictionary
 
 		var base_shot: float = rw.damage * float(rw.pellets)
 		var base_hs: float = base_shot * HEADSHOT_BASE_MULT
@@ -402,36 +460,81 @@ func _sim_all_weapons_calibration(
 		var base_c_b: int = ceili(common.max_hp / base_shot)
 		var base_c_h: int = ceili(common.max_hp / base_hs)
 
-		var eff_pellets: int = rw.pellets + int(sp.get("pellets", 0))
-		var eff_shot: float = rw.damage * float(sp.get("dmg", 1.0)) * float(eff_pellets)
-		var eff_rof: float = rw.fire_rate * float(sp.get("rof", 1.0))
-		var eff_mag: int = maxi(1, int(roundf(float(rw.magazine_size) * float(sp.get("mag", 1.0)))))
-		var rel_mult: float = clampf(float(sp.get("reload", 1.0)), config.min_reload_mult, config.max_reload_mult)
-		var eff_rel: float = rw.reload_time / rel_mult
-		var eff_hs_mult: float = HEADSHOT_BASE_MULT * float(sp.get("hs", 1.0))
-		var eff_hs: float = eff_shot * eff_hs_mult
-		var eff_dps_sust: float = _sustained_dps(eff_shot, eff_rof, eff_mag, eff_rel)
-		var pierce_n: int = int(sp.get("pierce", 0))
-		var pierce_dps: float = eff_dps_sust * float(1 + pierce_n)
-
-		var end_c_b: int = ceili(end_c_hp / eff_shot)
-		var end_c_h: int = ceili(end_c_hp / eff_hs)
-		var end_t_b: int = ceili(end_t_hp / eff_shot)
-		var end_t_h: int = ceili(end_t_hp / eff_hs)
-
-		var comp_rof: float = minf(eff_rof, 1.0 / COMPANION_MIN_RANGED_CD)
-		var comp_dps: float = _sustained_dps(eff_shot * COMPANION_RANGED_SCALE, comp_rof, eff_mag, eff_rel)
-
-		print("    %-19s | Lv1: %3.0fd (%db/%dh, %.0f DPS) | Lv%d: %3.0fd x%d mag=%d rel=%.2fs rng=%.0fm | Comun:%db/%dh Tanque:%db/%dh | DPS=%.0f (Piercing x%d=%.0f) | Comp=%.0f DPS" % [
-			rw.display_name,
-			base_shot, base_c_b, base_c_h, base_dps_sust,
-			config.max_level,
-			eff_shot, eff_pellets, eff_mag, eff_rel, rw.max_range * float(sp.get("range", 1.0)),
-			end_c_b, end_c_h, end_t_b, end_t_h,
-			eff_dps_sust, 1 + pierce_n, pierce_dps, comp_dps
+		print("\n    [%s] Lv1 Base: %3.0fd x%d (%db/%dh) mag=%d rel=%.2fs rng=%.0fm | %.0f DPS" % [
+			rw.display_name, rw.damage, rw.pellets, base_c_b, base_c_h,
+			rw.magazine_size, rw.reload_time, rw.max_range, base_dps_sust
 		])
 
-	print("\n  --- ARMAS CUERPO A CUERPO (5 armas, con Lv%d +45%% dmg / +25%% vel / -25%% stam) ---" % config.max_level)
+		var cat: int = int(rw.category)
+		for arm: String in ["a", "b"]:
+			var arm_nodes: Array[StringName] = _make_arm_node_path(cls_key, mid_idx, arm)
+			var built: Dictionary = _build_sim_character(config, skill_tree, config.stat_roll_neutral, arm_nodes, [])
+			var eff: Dictionary = built["eff"] as Dictionary
+			var snap := CombatStatsSnapshot.new()
+			snap.apply(eff)
+
+			var ks_id: StringName = StringName("%s_k%s" % [cls_key, arm])
+			var ks_node: SkillNodeData = skill_tree.find_node(ks_id)
+			var ks_name: String = ks_node.display_name if ks_node != null else String(ks_id)
+
+			var eff_pellets: int = maxi(1, rw.pellets + snap.get_pellets_bonus(cat))
+			var dmg_mult: float = snap.get_ranged_damage_mult(cat, false)
+			var rof_mult: float = snap.get_fire_rate_mult(cat)
+			var mag_mult: float = snap.get_magazine_size_mult(cat)
+			var rel_mult: float = snap.get_reload_speed_mult(cat)
+			var rng_mult: float = snap.get_max_range_mult(cat)
+			var hs_scale: float = snap.get_headshot_damage_mult(cat)
+			var body_scale: float = snap.get_body_damage_mult(cat)
+			var pierce_n: int = snap.get_pierce_count(cat)
+
+			var eff_shot: float = rw.damage * dmg_mult * float(eff_pellets)
+			var eff_rof: float = rw.fire_rate * rof_mult
+			var eff_mag: int = maxi(1, int(roundf(float(rw.magazine_size) * mag_mult)))
+			var eff_rel: float = rw.reload_time / maxf(0.25, rel_mult)
+			var eff_hs: float = eff_shot * HEADSHOT_BASE_MULT * hs_scale
+			var eff_body: float = eff_shot * body_scale
+			var eff_dps_sust: float = _sustained_dps(eff_shot, eff_rof, eff_mag, eff_rel)
+			var pierce_dps: float = eff_dps_sust * float(1 + pierce_n)
+
+			var end_c_b: int = ceili(end_c_hp / eff_body)
+			var end_c_h: int = ceili(end_c_hp / eff_hs)
+			var end_t_b: int = ceili(end_t_hp / eff_body)
+			var end_t_h: int = ceili(end_t_hp / eff_hs)
+
+			var comp_rof: float = minf(eff_rof, 1.0 / COMPANION_MIN_RANGED_CD)
+			var comp_dps: float = _sustained_dps(eff_shot * COMPANION_RANGED_SCALE, comp_rof, eff_mag, eff_rel)
+			var extra: String = _format_tactical_summary(eff, snap, cat)
+
+			print("      Rama %s (%s): %3.0fd x%d mag=%d rel=%.2fs rng=%.0fm | Comun:%db/%dh Tanque:%db/%dh | DPS=%.0f (Px%d=%.0f) | Comp=%.0f%s" % [
+				arm.to_upper(), ks_name,
+				eff_shot, eff_pellets, eff_mag, eff_rel, rw.max_range * rng_mult,
+				end_c_b, end_c_h, end_t_b, end_t_h,
+				eff_dps_sust, 1 + pierce_n, pierce_dps, comp_dps,
+				"" if extra.is_empty() else " | " + extra
+			])
+
+	var melee_nodes: Array[StringName] = [
+		&"start_soldier", &"soldier_r1", &"soldier_r2", &"soldier_r3", &"hex2_1",
+		&"zone_mel_l", &"zone_mel_a1", &"zone_mel_r", &"zone_mel_a2", &"zone_mel_a3", &"zone_mel_an", &"zone_mel_ka",
+	]
+	var melee_built: Dictionary = _build_sim_character(config, skill_tree, config.stat_roll_neutral, melee_nodes, [
+		[StatDefinitionData.STAT_MAX_STAMINA, config.get_stat_max_points(StatDefinitionData.STAT_MAX_STAMINA)],
+	])
+	var melee_eff: Dictionary = melee_built["eff"] as Dictionary
+	var m_dmg_mult: float = float(melee_eff["melee_damage_mult"])
+	var m_spd_mult: float = float(melee_eff["melee_speed_mult"])
+	var m_stam_mult: float = float(melee_eff["melee_stamina_cost_mult"])
+	var m_ik_bonus: float = float(melee_eff["instant_kill_bonus"])
+	var m_max_stam: float = float(melee_eff["max_stamina"])
+
+	print("\n  --- ARMAS CUERPO A CUERPO (5 armas, Lv%d .tres zone_mel_ka: +%.0f%% dmg / +%.0f%% vel / -%.0f%% stam / +%.0f%% IK | Stam=%.0f) ---" % [
+		config.max_level,
+		(m_dmg_mult - 1.0) * 100.0,
+		(m_spd_mult - 1.0) * 100.0,
+		(1.0 - m_stam_mult) * 100.0,
+		m_ik_bonus * 100.0,
+		m_max_stam,
+	])
 	var melee_order: Array[StringName] = [&"combat_knife", &"crowbar", &"machete", &"spiked_bat", &"fire_axe"]
 	for mwid: StringName in melee_order:
 		var mw: MeleeWeaponData = melee_map.get(mwid, null) as MeleeWeaponData
@@ -443,20 +546,65 @@ func _sim_all_weapons_calibration(
 		var lv1_ttk: float = float(lv1_hits - 1) * mw.cooldown
 		var lv1_z_per_bar: float = config.base_max_stamina / (float(lv1_hits) * mw.stamina_cost)
 
-		var end_dmg: float = mw.damage * 1.45
-		var end_cd: float = maxf(0.18, mw.cooldown / 1.25)
-		var end_stam: float = mw.stamina_cost * 0.75
+		var end_dmg: float = mw.damage * m_dmg_mult
+		var end_cd: float = MeleeCombatUtils.compute_swing_cooldown(mw.cooldown, m_spd_mult, 0.1)
+		var end_stam: float = MeleeCombatUtils.compute_stamina_cost(mw.stamina_cost, m_stam_mult)
 		var end_c_hits: int = ceili(end_c_hp / end_dmg)
 		var end_t_hits: int = ceili(end_t_hp / end_dmg)
+		var end_ik: float = clampf(mw.instant_kill_chance + m_ik_bonus, 0.0, 0.95)
+		var end_c_exp: float = _expected_hits_with_ik(end_c_hits, end_ik)
 		var end_dps: float = end_dmg / end_cd
-		var end_z_per_bar: float = 185.0 / maxf(1.0, float(end_c_hits) * end_stam)
+		var end_z_per_bar: float = m_max_stam / maxf(1.0, float(end_c_hits) * end_stam)
 
-		print("    %-19s | Lv1: %2.0fd %dg (%.2f c/IK %.0f%%) %.2fs TTK %.1f z/barra | Lv%d: %3.0fd %.2fs cd | Comun:%dg Tanque:%dg | DPS=%.0f | %.1f z/barra" % [
+		print("    %-19s | Lv1: %2.0fd %dg (%.2f c/IK %.0f%%) %.2fs TTK %.1f z/barra | Lv%d: %3.0fd %.2fs cd | Comun:%dg (%.2f IK %.0f%%) Tanque:%dg | DPS=%.0f | %.1f z/barra" % [
 			mw.display_name,
 			mw.damage, lv1_hits, lv1_exp, mw.instant_kill_chance * 100.0, lv1_ttk, lv1_z_per_bar,
 			config.max_level,
-			end_dmg, end_cd, end_c_hits, end_t_hits, end_dps, end_z_per_bar
+			end_dmg, end_cd, end_c_hits, end_c_exp, end_ik * 100.0, end_t_hits, end_dps, end_z_per_bar
 		])
+
+
+func _format_tactical_summary(eff: Dictionary, snap: CombatStatsSnapshot, cat: int) -> String:
+	var tags: Array[String] = []
+	var body_mult: float = snap.get_body_damage_mult(cat)
+	if not is_equal_approx(body_mult, 1.0):
+		tags.append("Cuerpo x%.2f" % body_mult)
+	if snap.stationary_damage_mult > 0.0:
+		tags.append("Quieto +%.0f%%" % (snap.stationary_damage_mult * 100.0))
+	if snap.unalerted_damage_mult > 0.0:
+		tags.append("Despr +%.0f%%" % (snap.unalerted_damage_mult * 100.0))
+	if snap.full_hp_target_headshot_mult > 0.0:
+		tags.append("FullHP-HS +%.0f%%" % (snap.full_hp_target_headshot_mult * 100.0))
+	if snap.close_range_damage_mult > 0.0:
+		tags.append("CortaDist +%.0f%%" % (snap.close_range_damage_mult * 100.0))
+	if snap.point_blank_damage_mult > 0.0:
+		tags.append("Quemarr +%.0f%%" % (snap.point_blank_damage_mult * 100.0))
+	if snap.low_mag_damage_mult > 0.0:
+		tags.append("CargBajo +%.0f%%" % (snap.low_mag_damage_mult * 100.0))
+	if snap.post_reload_damage_mult > 0.0:
+		tags.append("PostRec +%.0f%% x%d" % [snap.post_reload_damage_mult * 100.0, snap.get_resolved_post_reload_shots()])
+	if snap.post_dodge_damage_mult > 0.0:
+		tags.append("PostEsq +%.0f%% x%d" % [snap.post_dodge_damage_mult * 100.0, snap.get_resolved_post_dodge_shots()])
+	if snap.on_kill_mobility_boost > 0.0:
+		tags.append("KillMob +%.0f%%" % (snap.on_kill_mobility_boost * 100.0))
+	if snap.noise_mult < 0.99:
+		tags.append("Ruido x%.2f" % snap.noise_mult)
+	if snap.mobility_mult > 1.01:
+		tags.append("Mob x%.2f" % snap.mobility_mult)
+	if snap.damage_reduction > 0.005:
+		tags.append("DR %.0f%%" % (snap.damage_reduction * 100.0))
+	if snap.not_sprinting_dr_pct > 0.0:
+		tags.append("QuietDR +%.0f%%" % (snap.not_sprinting_dr_pct * 100.0))
+	if snap.sprint_dodge_dr_pct > 0.0:
+		tags.append("SprintDR +%.0f%%" % (snap.sprint_dodge_dr_pct * 100.0))
+	if snap.melee_incoming_dr_pct > 0.0:
+		tags.append("MeleeDR +%.0f%%" % (snap.melee_incoming_dr_pct * 100.0))
+	var spread_m: float = snap.get_spread_mult(cat)
+	if spread_m < 0.99:
+		tags.append("Disp x%.2f" % spread_m)
+	if float(eff.get("max_hp", 0.0)) > 115.0:
+		tags.append("HP %.0f" % float(eff["max_hp"]))
+	return " | ".join(tags)
 
 
 func _sustained_dps(shot_dmg: float, fire_rate: float, mag_size: int, reload_time: float) -> float:
