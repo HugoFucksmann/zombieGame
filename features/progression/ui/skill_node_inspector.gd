@@ -21,7 +21,7 @@ func _init() -> void:
 
 func _build_ui() -> void:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.036, 0.042, 0.052, 0.86)
+	sb.bg_color = Color(0.024, 0.026, 0.032, 0.92)
 	sb.border_color = UiPalette.ACCENT_CRIMSON
 	sb.border_width_left = 3
 	sb.border_width_top = 0
@@ -101,7 +101,7 @@ func _build_ui() -> void:
 	buy_norm.border_width_left = 3
 	buy_norm.set_corner_radius_all(0)
 	var buy_hov: StyleBoxFlat = DarkThemeFactory.make_button_style(true, "hover")
-	buy_hov.border_color = Color(1.0, 0.72, 0.72, 0.96)
+	buy_hov.border_color = Color(0.94, 0.88, 0.84, 0.96)
 	buy_hov.border_width_left = 3
 	buy_hov.set_corner_radius_all(0)
 	_invest_skill_btn.add_theme_stylebox_override("normal", buy_norm)

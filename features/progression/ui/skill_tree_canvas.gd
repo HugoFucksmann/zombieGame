@@ -21,6 +21,7 @@ var _known_owned_ranks: Dictionary = {}
 var _unlock_fx: Array[Dictionary] = []
 var _needs_initial_fit: bool = true
 
+var _overlay: Control
 var _inspector: SkillNodeInspector
 var _points_num_label: Label
 var _points_sub_label: Label
@@ -46,9 +47,18 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
 	set_process(false)
+	_build_overlay_layer()
 	_build_floating_inspector()
 	_build_bottom_points_hud()
 	_build_bottom_right_controls()
+
+
+func _build_overlay_layer() -> void:
+	_overlay = Control.new()
+	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_overlay.draw.connect(_on_overlay_draw)
+	add_child(_overlay)
 
 
 func get_inspector() -> SkillNodeInspector:
@@ -82,7 +92,7 @@ func _build_bottom_points_hud() -> void:
 	_points_num_label.text = "0"
 	_points_num_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_points_num_label.add_theme_font_size_override("font_size", 26)
-	_points_num_label.modulate = SkillTreePalette.POINTS_ACCENT_COPPER
+	_points_num_label.modulate = SkillTreePalette.POINTS_ACCENT_CRIMSON
 	DarkThemeFactory.apply_text_outline(_points_num_label, 2)
 	center_wrap.add_child(_points_num_label)
 
@@ -98,8 +108,8 @@ func _build_bottom_points_hud() -> void:
 	bar_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center_wrap.add_child(bar_center)
 
-	_xp_bar = UiSegmentedStatBar.new(0.0, 100.0, 0.0, SkillTreePalette.POINTS_ACCENT_COPPER, 1)
-	_xp_bar.bg_color = Color(0.08, 0.095, 0.125, 0.85)
+	_xp_bar = UiSegmentedStatBar.new(0.0, 100.0, 0.0, SkillTreePalette.POINTS_ACCENT_CRIMSON, 1)
+	_xp_bar.bg_color = Color(0.055, 0.058, 0.068, 0.88)
 	_xp_bar.custom_minimum_size = Vector2(256.0, 5.0)
 	bar_center.add_child(_xp_bar)
 
@@ -107,7 +117,7 @@ func _build_bottom_points_hud() -> void:
 	_xp_caption_label.text = "NV. 1 · XP 0 / 100"
 	_xp_caption_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_xp_caption_label.add_theme_font_size_override("font_size", 10)
-	_xp_caption_label.modulate = Color(0.56, 0.60, 0.68, 0.85)
+	_xp_caption_label.modulate = SkillTreePalette.INSPECTOR_META_MUTED
 	center_wrap.add_child(_xp_caption_label)
 
 
@@ -204,7 +214,7 @@ func set_data(p_prog: CharacterProgressionLogic, p_selected: StringName) -> void
 		center_on_start()
 	else:
 		_cache.sync(prog, _camera, size)
-		queue_redraw()
+		_queue_all_redraw()
 	_sync_hud_overlays()
 
 
@@ -250,7 +260,7 @@ func _process(delta: float) -> void:
 			_unlock_fx.remove_at(i)
 		else:
 			fx["elapsed"] = next_elapsed
-	queue_redraw()
+	_queue_overlay_redraw()
 	if _unlock_fx.is_empty():
 		set_process(false)
 
@@ -263,7 +273,7 @@ func _sync_hud_overlays() -> void:
 	var pts: int = prog.available_skill_points
 	if _points_num_label != null:
 		_points_num_label.text = str(pts)
-		_points_num_label.modulate = SkillTreePalette.POINTS_ACCENT_COPPER if pts > 0 else Color(0.52, 0.56, 0.64, 0.90)
+		_points_num_label.modulate = SkillTreePalette.POINTS_ACCENT_CRIMSON if pts > 0 else SkillTreePalette.INSPECTOR_META_MUTED
 	if _points_sub_label != null:
 		if pts == 1:
 			_points_sub_label.text = "PUNTO DE HABILIDAD DISPONIBLE"
@@ -272,7 +282,7 @@ func _sync_hud_overlays() -> void:
 		else:
 			_points_sub_label.text = "SIN PUNTOS DE HABILIDAD"
 	if _xp_bar != null:
-		_xp_bar.set_values(0.0, float(maxi(1, prog.xp_to_next)), float(prog.xp), SkillTreePalette.POINTS_ACCENT_COPPER, 1)
+		_xp_bar.set_values(0.0, float(maxi(1, prog.xp_to_next)), float(prog.xp), SkillTreePalette.POINTS_ACCENT_CRIMSON, 1)
 	if _xp_caption_label != null:
 		var cap_tag: String = " · MÁX" if prog.level >= prog.get_max_level() else ""
 		_xp_caption_label.text = "NV. %d%s  ·  XP %d / %d" % [prog.level, cap_tag, prog.xp, prog.xp_to_next]
@@ -284,7 +294,7 @@ func fit_tree() -> void:
 	_cache.sync_topology(prog.skill_tree)
 	_camera.fit_tree(_cache.nodes, size)
 	_cache.sync(prog, _camera, size)
-	queue_redraw()
+	_queue_all_redraw()
 
 
 func center_on_start() -> void:
@@ -295,13 +305,24 @@ func center_on_start() -> void:
 	var start_node: SkillNodeData = prog.find_skill_node(start_id)
 	_camera.center_on_start(start_node, _cache.nodes, size, _cache.layout_config)
 	_cache.sync(prog, _camera, size)
-	queue_redraw()
+	_queue_all_redraw()
 
 
 func _zoom_at(cursor_screen: Vector2, factor: float) -> void:
 	if _camera.zoom_at(cursor_screen, size, factor):
 		_cache.sync(prog, _camera, size)
-		queue_redraw()
+		_queue_all_redraw()
+
+
+func _queue_all_redraw() -> void:
+	queue_redraw()
+	if _overlay != null:
+		_overlay.queue_redraw()
+
+
+func _queue_overlay_redraw() -> void:
+	if _overlay != null:
+		_overlay.queue_redraw()
 
 
 func _notification(what: int) -> void:
@@ -311,13 +332,13 @@ func _notification(what: int) -> void:
 			center_on_start()
 		else:
 			_cache.sync(prog, _camera, size)
-			queue_redraw()
+			_queue_all_redraw()
 	elif what == NOTIFICATION_MOUSE_EXIT:
 		_camera.reset_pointer_state()
 		if hovered_skill_id != &"":
 			hovered_skill_id = &""
 			mouse_default_cursor_shape = Control.CURSOR_ARROW
-			queue_redraw()
+			_queue_overlay_redraw()
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -330,7 +351,7 @@ func _gui_input(event: InputEvent) -> void:
 			mouse_default_cursor_shape = int(res["cursor"]) as Control.CursorShape
 		if bool(res["view_changed"]):
 			_cache.sync(prog, _camera, size)
-			queue_redraw()
+			_queue_all_redraw()
 		elif bool(res["clicked"]):
 			_cache.sync_screen_positions(_camera, size)
 			var hit: StringName = _cache.find_node_at(res["pos"] as Vector2, _camera.zoom)
@@ -340,7 +361,7 @@ func _gui_input(event: InputEvent) -> void:
 				_sync_hud_overlays()
 				if bool(res["double_clicked"]):
 					node_activate_requested.emit(hit)
-				queue_redraw()
+				_queue_overlay_redraw()
 		if bool(res["update_hover"]):
 			_cache.sync_screen_positions(_camera, size)
 			var hover_after: StringName = _cache.find_node_at(res["pos"] as Vector2, _camera.zoom)
@@ -354,14 +375,14 @@ func _gui_input(event: InputEvent) -> void:
 			mouse_default_cursor_shape = int(res["cursor"]) as Control.CursorShape
 		if bool(res["view_changed"]):
 			_cache.sync(prog, _camera, size)
-			queue_redraw()
+			_queue_all_redraw()
 		elif bool(res["check_hover"]):
 			_cache.sync_screen_positions(_camera, size)
 			var hit: StringName = _cache.find_node_at(res["pos"] as Vector2, _camera.zoom)
 			if hit != hovered_skill_id:
 				hovered_skill_id = hit
 				mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if hit != &"" else Control.CURSOR_ARROW
-				queue_redraw()
+				_queue_overlay_redraw()
 		if bool(res["accepted"]):
 			accept_event()
 
@@ -370,4 +391,10 @@ func _draw() -> void:
 	if prog == null:
 		return
 	_cache.sync(prog, _camera, size)
-	SkillTreeRenderer.draw(self, _camera, _cache, selected_skill_id, hovered_skill_id, ThemeDB.fallback_font, _unlock_fx)
+	SkillTreeRenderer.draw_base(self, _camera, _cache, ThemeDB.fallback_font)
+
+
+func _on_overlay_draw() -> void:
+	if prog == null or _overlay == null:
+		return
+	SkillTreeRenderer.draw_overlay(_overlay, _camera, _cache, selected_skill_id, hovered_skill_id, ThemeDB.fallback_font, _unlock_fx)

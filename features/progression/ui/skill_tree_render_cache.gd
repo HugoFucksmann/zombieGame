@@ -291,17 +291,22 @@ func sync_screen_positions(camera: SkillTreeCamera, viewport_size: Vector2) -> v
 
 func find_node_at(screen_pos: Vector2, zoom: float) -> StringName:
 	var best_id: StringName = &""
-	var best_dist: float = INF
+	var best_dist_sq: float = INF
 	for node: SkillNodeData in nodes:
-		if node == null or not screen_centers.has(node.skill_id):
+		if node == null:
 			continue
-		var c: Vector2 = screen_centers[node.skill_id] as Vector2
-		var world_r: float = float(node_radii.get(node.skill_id, 15.0))
+		var sid: StringName = node.skill_id
+		if not screen_centers.has(sid):
+			continue
+		var c: Vector2 = screen_centers[sid] as Vector2
+		var world_r: float = float(node_radii.get(sid, 15.0))
 		var hit_r: float = maxf(13.0, world_r * zoom + 5.0)
-		var d: float = c.distance_to(screen_pos)
-		if d <= hit_r and d < best_dist:
-			best_dist = d
-			best_id = node.skill_id
+		if absf(c.x - screen_pos.x) > hit_r or absf(c.y - screen_pos.y) > hit_r:
+			continue
+		var d_sq: float = c.distance_squared_to(screen_pos)
+		if d_sq <= hit_r * hit_r and d_sq < best_dist_sq:
+			best_dist_sq = d_sq
+			best_id = sid
 	return best_id
 
 
@@ -339,7 +344,6 @@ static func _build_node_draw_state(node: SkillNodeData, st: Dictionary, icon_id:
 	var is_keystone: bool = (node.node_type == SkillNodeData.NodeType.KEYSTONE)
 	var is_special: bool = (node.node_scope == SkillNodeData.NodeScope.SPECIAL)
 	var has_cluster: bool = (node.cluster_id != &"")
-	var is_stone_locked: bool = (not owned and not can_buy and not is_start_node and not pending_blocked)
 
 	var fill_col: Color = SkillTreePalette.NODE_LOCKED_FILL
 	var rim_col: Color = SkillTreePalette.NODE_PENDING_LOCKED_RIM if (pending_warn and not pending_blocked) else SkillTreePalette.NODE_LOCKED_RIM
@@ -370,11 +374,11 @@ static func _build_node_draw_state(node: SkillNodeData, st: Dictionary, icon_id:
 		rim_col = SkillTreePalette.NODE_START_IDLE_RIM
 		icon_col = SkillTreePalette.NODE_START_IDLE_ICON
 
-	var cap_col := Color(0.92, 0.93, 0.96, 0.96)
+	var cap_col: Color = SkillTreePalette.INSPECTOR_TITLE_COLOR
 	if can_buy:
-		cap_col = SkillTreePalette.NODE_BUYABLE_RIM
+		cap_col = Color(0.92, 0.56, 0.54, 0.96)
 	elif pending_blocked:
-		cap_col = Color(0.86, 0.50, 0.50, 0.96)
+		cap_col = SkillTreePalette.INSPECTOR_COST_BLOCKED
 
 	return {
 		"owned": owned,
@@ -386,7 +390,6 @@ static func _build_node_draw_state(node: SkillNodeData, st: Dictionary, icon_id:
 		"is_special": is_special,
 		"has_cluster": has_cluster,
 		"cluster_theme": node.cluster_theme,
-		"is_stone_locked": is_stone_locked,
 		"icon_id": icon_id,
 		"fill_col": fill_col,
 		"rim_col": rim_col,
