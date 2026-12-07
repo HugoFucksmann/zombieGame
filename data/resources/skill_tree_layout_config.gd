@@ -4,8 +4,8 @@ extends Resource
 ## Configuración geométrica y visual del lienzo radial del árbol compartido.
 ## Centraliza radios guía, brazos y encuadre de inicio para evitar constantes hardcodeadas en UI.
 
-@export var ring_radii: Array[float] = [212.8, 603.8, 914.3, 1232.8, 1679.0]
-@export var hex_ring_radii: Array[float] = [212.8, 603.8, 1232.8]
+@export var ring_radii: Array[float] = [212.8, 603.8, 914.3, 1208.0, 1679.0]
+@export var hex_ring_radii: Array[float] = [212.8, 603.8, 1208.0]
 @export var arm_count: int = 6
 @export var arm_start_deg: float = -90.0
 @export var arm_radius: float = 1742.3

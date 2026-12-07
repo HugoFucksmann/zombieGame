@@ -4,8 +4,8 @@
 
 [resource]
 script = ExtResource("1_layout")
-ring_radii = Array[float]([212.8, 603.8, 914.3, 1232.8, 1679.0])
-hex_ring_radii = Array[float]([212.8, 603.8, 1232.8])
+ring_radii = Array[float]([212.8, 603.8, 914.3, 1208.0, 1679.0])
+hex_ring_radii = Array[float]([212.8, 603.8, 1208.0])
 arm_count = 6
 arm_start_deg = -90.0
 arm_radius = 1742.3
