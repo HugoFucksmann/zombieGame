@@ -5,7 +5,7 @@ Comprueba:
 1. Carga del árbol raíz `data/progression/shared_skill_tree.tres` y sus 15 secciones `.tres` (fuente de verdad).
 2. Conteos exactos, IDs únicos, simetría bidireccional de aristas y estructura de los 18 clusters.
 3. Topología Centro -> Afuera: 6 START centrales desconectados entre sí, cero nodos pendientes/bloqueados,
-   claves de bono implementadas, separación mínima >= 84 px y presupuesto máximo (1 final arma = 16 pts, cualquier par arma + zona utilidad <= 30 pts).
+   claves de bono implementadas, separación mínima >= 84 px y presupuesto máximo (1 final arma = 17 pts, cualquier par arma + zona utilidad <= 30 pts).
 4. Equivalencia 1:1 campo por campo contra `tools/skill_tree/golden_skill_tree_snapshot.json`.
 5. Parámetros de `data/progression/progression_config.tres` (incluido max_level = 30) y `data/progression/tree_layout_config.tres`.
 """
@@ -83,6 +83,8 @@ IMPLEMENTED_BONUS_KEYS = {
     "post_dodge_damage_mult",
     "post_reload_empower_shots",
     "post_dodge_empower_shots",
+    "body_damage_mult",
+    "spread_cone_mult",
 }
 
 
@@ -212,8 +214,8 @@ def validate_all() -> list[str]:
         errors.append(f"Falta {LAYOUT_CFG_PATH}")
     else:
         l_txt = LAYOUT_CFG_PATH.read_text(encoding="utf-8")
-        if "arm_radius = 1465.0" not in l_txt:
-            errors.append("tree_layout_config.tres: se esperaba arm_radius = 1465.0")
+        if "arm_radius = 1742.3" not in l_txt:
+            errors.append("tree_layout_config.tres: se esperaba arm_radius = 1742.3")
 
     if not PROG_CFG_PATH.exists():
         errors.append(f"Falta {PROG_CFG_PATH}")
@@ -306,7 +308,7 @@ def validate_all() -> list[str]:
     expected_types = {0: 222, 1: 72, 2: 18, 3: 6}
     if type_counts != expected_types:
         errors.append(f"Conteo por node_type distinto: actual={type_counts}, esperado={expected_types}")
-    expected_scopes = {0: 228, 1: 90}
+    expected_scopes = {0: 192, 1: 126}
     if scope_counts != expected_scopes:
         errors.append(f"Conteo por node_scope distinto: actual={scope_counts}, esperado={expected_scopes}")
     if len(clusters) != EXPECTED_CLUSTER_COUNT:
@@ -339,8 +341,8 @@ def validate_all() -> list[str]:
         kb_id = f"{cls_key}_kb"
         pa = _bfs_path(by_id, s_id, ka_id)
         pb = _bfs_path(by_id, s_id, kb_id)
-        if len(pa) != 16 or len(pb) != 16:
-            errors.append(f"Sector {cls_key}: distancia BFS a finales esperada (16, 16), actual ({len(pa)}, {len(pb)})")
+        if len(pa) != 17 or len(pb) != 17:
+            errors.append(f"Sector {cls_key}: distancia BFS a finales esperada (17, 17), actual ({len(pa)}, {len(pb)})")
 
     # Verificar coste Steiner mínimo para combinar cualquier keystone de arma (12) con cualquier keystone de zona de utilidad (6)
     def _bfs_dists(src: str) -> dict[str, int]:
@@ -412,7 +414,7 @@ def main() -> int:
         return 1
     print(
         f"[OK] Árbol modularizado validado: {EXPECTED_SECTION_COUNT} secciones, {EXPECTED_NODE_COUNT} nodos, "
-        f"{EXPECTED_CLUSTER_COUNT} clusters, simetría 100%, presupuesto (16 pts / <= {EXPECTED_MAX_LEVEL} arma+zona) "
+        f"{EXPECTED_CLUSTER_COUNT} clusters, simetría 100%, presupuesto (17 pts / <= {EXPECTED_MAX_LEVEL} arma+zona) "
         f"y paridad exacta contra golden_skill_tree_snapshot.json."
     )
     return 0

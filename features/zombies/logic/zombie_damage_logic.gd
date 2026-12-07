@@ -44,7 +44,8 @@ static func apply_zonal_damage(
 	rng: RandomNumberGenerator,
 	headshot_bonus_mult: float = 1.0,
 	unalerted_bonus_mult: float = 1.0,
-	full_hp_headshot_mult: float = 1.0
+	full_hp_headshot_mult: float = 1.0,
+	body_bonus_mult: float = 1.0
 ) -> Dictionary:
 	if rec == null or rec.is_dead or base_amount <= 0.0:
 		return {
@@ -62,6 +63,8 @@ static func apply_zonal_damage(
 	if hit_zone == HitZone.HEAD:
 		var hs_scale: float = maxf(0.5, headshot_bonus_mult) * (maxf(1.0, full_hp_headshot_mult) if was_full_hp else 1.0)
 		dmg_mult = HEADSHOT_DAMAGE_MULT * hs_scale
+	elif hit_zone == HitZone.BODY:
+		dmg_mult = maxf(0.5, body_bonus_mult)
 	elif hit_zone == HitZone.LEGS:
 		dmg_mult = LEGS_DAMAGE_MULT
 	if was_unalerted and unalerted_bonus_mult > 1.0:

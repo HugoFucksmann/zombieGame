@@ -157,7 +157,7 @@ func _sim_production_audit(config: ProgressionConfigData, skill_tree: SkillTreeD
 		dists.append("%s=%d" % [String(tgt), d])
 	print("  Distancia en grafo desde start_soldier hasta rama arma: %s" % " | ".join(dists))
 
-	# Build real Lv max_level: 1 Keystone de arma (soldier_ka, 16 pts) + 1 Keystone de zona lateral (zone_mec_ka, 7 pts) + 7 flex pts
+	# Build real Lv max_level: 1 Keystone de arma (soldier_ka, 17 pts) + 1 Keystone de zona lateral (zone_mec_ka, 7 pts) + 6 flex pts
 	var rolled: Dictionary = {}
 	for sid: StringName in StatDefinitionData.ROLLED_STAT_ORDER:
 		rolled[sid] = config.stat_roll_neutral
@@ -171,12 +171,12 @@ func _sim_production_audit(config: ProgressionConfigData, skill_tree: SkillTreeD
 	var total_stat_pts: int = xp_logic.available_stat_points
 
 	var soldier_path: Array[StringName] = [
-		&"start_soldier", &"soldier_l1", &"soldier_l2", &"soldier_hub",
+		&"start_soldier", &"soldier_l1", &"soldier_l2", &"soldier_hub", &"hex2_mid_1",
 		&"soldier_ap1", &"soldier_ad1a", &"soldier_am1",
 		&"soldier_ap2", &"soldier_ad2a", &"soldier_ad3a", &"soldier_am2",
 		&"soldier_ap3", &"soldier_a1", &"soldier_a2", &"soldier_an", &"soldier_ka",
 		&"soldier_l3", &"hex2_0", &"zone_mec_l", &"zone_mec_a1", &"zone_mec_a2", &"zone_mec_an", &"zone_mec_ka",
-		&"soldier_r1", &"soldier_r2", &"soldier_r3", &"soldier_bridge", &"soldier_bm1", &"soldier_bp2", &"soldier_bm2",
+		&"soldier_r1", &"soldier_r2", &"soldier_r3", &"soldier_bridge", &"soldier_bm1", &"soldier_bp2",
 	]
 	for sk: StringName in soldier_path:
 		graph.invest(sk, xp_logic)
@@ -244,22 +244,22 @@ func _sim_archetypes_matrix(config: ProgressionConfigData, common: ZombieArchety
 
 	var archetypes: Array[Dictionary] = [
 		{
-			"name": "Soldado Rifle + Distancia",
+			"name": "Soldado Rifle + Supervivencia/Medicina",
 			"stat_lvls": {"hp": 10, "dr": 10, "stam": 10, "regen": 10, "mob": 10, "dodge": 7, "carry": 3},
-			"tree_pts": {"hp": 4, "stam": 3, "regen": 2, "mob": 2, "dodge": 2, "carry": 2, "dr_pct": 0.03},
-			"hp_mult": 0.16,
+			"tree_pts": {"hp": 5, "stam": 2, "regen": 1, "mob": 0, "dodge": 0, "carry": 0, "dr_pct": 0.19},
+			"hp_mult": 0.26,
 		},
 		{
-			"name": "Breacher Escopeta + Resistencia",
+			"name": "Breacher Escopeta + Movimiento/Sigilo",
 			"stat_lvls": {"hp": 10, "dr": 10, "stam": 10, "regen": 9, "mob": 6, "dodge": 6, "carry": 9},
-			"tree_pts": {"hp": 7, "stam": 5, "regen": 3, "mob": 1, "dodge": 1, "carry": 2, "dr_pct": 0.23},
-			"hp_mult": 0.36,
+			"tree_pts": {"hp": 3, "stam": 0, "regen": 0, "mob": 2, "dodge": 1, "carry": 2, "dr_pct": 0.06},
+			"hp_mult": 0.00,
 		},
 		{
-			"name": "Sniper / Ballesta + Movilidad/Medico",
+			"name": "Sniper / Ballesta + Movimiento/Sigilo",
 			"stat_lvls": {"hp": 10, "dr": 8, "stam": 10, "regen": 10, "mob": 10, "dodge": 10, "carry": 2},
-			"tree_pts": {"hp": 2, "stam": 4, "regen": 5, "mob": 6, "dodge": 5, "carry": 1, "dr_pct": 0.00},
-			"hp_mult": 0.08,
+			"tree_pts": {"hp": 0, "stam": 1, "regen": 2, "mob": 2, "dodge": 1, "carry": 0, "dr_pct": 0.00},
+			"hp_mult": 0.00,
 		},
 	]
 
@@ -380,12 +380,12 @@ func _sim_all_weapons_calibration(
 	])
 
 	var ranged_specs: Dictionary = {
-		&"pistol": {"dmg": 1.45, "rof": 1.15, "mag": 1.25, "reload": 1.35, "hs": 1.25, "pellets": 0, "range": 1.10, "pierce": 0},
-		&"smg": {"dmg": 1.40, "rof": 1.25, "mag": 1.40, "reload": 1.30, "hs": 1.10, "pellets": 0, "range": 1.10, "pierce": 0},
-		&"assault_rifle": {"dmg": 1.80, "rof": 1.24, "mag": 1.30, "reload": 1.30, "hs": 1.15, "pellets": 0, "range": 1.15, "pierce": 3},
-		&"shotgun": {"dmg": 1.40, "rof": 1.12, "mag": 1.25, "reload": 1.35, "hs": 1.10, "pellets": 3, "range": 1.35, "pierce": 0},
-		&"sniper": {"dmg": 1.50, "rof": 1.10, "mag": 1.20, "reload": 1.25, "hs": 1.35, "pellets": 0, "range": 1.30, "pierce": 3},
-		&"crossbow": {"dmg": 1.50, "rof": 1.00, "mag": 1.00, "reload": 1.50, "hs": 1.30, "pellets": 0, "range": 1.25, "pierce": 2},
+		&"pistol": {"dmg": 1.65, "rof": 1.26, "mag": 2.00, "reload": 1.06, "hs": 1.49, "pellets": 0, "range": 1.00, "pierce": 0},
+		&"smg": {"dmg": 1.38, "rof": 1.48, "mag": 1.49, "reload": 1.16, "hs": 1.18, "pellets": 0, "range": 1.00, "pierce": 0},
+		&"assault_rifle": {"dmg": 1.65, "rof": 1.24, "mag": 1.24, "reload": 1.20, "hs": 2.13, "pellets": 0, "range": 1.00, "pierce": 0},
+		&"shotgun": {"dmg": 1.71, "rof": 1.00, "mag": 1.20, "reload": 1.10, "hs": 1.30, "pellets": 6, "range": 1.27, "pierce": 0},
+		&"sniper": {"dmg": 1.61, "rof": 1.00, "mag": 1.15, "reload": 1.10, "hs": 1.69, "pellets": 0, "range": 1.21, "pierce": 4},
+		&"crossbow": {"dmg": 1.65, "rof": 1.00, "mag": 1.12, "reload": 1.92, "hs": 1.60, "pellets": 0, "range": 1.20, "pierce": 0},
 	}
 
 	print("\n  --- ARMAS A DISTANCIA (6 categorias) ---")

@@ -6,9 +6,9 @@
 [sub_resource type="Resource" id="Skill_1"]
 script = ExtResource("2_node")
 skill_id = &"zone_mec_l"
-display_name = "Mochila Ordenada"
+display_name = "Vitalidad Pura"
 branch_name = "Supervivencia / Medicina"
-description = "+1 pt efectivo de Capacidad de Carga."
+description = "+2 pts efectivos de Vida Máxima."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -25,16 +25,16 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"stat_pts_carry_capacity": 1
+"stat_pts_max_hp": 2
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_2"]
 script = ExtResource("2_node")
 skill_id = &"zone_mec_r"
-display_name = "Munición Extra"
+display_name = "Dosis Precisa"
 branch_name = "Supervivencia / Medicina"
-description = "+12% munición encontrada al explorar."
+description = "+8 de curación base al usar cualquier medicina."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -51,16 +51,16 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"extra_ammo_mult": 0.12
+"base_heal_power": 8.0
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_3"]
 script = ExtResource("2_node")
 skill_id = &"zone_mec_a1"
-display_name = "Cinturón Táctico"
+display_name = "Triaje y Temple"
 branch_name = "Supervivencia / Medicina"
-description = "+10% velocidad de recarga global y +1 pt efectivo de Capacidad de Carga."
+description = "+8% Vida Máxima y +12% eficacia curativa."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -77,17 +77,17 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"reload_speed_mult": 0.1,
-"stat_pts_carry_capacity": 1
+"max_hp_mult": 0.08,
+"healing_efficiency_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_4"]
 script = ExtResource("2_node")
 skill_id = &"zone_mec_a2"
-display_name = "Cajas de Munición"
+display_name = "Piel Curtida"
 branch_name = "Supervivencia / Medicina"
-description = "+18% munición encontrada en el mundo."
+description = "+5% mitigación de daño y +15% resistencia a interrupción."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -104,16 +104,17 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"extra_ammo_mult": 0.18
+"damage_reduction_pct": 0.05,
+"interruption_resistance": 0.15
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_5"]
 script = ExtResource("2_node")
 skill_id = &"zone_mec_a3"
-display_name = "Recarga Eficiente"
+display_name = "Sutura de Campo"
 branch_name = "Supervivencia / Medicina"
-description = "+12% velocidad de recarga global y +1 pt efectivo de Recuperación."
+description = "+18% velocidad de curación y +10 curación base."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -130,17 +131,17 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"reload_speed_mult": 0.12,
-"stat_pts_stamina_regen": 1
+"heal_speed_mult": 0.18,
+"base_heal_power": 10.0
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_6"]
 script = ExtResource("2_node")
 skill_id = &"zone_mec_an"
-display_name = "Mochila Expandida"
+display_name = "Mochila de Emergencia"
 branch_name = "Supervivencia / Medicina"
-description = "+1 fila extra de mochila y +12% munición encontrada."
+description = "+5% mitigación de daño, +15% eficacia curativa y +1 fila extra de mochila."
 tier = 4
 max_rank = 1
 node_type = 1
@@ -157,17 +158,18 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"carry_grid_rows": 1,
-"extra_ammo_mult": 0.12
+"damage_reduction_pct": 0.05,
+"healing_efficiency_mult": 0.15,
+"carry_grid_rows": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_7"]
 script = ExtResource("2_node")
 skill_id = &"zone_mec_ka"
-display_name = "Logística Maestra"
+display_name = "Instinto de Supervivencia"
 branch_name = "Supervivencia / Medicina"
-description = "+1 fila extra de mochila, +2 pts efectivos de Capacidad de Carga y +12% recarga global."
+description = "+12% Vida Máxima, +6% mitigación de daño, +20 curación base y +25% eficacia curativa."
 tier = 5
 max_rank = 1
 node_type = 2
@@ -184,9 +186,10 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"carry_grid_rows": 1,
-"stat_pts_carry_capacity": 2,
-"reload_speed_mult": 0.12
+"max_hp_mult": 0.12,
+"damage_reduction_pct": 0.06,
+"base_heal_power": 20.0,
+"healing_efficiency_mult": 0.25
 }
 unlocked_blueprints = Array[StringName]([])
 

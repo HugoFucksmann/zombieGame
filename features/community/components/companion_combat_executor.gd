@@ -203,7 +203,7 @@ func perform_shot(
 
 	var cat: int = int(ranged_data.category)
 	var dir: Vector3 = (aim_pt - fire_origin).normalized()
-	var spread_rad: float = ranged_runtime.get_spread_rad(stats.spread_mult, 0.03)
+	var spread_rad: float = ranged_runtime.get_spread_rad(stats.get_spread_mult(cat), 0.03)
 	var extra_ranged_bonus: float = 0.0
 	if stats.post_reload_damage_mult > 0.0 and ranged_runtime.consume_post_reload_empower():
 		extra_ranged_bonus += stats.post_reload_damage_mult

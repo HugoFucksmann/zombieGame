@@ -276,7 +276,7 @@ script = ExtResource("2_node")
 skill_id = &"gunslinger_ad1b"
 display_name = "Carga Rápida"
 branch_name = "Pistolas · Doble Tap"
-description = "+8% velocidad de recarga con Pistolas."
+description = "+6% velocidad de recarga con Pistolas."
 tier = 2
 max_rank = 1
 node_type = 0
@@ -293,20 +293,20 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"reload_speed_mult": 0.08
+"reload_speed_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_12"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_am1"
-display_name = "Gatillo Ligero"
+display_name = "Cargador Ampliado I"
 branch_name = "Pistolas · Doble Tap"
-description = "+14% cadencia y -8% retroceso con Pistolas."
+description = "+25% capacidad de cargador y -8% retroceso con Pistolas."
 tier = 3
 max_rank = 1
 node_type = 1
-node_scope = 0
+node_scope = 1
 cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
@@ -319,7 +319,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"fire_rate_mult": 0.14,
+"magazine_size_mult": 0.25,
 "recoil_reduction_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
@@ -381,7 +381,7 @@ script = ExtResource("2_node")
 skill_id = &"gunslinger_ad2b"
 display_name = "Muelle Ligero"
 branch_name = "Pistolas · Doble Tap"
-description = "+10% velocidad de recarga con Pistolas."
+description = "+8% velocidad de recarga con Pistolas."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -398,7 +398,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"reload_speed_mult": 0.1
+"reload_speed_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -457,13 +457,13 @@ unlocked_blueprints = Array[StringName]([])
 [sub_resource type="Resource" id="Skill_18"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_am2"
-display_name = "Ojo de Duelo"
+display_name = "Cargador Ampliado II"
 branch_name = "Pistolas · Doble Tap"
-description = "+18% daño a la cabeza con Pistolas y -10% dispersión."
+description = "+30% capacidad de cargador y -10% dispersión con Pistolas."
 tier = 4
 max_rank = 1
 node_type = 1
-node_scope = 0
+node_scope = 1
 cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
@@ -476,7 +476,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"headshot_damage_mult": 0.18,
+"magazine_size_mult": 0.3,
 "spread_reduction_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
@@ -486,7 +486,7 @@ script = ExtResource("2_node")
 skill_id = &"gunslinger_ap3"
 display_name = "Preparación Letal"
 branch_name = "Pistolas · Doble Tap"
-description = "+10% daño, +10% recarga y +8% cadencia con Pistolas."
+description = "+10% daño y +8% cadencia con Pistolas."
 tier = 4
 max_rank = 1
 node_type = 0
@@ -504,7 +504,6 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "ranged_damage_mult": 0.1,
-"reload_speed_mult": 0.1,
 "fire_rate_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
@@ -540,7 +539,7 @@ script = ExtResource("2_node")
 skill_id = &"gunslinger_a2"
 display_name = "Precisión Crítica"
 branch_name = "Pistolas · Doble Tap"
-description = "+12% daño a la cabeza con Pistolas."
+description = "+10% daño a la cabeza con Pistolas."
 tier = 4
 max_rank = 1
 node_type = 0
@@ -557,16 +556,16 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"headshot_damage_mult": 0.12
+"headshot_damage_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_22"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_a3"
-display_name = "Cargador de Asalto"
+display_name = "Gatillo Ágil"
 branch_name = "Pistolas · Doble Tap"
-description = "+18% cargador y +10% recarga con Pistolas."
+description = "+10% cadencia y +8% velocidad de recarga con Pistolas."
 tier = 4
 max_rank = 1
 node_type = 0
@@ -583,17 +582,17 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"magazine_size_mult": 0.18,
-"reload_speed_mult": 0.1
+"fire_rate_mult": 0.1,
+"reload_speed_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_23"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_an"
-display_name = "Tiro a la Sien"
+display_name = "Última Bala"
 branch_name = "Pistolas · Doble Tap"
-description = "+12% daño a la cabeza y +10% daño con Pistolas."
+description = "+12% daño y +15% daño con cargador bajo en Pistolas."
 tier = 5
 max_rank = 1
 node_type = 1
@@ -610,17 +609,17 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"headshot_damage_mult": 0.12,
-"ranged_damage_mult": 0.1
+"ranged_damage_mult": 0.12,
+"low_mag_damage_mult": 0.15
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_24"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_ka"
-display_name = "Ejecución Precisa"
+display_name = "Tambor Sin Fin"
 branch_name = "Pistolas · Doble Tap"
-description = "+25% daño a la cabeza, +15% daño base y +15% cadencia con Pistolas."
+description = "+45% capacidad de cargador, +18% cadencia, +15% daño base y +15% daño a la cabeza con Pistolas."
 tier = 5
 max_rank = 1
 node_type = 2
@@ -637,9 +636,10 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"headshot_damage_mult": 0.25,
+"magazine_size_mult": 0.45,
+"fire_rate_mult": 0.18,
 "ranged_damage_mult": 0.15,
-"fire_rate_mult": 0.15
+"headshot_damage_mult": 0.15
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -724,13 +724,13 @@ unlocked_blueprints = Array[StringName]([])
 [sub_resource type="Resource" id="Skill_28"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_bm1"
-display_name = "Finta Constante"
+display_name = "Reflejo de Duelo"
 branch_name = "Pistolas · Sombra Rápida"
-description = "+2 pts efectivos de Esquive y +1 pt efectivo de Movilidad."
+description = "+25% daño al primer disparo tras esquivar y +2 pts efectivos de Esquive."
 tier = 3
 max_rank = 1
 node_type = 1
-node_scope = 0
+node_scope = 1
 cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
@@ -743,8 +743,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"stat_pts_dodge_cooldown": 2,
-"stat_pts_mobility": 1
+"post_dodge_damage_mult": 0.25,
+"stat_pts_dodge_cooldown": 2
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -881,13 +881,13 @@ unlocked_blueprints = Array[StringName]([])
 [sub_resource type="Resource" id="Skill_34"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_bm2"
-display_name = "Cargador Ligero"
+display_name = "Ventaja Táctica"
 branch_name = "Pistolas · Sombra Rápida"
-description = "+24% cargador y +12% velocidad de recarga con Pistolas."
+description = "+30% daño al primer disparo tras esquivar y +12% velocidad de recarga con Pistolas."
 tier = 4
 max_rank = 1
 node_type = 1
-node_scope = 0
+node_scope = 1
 cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
@@ -900,7 +900,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"magazine_size_mult": 0.24,
+"post_dodge_damage_mult": 0.3,
 "reload_speed_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
@@ -988,9 +988,9 @@ unlocked_blueprints = Array[StringName]([])
 [sub_resource type="Resource" id="Skill_38"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_b3"
-display_name = "Recarga en Marcha"
+display_name = "Cargador Táctico"
 branch_name = "Pistolas · Sombra Rápida"
-description = "+15% cargador y +10% recarga con Pistolas."
+description = "+10% daño y +10% recarga con Pistolas."
 tier = 4
 max_rank = 1
 node_type = 0
@@ -1007,7 +1007,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"magazine_size_mult": 0.15,
+"ranged_damage_mult": 0.1,
 "reload_speed_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
@@ -1015,9 +1015,9 @@ unlocked_blueprints = Array[StringName]([])
 [sub_resource type="Resource" id="Skill_39"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_bn"
-display_name = "Tambor Veloz"
+display_name = "Contragolpe Rápido"
 branch_name = "Pistolas · Sombra Rápida"
-description = "+15% recarga con Pistolas y -10% cooldown de esquive."
+description = "+15% recarga con Pistolas, -10% cooldown de esquive y +10% daño a la cabeza."
 tier = 5
 max_rank = 1
 node_type = 1
@@ -1035,16 +1035,17 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "reload_speed_mult": 0.15,
-"dodge_cooldown_reduction": 0.1
+"dodge_cooldown_reduction": 0.1,
+"headshot_damage_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_40"]
 script = ExtResource("2_node")
 skill_id = &"gunslinger_kb"
-display_name = "Desenfundo Ágil"
+display_name = "Desenfundo de Represalia"
 branch_name = "Pistolas · Sombra Rápida"
-description = "+20% velocidad de recarga con Pistolas, +20% cargador y -18% cooldown de esquive."
+description = "El primer disparo tras esquivar inflige +55% daño adicional; además -18% cooldown de esquive y +15% daño con Pistolas."
 tier = 5
 max_rank = 1
 node_type = 2
@@ -1061,9 +1062,9 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"reload_speed_mult": 0.2,
-"magazine_size_mult": 0.2,
-"dodge_cooldown_reduction": 0.18
+"post_dodge_damage_mult": 0.55,
+"dodge_cooldown_reduction": 0.18,
+"ranged_damage_mult": 0.15
 }
 unlocked_blueprints = Array[StringName]([])
 

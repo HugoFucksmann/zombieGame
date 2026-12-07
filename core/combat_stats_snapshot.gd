@@ -25,6 +25,8 @@ var ranged_category_range_mult: Dictionary = {}
 var ranged_category_pellets_bonus: Dictionary = {}
 var headshot_damage_mult: float = 1.0
 var ranged_category_headshot_mult: Dictionary = {}
+var body_damage_mult: float = 1.0
+var ranged_category_body_mult: Dictionary = {}
 var ranged_pierce_count: int = 0
 var ranged_category_pierce_count: Dictionary = {}
 
@@ -38,6 +40,7 @@ var sprint_dodge_dr_pct: float = 0.0
 var melee_incoming_dr_pct: float = 0.0
 var interruption_resistance: float = 0.0
 var spread_mult: float = 1.0
+var ranged_category_spread_mult: Dictionary = {}
 var recoil_mult: float = 1.0
 var noise_mult: float = 1.0
 var dismember_bonus: float = 0.0
@@ -75,6 +78,8 @@ func apply(stats: Dictionary) -> void:
 	ranged_category_pellets_bonus = _dup_dict(stats.get("ranged_category_pellets_bonus", {}))
 	headshot_damage_mult = float(stats.get("headshot_damage_mult", 1.0))
 	ranged_category_headshot_mult = _dup_dict(stats.get("ranged_category_headshot_mult", {}))
+	body_damage_mult = float(stats.get("body_damage_mult", 1.0))
+	ranged_category_body_mult = _dup_dict(stats.get("ranged_category_body_mult", {}))
 	ranged_pierce_count = int(stats.get("ranged_pierce_count", 0))
 	ranged_category_pierce_count = _dup_dict(stats.get("ranged_category_pierce_count", {}))
 
@@ -88,6 +93,7 @@ func apply(stats: Dictionary) -> void:
 	melee_incoming_dr_pct = clampf(float(stats.get("melee_incoming_dr_pct", 0.0)), 0.0, 0.70)
 	interruption_resistance = clampf(float(stats.get("interruption_resistance", 0.0)), 0.0, 1.0)
 	spread_mult = float(stats.get("spread_mult", 1.0))
+	ranged_category_spread_mult = _dup_dict(stats.get("ranged_category_spread_mult", {}))
 	recoil_mult = float(stats.get("recoil_mult", 1.0))
 	noise_mult = float(stats.get("noise_mult", 1.0))
 	dismember_bonus = float(stats.get("dismember_bonus", 0.0))
@@ -150,6 +156,18 @@ func get_headshot_damage_mult(category: int) -> float:
 	if ranged_category_headshot_mult.has(category):
 		return float(ranged_category_headshot_mult[category])
 	return headshot_damage_mult
+
+
+func get_body_damage_mult(category: int) -> float:
+	if ranged_category_body_mult.has(category):
+		return float(ranged_category_body_mult[category])
+	return body_damage_mult
+
+
+func get_spread_mult(category: int) -> float:
+	if ranged_category_spread_mult.has(category):
+		return float(ranged_category_spread_mult[category])
+	return spread_mult
 
 
 func get_pierce_count(category: int) -> int:

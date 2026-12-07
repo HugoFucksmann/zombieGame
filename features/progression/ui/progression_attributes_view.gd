@@ -177,6 +177,7 @@ func _refresh_role_summary(prog: CharacterProgressionLogic, eff: Dictionary) -> 
 	var dr_pct: int = int(roundf(float(eff.get("damage_reduction", 0.0)) * 100.0))
 	var global_ranged_dmg: float = float(eff.get("ranged_damage_mult", 1.0))
 	var global_reload: float = float(eff.get("reload_speed_mult", 1.0))
+	var global_spread: float = float(eff.get("spread_mult", 1.0))
 	var cat_dmg: Dictionary = eff.get("ranged_category_damage_mult", {}) as Dictionary
 	var cat_reload: Dictionary = eff.get("ranged_category_reload_mult", {}) as Dictionary
 	var cat_rof: Dictionary = eff.get("ranged_category_fire_rate_mult", {}) as Dictionary
@@ -185,6 +186,8 @@ func _refresh_role_summary(prog: CharacterProgressionLogic, eff: Dictionary) -> 
 	var cat_pel: Dictionary = eff.get("ranged_category_pellets_bonus", {}) as Dictionary
 	var cat_pierce: Dictionary = eff.get("ranged_category_pierce_count", {}) as Dictionary
 	var cat_hs: Dictionary = eff.get("ranged_category_headshot_mult", {}) as Dictionary
+	var cat_body: Dictionary = eff.get("ranged_category_body_mult", {}) as Dictionary
+	var cat_spread: Dictionary = eff.get("ranged_category_spread_mult", {}) as Dictionary
 
 	var mastery_parts: Array[String] = []
 	for cat_var: Variant in RangedWeaponData.WeaponCategory.values():
@@ -197,7 +200,10 @@ func _refresh_role_summary(prog: CharacterProgressionLogic, eff: Dictionary) -> 
 		var pel_val: int = int(cat_pel.get(cat, 0))
 		var prc_val: int = int(cat_pierce.get(cat, 0))
 		var hs_val: float = float(cat_hs.get(cat, 1.0))
-		if absf(d_val - 1.0) > 0.005 or absf(r_val - 1.0) > 0.005 or absf(rof_val - 1.0) > 0.005 or absf(mag_val - 1.0) > 0.005 or absf(rng_val - 1.0) > 0.005 or pel_val > 0 or prc_val > 0 or absf(hs_val - 1.0) > 0.005:
+		var body_val: float = float(cat_body.get(cat, 1.0))
+		var spr_val: float = float(cat_spread.get(cat, global_spread))
+		var has_cat_spread: bool = absf(spr_val - global_spread) > 0.005
+		if absf(d_val - 1.0) > 0.005 or absf(r_val - 1.0) > 0.005 or absf(rof_val - 1.0) > 0.005 or absf(mag_val - 1.0) > 0.005 or absf(rng_val - 1.0) > 0.005 or pel_val > 0 or prc_val > 0 or absf(hs_val - 1.0) > 0.005 or absf(body_val - 1.0) > 0.005 or has_cat_spread:
 			var lbl_cat: String = RangedWeaponData.get_category_label(cat as RangedWeaponData.WeaponCategory)
 			var bits: Array[String] = ["Daño x%.2f" % d_val]
 			if absf(r_val - 1.0) > 0.005:
@@ -214,6 +220,10 @@ func _refresh_role_summary(prog: CharacterProgressionLogic, eff: Dictionary) -> 
 				bits.append("Perf +%d" % prc_val)
 			if absf(hs_val - 1.0) > 0.005:
 				bits.append("HS x%.2f" % hs_val)
+			if absf(body_val - 1.0) > 0.005:
+				bits.append("Torso x%.2f" % body_val)
+			if has_cat_spread:
+				bits.append("Cono x%.2f" % spr_val)
 			mastery_parts.append("%s (%s)" % [lbl_cat, " · ".join(bits)])
 	var masteries_line: String = ", ".join(mastery_parts) if not mastery_parts.is_empty() else "Sin especialización aún (Global x%.2f)" % global_ranged_dmg
 

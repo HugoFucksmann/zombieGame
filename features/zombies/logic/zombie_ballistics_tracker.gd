@@ -44,6 +44,20 @@ func get_headshot_mult(shooter_id: StringName, weapon_id: StringName, ranged_cat
 	return snap.headshot_damage_mult
 
 
+func get_body_mult(shooter_id: StringName, weapon_id: StringName, ranged_catalog: Dictionary) -> float:
+	var snap: CombatStatsSnapshot = shooter_stats.get(shooter_id, null) as CombatStatsSnapshot
+	if snap == null:
+		return 1.0
+	if weapon_id != &"":
+		var rw: RangedWeaponData = ranged_catalog.get(weapon_id, null) as RangedWeaponData
+		if rw != null:
+			return snap.get_body_damage_mult(int(rw.category))
+	var cat: int = int(shooter_weapon_category.get(shooter_id, -1))
+	if cat >= 0:
+		return snap.get_body_damage_mult(cat)
+	return snap.body_damage_mult
+
+
 func get_unalerted_damage_mult(attacker_id: StringName) -> float:
 	var snap: CombatStatsSnapshot = shooter_stats.get(attacker_id, null) as CombatStatsSnapshot
 	if snap == null or snap.unalerted_damage_mult <= 0.0:

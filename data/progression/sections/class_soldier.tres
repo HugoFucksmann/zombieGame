@@ -300,13 +300,13 @@ unlocked_blueprints = Array[StringName]([])
 [sub_resource type="Resource" id="Skill_12"]
 script = ExtResource("2_node")
 skill_id = &"soldier_am1"
-display_name = "Tambor Equilibrado"
+display_name = "Mira de Precisión"
 branch_name = "Rifles · Fuego Sostenido"
-description = "+12% capacidad de cargador y +8% velocidad de recarga con Rifles."
+description = "+15% daño a la cabeza y +12% capacidad de cargador con Rifles de Asalto."
 tier = 3
 max_rank = 1
 node_type = 1
-node_scope = 0
+node_scope = 1
 cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
@@ -319,8 +319,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"magazine_size_mult": 0.12,
-"reload_speed_mult": 0.08
+"headshot_damage_mult": 0.15,
+"magazine_size_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -457,13 +457,13 @@ unlocked_blueprints = Array[StringName]([])
 [sub_resource type="Resource" id="Skill_18"]
 script = ExtResource("2_node")
 skill_id = &"soldier_am2"
-display_name = "Cadencia Táctica"
+display_name = "Control Crítico"
 branch_name = "Rifles · Fuego Sostenido"
-description = "+12% cadencia y +12% daño con Rifles de Asalto."
+description = "+18% daño a la cabeza y +12% cadencia con Rifles de Asalto."
 tier = 4
 max_rank = 1
 node_type = 1
-node_scope = 0
+node_scope = 1
 cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
@@ -476,8 +476,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"fire_rate_mult": 0.12,
-"ranged_damage_mult": 0.12
+"headshot_damage_mult": 0.18,
+"fire_rate_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -591,9 +591,9 @@ unlocked_blueprints = Array[StringName]([])
 [sub_resource type="Resource" id="Skill_23"]
 script = ExtResource("2_node")
 skill_id = &"soldier_an"
-display_name = "Punta Blindada"
+display_name = "Punta de Precisión"
 branch_name = "Rifles · Fuego Sostenido"
-description = "+10% daño y +1 perforación con Rifles de Asalto."
+description = "+20% daño a la cabeza y +10% daño con Rifles de Asalto."
 tier = 5
 max_rank = 1
 node_type = 1
@@ -610,17 +610,17 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.1,
-"ranged_pierce_count": 1
+"headshot_damage_mult": 0.2,
+"ranged_damage_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_24"]
 script = ExtResource("2_node")
 skill_id = &"soldier_ka"
-display_name = "Ráfaga Perforante"
+display_name = "Tiro Quirúrgico"
 branch_name = "Rifles · Fuego Sostenido"
-description = "Los Rifles de Asalto atraviesan +2 enemigos en fila, ganan +15% daño y +12% cadencia."
+description = "+30% daño a la cabeza, +12% daño base y +12% cadencia con Rifles de Asalto."
 tier = 5
 max_rank = 1
 node_type = 2
@@ -637,8 +637,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_pierce_count": 2,
-"ranged_damage_mult": 0.15,
+"headshot_damage_mult": 0.3,
+"ranged_damage_mult": 0.12,
 "fire_rate_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
@@ -726,11 +726,11 @@ script = ExtResource("2_node")
 skill_id = &"soldier_bm1"
 display_name = "Cuerpo Acorazado"
 branch_name = "Rifles · Infantería Blindada"
-description = "+2 pts efectivos de Vida y +3% mitigación de daño."
+description = "+6% mitigación sin esprintar y +2 pts efectivos de Vida Máxima."
 tier = 3
 max_rank = 1
 node_type = 1
-node_scope = 0
+node_scope = 1
 cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
@@ -743,8 +743,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"stat_pts_max_hp": 2,
-"damage_reduction_pct": 0.03
+"not_sprinting_dr_pct": 0.06,
+"stat_pts_max_hp": 2
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -883,11 +883,11 @@ script = ExtResource("2_node")
 skill_id = &"soldier_bm2"
 display_name = "Cañón Pesado"
 branch_name = "Rifles · Infantería Blindada"
-description = "+14% daño con Rifles de Asalto y -10% retroceso."
+description = "+14% daño con Rifles de Asalto y +20% resistencia a interrupción."
 tier = 4
 max_rank = 1
 node_type = 1
-node_scope = 0
+node_scope = 1
 cluster_id = &""
 cluster_theme = 0
 cluster_center = Vector2(0.0, 0.0)
@@ -901,7 +901,7 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "ranged_damage_mult": 0.14,
-"recoil_reduction_mult": 0.1
+"interruption_resistance": 0.2
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -1016,7 +1016,7 @@ script = ExtResource("2_node")
 skill_id = &"soldier_bn"
 display_name = "Trinchera Viva"
 branch_name = "Rifles · Infantería Blindada"
-description = "+10% daño con Rifles de Asalto y +5% mitigación de daño."
+description = "+10% daño con Rifles, +8% mitigación sin esprintar y +25% resistencia a interrupción."
 tier = 5
 max_rank = 1
 node_type = 1
@@ -1034,16 +1034,17 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "ranged_damage_mult": 0.1,
-"damage_reduction_pct": 0.05
+"not_sprinting_dr_pct": 0.08,
+"interruption_resistance": 0.25
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_40"]
 script = ExtResource("2_node")
 skill_id = &"soldier_kb"
-display_name = "Vanguardia Balística"
+display_name = "Recarga Táctica"
 branch_name = "Rifles · Infantería Blindada"
-description = "+12% daño con Rifles de Asalto, +10% Vida Máxima y +6% mitigación de daño."
+description = "Las 3 primeras balas tras recargar infligen +35% daño con Rifles de Asalto; además +12% daño y +6% mitigación."
 tier = 5
 max_rank = 1
 node_type = 2
@@ -1060,8 +1061,9 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
+"post_reload_damage_mult": 0.35,
+"post_reload_empower_shots": 3,
 "ranged_damage_mult": 0.12,
-"max_hp_mult": 0.1,
 "damage_reduction_pct": 0.06
 }
 unlocked_blueprints = Array[StringName]([])

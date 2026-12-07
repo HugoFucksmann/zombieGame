@@ -20,8 +20,8 @@ static func fire(
 	var scene_root: Node = body.get_tree().current_scene
 	var muzzle_pos: Vector3 = muzzle_marker.global_position
 	var chest_pos: Vector3 = body.global_position + Vector3(0.0, 1.35, 0.0)
-	var spread_rad: float = weapon.get_spread_rad(stats.spread_mult, is_stationary)
 	var cat: int = int(weapon.data.category)
+	var spread_rad: float = weapon.get_spread_rad(stats.get_spread_mult(cat), is_stationary)
 	var dmg_mult: float = stats.get_ranged_damage_mult(cat, is_stationary) * maxf(0.1, extra_damage_mult)
 	var shot_damage: float = weapon.effective_damage * dmg_mult
 	var max_range: float = weapon.effective_max_range

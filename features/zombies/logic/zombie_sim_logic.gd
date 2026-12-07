@@ -140,13 +140,14 @@ func apply_zonal_damage(
 	hit_pos: Vector3 = Vector3.ZERO,
 	headshot_bonus_mult: float = 1.0,
 	unalerted_bonus_mult: float = 1.0,
-	full_hp_headshot_mult: float = 1.0
+	full_hp_headshot_mult: float = 1.0,
+	body_bonus_mult: float = 1.0
 ) -> Dictionary:
 	var rec: ZombieRecord = records.get(zombie_id, null) as ZombieRecord
 	var arch: ZombieArchetypeData = get_archetype(rec.archetype_id) if rec != null else null
 	return ZombieDamageLogic.apply_zonal_damage(
 		rec, arch, base_amount, hit_zone, source_id, hit_pos, _rng,
-		headshot_bonus_mult, unalerted_bonus_mult, full_hp_headshot_mult
+		headshot_bonus_mult, unalerted_bonus_mult, full_hp_headshot_mult, body_bonus_mult
 	)
 
 

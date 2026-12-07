@@ -27,6 +27,7 @@ func run() -> void:
 	_test_combat_event_binder()
 	_test_action_rules_dodge_and_reload_locomotion()
 	_test_optic_fov_bipod_and_spread_sampling()
+	_test_combat_stats_snapshot_body_spread_and_post_dodge()
 
 
 func _test_health_and_stamina() -> void:
@@ -996,5 +997,28 @@ func _test_optic_fov_bipod_and_spread_sampling() -> void:
 	var mean_r: float = sum_r / 250.0
 	assert_true(max_r <= 0.2001, "spread sample offsets stay within spread_rad cone")
 	assert_true(mean_r > 0.115, "sqrt disk sampling avoids center clustering (expected ~2/3 of 0.2)")
+
+
+func _test_combat_stats_snapshot_body_spread_and_post_dodge() -> void:
+	var snap := CombatStatsSnapshot.new()
+	snap.apply_effective_stats({
+		"body_damage_mult": 1.0,
+		"ranged_category_body_mult": {RangedWeaponData.WeaponCategory.SMG: 1.98},
+		"spread_mult": 1.0,
+		"ranged_category_spread_mult": {RangedWeaponData.WeaponCategory.SHOTGUN: 1.85},
+		"post_dodge_damage_mult": 1.10,
+		"post_dodge_empower_shots": 0,
+	})
+	assert_near(snap.get_body_damage_mult(RangedWeaponData.WeaponCategory.SMG), 1.98, 0.001, "returns SMG category body_damage_mult")
+	assert_near(snap.get_body_damage_mult(RangedWeaponData.WeaponCategory.PISTOL), 1.0, 0.001, "falls back to base body_damage_mult for other categories")
+	assert_near(snap.get_spread_mult(RangedWeaponData.WeaponCategory.SHOTGUN), 1.85, 0.001, "returns Shotgun spread_mult")
+	assert_near(snap.get_spread_mult(RangedWeaponData.WeaponCategory.ASSAULT_RIFLE), 1.0, 0.001, "falls back to base spread_mult for other categories")
+	assert_eq(snap.get_resolved_post_dodge_shots(), 1, "post_dodge_damage_mult without explicit empower shots defaults to 1 retaliation shot")
+
+	snap.apply_effective_stats({"post_dodge_damage_mult": 0.40, "post_dodge_empower_shots": 2})
+	assert_eq(snap.get_resolved_post_dodge_shots(), 2, "explicit post_dodge_empower_shots overrides default 1")
+	snap.apply_effective_stats({"post_dodge_damage_mult": 0.0, "post_dodge_empower_shots": 0})
+	assert_eq(snap.get_resolved_post_dodge_shots(), 0, "zero post_dodge_damage_mult resolves to 0 empowered shots")
+
 
 

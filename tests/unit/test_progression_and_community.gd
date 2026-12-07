@@ -233,8 +233,8 @@ func _test_catalog_skins_equipment_mods_medicines_ammo() -> void:
 	assert_eq(center_count, 0, "legacy CENTER ring nodes replaced by disconnected center START origins")
 	assert_eq(notable_count, 72, "shared skill tree includes 72 notables across hubs, bridges, arms, mid/outer rings and cluster rims")
 	assert_eq(keystone_count, 18, "shared skill tree has 18 keystone nodes (12 outer branch + 6 mid-ring utility clusters)")
-	assert_eq(common_count, 228, "shared skill tree has 228 COMMON start/travel/hub/bridge/ring nodes")
-	assert_eq(special_count, 90, "shared skill tree has 90 SPECIAL nodes across 18 clusters")
+	assert_eq(common_count, 192, "shared skill tree has 192 COMMON start/travel/hub/ring nodes")
+	assert_eq(special_count, 126, "shared skill tree has 126 SPECIAL nodes across 18 clusters, bridges and special notables")
 
 	var clusters: Array[Dictionary] = shared_tree.get_cluster_summaries()
 	assert_eq(clusters.size(), 18, "shared skill tree defines exactly 18 PoE clusters")
@@ -264,7 +264,7 @@ func _test_catalog_skins_equipment_mods_medicines_ammo() -> void:
 	var h2_5: SkillNodeData = shared_tree.find_node(&"hex2_5")
 	assert_true(h2_5 != null and h2_5.neighbor_ids.has(&"sniper_r3") and h2_5.neighbor_ids.has(&"hunter_l3") and h2_5.neighbor_ids.has(&"zone_dist_l") and h2_5.neighbor_ids.has(&"zone_dist_r"), "hex2_5 connects Sniper right rail, Hunter left rail and Movimiento / Sigilo")
 	var h3_0_c: SkillNodeData = shared_tree.find_node(&"hex3_0_c")
-	assert_true(h3_0_c != null and h3_0_c.node_type == SkillNodeData.NodeType.NOTABLE and h3_0_c.neighbor_ids.has(&"hex3_0_l") and h3_0_c.neighbor_ids.has(&"hex3_0_r"), "outer_hex3 bridges Hunter bm2 to Soldier am2")
+	assert_true(h3_0_c != null and h3_0_c.node_type == SkillNodeData.NodeType.NOTABLE and h3_0_c.node_scope == SkillNodeData.NodeScope.SPECIAL and h3_0_c.neighbor_ids.has(&"hex3_0_l") and h3_0_c.neighbor_ids.has(&"hex3_0_r"), "outer_hex3 bridges Hunter bm2 to Soldier am2 with NOTABLE SPECIAL")
 
 	var prog_cfg: ProgressionConfigData = GameDataCatalog.load_progression_config()
 	assert_eq(prog_cfg.max_level, 30, "ProgressionConfigData max_level is 30")
@@ -857,59 +857,61 @@ func _test_progression_and_community_edge_cases() -> void:
 	assert_eq(sol_prog.available_skill_points, 30, "max level 30 grants exact 30 skill points budget")
 
 	var arm_a_path: Array[StringName] = [
-		&"start_soldier", &"soldier_l1", &"soldier_l2", &"soldier_hub",
+		&"start_soldier", &"soldier_l1", &"soldier_l2", &"soldier_hub", &"hex2_mid_1",
 		&"soldier_ap1", &"soldier_ad1a", &"soldier_am1",
 		&"soldier_ap2", &"soldier_ad2a", &"soldier_ad3a", &"soldier_am2",
 		&"soldier_ap3", &"soldier_a1", &"soldier_a2", &"soldier_an", &"soldier_ka",
 	]
 	for sid: StringName in arm_a_path:
-		assert_true(sol_prog.invest_skill(sid), "reaches Soldier arm A final (%s) within 16 points" % String(sid))
-	assert_eq(sol_prog.available_skill_points, 14, "reaching 1 outer keystone consumes 16 pts and leaves 14 pts")
+		assert_true(sol_prog.invest_skill(sid), "reaches Soldier arm A final (%s) within 17 points" % String(sid))
+	assert_eq(sol_prog.available_skill_points, 13, "reaching 1 outer keystone via hex2_mid_1 consumes 17 pts and leaves 13 pts")
 
 	var sol_eff: Dictionary = sol_prog.compute_effective_stats()
 	var sol_cat_dmg: Dictionary = sol_eff["ranged_category_damage_mult"] as Dictionary
 	var sol_cat_rof: Dictionary = sol_eff["ranged_category_fire_rate_mult"] as Dictionary
+	var sol_cat_hs: Dictionary = sol_eff["ranged_category_headshot_mult"] as Dictionary
 	var sol_cat_pierce: Dictionary = sol_eff["ranged_category_pierce_count"] as Dictionary
 	var sol_tree_pts: Dictionary = sol_eff["tree_attribute_points"] as Dictionary
-	assert_near(float(sol_cat_dmg[RangedWeaponData.WeaponCategory.ASSAULT_RIFLE]), 1.80, 0.001, "rifle gets isolated arm A + cluster damage (+80%)")
+	assert_near(float(sol_cat_dmg[RangedWeaponData.WeaponCategory.ASSAULT_RIFLE]), 1.65, 0.001, "rifle gets isolated arm A + cluster damage (+65%)")
 	assert_near(float(sol_cat_dmg[RangedWeaponData.WeaponCategory.PISTOL]), 1.0, 0.001, "pistol stays at 1.0x without rifle leak")
 	assert_near(float(sol_cat_rof[RangedWeaponData.WeaponCategory.ASSAULT_RIFLE]), 1.24, 0.001, "arm A grants +24% assault rifle fire rate")
-	assert_eq(int(sol_cat_pierce[RangedWeaponData.WeaponCategory.ASSAULT_RIFLE]), 3, "soldier_an + soldier_ka grant +3 pierce exclusively to rifles")
-	assert_eq(int(sol_cat_pierce[RangedWeaponData.WeaponCategory.PISTOL]), 0, "pistol does not inherit rifle pierce")
+	assert_near(float(sol_cat_hs[RangedWeaponData.WeaponCategory.ASSAULT_RIFLE]), 2.13, 0.001, "arm A grants +113% assault rifle headshot mult (2.13x)")
+	assert_eq(int(sol_cat_pierce[RangedWeaponData.WeaponCategory.ASSAULT_RIFLE]), 0, "Soldier arm A grants 0 pierce (exclusive to Sniper)")
+	assert_eq(int(sol_cat_pierce[RangedWeaponData.WeaponCategory.PISTOL]), 0, "pistol has 0 pierce")
+	assert_near(float(sol_eff["post_reload_damage_mult"]), 0.0, 0.001, "Soldier Arm A (including soldier_a2) has no post-reload empower")
 	assert_eq(int(sol_tree_pts[StatDefinitionData.STAT_MAX_HP]), 3, "start_soldier + l1 + hub grant +3 effective max_hp points")
 
-	# Con 30 pts alcanza 1 Keystone de arma (16 pts) + 1 Keystone de zona lateral (+7 pts = 23) + 7 pts flex
+	# Con 30 pts alcanza 1 Keystone de arma (17 pts) + 1 Keystone de zona lateral (+7 pts = 24) + 6 pts flex
 	var util_dist_path: Array[StringName] = [
 		&"soldier_l3", &"hex2_0",
 		&"zone_mec_l", &"zone_mec_a1", &"zone_mec_a2", &"zone_mec_an", &"zone_mec_ka",
 	]
 	for sid_u: StringName in util_dist_path:
 		assert_true(sol_prog.invest_skill(sid_u), "reaches utility zone keystone (%s)" % String(sid_u))
-	assert_eq(sol_prog.available_skill_points, 7, "1 weapon keystone + 1 utility keystone leaves 7 flex points")
+	assert_eq(sol_prog.available_skill_points, 6, "1 weapon keystone + 1 utility keystone leaves 6 flex points")
 
 	var arm_b_flex: Array[StringName] = [
 		&"soldier_bridge", &"soldier_bm1",
 		&"soldier_bp2", &"soldier_bd2a", &"soldier_bd3a", &"soldier_bm2",
-		&"soldier_bp3",
 	]
 	for sid_b: StringName in arm_b_flex:
-		assert_true(sol_prog.invest_skill(sid_b), "spends remaining 7 flex pts via soldier_bridge (%s)" % String(sid_b))
+		assert_true(sol_prog.invest_skill(sid_b), "spends remaining 6 flex pts via soldier_bridge (%s)" % String(sid_b))
 	assert_eq(sol_prog.available_skill_points, 0, "all 30 skill points spent before second weapon keystone")
 	assert_false(sol_prog.can_invest_skill(&"soldier_kb"), "budget blocks adding second weapon keystone on top of weapon + utility keystone")
 
-	# Cruce de anillo exterior (outer_hex3) sin pasar por el centro + acceso lateral directo desde Arm B Circle 1 a Logística
+	# Cruce de anillo exterior (outer_hex3) sin pasar por el centro
 	var hex3_prog := CharacterProgressionLogic.new(&"c_hex3_tree")
 	for _lv: int in 20:
 		hex3_prog.add_xp(50000)
 	for hsid: StringName in [
-		&"start_soldier", &"soldier_l1", &"soldier_l2", &"soldier_hub",
+		&"start_soldier", &"soldier_l1", &"soldier_l2", &"soldier_hub", &"hex2_mid_1",
 		&"soldier_bp1", &"soldier_bd1b", &"soldier_bm1", &"soldier_bp2",
 		&"soldier_bd2b", &"soldier_bd3b", &"soldier_bm2",
 		&"hex3_1_l", &"hex3_1_c", &"hex3_1_r", &"raider_am2",
 	]:
 		assert_true(hex3_prog.invest_skill(hsid), "traverses outer_hex3 cross-bridge cleanly (%s)" % String(hsid))
 
-	# Cruce de anillo medio sin clases + Logística (carry rows) + Resistencia desbloqueada
+	# Cruce de anillo medio sin clases + Supervivencia / Medicina (carry rows, base heal & DR)
 	var cross_prog := CharacterProgressionLogic.new(&"c_cross_tree", {
 		StatDefinitionData.STAT_MAX_HP: 10,
 		StatDefinitionData.STAT_MAX_STAMINA: 10,
@@ -928,26 +930,33 @@ func _test_progression_and_community_edge_cases() -> void:
 	)
 	for m_sid: StringName in [&"zone_mec_l", &"zone_mec_a1", &"zone_mec_a2", &"zone_mec_an", &"zone_mec_ka"]:
 		var st_m: Dictionary = cross_prog.get_skill_status(m_sid)
-		assert_false(bool(st_m["pending_warn"]), "%s Logistics node has no pending warning" % String(m_sid))
-		assert_true(bool(st_m["can_buy"]) and cross_prog.invest_skill(m_sid), "buys %s in Logistics cluster" % String(m_sid))
+		assert_false(bool(st_m["pending_warn"]), "%s Supervivencia/Medicina node has no pending warning" % String(m_sid))
+		assert_true(bool(st_m["can_buy"]) and cross_prog.invest_skill(m_sid), "buys %s in Supervivencia/Medicina cluster" % String(m_sid))
 	var log_eff: Dictionary = cross_prog.compute_effective_stats()
-	assert_eq(int(log_eff["carry_grid_rows"]), 7, "roll 12 + Logistics +4 stat_pts_carry_capacity (+1 row) + 2 carry_grid_rows = 7 rows")
+	assert_eq(int(log_eff["carry_grid_rows"]), 5, "base(4) + zone_mec_an carry_grid_rows(1) = 5 rows")
+	assert_near(float(log_eff["base_heal_power"]), 20.0, 0.01, "zone_mec_ka grants +20 base_heal_power")
+	assert_near(float(log_eff["healing_efficiency_mult"]), 1.62, 0.01, "Supervivencia/Medicina boosts healing efficiency to 1.62x")
+	assert_near(float(log_eff["damage_reduction"]), 0.19, 0.001, "Supervivencia/Medicina + soldier_l3 grants 19% skill damage_reduction")
 
-	# Resistencia Keystone desbloqueado, con DR multiplicativa (equipo + stats + skill)
-	var res_prog := CharacterProgressionLogic.new(&"c_res_tree")
-	for _lv: int in 20:
-		res_prog.add_xp(50000)
-	for r_sid: StringName in [&"start_breacher", &"breacher_r1", &"breacher_r2", &"breacher_r3", &"hex2_2", &"zone_res_l", &"zone_res_a1", &"zone_res_a2", &"zone_res_an", &"zone_res_ka"]:
-		var st_r: Dictionary = res_prog.get_skill_status(r_sid)
-		assert_false(bool(st_r["pending_blocked"]), "%s is not blocked" % String(r_sid))
-		assert_true(res_prog.invest_skill(r_sid), "invests Resistance path cleanly (%s)" % String(r_sid))
-	var res_eff_base: Dictionary = res_prog.compute_effective_stats()
-	assert_near(float(res_eff_base["damage_reduction"]), 0.20, 0.001, "Resistencia grants 20% skill damage_reduction")
-	res_prog.set_equipment_bonuses({&"damage_reduction_pct": 0.40})
-	res_prog.invest_stat(StatDefinitionData.STAT_DAMAGE_REDUCTION)
-	var res_eff_mult: Dictionary = res_prog.compute_effective_stats()
-	var exp_mult_dr: float = 1.0 - (1.0 - 0.40) * (1.0 - 0.045) * (1.0 - 0.20)
+	# DR multiplicativa (equipo + stats + skill) usando Supervivencia / Medicina
+	cross_prog.set_equipment_bonuses({&"damage_reduction_pct": 0.40})
+	cross_prog.invest_stat(StatDefinitionData.STAT_DAMAGE_REDUCTION)
+	var res_eff_mult: Dictionary = cross_prog.compute_effective_stats()
+	var exp_mult_dr: float = 1.0 - (1.0 - 0.40) * (1.0 - 0.045) * (1.0 - 0.19)
 	assert_near(float(res_eff_mult["damage_reduction"]), exp_mult_dr, 0.001, "combines eq_dr, stat_dr, and skill_dr multiplicatively")
+
+	# Zona Movimiento / Sigilo (zone_res_*) desde Breacher -> hex2_2
+	var mob_prog := CharacterProgressionLogic.new(&"c_mob_zone")
+	for _lv: int in 20:
+		mob_prog.add_xp(50000)
+	for r_sid: StringName in [&"start_breacher", &"breacher_l1", &"breacher_l2", &"breacher_l3", &"hex2_2", &"zone_res_l", &"zone_res_a1", &"zone_res_a2", &"zone_res_an", &"zone_res_ka"]:
+		var st_r: Dictionary = mob_prog.get_skill_status(r_sid)
+		assert_false(bool(st_r["pending_blocked"]), "%s is not blocked" % String(r_sid))
+		assert_true(mob_prog.invest_skill(r_sid), "invests Movimiento/Sigilo path cleanly (%s)" % String(r_sid))
+	var mob_eff: Dictionary = mob_prog.compute_effective_stats()
+	assert_near(float(mob_eff["noise_mult"]), 0.72, 0.001, "Movimiento/Sigilo reduces noise by 28%")
+	assert_near(float(mob_eff["unalerted_damage_mult"]), 0.12, 0.001, "Movimiento/Sigilo adds +12% unalerted damage")
+	assert_near(float(mob_eff["on_kill_mobility_boost"]), 0.15, 0.001, "Movimiento/Sigilo grants +15% on-kill mobility boost")
 
 	# Clamp de reload_speed_mult usando config.max_reload_mult
 	var greedy_reload := SkillNodeData.new()
@@ -968,15 +977,17 @@ func _test_progression_and_community_edge_cases() -> void:
 	var rel_eff: Dictionary = rel_prog.compute_effective_stats()
 	assert_near(float(rel_eff["reload_speed_mult"]), rel_prog.config.max_reload_mult, 0.001, "clamps global reload_speed_mult to config.max_reload_mult")
 
-	# Médico desde puerta Pistolas -> hex2_4 -> cluster Oeste (temporalmente Médico hasta Paso 3)
+	# Combate Melee cruzado desde puerta Pistolas -> hex2_4 -> zone_med_*
 	var med_prog := CharacterProgressionLogic.new(&"c_med_tree")
 	for _lv: int in 20:
 		med_prog.add_xp(50000)
 	for msid: StringName in [&"start_gunslinger", &"gunslinger_r1", &"gunslinger_r2", &"gunslinger_r3", &"hex2_4", &"zone_med_l", &"zone_med_a1", &"zone_med_a3", &"zone_med_an", &"zone_med_ka"]:
-		assert_true(med_prog.invest_skill(msid), "traverses Gunslinger into West zone keystone cleanly (%s)" % String(msid))
+		assert_true(med_prog.invest_skill(msid), "traverses Gunslinger into Combate Melee keystone cleanly (%s)" % String(msid))
 	var med_eff: Dictionary = med_prog.compute_effective_stats()
-	assert_near(float(med_eff["base_heal_power"]), 48.0, 0.01, "sums pure healing base_heal_power across Medic nodes")
-	assert_near(float(med_eff["healing_efficiency_mult"]), 1.69, 0.01, "sums pure healing efficiency across Medic nodes")
+	assert_near(float(med_eff["melee_damage_mult"]), 1.53, 0.01, "Combate Melee keystone path boosts melee damage by +53%")
+	assert_near(float(med_eff["melee_speed_mult"]), 1.35, 0.01, "Combate Melee keystone path boosts melee speed by +35%")
+	assert_near(float(med_eff["melee_stamina_cost_mult"]), 0.73, 0.001, "Combate Melee reduces melee stamina cost by 27%")
+	assert_near(float(med_eff["instant_kill_bonus"]), 0.25, 0.001, "zone_med_ka grants +25% instant_kill_bonus")
 
 	# Melee en anillo medio desde Soldier -> hex2_1 -> zone_mel_* (signo positivo reduce coste de stamina)
 	var mel_prog := CharacterProgressionLogic.new(&"c_mel_fix")
@@ -986,7 +997,110 @@ func _test_progression_and_community_edge_cases() -> void:
 		assert_true(mel_prog.invest_skill(mlsid), "invests melee path (%s)" % String(mlsid))
 	var mel_eff: Dictionary = mel_prog.compute_effective_stats()
 	assert_near(float(mel_eff["melee_stamina_cost_mult"]), 0.73, 0.001, "zone_mel_a1 + zone_mel_a3 reduce melee stamina cost by 27%")
-	assert_near(float(mel_eff["melee_damage_mult"]), 1.26, 0.001, "hex2_1 + zone_mel_l + zone_mel_a1 boost melee damage by 26%")
+	assert_near(float(mel_eff["melee_damage_mult"]), 1.18, 0.001, "hex2_1 + zone_mel_l boost melee damage by 18%")
+
+	# 1c) Identidades únicas por arma (Etapa 1): Sniper pierce, Ballesta 3 virotes/recarga, Subfusil cuerpo/movimiento, Escopeta cono+perdigones, Pistola cargador/represalia, Rifle post-reload solo kb
+	var ranged_catalog: Dictionary = GameDataCatalog.load_ranged_weapon_map()
+	var xbow_data: RangedWeaponData = ranged_catalog.get(&"crossbow", null) as RangedWeaponData
+	assert_true(xbow_data != null and xbow_data.magazine_size == 3, "Crossbow magazine_size is 3 bolts in Stage 1")
+
+	var sniper_prog := CharacterProgressionLogic.new(&"c_sniper_id")
+	for _lv: int in 25:
+		sniper_prog.add_xp(50000)
+	for ssid: StringName in [
+		&"start_sniper", &"sniper_l1", &"sniper_l2", &"sniper_hub", &"hex2_mid_5",
+		&"sniper_ap1", &"sniper_ad1a", &"sniper_am1", &"sniper_ap2", &"sniper_ad2a",
+		&"sniper_ad3a", &"sniper_am2", &"sniper_ap3", &"sniper_a1", &"sniper_a2", &"sniper_an", &"sniper_ka",
+	]:
+		assert_true(sniper_prog.invest_skill(ssid), "invests Sniper Arm A (%s)" % String(ssid))
+	var snp_eff: Dictionary = sniper_prog.compute_effective_stats()
+	assert_eq(int((snp_eff["ranged_category_pierce_count"] as Dictionary)[RangedWeaponData.WeaponCategory.SNIPER]), 4, "Sniper Arm A grants +4 total pierce (+1/+1/+2)")
+	assert_eq(int((snp_eff["ranged_category_pierce_count"] as Dictionary)[RangedWeaponData.WeaponCategory.CROSSBOW]), 0, "Crossbow inherits 0 Sniper pierce")
+
+	var hunter_prog := CharacterProgressionLogic.new(&"c_hunter_id")
+	for _lv: int in 25:
+		hunter_prog.add_xp(50000)
+	for htid: StringName in [
+		&"start_hunter", &"hunter_l1", &"hunter_l2", &"hunter_hub", &"hex2_mid_0",
+		&"hunter_ap1", &"hunter_ad1a", &"hunter_am1", &"hunter_ap2", &"hunter_ad2a",
+		&"hunter_ad3a", &"hunter_am2", &"hunter_ap3", &"hunter_a1", &"hunter_a2", &"hunter_an", &"hunter_ka",
+	]:
+		assert_true(hunter_prog.invest_skill(htid), "invests Hunter Arm A (%s)" % String(htid))
+	var hnt_eff: Dictionary = hunter_prog.compute_effective_stats()
+	assert_eq(int((hnt_eff["ranged_category_pierce_count"] as Dictionary)[RangedWeaponData.WeaponCategory.CROSSBOW]), 0, "Hunter Arm A has 0 pierce")
+	assert_near(float((hnt_eff["ranged_category_reload_mult"] as Dictionary)[RangedWeaponData.WeaponCategory.CROSSBOW]), 1.92, 0.001, "Hunter Arm A stays within max_reload_mult cap (1.92x)")
+
+	var raider_a_prog := CharacterProgressionLogic.new(&"c_raider_a")
+	var raider_b_prog := CharacterProgressionLogic.new(&"c_raider_b")
+	for _lv: int in 25:
+		raider_a_prog.add_xp(50000)
+		raider_b_prog.add_xp(50000)
+	for rsid: StringName in [
+		&"start_raider", &"raider_l1", &"raider_l2", &"raider_hub", &"hex2_mid_2",
+		&"raider_ap1", &"raider_ad1a", &"raider_am1", &"raider_ap2", &"raider_ad2a",
+		&"raider_ad3a", &"raider_am2", &"raider_ap3", &"raider_a1", &"raider_a2", &"raider_an", &"raider_ka",
+	]:
+		assert_true(raider_a_prog.invest_skill(rsid), "invests Raider Arm A (%s)" % String(rsid))
+	for rbid: StringName in [
+		&"start_raider", &"raider_l1", &"raider_l2", &"raider_hub", &"hex2_mid_2",
+		&"raider_bp1", &"raider_bd1a", &"raider_bm1", &"raider_bp2", &"raider_bd2a",
+		&"raider_bd3a", &"raider_bm2", &"raider_bp3", &"raider_b1", &"raider_b2", &"raider_bn", &"raider_kb",
+	]:
+		assert_true(raider_b_prog.invest_skill(rbid), "invests Raider Arm B (%s)" % String(rbid))
+	var rai_a_eff: Dictionary = raider_a_prog.compute_effective_stats()
+	var rai_b_eff: Dictionary = raider_b_prog.compute_effective_stats()
+	assert_near(float((rai_a_eff["ranged_category_body_mult"] as Dictionary)[RangedWeaponData.WeaponCategory.SMG]), 1.98, 0.001, "Raider Arm A grants +98% SMG body damage")
+	assert_near(float(rai_b_eff["post_dodge_damage_mult"]), 0.0, 0.001, "Raider Arm B uses sprint/close-range mobility instead of post-dodge")
+	assert_near(float(rai_b_eff["close_range_damage_mult"]), 0.47, 0.001, "Raider Arm B grants close-range burst damage")
+
+	var breacher_prog := CharacterProgressionLogic.new(&"c_breacher_id")
+	for _lv: int in 25:
+		breacher_prog.add_xp(50000)
+	for bsid: StringName in [
+		&"start_breacher", &"breacher_l1", &"breacher_l2", &"breacher_hub", &"hex2_mid_3",
+		&"breacher_ap1", &"breacher_ad1a", &"breacher_am1", &"breacher_ap2", &"breacher_ad2a",
+		&"breacher_ad3a", &"breacher_am2", &"breacher_ap3", &"breacher_a1", &"breacher_a2", &"breacher_an", &"breacher_ka",
+	]:
+		assert_true(breacher_prog.invest_skill(bsid), "invests Breacher Arm A (%s)" % String(bsid))
+	var brc_eff: Dictionary = breacher_prog.compute_effective_stats()
+	assert_eq(int((brc_eff["ranged_category_pellets_bonus"] as Dictionary)[RangedWeaponData.WeaponCategory.SHOTGUN]), 6, "Breacher Arm A grants +6 bonus pellets")
+	assert_near(float((brc_eff["ranged_category_spread_mult"] as Dictionary)[RangedWeaponData.WeaponCategory.SHOTGUN]), 1.85, 0.001, "Breacher Arm A widens shotgun spread cone to 1.85x")
+
+	var gun_a_prog := CharacterProgressionLogic.new(&"c_gun_a")
+	var gun_b_prog := CharacterProgressionLogic.new(&"c_gun_b")
+	for _lv: int in 25:
+		gun_a_prog.add_xp(50000)
+		gun_b_prog.add_xp(50000)
+	for gaid: StringName in [
+		&"start_gunslinger", &"gunslinger_l1", &"gunslinger_l2", &"gunslinger_hub", &"hex2_mid_4",
+		&"gunslinger_ap1", &"gunslinger_ad1a", &"gunslinger_am1", &"gunslinger_ap2", &"gunslinger_ad2a",
+		&"gunslinger_ad3a", &"gunslinger_am2", &"gunslinger_ap3", &"gunslinger_a1", &"gunslinger_a2", &"gunslinger_an", &"gunslinger_ka",
+	]:
+		assert_true(gun_a_prog.invest_skill(gaid), "invests Gunslinger Arm A (%s)" % String(gaid))
+	for gbid: StringName in [
+		&"start_gunslinger", &"gunslinger_l1", &"gunslinger_l2", &"gunslinger_hub", &"hex2_mid_4",
+		&"gunslinger_bp1", &"gunslinger_bd1a", &"gunslinger_bm1", &"gunslinger_bp2", &"gunslinger_bd2a",
+		&"gunslinger_bd3a", &"gunslinger_bm2", &"gunslinger_bp3", &"gunslinger_b1", &"gunslinger_b2", &"gunslinger_bn", &"gunslinger_kb",
+	]:
+		assert_true(gun_b_prog.invest_skill(gbid), "invests Gunslinger Arm B (%s)" % String(gbid))
+	var gun_a_eff: Dictionary = gun_a_prog.compute_effective_stats()
+	var gun_b_eff: Dictionary = gun_b_prog.compute_effective_stats()
+	assert_near(float((gun_a_eff["ranged_category_magazine_mult"] as Dictionary)[RangedWeaponData.WeaponCategory.PISTOL]), 2.00, 0.001, "Gunslinger Arm A reaches 2.00x pistol magazine cap")
+	assert_near(float(gun_b_eff["post_dodge_damage_mult"]), 1.10, 0.001, "Gunslinger Arm B grants +110% single-shot dodge retaliation")
+	assert_eq(int(gun_b_eff["post_dodge_empower_shots"]), 0, "Gunslinger Arm B keeps single-shot retaliation (no extra empower shots)")
+
+	var sol_b_prog := CharacterProgressionLogic.new(&"c_sol_b")
+	for _lv: int in 25:
+		sol_b_prog.add_xp(50000)
+	for sbid: StringName in [
+		&"start_soldier", &"soldier_l1", &"soldier_l2", &"soldier_hub", &"hex2_mid_1",
+		&"soldier_bp1", &"soldier_bd1a", &"soldier_bm1", &"soldier_bp2", &"soldier_bd2a",
+		&"soldier_bd3a", &"soldier_bm2", &"soldier_bp3", &"soldier_b1", &"soldier_b2", &"soldier_bn", &"soldier_kb",
+	]:
+		assert_true(sol_b_prog.invest_skill(sbid), "invests Soldier Arm B (%s)" % String(sbid))
+	var sol_b_eff: Dictionary = sol_b_prog.compute_effective_stats()
+	assert_near(float(sol_b_eff["post_reload_damage_mult"]), 0.35, 0.001, "post_reload_damage_mult resides exclusively on Soldier kb keystone")
+	assert_eq(int(sol_b_eff["post_reload_empower_shots"]), 3, "Soldier kb grants 3 post-reload empowered shots")
 
 	# 1b) ProgressionService: XP solo por zombie_common (30) y zombie_tank (130), umbral Lv2=220
 	var prog_svc := ProgressionService.new()

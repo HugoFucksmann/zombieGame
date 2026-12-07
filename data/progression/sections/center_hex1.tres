@@ -35,7 +35,7 @@ script = ExtResource("2_node")
 skill_id = &"start_raider"
 display_name = "Origen: Subfusiles"
 branch_name = "Subfusiles"
-description = "Puerta de Subfusiles: +8% cadencia de disparo con Subfusiles y +1 pt efectivo de Movilidad. Coste: 1 punto."
+description = "Puerta de Subfusiles: +6% daño al cuerpo con Subfusiles y +1 pt efectivo de Movilidad. Coste: 1 punto."
 tier = 0
 max_rank = 1
 node_type = 3
@@ -52,7 +52,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"fire_rate_mult": 0.08,
+"body_damage_mult": 0.06,
 "stat_pts_mobility": 1
 }
 unlocked_blueprints = Array[StringName]([])
@@ -62,7 +62,7 @@ script = ExtResource("2_node")
 skill_id = &"start_breacher"
 display_name = "Origen: Escopetas"
 branch_name = "Escopetas"
-description = "Puerta de Escopetas: +1 perdigón por disparo con Escopetas y +1 pt efectivo de Vida Máxima. Coste: 1 punto."
+description = "Puerta de Escopetas: +6% daño con Escopetas y +1 pt efectivo de Vida Máxima. Coste: 1 punto."
 tier = 0
 max_rank = 1
 node_type = 3
@@ -79,7 +79,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"pellets_bonus": 1,
+"ranged_damage_mult": 0.06,
 "stat_pts_max_hp": 1
 }
 unlocked_blueprints = Array[StringName]([])
@@ -89,7 +89,7 @@ script = ExtResource("2_node")
 skill_id = &"start_gunslinger"
 display_name = "Origen: Pistolas"
 branch_name = "Pistolas"
-description = "Puerta de Pistolas: +10% daño a la cabeza con Pistolas y +1 pt efectivo de Esquive. Coste: 1 punto."
+description = "Puerta de Pistolas: +6% daño a la cabeza con Pistolas y +1 pt efectivo de Esquive. Coste: 1 punto."
 tier = 0
 max_rank = 1
 node_type = 3
@@ -106,7 +106,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"headshot_damage_mult": 0.1,
+"headshot_damage_mult": 0.06,
 "stat_pts_dodge_cooldown": 1
 }
 unlocked_blueprints = Array[StringName]([])
@@ -116,7 +116,7 @@ script = ExtResource("2_node")
 skill_id = &"start_hunter"
 display_name = "Origen: Arco y Ballesta"
 branch_name = "Arco y Ballesta"
-description = "Puerta de Arco y Ballesta: +8% daño a distancia y -8% ruido. Coste: 1 punto."
+description = "Puerta de Arco y Ballesta: +6% velocidad de recarga con Arco y Ballesta y -8% ruido. Coste: 1 punto."
 tier = 0
 max_rank = 1
 node_type = 3
@@ -133,7 +133,7 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_damage_mult": 0.08,
+"reload_speed_mult": 0.06,
 "noise_reduction_mult": 0.08
 }
 unlocked_blueprints = Array[StringName]([])
@@ -143,7 +143,7 @@ script = ExtResource("2_node")
 skill_id = &"start_sniper"
 display_name = "Origen: Precisión"
 branch_name = "Precisión"
-description = "Puerta de Precisión: los Francotiradores atraviesan +1 enemigo en fila y ganan +8% daño a la cabeza. Coste: 1 punto."
+description = "Puerta de Precisión: +8% daño a la cabeza y +6% alcance máximo con Francotiradores. Coste: 1 punto."
 tier = 0
 max_rank = 1
 node_type = 3
@@ -160,8 +160,8 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"ranged_pierce_count": 1,
-"headshot_damage_mult": 0.08
+"headshot_damage_mult": 0.08,
+"max_range_mult": 0.06
 }
 unlocked_blueprints = Array[StringName]([])
 

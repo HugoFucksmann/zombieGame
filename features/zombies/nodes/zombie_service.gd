@@ -280,9 +280,10 @@ func _on_damage_requested(target_id: StringName, amount: float, source_id: Strin
 			rec.is_dismembered
 		)
 		var hs_mult: float = _get_shooter_headshot_mult(source_id, weapon_id)
+		var body_mult: float = _get_shooter_body_mult(source_id, weapon_id)
 		var full_hp_hs_mult: float = _ballistics.get_full_hp_headshot_mult(source_id)
 		var z_res: Dictionary = sim.apply_zonal_damage(
-			target_id, amount, hit_zone, source_id, hit_position, hs_mult, unalerted_mult, full_hp_hs_mult
+			target_id, amount, hit_zone, source_id, hit_position, hs_mult, unalerted_mult, full_hp_hs_mult, body_mult
 		)
 		applied_dmg = float(z_res["damage_applied"])
 		killed = bool(z_res["killed"])
@@ -387,10 +388,11 @@ func _apply_mid_zombie_hit(z_id: StringName, shooter_id: StringName, hit_pos: Ve
 		rec.is_dismembered
 	)
 	var hs_mult: float = _get_shooter_headshot_mult(shooter_id, weapon_id)
+	var body_mult: float = _get_shooter_body_mult(shooter_id, weapon_id)
 	var unalerted_mult: float = _ballistics.get_unalerted_damage_mult(shooter_id)
 	var full_hp_hs_mult: float = _ballistics.get_full_hp_headshot_mult(shooter_id)
 	var z_res: Dictionary = sim.apply_zonal_damage(
-		z_id, damage, hit_zone, shooter_id, hit_pos, hs_mult, unalerted_mult, full_hp_hs_mult
+		z_id, damage, hit_zone, shooter_id, hit_pos, hs_mult, unalerted_mult, full_hp_hs_mult, body_mult
 	)
 	var applied_dmg: float = float(z_res["damage_applied"])
 	var killed: bool = bool(z_res["killed"])
@@ -449,6 +451,10 @@ func _record_shooter_weapon(char_id: StringName, weapon_id: StringName) -> void:
 
 func _get_shooter_headshot_mult(shooter_id: StringName, weapon_id: StringName = &"") -> float:
 	return _ballistics.get_headshot_mult(shooter_id, weapon_id, _ranged_catalog)
+
+
+func _get_shooter_body_mult(shooter_id: StringName, weapon_id: StringName = &"") -> float:
+	return _ballistics.get_body_mult(shooter_id, weapon_id, _ranged_catalog)
 
 
 func _refresh_aim_focuses() -> void:

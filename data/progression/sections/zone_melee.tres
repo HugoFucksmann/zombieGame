@@ -58,9 +58,9 @@ unlocked_blueprints = Array[StringName]([])
 [sub_resource type="Resource" id="Skill_3"]
 script = ExtResource("2_node")
 skill_id = &"zone_mel_a1"
-display_name = "Economía de Esfuerzo"
+display_name = "Esgrima Amplia"
 branch_name = "Combate Melee"
-description = "-12% coste de stamina melee y +8% daño cuerpo a cuerpo."
+description = "-12% coste de stamina melee y +15% arco de golpe."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -78,7 +78,7 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "melee_stamina_cost_mult": 0.12,
-"melee_damage_mult": 0.08
+"melee_arc_mult": 0.15
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -87,7 +87,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_mel_a2"
 display_name = "Filo Pesado"
 branch_name = "Combate Melee"
-description = "+12% daño melee y +15% probabilidad de desmembrar."
+description = "+15% daño melee, +20% desmembramiento y +20% derribo."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -104,17 +104,18 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"melee_damage_mult": 0.12,
-"dismember_bonus": 0.15
+"melee_damage_mult": 0.15,
+"dismember_bonus": 0.2,
+"knockdown_bonus": 0.2
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_5"]
 script = ExtResource("2_node")
 skill_id = &"zone_mel_a3"
-display_name = "Golpe Incisivo"
+display_name = "Ritmo Incisivo"
 branch_name = "Combate Melee"
-description = "-15% coste de stamina melee y +10% velocidad de ataque melee."
+description = "-15% coste de stamina melee, +12% velocidad melee y +6 stamina al matar."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -132,16 +133,17 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "melee_stamina_cost_mult": 0.15,
-"melee_speed_mult": 0.1
+"melee_speed_mult": 0.12,
+"stamina_on_own_kill": 6.0
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_6"]
 script = ExtResource("2_node")
 skill_id = &"zone_mel_an"
-display_name = "Corte Brutal"
+display_name = "Corte de Guardia"
 branch_name = "Combate Melee"
-description = "+15% daño melee y +20% desmembramiento."
+description = "+15% daño melee, +20% arco de golpe y +10% mitigación contra ataques melee."
 tier = 4
 max_rank = 1
 node_type = 1
@@ -159,7 +161,8 @@ pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
 "melee_damage_mult": 0.15,
-"dismember_bonus": 0.2
+"melee_arc_mult": 0.2,
+"melee_incoming_dr_pct": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
@@ -168,7 +171,7 @@ script = ExtResource("2_node")
 skill_id = &"zone_mel_ka"
 display_name = "Impacto Brutal"
 branch_name = "Combate Melee"
-description = "+15% daño melee, +30% probabilidad de derribo y +20% ejecución instantánea."
+description = "+20% daño melee, +15% velocidad melee, +30% derribo, +25% ejecución y +10 stamina al matar."
 tier = 5
 max_rank = 1
 node_type = 2
@@ -185,9 +188,11 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"melee_damage_mult": 0.15,
+"melee_damage_mult": 0.2,
+"melee_speed_mult": 0.15,
 "knockdown_bonus": 0.3,
-"instant_kill_bonus": 0.2
+"instant_kill_bonus": 0.25,
+"stamina_on_own_kill": 10.0
 }
 unlocked_blueprints = Array[StringName]([])
 

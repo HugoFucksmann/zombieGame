@@ -6,9 +6,9 @@
 [sub_resource type="Resource" id="Skill_1"]
 script = ExtResource("2_node")
 skill_id = &"zone_mob_l"
-display_name = "Zancada Ágil"
+display_name = "Vitalidad Pura"
 branch_name = "Supervivencia / Medicina"
-description = "+2 pts efectivos de Movilidad."
+description = "+2 pts efectivos de Vida Máxima."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -25,16 +25,16 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"stat_pts_mobility": 2
+"stat_pts_max_hp": 2
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_2"]
 script = ExtResource("2_node")
 skill_id = &"zone_mob_r"
-display_name = "Esquive Instintivo"
+display_name = "Dosis Precisa"
 branch_name = "Supervivencia / Medicina"
-description = "+2 pts efectivos de Esquive."
+description = "+8 de curación base al usar cualquier medicina."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -51,16 +51,16 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"stat_pts_dodge_cooldown": 2
+"base_heal_power": 8.0
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_3"]
 script = ExtResource("2_node")
 skill_id = &"zone_mob_a1"
-display_name = "Resistencia Aeróbica"
+display_name = "Triaje y Temple"
 branch_name = "Supervivencia / Medicina"
-description = "+8% Stamina Máxima y +1 pt efectivo de Recuperación."
+description = "+8% Vida Máxima y +12% eficacia curativa."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -77,17 +77,17 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_stamina_mult": 0.08,
-"stat_pts_stamina_regen": 1
+"max_hp_mult": 0.08,
+"healing_efficiency_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_4"]
 script = ExtResource("2_node")
 skill_id = &"zone_mob_a2"
-display_name = "Paso Veloz"
+display_name = "Piel Curtida"
 branch_name = "Supervivencia / Medicina"
-description = "+8% velocidad de movimiento."
+description = "+5% mitigación de daño y +15% resistencia a interrupción."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -104,16 +104,17 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"mobility_mult": 0.08
+"damage_reduction_pct": 0.05,
+"interruption_resistance": 0.15
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_5"]
 script = ExtResource("2_node")
 skill_id = &"zone_mob_a3"
-display_name = "Evasión Ágil"
+display_name = "Sutura de Campo"
 branch_name = "Supervivencia / Medicina"
-description = "-10% cooldown de esquive y +10% recuperación de stamina."
+description = "+18% velocidad de curación y +10 curación base."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -130,17 +131,17 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"dodge_cooldown_reduction": 0.1,
-"stamina_regen_mult": 0.1
+"heal_speed_mult": 0.18,
+"base_heal_power": 10.0
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_6"]
 script = ExtResource("2_node")
 skill_id = &"zone_mob_an"
-display_name = "Paso Fantasma"
+display_name = "Mochila de Emergencia"
 branch_name = "Supervivencia / Medicina"
-description = "+10% movilidad y -12% cooldown de esquive."
+description = "+5% mitigación de daño, +15% eficacia curativa y +1 fila extra de mochila."
 tier = 4
 max_rank = 1
 node_type = 1
@@ -157,17 +158,18 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"mobility_mult": 0.1,
-"dodge_cooldown_reduction": 0.12
+"damage_reduction_pct": 0.05,
+"healing_efficiency_mult": 0.15,
+"carry_grid_rows": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_7"]
 script = ExtResource("2_node")
 skill_id = &"zone_mob_ka"
-display_name = "Agilidad Táctica"
+display_name = "Instinto de Supervivencia"
 branch_name = "Supervivencia / Medicina"
-description = "+12% movilidad, -15% cooldown de esquive y +15% recuperación de stamina."
+description = "+12% Vida Máxima, +6% mitigación de daño, +20 curación base y +25% eficacia curativa."
 tier = 5
 max_rank = 1
 node_type = 2
@@ -184,9 +186,10 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"mobility_mult": 0.12,
-"dodge_cooldown_reduction": 0.15,
-"stamina_regen_mult": 0.15
+"max_hp_mult": 0.12,
+"damage_reduction_pct": 0.06,
+"base_heal_power": 20.0,
+"healing_efficiency_mult": 0.25
 }
 unlocked_blueprints = Array[StringName]([])
 

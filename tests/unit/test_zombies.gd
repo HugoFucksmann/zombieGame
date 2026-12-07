@@ -706,6 +706,15 @@ func _test_zonal_damage_head_body_legs() -> void:
 	assert_near(float(legs_res["damage_applied"]), 50.0 * ZombieDamageLogic.LEGS_DAMAGE_MULT, 0.01, "LEGS applies 0.65x damage")
 	assert_near(z_legs.hp, 300.0 - 50.0 * ZombieDamageLogic.LEGS_DAMAGE_MULT, 0.01, "LEGS reduced damage deducted")
 
+	var z_body_bonus := sim.spawn_zombie(&"zbb", &"common", z_pos)
+	var body_scaled: Dictionary = sim.apply_zonal_damage(&"zbb", 50.0, ZombieDamageLogic.HitZone.BODY, &"p1", z_pos, 1.0, 1.0, 1.0, 1.50)
+	assert_near(float(body_scaled["damage_applied"]), 75.0, 0.01, "body_bonus_mult scales BODY hits cleanly")
+	var head_unscaled: Dictionary = sim.apply_zonal_damage(&"zbb", 50.0, ZombieDamageLogic.HitZone.HEAD, &"p1", z_pos, 1.0, 1.0, 1.0, 1.50)
+	assert_near(float(head_unscaled["damage_applied"]), 50.0 * ZombieDamageLogic.HEADSHOT_DAMAGE_MULT, 0.01, "body_bonus_mult does not scale HEAD hits")
+	var legs_unscaled: Dictionary = sim.apply_zonal_damage(&"zbb", 50.0, ZombieDamageLogic.HitZone.LEGS, &"p1", z_pos, 1.0, 1.0, 1.0, 1.50)
+	assert_near(float(legs_unscaled["damage_applied"]), 50.0 * ZombieDamageLogic.LEGS_DAMAGE_MULT, 0.01, "body_bonus_mult does not scale LEGS hits")
+
+
 
 func _test_stealth_visibility_reduces_detection() -> void:
 	var sim := ZombieSimLogic.new(808)

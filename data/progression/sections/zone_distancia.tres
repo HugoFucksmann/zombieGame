@@ -6,9 +6,9 @@
 [sub_resource type="Resource" id="Skill_1"]
 script = ExtResource("2_node")
 skill_id = &"zone_dist_l"
-display_name = "Estabilización Base"
+display_name = "Zancada Ágil"
 branch_name = "Movimiento / Sigilo"
-description = "-8% retroceso en todas las armas a distancia."
+description = "+2 pts efectivos de Movilidad."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -25,16 +25,16 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"recoil_reduction_mult": 0.08
+"stat_pts_mobility": 2
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_2"]
 script = ExtResource("2_node")
 skill_id = &"zone_dist_r"
-display_name = "Ojo Calibrado"
+display_name = "Sombra Discreta"
 branch_name = "Movimiento / Sigilo"
-description = "-8% dispersión en todas las armas a distancia."
+description = "-10% ruido al disparar."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -51,16 +51,16 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"spread_reduction_mult": 0.08
+"noise_reduction_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_3"]
 script = ExtResource("2_node")
 skill_id = &"zone_dist_a1"
-display_name = "Recarga Mecánica"
+display_name = "Paso Fantasma"
 branch_name = "Movimiento / Sigilo"
-description = "+8% velocidad de recarga global y -6% retroceso."
+description = "+8% movilidad global y +1 pt efectivo de Esquive."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -77,17 +77,17 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"reload_speed_mult": 0.08,
-"recoil_reduction_mult": 0.06
+"mobility_mult": 0.08,
+"stat_pts_dodge_cooldown": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_4"]
 script = ExtResource("2_node")
 skill_id = &"zone_dist_a2"
-display_name = "Reserva de Cartuchos"
+display_name = "Evasión Fluida"
 branch_name = "Movimiento / Sigilo"
-description = "+15% munición encontrada y +8% velocidad de recarga global."
+description = "-12% cooldown de esquive y +12% regeneración de stamina."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -104,17 +104,17 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"extra_ammo_mult": 0.15,
-"reload_speed_mult": 0.08
+"dodge_cooldown_reduction": 0.12,
+"stamina_regen_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_5"]
 script = ExtResource("2_node")
 skill_id = &"zone_dist_a3"
-display_name = "Freno de Boca"
+display_name = "Bolsillos Silenciosos"
 branch_name = "Movimiento / Sigilo"
-description = "-10% retroceso y -8% dispersión en todas las armas."
+description = "-15% ruido, +18% munición encontrada y +1 fila extra de mochila."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -131,17 +131,18 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"recoil_reduction_mult": 0.1,
-"spread_reduction_mult": 0.08
+"noise_reduction_mult": 0.15,
+"extra_ammo_mult": 0.18,
+"carry_grid_rows": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_6"]
 script = ExtResource("2_node")
 skill_id = &"zone_dist_an"
-display_name = "Mira Letal"
+display_name = "Acecho Veloz"
 branch_name = "Movimiento / Sigilo"
-description = "+12% daño a la cabeza y -10% dispersión en todas las armas."
+description = "+10% movilidad global y +12% daño contra enemigos desprevenidos."
 tier = 4
 max_rank = 1
 node_type = 1
@@ -158,17 +159,17 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"headshot_damage_mult": 0.12,
-"spread_reduction_mult": 0.1
+"mobility_mult": 0.1,
+"unalerted_damage_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_7"]
 script = ExtResource("2_node")
 skill_id = &"zone_dist_ka"
-display_name = "Precisión Magistral"
+display_name = "Despliegue Silencioso"
 branch_name = "Movimiento / Sigilo"
-description = "+15% daño a la cabeza y +10% daño a distancia global."
+description = "+12% movilidad, -15% cooldown de esquive, -20% ruido y +15% velocidad tras matar."
 tier = 5
 max_rank = 1
 node_type = 2
@@ -185,8 +186,10 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"headshot_damage_mult": 0.15,
-"ranged_damage_mult": 0.1
+"mobility_mult": 0.12,
+"dodge_cooldown_reduction": 0.15,
+"noise_reduction_mult": 0.2,
+"on_kill_mobility_boost": 0.15
 }
 unlocked_blueprints = Array[StringName]([])
 

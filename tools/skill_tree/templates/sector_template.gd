@@ -8,8 +8,8 @@ extends RefCounted
 ##   + 1 cluster final PoE SPECIAL de 5 nodos (`*1, *2, *3, *n, *ka`/`*kb`).
 
 const EXPECTED_SECTION_NODES: int = 40
-const EXPECTED_COMMON_COUNT: int = 30
-const EXPECTED_SPECIAL_COUNT: int = 10
+const EXPECTED_COMMON_COUNT: int = 25
+const EXPECTED_SPECIAL_COUNT: int = 15
 const EXPECTED_NOTABLE_COUNT: int = 9
 const EXPECTED_KEYSTONE_COUNT: int = 2
 
@@ -45,13 +45,12 @@ static func validate_section(section: SkillTreeSectionData) -> Array[String]:
 			])
 		if n.node_scope == SkillNodeData.NodeScope.COMMON:
 			common_count += 1
-			if n.node_type == SkillNodeData.NodeType.NOTABLE:
-				if String(n.skill_id).ends_with("_hub"):
-					hub_count += 1
-				elif String(n.skill_id).ends_with("_bridge"):
-					bridge_count += 1
+			if n.node_type == SkillNodeData.NodeType.NOTABLE and String(n.skill_id).ends_with("_hub"):
+				hub_count += 1
 		else:
 			special_count += 1
+			if n.node_type == SkillNodeData.NodeType.NOTABLE and String(n.skill_id).ends_with("_bridge"):
+				bridge_count += 1
 		if n.node_type == SkillNodeData.NodeType.NOTABLE:
 			notable_count += 1
 		elif n.node_type == SkillNodeData.NodeType.KEYSTONE:
@@ -72,5 +71,5 @@ static func validate_section(section: SkillTreeSectionData) -> Array[String]:
 	if hub_count != 1:
 		errors.append("Sector '%s': debe tener 1 nodo *_hub NOTABLE COMMON." % String(section.section_id))
 	if bridge_count != 1:
-		errors.append("Sector '%s': debe tener 1 nodo *_bridge NOTABLE COMMON." % String(section.section_id))
+		errors.append("Sector '%s': debe tener 1 nodo *_bridge NOTABLE SPECIAL." % String(section.section_id))
 	return errors

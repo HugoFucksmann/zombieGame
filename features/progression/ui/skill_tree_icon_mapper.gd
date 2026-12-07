@@ -47,7 +47,7 @@ static func _resolve_bonus_icon(node: SkillNodeData, fallback: StringName) -> St
 		return &"skill_ammo"
 	if bonuses.has("recoil_reduction_mult") or bonuses.has("spread_reduction_mult"):
 		return &"skill_recoil"
-	if bonuses.has("ranged_damage_mult") or bonuses.has("fire_rate_mult") or bonuses.has("max_range_mult") or bonuses.has("pellets_bonus") or bonuses.has("low_mag_damage_mult") or bonuses.has("stationary_damage_mult") or bonuses.has("close_range_damage_mult") or bonuses.has("point_blank_damage_mult"):
+	if bonuses.has("ranged_damage_mult") or bonuses.has("fire_rate_mult") or bonuses.has("max_range_mult") or bonuses.has("pellets_bonus") or bonuses.has("body_damage_mult") or bonuses.has("spread_cone_mult") or bonuses.has("low_mag_damage_mult") or bonuses.has("stationary_damage_mult") or bonuses.has("close_range_damage_mult") or bonuses.has("point_blank_damage_mult"):
 		if node.weapon_category >= 0:
 			return _weapon_category_enum_to_icon(node.weapon_category)
 		return &"skill_ranged"
@@ -125,7 +125,7 @@ static func _resolve_branch_fallback(node: SkillNodeData) -> StringName:
 		return &"skill_heal"
 	if branch_low.contains("distancia"):
 		return &"skill_ranged"
-	if branch_low.contains("melee"):
+	if branch_low.contains("melee") or branch_low.contains("ejecut"):
 		return &"skill_melee"
 	if branch_low.contains("resistencia"):
 		return &"skill_armor"

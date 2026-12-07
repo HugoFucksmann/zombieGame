@@ -6,9 +6,9 @@
 [sub_resource type="Resource" id="Skill_1"]
 script = ExtResource("2_node")
 skill_id = &"zone_res_l"
-display_name = "Vitalidad Pura"
+display_name = "Zancada Ágil"
 branch_name = "Movimiento / Sigilo"
-description = "+2 pts efectivos de Vida Máxima."
+description = "+2 pts efectivos de Movilidad."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -25,16 +25,16 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"stat_pts_max_hp": 2
+"stat_pts_mobility": 2
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_2"]
 script = ExtResource("2_node")
 skill_id = &"zone_res_r"
-display_name = "Piel Curtida"
+display_name = "Sombra Discreta"
 branch_name = "Movimiento / Sigilo"
-description = "+4% mitigación de daño recibida."
+description = "-10% ruido al disparar."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -51,16 +51,16 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"damage_reduction_pct": 0.04
+"noise_reduction_mult": 0.1
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_3"]
 script = ExtResource("2_node")
 skill_id = &"zone_res_a1"
-display_name = "Coraza Interna"
+display_name = "Paso Fantasma"
 branch_name = "Movimiento / Sigilo"
-description = "+8% Vida Máxima y +1 pt efectivo de Vida Máxima."
+description = "+8% movilidad global y +1 pt efectivo de Esquive."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -77,17 +77,17 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_hp_mult": 0.08,
-"stat_pts_max_hp": 1
+"mobility_mult": 0.08,
+"stat_pts_dodge_cooldown": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_4"]
 script = ExtResource("2_node")
 skill_id = &"zone_res_a2"
-display_name = "Chaleco Interior"
+display_name = "Evasión Fluida"
 branch_name = "Movimiento / Sigilo"
-description = "+5% mitigación de daño recibida."
+description = "-12% cooldown de esquive y +12% regeneración de stamina."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -104,16 +104,17 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"damage_reduction_pct": 0.05
+"dodge_cooldown_reduction": 0.12,
+"stamina_regen_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_5"]
 script = ExtResource("2_node")
 skill_id = &"zone_res_a3"
-display_name = "Aliento Firme"
+display_name = "Bolsillos Silenciosos"
 branch_name = "Movimiento / Sigilo"
-description = "+2 pts efectivos de Stamina Máxima y +2 pts efectivos de Recuperación."
+description = "-15% ruido, +18% munición encontrada y +1 fila extra de mochila."
 tier = 3
 max_rank = 1
 node_type = 0
@@ -130,17 +131,18 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"stat_pts_max_stamina": 2,
-"stat_pts_stamina_regen": 2
+"noise_reduction_mult": 0.15,
+"extra_ammo_mult": 0.18,
+"carry_grid_rows": 1
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_6"]
 script = ExtResource("2_node")
 skill_id = &"zone_res_an"
-display_name = "Bastión Personal"
+display_name = "Acecho Veloz"
 branch_name = "Movimiento / Sigilo"
-description = "+5% mitigación de daño y +8% Vida Máxima."
+description = "+10% movilidad global y +12% daño contra enemigos desprevenidos."
 tier = 4
 max_rank = 1
 node_type = 1
@@ -157,17 +159,17 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"damage_reduction_pct": 0.05,
-"max_hp_mult": 0.08
+"mobility_mult": 0.1,
+"unalerted_damage_mult": 0.12
 }
 unlocked_blueprints = Array[StringName]([])
 
 [sub_resource type="Resource" id="Skill_7"]
 script = ExtResource("2_node")
 skill_id = &"zone_res_ka"
-display_name = "Bastión Inquebrantable"
+display_name = "Despliegue Silencioso"
 branch_name = "Movimiento / Sigilo"
-description = "+12% Vida Máxima y +6% mitigación de daño recibida."
+description = "+12% movilidad, -15% cooldown de esquive, -20% ruido y +15% velocidad tras matar."
 tier = 5
 max_rank = 1
 node_type = 2
@@ -184,8 +186,10 @@ is_pending = false
 pending_blocks_purchase = false
 pending_note = ""
 bonuses_per_rank = {
-"max_hp_mult": 0.12,
-"damage_reduction_pct": 0.06
+"mobility_mult": 0.12,
+"dodge_cooldown_reduction": 0.15,
+"noise_reduction_mult": 0.2,
+"on_kill_mobility_boost": 0.15
 }
 unlocked_blueprints = Array[StringName]([])
 

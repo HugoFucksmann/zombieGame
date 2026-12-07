@@ -60,8 +60,15 @@ static func validate_outer_ring(section: SkillTreeSectionData) -> Array[String]:
 		if n == null:
 			errors.append("Anillo medio '%s': nodo nulo." % String(section.section_id))
 			continue
-		if n.node_scope != SkillNodeData.NodeScope.COMMON:
-			errors.append("Anillo medio: '%s' debe ser COMMON." % String(n.skill_id))
+		var is_hex3_hybrid: bool = (
+			section.section_id == &"outer_hex3"
+			and n.node_type == SkillNodeData.NodeType.NOTABLE
+			and String(n.skill_id).ends_with("_c")
+		)
+		var expected_scope: int = SkillNodeData.NodeScope.SPECIAL if is_hex3_hybrid else SkillNodeData.NodeScope.COMMON
+		if n.node_scope != expected_scope:
+			var scope_name: String = "SPECIAL" if expected_scope == SkillNodeData.NodeScope.SPECIAL else "COMMON"
+			errors.append("Anillo medio: '%s' debe ser %s." % [String(n.skill_id), scope_name])
 		if n.node_type == SkillNodeData.NodeType.START or n.node_type == SkillNodeData.NodeType.KEYSTONE:
 			errors.append("Anillo medio: '%s' no puede ser START ni KEYSTONE." % String(n.skill_id))
 		if n.is_pending or n.pending_blocks_purchase:

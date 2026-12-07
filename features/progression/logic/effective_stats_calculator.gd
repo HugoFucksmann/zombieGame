@@ -60,6 +60,8 @@ static func compute(
 	var cat_range_bonus: Dictionary = acc["cat_range_bonus"] as Dictionary
 	var cat_pellets_bonus: Dictionary = acc["cat_pellets_bonus"] as Dictionary
 	var cat_headshot_bonus: Dictionary = acc["cat_headshot_bonus"] as Dictionary
+	var cat_body_bonus: Dictionary = acc["cat_body_bonus"] as Dictionary
+	var cat_spread_cone_bonus: Dictionary = acc["cat_spread_cone_bonus"] as Dictionary
 	var cat_pierce_bonus: Dictionary = acc["cat_pierce_bonus"] as Dictionary
 
 	var skill_ranged_mult: float = float(cat_ranged_dmg_bonus.get(-1, 0.0))
@@ -68,7 +70,10 @@ static func compute(
 	var skill_mag_mult: float = float(cat_mag_bonus.get(-1, 0.0))
 	var skill_range_mult: float = float(cat_range_bonus.get(-1, 0.0))
 	var skill_headshot_mult: float = float(cat_headshot_bonus.get(-1, 0.0))
+	var skill_body_mult: float = float(cat_body_bonus.get(-1, 0.0))
+	var skill_spread_cone_bonus: float = float(cat_spread_cone_bonus.get(-1, 0.0))
 	var skill_pierce_count: int = int(cat_pierce_bonus.get(-1, 0))
+	var base_spread_mult: float = clampf(1.0 - float(acc["skill_spread_red"]), config.min_spread_mult, config.max_spread_mult)
 
 	var ranged_category_damage_mult: Dictionary = {}
 	var ranged_category_reload_mult: Dictionary = {}
@@ -77,6 +82,8 @@ static func compute(
 	var ranged_category_range_mult: Dictionary = {}
 	var ranged_category_pellets_bonus: Dictionary = {}
 	var ranged_category_headshot_mult: Dictionary = {}
+	var ranged_category_body_mult: Dictionary = {}
+	var ranged_category_spread_mult: Dictionary = {}
 	var ranged_category_pierce_count: Dictionary = {}
 
 	for cat_var: Variant in RangedWeaponData.WeaponCategory.values():
@@ -111,6 +118,20 @@ static func compute(
 			0.5,
 			1.0 + skill_headshot_mult + float(cat_headshot_bonus.get(cat, 0.0))
 		)
+		ranged_category_body_mult[cat] = maxf(
+			0.5,
+			1.0 + skill_body_mult + float(cat_body_bonus.get(cat, 0.0))
+		)
+		var cat_cone_scale: float = clampf(
+			1.0 + skill_spread_cone_bonus + float(cat_spread_cone_bonus.get(cat, 0.0)),
+			0.25,
+			2.20
+		)
+		ranged_category_spread_mult[cat] = clampf(
+			base_spread_mult * cat_cone_scale,
+			config.min_spread_mult,
+			2.20
+		)
 		ranged_category_pierce_count[cat] = clampi(
 			skill_pierce_count + int(cat_pierce_bonus.get(cat, 0)),
 			0,
@@ -137,10 +158,13 @@ static func compute(
 	out["ranged_category_pellets_bonus"] = ranged_category_pellets_bonus
 	out["headshot_damage_mult"] = maxf(0.5, 1.0 + skill_headshot_mult)
 	out["ranged_category_headshot_mult"] = ranged_category_headshot_mult
+	out["body_damage_mult"] = maxf(0.5, 1.0 + skill_body_mult)
+	out["ranged_category_body_mult"] = ranged_category_body_mult
 	out["ranged_pierce_count"] = clampi(skill_pierce_count, 0, config.max_pierce_count)
 	out["ranged_category_pierce_count"] = ranged_category_pierce_count
 
-	out["spread_mult"] = clampf(1.0 - float(acc["skill_spread_red"]), config.min_spread_mult, config.max_spread_mult)
+	out["spread_mult"] = base_spread_mult
+	out["ranged_category_spread_mult"] = ranged_category_spread_mult
 	out["recoil_mult"] = clampf(1.0 - float(acc["skill_recoil_red"]), config.min_recoil_mult, config.max_recoil_mult)
 	out["noise_mult"] = clampf(
 		(1.0 - float(acc["skill_noise_red"])) * maxf(config.min_equipment_noise_factor, 1.0 + eq_noise_bonus),
@@ -204,6 +228,8 @@ static func _accumulate_skill_bonuses(graph_logic: SkillTreeGraphLogic) -> Dicti
 	var cat_range_bonus: Dictionary = {}
 	var cat_pellets_bonus: Dictionary = {}
 	var cat_headshot_bonus: Dictionary = {}
+	var cat_body_bonus: Dictionary = {}
+	var cat_spread_cone_bonus: Dictionary = {}
 	var cat_pierce_bonus: Dictionary = {}
 
 	var blueprints: Array[StringName] = []
@@ -245,6 +271,8 @@ static func _accumulate_skill_bonuses(graph_logic: SkillTreeGraphLogic) -> Dicti
 			cat_mag_bonus[ranged_bucket] = float(cat_mag_bonus.get(ranged_bucket, 0.0)) + float(b.get("magazine_size_mult", 0.0)) * r_f
 			cat_range_bonus[ranged_bucket] = float(cat_range_bonus.get(ranged_bucket, 0.0)) + float(b.get("max_range_mult", 0.0)) * r_f
 			cat_headshot_bonus[ranged_bucket] = float(cat_headshot_bonus.get(ranged_bucket, 0.0)) + float(b.get("headshot_damage_mult", 0.0)) * r_f
+			cat_body_bonus[ranged_bucket] = float(cat_body_bonus.get(ranged_bucket, 0.0)) + float(b.get("body_damage_mult", 0.0)) * r_f
+			cat_spread_cone_bonus[ranged_bucket] = float(cat_spread_cone_bonus.get(ranged_bucket, 0.0)) + float(b.get("spread_cone_mult", 0.0)) * r_f
 			cat_pierce_bonus[ranged_bucket] = int(cat_pierce_bonus.get(ranged_bucket, 0)) + int(b.get("ranged_pierce_count", 0)) * rank
 			if ranged_bucket >= 0:
 				cat_pellets_bonus[ranged_bucket] = int(cat_pellets_bonus.get(ranged_bucket, 0)) + int(b.get("pellets_bonus", 0)) * rank
@@ -283,6 +311,8 @@ static func _accumulate_skill_bonuses(graph_logic: SkillTreeGraphLogic) -> Dicti
 		"cat_range_bonus": cat_range_bonus,
 		"cat_pellets_bonus": cat_pellets_bonus,
 		"cat_headshot_bonus": cat_headshot_bonus,
+		"cat_body_bonus": cat_body_bonus,
+		"cat_spread_cone_bonus": cat_spread_cone_bonus,
 		"cat_pierce_bonus": cat_pierce_bonus,
 		"float_mults": float_mults,
 		"float_adds": float_adds,
