@@ -10,13 +10,9 @@ const BG_OBSIDIAN := Color(0.086, 0.092, 0.106, 1.0)
 const BG_SPOTLIGHT := Color(0.148, 0.155, 0.172, 1.0)
 const BG_CRIMSON_GLOW := Color(0.22, 0.055, 0.060, 0.055)
 
-# Guías radiales y títulos de sección
+# Guías radiales
 const GUIDE_HEX_RING_COLOR := Color(0.58, 0.62, 0.70, 0.13)
 const GUIDE_OUTER_RING_COLOR := Color(0.48, 0.52, 0.60, 0.08)
-const GUIDE_ACCENT_COLOR := Color(0.84, 0.22, 0.22, 0.45)
-const SECTION_LABEL_COLOR := Color(0.88, 0.89, 0.92, 0.90)
-const SECTION_LABEL_SHADOW := Color(0.03, 0.035, 0.045, 0.80)
-const SECTION_SUB_LINE_COLOR := Color(0.58, 0.60, 0.66, 0.30)
 
 # Sub-arcos de cluster
 const CLUSTER_ARC_IDLE_COLOR := Color(0.44, 0.47, 0.54, 0.20)

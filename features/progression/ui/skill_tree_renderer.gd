@@ -25,11 +25,11 @@ static func draw_base(
 	canvas: Control,
 	camera: SkillTreeCamera,
 	cache: SkillTreeRenderCache,
-	font: Font
+	_font: Font = null
 ) -> void:
 	if canvas == null or camera == null or cache == null:
 		return
-	_draw_backdrop_and_guides(canvas, camera, cache, font)
+	_draw_backdrop_and_guides(canvas, camera, cache)
 	_draw_cluster_arcs(canvas, camera, cache)
 	_draw_connections(canvas, camera, cache)
 	_draw_nodes_base(canvas, camera, cache)
@@ -67,8 +67,7 @@ static func _compute_node_screen_radius(node: SkillNodeData, nds: Dictionary, ca
 static func _draw_backdrop_and_guides(
 	canvas: Control,
 	camera: SkillTreeCamera,
-	cache: SkillTreeRenderCache,
-	font: Font
+	cache: SkillTreeRenderCache
 ) -> void:
 	var vp_size: Vector2 = canvas.size
 	var vp_w: float = vp_size.x
@@ -103,44 +102,6 @@ static func _draw_backdrop_and_guides(
 		var ring_col: Color = SkillTreePalette.GUIDE_HEX_RING_COLOR if is_hex_r else SkillTreePalette.GUIDE_OUTER_RING_COLOR
 		var segs: int = clampi(int(r_px * 0.18), 48, 96)
 		canvas.draw_arc(origin, r_px, 0.0, TAU, segs, ring_col, 1.2, true)
-
-	if zoom >= cfg.min_label_zoom and font != null:
-		var fsize: int = clampi(int(roundf(16.0 * clampf(zoom * 1.45, 0.55, 1.15))), 10, 16)
-		var label_bounds := Rect2(Vector2(-120.0, -32.0), vp_size + Vector2(240.0, 64.0))
-		for spec: Dictionary in cache.section_labels:
-			var sp: Vector2 = camera.world_to_screen(spec["pos"] as Vector2, vp_size)
-			if not label_bounds.has_point(sp):
-				continue
-			var txt: String = str(spec["text"]).to_upper()
-			var box_w: float = 190.0
-			canvas.draw_string(
-				font,
-				sp + Vector2(-box_w * 0.5, 5.0),
-				txt,
-				HORIZONTAL_ALIGNMENT_CENTER,
-				box_w,
-				fsize,
-				SkillTreePalette.SECTION_LABEL_SHADOW
-			)
-			canvas.draw_string(
-				font,
-				sp + Vector2(-box_w * 0.5, 4.0),
-				txt,
-				HORIZONTAL_ALIGNMENT_CENTER,
-				box_w,
-				fsize,
-				SkillTreePalette.SECTION_LABEL_COLOR
-			)
-			var rule_half: float = clampf(float(txt.length()) * 3.4, 24.0, 74.0)
-			var rule_y: float = sp.y + 9.0
-			canvas.draw_line(
-				Vector2(sp.x - rule_half, rule_y),
-				Vector2(sp.x + rule_half, rule_y),
-				SkillTreePalette.SECTION_SUB_LINE_COLOR,
-				1.2,
-				true
-			)
-			canvas.draw_circle(Vector2(sp.x, rule_y), 2.0, SkillTreePalette.GUIDE_ACCENT_COLOR)
 
 
 static func _draw_cluster_arcs(
@@ -310,17 +271,11 @@ static func _draw_nodes_base(
 
 		var segs: int = clampi(int(radius * 1.4), 20, 36)
 
-		# Marcos exteriores de jerarquía (Keystones / Starts / Center / Especiales)
+		# Marcos exteriores de jerarquía limpios (sin líneas hacia afuera)
 		if is_keystone:
 			var ks_ring: Color = SkillTreePalette.RING_KEYSTONE_BLOCKED if pending_blocked else (SkillTreePalette.RING_KEYSTONE_ACTIVE if (owned or can_buy) else SkillTreePalette.RING_KEYSTONE_OUTER)
 			var ks_r: float = radius + 3.2
 			canvas.draw_arc(c, ks_r, 0.0, TAU, segs, ks_ring, clampf(1.8 * zoom + 0.6, 1.4, 2.5), true)
-			if radius >= 9.0:
-				for p_i: int in 8:
-					var pa: float = float(p_i) * (PI * 0.25)
-					var p_dir := Vector2(cos(pa), sin(pa))
-					var tip_len: float = 4.8 if (p_i % 2 == 0) else 2.8
-					canvas.draw_line(c + p_dir * (ks_r - 0.5), c + p_dir * (ks_r + tip_len), ks_ring, 1.6 if (p_i % 2 == 0) else 1.1, true)
 		elif is_center:
 			canvas.draw_arc(c, radius + 2.6, 0.0, TAU, segs, SkillTreePalette.RING_CENTER_COLOR, 1.6, true)
 		elif is_start:
@@ -329,28 +284,11 @@ static func _draw_nodes_base(
 		elif is_special and not has_cluster:
 			var sp_ring_col: Color = SkillTreePalette.RING_SPECIAL_ACTIVE if (owned or can_buy) else SkillTreePalette.RING_SPECIAL_IDLE
 			var sp_r: float = radius + 3.2
-			canvas.draw_arc(c, sp_r, 0.0, TAU, 8, sp_ring_col, clampf(1.6 * zoom + 0.6, 1.4, 2.2), true)
-			if radius >= 8.0:
-				for tick_i: int in 4:
-					var ta: float = float(tick_i) * PI * 0.5
-					var td := Vector2(cos(ta), sin(ta))
-					var tp := Vector2(-td.y, td.x)
-					var base_pt: Vector2 = c + td * (sp_r - 0.5)
-					var tip_pt: Vector2 = c + td * (sp_r + 4.8)
-					var mid_pt: Vector2 = c + td * (sp_r + 2.0)
-					canvas.draw_line(base_pt, tip_pt, sp_ring_col, 1.6, true)
-					if radius >= 11.0:
-						canvas.draw_line(mid_pt - tp * 2.2, tip_pt, sp_ring_col, 1.1, true)
-						canvas.draw_line(mid_pt + tp * 2.2, tip_pt, sp_ring_col, 1.1, true)
+			canvas.draw_arc(c, sp_r, 0.0, TAU, segs, sp_ring_col, clampf(1.6 * zoom + 0.6, 1.4, 2.2), true)
 		elif is_special and has_cluster:
 			var cl_col: Color = SkillTreePalette.get_cluster_accent_color(cluster_theme, owned or can_buy)
 			var cl_r: float = radius + 2.5
 			canvas.draw_arc(c, cl_r, 0.0, TAU, 24, Color(cl_col.r, cl_col.g, cl_col.b, cl_col.a * 0.65), clampf(1.2 * zoom + 0.4, 1.0, 1.7), true)
-			if radius >= 9.0:
-				for diag_i: int in 4:
-					var da: float = float(diag_i) * PI * 0.5 + PI * 0.25
-					var dd := Vector2(cos(da), sin(da))
-					canvas.draw_line(c + dd * (cl_r - 0.5), c + dd * (cl_r + 2.8), cl_col, 1.3, true)
 
 		# Cuerpo circular liso y limpio con borde suave
 		canvas.draw_circle(c, radius, fill_col)
