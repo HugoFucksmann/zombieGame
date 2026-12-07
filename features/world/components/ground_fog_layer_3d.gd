@@ -126,7 +126,7 @@ func update_atmosphere(
 	visible = layer_enabled and opacity > 0.005
 	if not visible:
 		return
-	global_position = Vector3(center_world_pos.x, _height_y, center_world_pos.z)
+	global_position = Vector3(center_world_pos.x, center_world_pos.y + _height_y, center_world_pos.z)
 	if _shader_mat != null:
 		_shader_mat.set_shader_parameter("fog_color", fog_color)
 		_shader_mat.set_shader_parameter("fog_opacity", clampf(opacity, 0.0, 0.85))

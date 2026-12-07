@@ -15,6 +15,7 @@ var _ground_fog: GroundFogLayer3D
 var _last_emitted_hour_bucket: int = -1
 var _last_emitted_phase: StringName = &""
 var _last_emitted_weather: StringName = &""
+var _fog_anchor_y: float = 0.0
 
 
 func _init(p_config: WorldAtmosphereConfigData = null) -> void:
@@ -46,17 +47,18 @@ func reset_cycle() -> void:
 	_last_emitted_hour_bucket = -1
 	_last_emitted_phase = &""
 	_last_emitted_weather = &""
-	apply_atmosphere(true)
+	_fog_anchor_y = _resolve_follow_position().y
+	apply_atmosphere(true, 0.0)
 
 
 func set_time_hours(hours: float) -> void:
 	logic.set_time_hours(hours)
-	apply_atmosphere(true)
+	apply_atmosphere(true, 0.0)
 
 
 func set_weather(weather_id: StringName, immediate: bool = false) -> void:
 	logic.set_weather(weather_id, immediate)
-	apply_atmosphere(true)
+	apply_atmosphere(true, 0.0)
 
 
 func _process(delta: float) -> void:
@@ -64,10 +66,10 @@ func _process(delta: float) -> void:
 		return
 	var step_info: Dictionary = logic.step(delta)
 	var force_events: bool = bool(step_info.get("phase_changed", false)) or bool(step_info.get("weather_changed", false))
-	apply_atmosphere(force_events)
+	apply_atmosphere(force_events, delta)
 
 
-func apply_atmosphere(force_events: bool = false) -> void:
+func apply_atmosphere(force_events: bool = false, delta: float = 0.0) -> void:
 	if logic == null:
 		return
 	var snap: Dictionary = logic.compute_atmosphere_snapshot()
@@ -94,7 +96,12 @@ func apply_atmosphere(force_events: bool = false) -> void:
 
 	_ensure_ground_fog()
 	if _ground_fog != null:
-		var center_pos: Vector3 = _resolve_follow_position()
+		var raw_pos: Vector3 = _resolve_follow_position()
+		if delta > 0.0:
+			_fog_anchor_y = MathUtils.damp_float(_fog_anchor_y, raw_pos.y, 3.0, delta)
+		else:
+			_fog_anchor_y = raw_pos.y
+		var center_pos := Vector3(raw_pos.x, _fog_anchor_y, raw_pos.z)
 		_ground_fog.update_atmosphere(
 			center_pos,
 			snap["fog_color"] as Color,
@@ -147,5 +154,5 @@ func _resolve_follow_position() -> Vector3:
 	if vp != null:
 		var cam: Camera3D = vp.get_camera_3d()
 		if cam != null:
-			return cam.global_position
+			return Vector3(cam.global_position.x, 0.0, cam.global_position.z)
 	return Vector3.ZERO
