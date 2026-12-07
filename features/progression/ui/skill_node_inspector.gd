@@ -21,19 +21,22 @@ func _init() -> void:
 
 func _build_ui() -> void:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.024, 0.026, 0.032, 0.92)
+	sb.bg_color = Color(0.024, 0.027, 0.034, 0.93)
 	sb.border_color = UiPalette.ACCENT_CRIMSON
 	sb.border_width_left = 3
-	sb.border_width_top = 0
-	sb.border_width_right = 0
+	sb.border_width_top = 1
+	sb.border_width_right = 1
 	sb.border_width_bottom = 1
-	sb.set_corner_radius_all(0)
-	sb.content_margin_left = 14.0
-	sb.content_margin_top = 12.0
-	sb.content_margin_right = 14.0
-	sb.content_margin_bottom = 12.0
+	sb.set_corner_radius_all(2)
+	sb.content_margin_left = 15.0
+	sb.content_margin_top = 13.0
+	sb.content_margin_right = 15.0
+	sb.content_margin_bottom = 13.0
+	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.72)
+	sb.shadow_size = 12
+	sb.shadow_offset = Vector2(0.0, 4.0)
 	add_theme_stylebox_override("panel", sb)
-	custom_minimum_size = Vector2(336.0, 0.0)
+	custom_minimum_size = Vector2(340.0, 0.0)
 
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 6)

@@ -1,13 +1,11 @@
 class_name SkillTreeRenderer
 extends RefCounted
 
-## Renderizador 2D nativo optimizado para el árbol 360° (estética Dark Horror):
-## - Cero imágenes/texturas rasterizadas (`UiIcons` / `GradientTexture2D` eliminados):
-##   usa primitivas CanvasItem y símbolos vectoriales nativos (`SkillTreeVectorIcons`).
-## - Separación en dos capas:
-##   1) `draw_base`: fondo, guías, arcos, aristas y medallones (solo al mover cámara o progresión).
-##   2) `draw_overlay`: selección, hover, etiqueta flotante y pulsos de desbloqueo.
-## - Viewport culling para no dibujar elementos fuera de pantalla.
+## Renderizador 2D nativo optimizado para el árbol 360° (estética Dark Horror profesional):
+## - Cero imágenes/texturas rasterizadas: primitivas CanvasItem y símbolos vectoriales nativos.
+## - Medallones con profundidad (socket, bisel interno, brillo especular superior y relieve en íconos).
+## - Líneas activas en blanco marfil nítido y rutas alcanzables en acero discreto.
+## - Etiqueta flotante exclusivamente al pasar el cursor (hover), nunca fija al seleccionar.
 
 
 static func draw(
@@ -77,9 +75,16 @@ static func _draw_backdrop_and_guides(
 
 	var cfg: SkillTreeLayoutConfig = cache.layout_config if cache.layout_config != null else SkillTreeLayoutConfig.get_default()
 	var origin: Vector2 = camera.world_to_screen(Vector2.ZERO, vp_size)
-	var mist_r: float = clampf(1500.0 * camera.zoom, 140.0, maxf(vp_size.x, vp_size.y) * 0.95)
-	canvas.draw_circle(origin, mist_r, SkillTreePalette.BG_VIGNETTE_CORE)
-	canvas.draw_circle(origin, mist_r * 0.52, SkillTreePalette.BG_BLOOD_MIST)
+
+	# Foco radial atmosférico en capas concéntricas suaves (sin texturas)
+	var max_span: float = maxf(vp_size.x, vp_size.y)
+	var spot_r: float = clampf(1650.0 * camera.zoom, max_span * 0.45, max_span * 1.05)
+	var spot_col: Color = SkillTreePalette.BG_SPOTLIGHT
+	for step_i: int in 6:
+		var frac: float = 1.0 - float(step_i) * 0.14
+		var layer_a: float = 0.08 + float(step_i) * 0.025
+		canvas.draw_circle(origin, spot_r * frac, Color(spot_col.r, spot_col.g, spot_col.b, layer_a))
+	canvas.draw_circle(origin, spot_r * 0.48, SkillTreePalette.BG_CRIMSON_GLOW)
 
 	var ring_radii: Array[float] = cfg.ring_radii
 	var hex_radii: Array[float] = cfg.hex_ring_radii
@@ -99,7 +104,7 @@ static func _draw_backdrop_and_guides(
 	var total_spokes: int = maxi(1, cfg.arm_count) * 2
 	var spoke_step_deg: float = 360.0 / float(total_spokes)
 	var minor_spoke_end_r: float = cfg.get_outer_hex_radius()
-	var minor_spoke_col := Color(SkillTreePalette.GUIDE_ARM_COLOR.r, SkillTreePalette.GUIDE_ARM_COLOR.g, SkillTreePalette.GUIDE_ARM_COLOR.b, 0.038)
+	var minor_spoke_col := Color(SkillTreePalette.GUIDE_ARM_COLOR.r, SkillTreePalette.GUIDE_ARM_COLOR.g, SkillTreePalette.GUIDE_ARM_COLOR.b, 0.042)
 	for spoke_idx: int in total_spokes:
 		var ang: float = deg_to_rad(cfg.arm_start_deg + float(spoke_idx) * spoke_step_deg)
 		var dir := Vector2(cos(ang), sin(ang))
@@ -218,15 +223,15 @@ static func _draw_connections(
 			var line_w: float
 			match tier:
 				4:
-					line_w = clampf((3.4 if not is_common_travel else 3.0) * zoom * 1.4, 2.0, 4.2)
+					line_w = clampf((3.6 if not is_common_travel else 3.2) * zoom * 1.4, 2.1, 4.4)
 				3:
-					line_w = clampf(2.0 * zoom * 1.3, 1.3, 2.5)
+					line_w = clampf(2.3 * zoom * 1.35, 1.5, 2.8)
 				2:
-					line_w = clampf(2.2 * zoom * 1.3, 1.4, 2.8)
+					line_w = clampf(2.3 * zoom * 1.3, 1.4, 2.9)
 				1:
-					line_w = clampf(1.8 * zoom * 1.25, 1.2, 2.3)
-				_:
 					line_w = clampf(1.9 * zoom * 1.25, 1.2, 2.4)
+				_:
+					line_w = clampf(2.0 * zoom * 1.25, 1.3, 2.5)
 
 			var draw_shadow: bool = (tier >= 2)
 			if is_cluster_arc or is_concentric_arc:
@@ -239,11 +244,11 @@ static func _draw_connections(
 				var a2: float = a1 + da
 				var segs: int = clampi(int(absf(da) * r_px * 0.25), 8, 20)
 				if draw_shadow:
-					canvas.draw_arc(c_px, r_px, a1, a2, segs, SkillTreePalette.EDGE_SHADOW_COLOR, line_w + 2.0)
+					canvas.draw_arc(c_px, r_px, a1, a2, segs, SkillTreePalette.EDGE_SHADOW_COLOR, line_w + 2.2)
 				canvas.draw_arc(c_px, r_px, a1, a2, segs, line_col, line_w)
 			else:
 				if draw_shadow:
-					canvas.draw_line(p_a, p_b, SkillTreePalette.EDGE_SHADOW_COLOR, line_w + 2.0)
+					canvas.draw_line(p_a, p_b, SkillTreePalette.EDGE_SHADOW_COLOR, line_w + 2.2)
 				canvas.draw_line(p_a, p_b, line_col, line_w)
 
 
@@ -259,7 +264,7 @@ static func _draw_nodes_base(
 	var margin: float = 64.0
 	var visible_items: Array[Dictionary] = []
 
-	# Pasada 1: cuerpos, aros de jerarquía y medallas (con viewport culling)
+	# Pasada 1: sockets de profundidad, aros de jerarquía, cuerpos y reflejo especular
 	for node: SkillNodeData in cache.nodes:
 		if node == null:
 			continue
@@ -292,30 +297,35 @@ static func _draw_nodes_base(
 		var halo_col: Color = nds["halo_col"] as Color
 		var icon_id: StringName = nds.get("icon_id", &"skill_star") as StringName
 
+		# Halo suave para nodos activos/especiales
 		if halo_col.a > 0.0:
-			var halo_pad: float = clampf(radius * 0.34, 2.2, 8.0)
+			var halo_pad: float = clampf(radius * 0.36, 2.4, 8.5)
 			canvas.draw_circle(c, radius + halo_pad, Color(halo_col.r, halo_col.g, halo_col.b, halo_col.a * 0.45))
 		elif is_special and not has_cluster and not pending_blocked:
-			canvas.draw_circle(c, radius + clampf(radius * 0.30, 2.2, 7.0), SkillTreePalette.RING_SPECIAL_HALO)
+			canvas.draw_circle(c, radius + clampf(radius * 0.32, 2.2, 7.5), SkillTreePalette.RING_SPECIAL_HALO)
+
+		# Sombra de socket debajo del medallón para dar sensación física de profundidad
+		var sock_off := Vector2(0.0, clampf(radius * 0.14, 1.0, 2.8))
+		canvas.draw_circle(c + sock_off, radius * 1.08, SkillTreePalette.NODE_SOCKET_SHADOW)
 
 		var segs: int = clampi(int(radius * 1.15), 14, 28)
 
 		# Marcos exteriores de jerarquía (Keystones / Starts / Center / Especiales)
 		if is_keystone:
 			var ks_ring: Color = SkillTreePalette.RING_KEYSTONE_BLOCKED if pending_blocked else (SkillTreePalette.RING_KEYSTONE_ACTIVE if (owned or can_buy) else SkillTreePalette.RING_KEYSTONE_OUTER)
-			var ks_r: float = radius + 3.0
+			var ks_r: float = radius + 3.2
 			canvas.draw_arc(c, ks_r, 0.0, TAU, segs, ks_ring, clampf(1.8 * zoom + 0.6, 1.4, 2.5))
 			if radius >= 9.0:
 				for p_i: int in 8:
 					var pa: float = float(p_i) * (PI * 0.25)
 					var p_dir := Vector2(cos(pa), sin(pa))
-					var tip_len: float = 4.6 if (p_i % 2 == 0) else 2.8
-					canvas.draw_line(c + p_dir * (ks_r - 0.5), c + p_dir * (ks_r + tip_len), ks_ring, 1.5 if (p_i % 2 == 0) else 1.1)
+					var tip_len: float = 4.8 if (p_i % 2 == 0) else 2.8
+					canvas.draw_line(c + p_dir * (ks_r - 0.5), c + p_dir * (ks_r + tip_len), ks_ring, 1.6 if (p_i % 2 == 0) else 1.1)
 		elif is_center:
-			canvas.draw_arc(c, radius + 2.4, 0.0, TAU, segs, SkillTreePalette.RING_CENTER_COLOR, 1.5)
+			canvas.draw_arc(c, radius + 2.6, 0.0, TAU, segs, SkillTreePalette.RING_CENTER_COLOR, 1.6)
 		elif is_start:
 			var start_ring_col: Color = SkillTreePalette.RING_START_OWNED_COLOR if owned else (SkillTreePalette.RING_START_BUYABLE_COLOR if can_buy else SkillTreePalette.RING_START_IDLE_COLOR)
-			canvas.draw_arc(c, radius + 2.4, 0.0, TAU, segs, start_ring_col, 1.6)
+			canvas.draw_arc(c, radius + 2.6, 0.0, TAU, segs, start_ring_col, 1.6)
 		elif is_special and not has_cluster:
 			var sp_ring_col: Color = SkillTreePalette.RING_SPECIAL_ACTIVE if (owned or can_buy) else SkillTreePalette.RING_SPECIAL_IDLE
 			var sp_r: float = radius + 3.2
@@ -342,13 +352,21 @@ static func _draw_nodes_base(
 					var dd := Vector2(cos(da), sin(da))
 					canvas.draw_line(c + dd * (cl_r - 0.5), c + dd * (cl_r + 2.8), cl_col, 1.3)
 
-		# Cuerpo circular limpio sin relieve ni grietas de piedra
+		# Cuerpo metálico con profundidad interna y brillo especular superior
 		canvas.draw_circle(c, radius, fill_col)
-		var stroke_w: float = clampf(1.7 * zoom + 0.5, 1.2, 2.3)
+		var stroke_w: float = clampf(1.7 * zoom + 0.5, 1.2, 2.4)
+		if radius >= 8.5:
+			if owned:
+				canvas.draw_arc(c, radius * 0.84, PI * 0.14, PI * 0.86, 10, Color(0.0, 0.0, 0.0, 0.16), 1.2)
+				canvas.draw_arc(c, radius - 1.5, -PI * 0.88, -PI * 0.12, 10, SkillTreePalette.NODE_OWNED_SHEEN, 1.4)
+			else:
+				canvas.draw_arc(c, radius * 0.80, 0.0, TAU, segs, SkillTreePalette.NODE_INNER_RECESS, 1.2)
+				canvas.draw_arc(c, radius - 1.4, -PI * 0.86, -PI * 0.16, 10, SkillTreePalette.NODE_SPECULAR_SHEEN, 1.3)
+
 		canvas.draw_arc(c, radius, 0.0, TAU, segs, rim_col, stroke_w)
 
 		if is_notable and radius >= 9.0:
-			canvas.draw_arc(c, radius - maxf(2.2, stroke_w + 1.0), 0.0, TAU, segs, Color(rim_col.r, rim_col.g, rim_col.b, 0.40), 1.0)
+			canvas.draw_arc(c, radius - maxf(2.4, stroke_w + 1.1), 0.0, TAU, segs, Color(rim_col.r, rim_col.g, rim_col.b, 0.45), 1.0)
 
 		if pending_warn and not owned and not pending_blocked:
 			var badge_c: Vector2 = c + Vector2(radius * 0.72, -radius * 0.72)
@@ -362,18 +380,32 @@ static func _draw_nodes_base(
 				"r": radius,
 				"icon_id": icon_id,
 				"icon_col": icon_col,
+				"emboss": (owned or can_buy) and radius >= 10.5,
 			})
 
-	# Pasada 2: símbolos vectoriales nativos agrupados (cero cambios de textura)
+	# Pasada 2: símbolos vectoriales nativos agrupados (con ligero bajorrelieve en nodos activos)
 	for item: Dictionary in visible_items:
+		var c: Vector2 = item["c"] as Vector2
 		var r: float = float(item["r"])
+		var icon_id: StringName = item["icon_id"] as StringName
+		var half_s: float = r * 0.56
+		var icon_w: float = clampf(r * 0.11, 1.1, 2.1)
+		if bool(item["emboss"]):
+			SkillTreeVectorIcons.draw_symbol(
+				canvas,
+				icon_id,
+				c + Vector2(0.0, 1.0),
+				half_s,
+				SkillTreePalette.NODE_ICON_SHADOW,
+				icon_w
+			)
 		SkillTreeVectorIcons.draw_symbol(
 			canvas,
-			item["icon_id"] as StringName,
-			item["c"] as Vector2,
-			r * 0.56,
+			icon_id,
+			c,
+			half_s,
 			item["icon_col"] as Color,
-			clampf(r * 0.11, 1.1, 2.1)
+			icon_w
 		)
 
 
@@ -387,38 +419,51 @@ static func _draw_focus_rings_and_caption(
 ) -> void:
 	var zoom: float = camera.zoom
 	var vp_size: Vector2 = canvas.size
-	var focus_ids: Array[StringName] = []
-	if hovered_skill_id != &"" and hovered_skill_id != selected_skill_id:
-		focus_ids.append(hovered_skill_id)
-	if selected_skill_id != &"":
-		focus_ids.append(selected_skill_id)
+	var tree: SkillTreeData = cache._topo_tree
+	if tree == null:
+		return
 
-	for sid: StringName in focus_ids:
-		if not cache.screen_centers.has(sid):
-			continue
-		var nds: Dictionary = cache.node_draw_states.get(sid, {}) as Dictionary
-		if nds.is_empty():
-			continue
-		var tree: SkillTreeData = cache._topo_tree
-		var node: SkillNodeData = tree.find_node(sid) if tree != null else null
-		if node == null:
-			continue
-		var c: Vector2 = cache.screen_centers[sid] as Vector2
-		var radius: float = _compute_node_screen_radius(node, nds, cache, sid, zoom)
+	# Anillo de selección persistente (sin etiqueta flotante fija)
+	if selected_skill_id != &"" and cache.screen_centers.has(selected_skill_id):
+		var sel_nds: Dictionary = cache.node_draw_states.get(selected_skill_id, {}) as Dictionary
+		var sel_node: SkillNodeData = tree.find_node(selected_skill_id)
+		if not sel_nds.is_empty() and sel_node != null:
+			var sc: Vector2 = cache.screen_centers[selected_skill_id] as Vector2
+			var sr: float = _compute_node_screen_radius(sel_node, sel_nds, cache, selected_skill_id, zoom)
+			canvas.draw_arc(sc, sr + 3.4, 0.0, TAU, 32, SkillTreePalette.RING_GAP_BG, 2.6)
+			canvas.draw_arc(sc, sr + 5.8, 0.0, TAU, 32, SkillTreePalette.RING_SELECTED_COLOR, 2.1)
+			if sr >= 9.0:
+				for t_i: int in 4:
+					var ta: float = float(t_i) * PI * 0.5
+					var td := Vector2(cos(ta), sin(ta))
+					canvas.draw_line(sc + td * (sr + 3.2), sc + td * (sr + 8.6), SkillTreePalette.RING_SELECTED_ACCENT, 1.8)
 
-		if sid == selected_skill_id:
-			canvas.draw_arc(c, radius + 3.4, 0.0, TAU, 32, SkillTreePalette.RING_GAP_BG, 2.6)
-			canvas.draw_arc(c, radius + 5.6, 0.0, TAU, 32, SkillTreePalette.RING_SELECTED_COLOR, 2.1)
-		elif sid == hovered_skill_id:
-			canvas.draw_arc(c, radius + 4.0, 0.0, TAU, 28, SkillTreePalette.RING_HOVER_COLOR, 1.5)
-
-		if font != null:
-			var cap_w: float = 166.0
-			var cap_pos := Vector2(clampf(c.x - cap_w * 0.5, 6.0, vp_size.x - cap_w - 6.0), c.y + radius + 9.0)
-			var cap_rect := Rect2(cap_pos, Vector2(cap_w, 17.0))
-			canvas.draw_rect(cap_rect, SkillTreePalette.CAPTION_BG_COLOR, true)
-			canvas.draw_rect(Rect2(cap_pos, Vector2(2.0, 17.0)), SkillTreePalette.CAPTION_BORDER_COLOR, true)
-			canvas.draw_string(font, cap_pos + Vector2(5.0, 12.5), node.display_name, HORIZONTAL_ALIGNMENT_CENTER, cap_w - 8.0, 10, nds["cap_col"] as Color)
+	# Anillo y etiqueta flotante EXCLUSIVOS de hover
+	if hovered_skill_id != &"" and cache.screen_centers.has(hovered_skill_id):
+		var hov_nds: Dictionary = cache.node_draw_states.get(hovered_skill_id, {}) as Dictionary
+		var hov_node: SkillNodeData = tree.find_node(hovered_skill_id)
+		if not hov_nds.is_empty() and hov_node != null:
+			var hc: Vector2 = cache.screen_centers[hovered_skill_id] as Vector2
+			var hr: float = _compute_node_screen_radius(hov_node, hov_nds, cache, hovered_skill_id, zoom)
+			if hovered_skill_id != selected_skill_id:
+				canvas.draw_arc(hc, hr + 4.2, 0.0, TAU, 28, SkillTreePalette.RING_HOVER_COLOR, 1.6)
+			if font != null:
+				var title_txt: String = hov_node.display_name.to_upper()
+				var fsize: int = 11
+				var text_sz: Vector2 = font.get_string_size(title_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize)
+				var cap_w: float = clampf(text_sz.x + 22.0, 96.0, 260.0)
+				var cap_h: float = 22.0
+				var prefer_y: float = hc.y + hr + 10.0
+				if prefer_y + cap_h > vp_size.y - 96.0:
+					prefer_y = maxf(8.0, hc.y - hr - cap_h - 10.0)
+				var cap_pos := Vector2(clampf(hc.x - cap_w * 0.5, 8.0, vp_size.x - cap_w - 8.0), prefer_y)
+				var shadow_rect := Rect2(cap_pos + Vector2(0.0, 2.0), Vector2(cap_w, cap_h))
+				var cap_rect := Rect2(cap_pos, Vector2(cap_w, cap_h))
+				canvas.draw_rect(shadow_rect, Color(0.0, 0.0, 0.0, 0.55), true)
+				canvas.draw_rect(cap_rect, SkillTreePalette.CAPTION_BG_COLOR, true)
+				canvas.draw_rect(cap_rect, SkillTreePalette.CAPTION_BORDER_COLOR, false, 1.0)
+				canvas.draw_rect(Rect2(cap_pos, Vector2(3.0, cap_h)), SkillTreePalette.CAPTION_ACCENT_COLOR, true)
+				canvas.draw_string(font, cap_pos + Vector2(6.0, 15.0), title_txt, HORIZONTAL_ALIGNMENT_CENTER, cap_w - 10.0, fsize, hov_nds["cap_col"] as Color)
 
 
 static func _draw_unlock_edge_surges(
@@ -548,7 +593,7 @@ static func _draw_unlock_node_pulses(
 			canvas.draw_arc(c, pulse_r, 0.0, TAU, 28, ring_col, clampf(2.2 * zoom + 0.8, 1.4, 3.0))
 			if ring_t < 0.55:
 				var inner_alpha: float = (1.0 - ring_t / 0.55) * 0.34
-				canvas.draw_circle(c, base_r * (1.0 + expand * 0.32), Color(0.95, 0.78, 0.76, inner_alpha))
+				canvas.draw_circle(c, base_r * (1.0 + expand * 0.32), Color(0.95, 0.96, 1.0, inner_alpha))
 
 		if t >= 0.42:
 			var aw_t: float = clampf((t - 0.42) / 0.55, 0.0, 1.0)

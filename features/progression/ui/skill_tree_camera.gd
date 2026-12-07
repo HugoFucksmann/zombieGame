@@ -3,20 +3,57 @@ extends RefCounted
 
 ## Cámara 2D del lienzo del árbol de habilidades:
 ## Gestiona zoom centrado en el cursor, paneo por arrastre, doble clic, encuadre completo y foco inicial.
+## Limita el alejamiento máximo para que el árbol siempre llene la altura vertical disponible.
 
-const ZOOM_MIN: float = 0.14
+const ZOOM_MIN_FLOOR: float = 0.12
 const ZOOM_MAX: float = 1.85
 const ZOOM_STEP: float = 1.18
 const DRAG_THRESHOLD: float = 5.0
 
 var zoom: float = 0.32
 var pan_offset: Vector2 = Vector2.ZERO
+var world_bounds_min: Vector2 = Vector2(-1720.0, -1720.0)
+var world_bounds_max: Vector2 = Vector2(1720.0, 1720.0)
 
 var is_panning_drag: bool = false
 var _left_pressed: bool = false
 var _left_dragged: bool = false
 var _left_press_pos: Vector2 = Vector2.ZERO
 var _last_mouse_pos: Vector2 = Vector2.ZERO
+
+
+func set_world_bounds(nodes: Array[SkillNodeData]) -> void:
+	if nodes.is_empty():
+		world_bounds_min = Vector2(-1720.0, -1720.0)
+		world_bounds_max = Vector2(1720.0, 1720.0)
+		return
+	var min_p := Vector2(INF, INF)
+	var max_p := Vector2(-INF, -INF)
+	for node: SkillNodeData in nodes:
+		if node == null:
+			continue
+		min_p.x = minf(min_p.x, node.graph_pos.x)
+		min_p.y = minf(min_p.y, node.graph_pos.y)
+		max_p.x = maxf(max_p.x, node.graph_pos.x)
+		max_p.y = maxf(max_p.y, node.graph_pos.y)
+	if min_p.x < INF:
+		world_bounds_min = min_p
+		world_bounds_max = max_p
+
+
+func get_min_zoom(viewport_size: Vector2) -> float:
+	var world_h: float = maxf(400.0, (world_bounds_max.y - world_bounds_min.y) + 150.0)
+	var avail_h: float = maxf(200.0, viewport_size.y - 116.0)
+	return clampf(avail_h / world_h, ZOOM_MIN_FLOOR, ZOOM_MAX)
+
+
+func clamp_zoom(viewport_size: Vector2) -> bool:
+	var min_z: float = get_min_zoom(viewport_size)
+	var clamped: float = clampf(zoom, min_z, ZOOM_MAX)
+	if is_equal_approx(clamped, zoom):
+		return false
+	zoom = clamped
+	return true
 
 
 func world_to_screen(world_pos: Vector2, viewport_size: Vector2) -> Vector2:
@@ -28,7 +65,8 @@ func screen_to_world(screen_pos: Vector2, viewport_size: Vector2) -> Vector2:
 
 
 func zoom_at(cursor_screen: Vector2, viewport_size: Vector2, factor: float) -> bool:
-	var new_zoom: float = clampf(zoom * factor, ZOOM_MIN, ZOOM_MAX)
+	var min_z: float = get_min_zoom(viewport_size)
+	var new_zoom: float = clampf(zoom * factor, min_z, ZOOM_MAX)
 	if is_equal_approx(new_zoom, zoom):
 		return false
 	var world_under_cursor: Vector2 = screen_to_world(cursor_screen, viewport_size)
@@ -38,28 +76,15 @@ func zoom_at(cursor_screen: Vector2, viewport_size: Vector2, factor: float) -> b
 
 
 func fit_tree(nodes: Array[SkillNodeData], viewport_size: Vector2) -> void:
+	set_world_bounds(nodes)
 	if nodes.is_empty():
-		zoom = 0.30
+		zoom = get_min_zoom(viewport_size)
 		pan_offset = Vector2.ZERO
 		return
 
-	var min_p := Vector2(INF, INF)
-	var max_p := Vector2(-INF, -INF)
-	for node: SkillNodeData in nodes:
-		if node == null:
-			continue
-		min_p.x = minf(min_p.x, node.graph_pos.x)
-		min_p.y = minf(min_p.y, node.graph_pos.y)
-		max_p.x = maxf(max_p.x, node.graph_pos.x)
-		max_p.y = maxf(max_p.y, node.graph_pos.y)
-
-	var world_span := Vector2(maxf(200.0, max_p.x - min_p.x), maxf(200.0, max_p.y - min_p.y))
-	var view_w: float = maxf(320.0, viewport_size.x) - 180.0
-	var view_h: float = maxf(260.0, viewport_size.y) - 165.0
-	var fit_z: float = minf(view_w / world_span.x, view_h / world_span.y)
-	zoom = clampf(fit_z, ZOOM_MIN, 1.0)
-	var world_center: Vector2 = (min_p + max_p) * 0.5
-	pan_offset = -world_center * zoom + Vector2(20.0, -14.0)
+	zoom = get_min_zoom(viewport_size)
+	var world_center: Vector2 = (world_bounds_min + world_bounds_max) * 0.5
+	pan_offset = -world_center * zoom + Vector2(0.0, -34.0)
 
 
 func center_on_start(
@@ -68,8 +93,10 @@ func center_on_start(
 	viewport_size: Vector2,
 	layout_cfg: SkillTreeLayoutConfig = null
 ) -> void:
+	set_world_bounds(nodes)
 	var cfg: SkillTreeLayoutConfig = layout_cfg if layout_cfg != null else SkillTreeLayoutConfig.get_default()
 	var view_h: float = maxf(260.0, viewport_size.y)
+	var min_z: float = get_min_zoom(viewport_size)
 	var height_ref: float = cfg.start_focus_height_ref
 	var arm_r: float = cfg.arm_radius
 	if start_node == null or start_node.graph_pos.is_zero_approx():
@@ -77,13 +104,13 @@ func center_on_start(
 			fit_tree(nodes, viewport_size)
 			return
 		var empty_span: float = maxf(height_ref, arm_r * 1.24)
-		zoom = clampf(view_h / maxf(1.0, empty_span), 0.24, 0.56)
+		zoom = clampf(view_h / maxf(1.0, empty_span), maxf(min_z, 0.24), 0.56)
 		pan_offset = Vector2.ZERO
 		return
 
 	var sector_dir: Vector2 = start_node.graph_pos.normalized()
 	var active_span: float = maxf(height_ref, arm_r * 1.18)
-	zoom = clampf(view_h / maxf(1.0, active_span), 0.24, 0.62)
+	zoom = clampf(view_h / maxf(1.0, active_span), maxf(min_z, 0.24), 0.62)
 	var focus_world: Vector2 = sector_dir * (arm_r * 0.52)
 	pan_offset = -focus_world * zoom
 
