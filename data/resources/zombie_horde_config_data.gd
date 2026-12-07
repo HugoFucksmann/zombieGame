@@ -77,3 +77,24 @@ extends Resource
 @export_group("Presupuesto de Rendimiento")
 @export_range(1, 72, 1) var max_sensor_probes_per_frame: int = 18
 @export var ai_budget_ms_target: float = 2.0
+
+@export_group("Población y Reciclaje por Chunks")
+@export var chunk_population_enabled: bool = true
+@export_range(16, 512, 8) var chunk_max_total_zombies: int = 220
+@export_range(0, 24, 1) var chunk_base_zombie_count: int = 2
+@export_range(0, 12, 1) var chunk_zombies_per_danger_tier: int = 2
+@export_range(0.0, 0.5, 0.01) var chunk_tank_ratio_base: float = 0.02
+@export_range(0.0, 0.1, 0.005) var chunk_tank_ratio_per_tier: float = 0.025
+@export var chunk_respawn_hours: float = 12.0
+@export var chunk_spawn_edge_margin_m: float = 4.0
+
+@export_group("Percepción Ambiental (Clima y Día/Noche)")
+@export var env_perception_enabled: bool = true
+@export_range(0.2, 1.5, 0.02) var day_sight_mult: float = 1.0
+@export_range(0.2, 1.5, 0.02) var twilight_sight_mult: float = 0.85
+@export_range(0.2, 1.5, 0.02) var night_sight_mult: float = 0.62
+@export_range(0.5, 1.6, 0.02) var night_hearing_mult: float = 1.18
+@export_range(0.5, 1.6, 0.02) var twilight_hearing_mult: float = 1.06
+@export_range(0.5, 1.6, 0.02) var heavy_fog_hearing_mult: float = 0.88
+@export_range(0.0, 1.0, 0.05) var flashlight_darkness_negation: float = 0.75
+@export_range(0.2, 1.0, 0.02) var min_env_sight_mult: float = 0.35

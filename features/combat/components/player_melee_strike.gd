@@ -12,7 +12,8 @@ static func resolve_hits(
 	attacker_id: StringName,
 	forward: Vector3,
 	origin: Vector3,
-	stats: CombatStatsSnapshot
+	stats: CombatStatsSnapshot,
+	extra_damage_mult: float = 1.0
 ) -> void:
 	var space_state: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
 	var params := PhysicsShapeQueryParameters3D.new()
@@ -38,7 +39,7 @@ static func resolve_hits(
 
 		var target_id: StringName = collider.get_meta(EntityTags.META_ENTITY_ID)
 		var outcomes: Dictionary = melee.roll_special_outcomes(stats.dismember_bonus, stats.knockdown_bonus, stats.instant_kill_bonus)
-		var dmg: float = melee.data.damage * stats.melee_damage_mult
+		var dmg: float = melee.data.damage * stats.melee_damage_mult * maxf(0.1, extra_damage_mult)
 
 		EventBus.melee_outcome_triggered.emit(
 			target_id,

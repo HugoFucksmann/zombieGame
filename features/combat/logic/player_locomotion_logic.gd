@@ -14,10 +14,13 @@ const WALK_NOISE_RADIUS: float = EntityTags.FOOTSTEP_NOISE_WALK
 const CROUCH_NOISE_RADIUS: float = EntityTags.FOOTSTEP_NOISE_CROUCH
 const STATIONARY_SPEED_THRESHOLD: float = 0.25
 const ON_KILL_MOBILITY_DURATION: float = 4.0
+const POST_DODGE_EMPOWER_DURATION: float = 6.0
 
 var sprint_noise_timer: float = 0.0
 var walk_noise_timer: float = 0.0
 var on_kill_boost_timer: float = 0.0
+var post_dodge_shots_remaining: int = 0
+var post_dodge_timer: float = 0.0
 
 
 func reset_noise_timers() -> void:
@@ -28,15 +31,39 @@ func reset_noise_timers() -> void:
 func reset() -> void:
 	reset_noise_timers()
 	on_kill_boost_timer = 0.0
+	post_dodge_shots_remaining = 0
+	post_dodge_timer = 0.0
 
 
 func trigger_on_kill_boost() -> void:
 	on_kill_boost_timer = ON_KILL_MOBILITY_DURATION
 
 
+func trigger_post_dodge_empower(shots: int) -> void:
+	if shots <= 0:
+		return
+	post_dodge_shots_remaining = shots
+	post_dodge_timer = POST_DODGE_EMPOWER_DURATION
+
+
+func consume_post_dodge_empower() -> bool:
+	if post_dodge_shots_remaining <= 0 or post_dodge_timer <= 0.0:
+		return false
+	post_dodge_shots_remaining -= 1
+	if post_dodge_shots_remaining <= 0:
+		post_dodge_timer = 0.0
+	return true
+
+
 func step_timers(delta: float) -> void:
-	if on_kill_boost_timer > 0.0 and delta > 0.0:
+	if delta <= 0.0:
+		return
+	if on_kill_boost_timer > 0.0:
 		on_kill_boost_timer = maxf(0.0, on_kill_boost_timer - delta)
+	if post_dodge_timer > 0.0:
+		post_dodge_timer = maxf(0.0, post_dodge_timer - delta)
+		if post_dodge_timer <= 0.0:
+			post_dodge_shots_remaining = 0
 
 
 func get_effective_mobility_mult(base_mobility_mult: float, on_kill_bonus: float) -> float:

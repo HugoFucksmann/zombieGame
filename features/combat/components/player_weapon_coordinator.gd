@@ -5,6 +5,8 @@ extends RefCounted
 ## Encapsula cambio/ciclo de armas, recarga con reserva, apuntado, disparo a distancia,
 ## golpe cuerpo a cuerpo, consumo de botiquines y sincronización visual con PlayerVisualRig/CombatCameraRig.
 
+const BASE_MEDKIT_COOLDOWN: float = 2.4
+
 var is_aiming: bool = false
 
 var _body: CharacterBody3D
@@ -14,11 +16,13 @@ var _stamina: StaminaLogic
 var _health_component: HealthComponent
 var _camera_rig: CombatCameraRig
 var _visual_rig: PlayerVisualRig
+var _locomotion: PlayerLocomotionLogic
 
 var _melee_shape: SphereShape3D = SphereShape3D.new()
 var _melee_anim_timer: float = 0.0
 var _melee_attack_yaw: float = 0.0
 var _no_ammo_hint_cooldown: float = 0.0
+var _medkit_cooldown: float = 0.0
 
 
 func setup(
@@ -28,7 +32,8 @@ func setup(
 	p_stamina: StaminaLogic,
 	p_health_component: HealthComponent,
 	p_camera_rig: CombatCameraRig,
-	p_visual_rig: PlayerVisualRig
+	p_visual_rig: PlayerVisualRig,
+	p_locomotion: PlayerLocomotionLogic = null
 ) -> void:
 	_body = p_body
 	_arsenal = p_arsenal
@@ -37,6 +42,7 @@ func setup(
 	_health_component = p_health_component
 	_camera_rig = p_camera_rig
 	_visual_rig = p_visual_rig
+	_locomotion = p_locomotion
 	sync_melee_shape()
 	rebuild_weapon_visuals()
 
@@ -65,6 +71,8 @@ func get_melee_attack_yaw() -> float:
 func step_prepare_and_aim(frame: PlayerInputFrame, delta: float, entity_id: StringName) -> bool:
 	if _no_ammo_hint_cooldown > 0.0:
 		_no_ammo_hint_cooldown = maxf(0.0, _no_ammo_hint_cooldown - delta)
+	if _medkit_cooldown > 0.0:
+		_medkit_cooldown = maxf(0.0, _medkit_cooldown - delta)
 
 	_handle_weapon_switch(frame, entity_id)
 	if frame.use_medkit_pressed:
@@ -79,7 +87,9 @@ func step_prepare_and_aim(frame: PlayerInputFrame, delta: float, entity_id: Stri
 	var res_ammo: int = _arsenal.get_reserve(weapon.data.weapon_id) if weapon != null else 0
 	if weapon != null:
 		var cat_reload_mult: float = _mods.get_reload_speed_mult(int(weapon.data.category))
-		var loaded: int = weapon.step_with_reserve(delta, cat_reload_mult, res_ammo)
+		var loaded: int = weapon.step_with_reserve(
+			delta, cat_reload_mult, res_ammo, _mods.get_resolved_post_reload_shots()
+		)
 		if loaded >= 0:
 			_arsenal.set_reserve(weapon.data.weapon_id, res_ammo - loaded)
 			EventBus.character_ammo_sync.emit(
@@ -189,12 +199,14 @@ func apply_loadout(loadout: Dictionary, entity_id: StringName) -> void:
 
 
 func on_character_switched() -> void:
+	_medkit_cooldown = 0.0
 	_clear_active_combat_state()
 
 
 func reset() -> void:
 	_melee_anim_timer = 0.0
 	_no_ammo_hint_cooldown = 0.0
+	_medkit_cooldown = 0.0
 	_clear_active_combat_state()
 
 
@@ -245,6 +257,9 @@ func current_weapon_stance() -> String:
 
 
 func _try_use_medkit(entity_id: StringName) -> void:
+	if _medkit_cooldown > 0.0:
+		EventBus.system_notification.emit("Curación en enfriamiento (%.1fs)" % _medkit_cooldown)
+		return
 	if _arsenal.medkits <= 0:
 		EventBus.system_notification.emit("Sin medicinas en la mochila de este personaje")
 		return
@@ -252,6 +267,7 @@ func _try_use_medkit(entity_id: StringName) -> void:
 	if not needs_heal:
 		EventBus.system_notification.emit("Salud ya al máximo")
 		return
+	_medkit_cooldown = _mods.get_scaled_heal_interval(BASE_MEDKIT_COOLDOWN)
 	EventBus.medkit_use_requested.emit(entity_id)
 
 
@@ -315,7 +331,11 @@ func _execute_melee_attack(melee: MeleeWeaponLogic, entity_id: StringName) -> vo
 	EventBus.melee_attack_performed.emit(entity_id, atk_origin, atk_forward, melee.data.weapon_id)
 	EventBus.noise_emitted.emit(_body.global_position, 5.5 * _mods.noise_mult, entity_id, &"melee")
 
-	PlayerMeleeStrike.resolve_hits(_body, melee, _melee_shape, entity_id, atk_forward, atk_origin, _mods)
+	var extra_melee_mult: float = 1.0
+	if _locomotion != null and _mods.post_dodge_damage_mult > 0.0 and _locomotion.consume_post_dodge_empower():
+		extra_melee_mult += _mods.post_dodge_damage_mult
+
+	PlayerMeleeStrike.resolve_hits(_body, melee, _melee_shape, entity_id, atk_forward, atk_origin, _mods, extra_melee_mult)
 
 
 func _execute_ranged_shot(weapon: RangedWeaponLogic, entity_id: StringName, is_stationary: bool = false) -> void:
@@ -329,6 +349,15 @@ func _execute_ranged_shot(weapon: RangedWeaponLogic, entity_id: StringName, is_s
 		entity_id, weapon.data.weapon_id, weapon.current_ammo, _arsenal.get_reserve(weapon.data.weapon_id)
 	)
 
+	var extra_ranged_bonus: float = 0.0
+	if _mods.post_reload_damage_mult > 0.0 and weapon.consume_post_reload_empower():
+		extra_ranged_bonus += _mods.post_reload_damage_mult
+	if _locomotion != null and _mods.post_dodge_damage_mult > 0.0 and _locomotion.consume_post_dodge_empower():
+		extra_ranged_bonus += _mods.post_dodge_damage_mult
+	if _mods.low_mag_damage_mult > 0.0 and weapon.is_low_mag_before_fired():
+		extra_ranged_bonus += _mods.low_mag_damage_mult
+
 	PlayerRangedShot.fire(
-		_body, _camera_rig, _visual_rig.get_muzzle_marker(), _visual_rig.get_forward_dir(), weapon, entity_id, _mods, is_stationary
+		_body, _camera_rig, _visual_rig.get_muzzle_marker(), _visual_rig.get_forward_dir(),
+		weapon, entity_id, _mods, is_stationary, 1.0 + extra_ranged_bonus
 	)

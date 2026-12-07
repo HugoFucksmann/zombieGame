@@ -31,7 +31,8 @@ static func step_zombie(
 	hostility_enabled: bool,
 	safe_zone_center: Vector3,
 	safe_zone_radius: float,
-	move_blocker: Callable
+	move_blocker: Callable,
+	env_perception: Dictionary = {}
 ) -> Dictionary:
 	if rec.attack_cooldown_timer > 0.0:
 		rec.attack_cooldown_timer = maxf(0.0, rec.attack_cooldown_timer - dt)
@@ -73,7 +74,8 @@ static func step_zombie(
 		records,
 		hostility_enabled,
 		los_checker,
-		config
+		config,
+		env_perception
 	)
 
 	# Detector de atasco para respaldar a los rayos ante esquinas o cuellos de botella

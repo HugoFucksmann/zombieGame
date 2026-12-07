@@ -96,7 +96,7 @@ func _ready() -> void:
 		init_weapon.effective_aim_fov if init_weapon != null else -1.0
 	)
 
-	_weapons.setup(self, _arsenal, _mods, stamina, health_component, _camera_rig, _visual_rig)
+	_weapons.setup(self, _arsenal, _mods, stamina, health_component, _camera_rig, _visual_rig, _locomotion)
 
 	_bound_events = CombatEventBinder.bind(_get_event_bindings())
 
@@ -263,6 +263,7 @@ func _step_movement_and_noise(frame: PlayerInputFrame, delta: float) -> Dictiona
 		)
 		if dodge.try_start_dodge(wish_dir, dodge_fallback, _mods.dodge_cooldown):
 			is_crouching = false
+			_locomotion.trigger_post_dodge_empower(_mods.get_resolved_post_dodge_shots())
 			dodge_performed.emit(entity_id, dodge.dodge_direction)
 			health_component.logic.invulnerable = true
 

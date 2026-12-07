@@ -44,6 +44,20 @@ func get_headshot_mult(shooter_id: StringName, weapon_id: StringName, ranged_cat
 	return snap.headshot_damage_mult
 
 
+func get_unalerted_damage_mult(attacker_id: StringName) -> float:
+	var snap: CombatStatsSnapshot = shooter_stats.get(attacker_id, null) as CombatStatsSnapshot
+	if snap == null or snap.unalerted_damage_mult <= 0.0:
+		return 1.0
+	return 1.0 + snap.unalerted_damage_mult
+
+
+func get_full_hp_headshot_mult(shooter_id: StringName) -> float:
+	var snap: CombatStatsSnapshot = shooter_stats.get(shooter_id, null) as CombatStatsSnapshot
+	if snap == null or snap.full_hp_target_headshot_mult <= 0.0:
+		return 1.0
+	return 1.0 + snap.full_hp_target_headshot_mult
+
+
 func get_pierced_mid(projectile_id: int) -> Array[StringName]:
 	if pierced_mid_by_projectile.has(projectile_id):
 		return pierced_mid_by_projectile[projectile_id] as Array[StringName]

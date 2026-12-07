@@ -2,6 +2,7 @@ class_name ZombiePerceptionLogic
 extends RefCounted
 
 ## Lógica pura de percepción de zombis: detección visual y por proximidad,
+## modulación por clima/visibilidad y fase horaria (día/amanecer/atardecer/noche),
 ## confirmación gradual de avistamiento, grito de horda, reacción al ruido,
 ## foco de apuntado y verificación real de alcance cuerpo a cuerpo.
 
@@ -12,6 +13,78 @@ const AWARENESS_DECAY_PER_SEC: float = 0.6
 ## Radio en el que un zombi que avista alerta a los demás.
 const SHOUT_RADIUS: float = 14.0
 
+const PHASE_DAWN: StringName = &"dawn"
+const PHASE_DAY: StringName = &"day"
+const PHASE_DUSK: StringName = &"dusk"
+const PHASE_NIGHT: StringName = &"night"
+const WEATHER_HEAVY_FOG: StringName = &"heavy_fog"
+
+
+static func compute_environment_modifiers(
+	phase_id: StringName,
+	weather_id: StringName,
+	visibility_factor: float,
+	config: ZombieHordeConfigData = null
+) -> Dictionary:
+	var cfg: ZombieHordeConfigData = config if config != null else ZombieHordeConfigData.new()
+	if not cfg.env_perception_enabled:
+		return {
+			"phase_sight_mult": 1.0,
+			"weather_sight_mult": 1.0,
+			"sight_mult": 1.0,
+			"hearing_mult": 1.0,
+			"flashlight_darkness_negation": 0.0,
+			"min_env_sight_mult": 0.35,
+		}
+
+	var phase_sight: float = cfg.day_sight_mult
+	var phase_hearing: float = 1.0
+	match phase_id:
+		PHASE_NIGHT:
+			phase_sight = cfg.night_sight_mult
+			phase_hearing = cfg.night_hearing_mult
+		PHASE_DAWN, PHASE_DUSK:
+			phase_sight = cfg.twilight_sight_mult
+			phase_hearing = cfg.twilight_hearing_mult
+		_:
+			phase_sight = cfg.day_sight_mult
+			phase_hearing = 1.0
+
+	var weather_sight: float = clampf(visibility_factor, 0.35, 1.25)
+	var weather_hearing: float = 1.0
+	if weather_sight < 0.80:
+		var fog_t: float = clampf((0.80 - weather_sight) / 0.24, 0.0, 1.0)
+		weather_hearing = lerpf(1.0, cfg.heavy_fog_hearing_mult, fog_t)
+	elif weather_id == WEATHER_HEAVY_FOG:
+		weather_hearing = cfg.heavy_fog_hearing_mult
+
+	var combined_sight: float = maxf(cfg.min_env_sight_mult, phase_sight * weather_sight)
+	var combined_hearing: float = clampf(phase_hearing * weather_hearing, 0.5, 1.6)
+	return {
+		"phase_sight_mult": phase_sight,
+		"weather_sight_mult": weather_sight,
+		"sight_mult": combined_sight,
+		"hearing_mult": combined_hearing,
+		"flashlight_darkness_negation": cfg.flashlight_darkness_negation,
+		"min_env_sight_mult": cfg.min_env_sight_mult,
+	}
+
+
+static func compute_target_sight_scale(target: Dictionary, env_modifiers: Dictionary) -> float:
+	var target_vis: float = clampf(float(target.get("visibility_mult", 1.0)), 0.35, 1.5)
+	if env_modifiers.is_empty():
+		return target_vis
+
+	var phase_sight: float = float(env_modifiers.get("phase_sight_mult", 1.0))
+	var weather_sight: float = float(env_modifiers.get("weather_sight_mult", 1.0))
+	var min_env: float = float(env_modifiers.get("min_env_sight_mult", 0.35))
+	if bool(target.get("flashlight_on", false)) and phase_sight < 1.0:
+		var neg: float = clampf(float(env_modifiers.get("flashlight_darkness_negation", 0.75)), 0.0, 1.0)
+		phase_sight = lerpf(phase_sight, 1.0, neg)
+
+	var env_sight: float = maxf(min_env, phase_sight * weather_sight)
+	return clampf(target_vis * env_sight, 0.25, 1.6)
+
 
 static func apply_noise(
 	records: Dictionary,
@@ -19,11 +92,13 @@ static func apply_noise(
 	hostility_enabled: bool,
 	origin: Vector3,
 	radius: float,
-	source_id: StringName = &""
+	source_id: StringName = &"",
+	env_hearing_mult: float = 1.0
 ) -> int:
 	## Alerta a todos los zombis cuyo radio auditivo alcance el sonido. Devuelve cantidad alertada.
 	if not hostility_enabled or radius <= 0.0:
 		return 0
+	var hearing_scale: float = clampf(env_hearing_mult, 0.5, 1.6)
 	var alerted_count: int = 0
 	var fallback_arch: ZombieArchetypeData = (archetypes.values()[0] as ZombieArchetypeData) if not archetypes.is_empty() else ZombieArchetypeData.new()
 	for rec_var: Variant in records.values():
@@ -33,7 +108,7 @@ static func apply_noise(
 		if rec.ai_state == ZombieStateMachine.AiState.ATTACK:
 			continue
 		var arch: ZombieArchetypeData = (archetypes[rec.archetype_id] as ZombieArchetypeData) if archetypes.has(rec.archetype_id) else fallback_arch
-		var eff_radius: float = radius * arch.hearing_sensitivity
+		var eff_radius: float = radius * arch.hearing_sensitivity * hearing_scale
 		var dist_sq: float = SimLod.flat_distance_sq(rec.position, origin)
 		if rec.ai_state == ZombieStateMachine.AiState.CHASE and rec.target_id != &"":
 			# No robar objetivo a otra fuente; pero si el mismo objetivo perseguido hace ruido tras perder visión, actualizar su última posición
@@ -50,7 +125,8 @@ static func apply_noise(
 				alerted_count += 1
 			elif rec.ai_state == ZombieStateMachine.AiState.INVESTIGATE:
 				alerted_count += 1
-			if source_id != &"" and dist_sq <= (arch.sight_range * 1.15) * (arch.sight_range * 1.15):
+			var lock_range: float = arch.sight_range * 1.15 * lerpf(1.0, hearing_scale, 0.5)
+			if source_id != &"" and dist_sq <= lock_range * lock_range:
 				rec.target_id = source_id
 				rec.target_pos = origin
 				rec.alert_timer = 7.0
@@ -65,7 +141,8 @@ static func step_perception(
 	records: Dictionary,
 	hostility_enabled: bool,
 	los_checker: Callable,
-	config: ZombieHordeConfigData
+	config: ZombieHordeConfigData,
+	env_modifiers: Dictionary = {}
 ) -> void:
 	if not hostility_enabled:
 		rec.target_id = &""
@@ -84,7 +161,7 @@ static func step_perception(
 
 	var best_target: Dictionary = {}
 	if not targets.is_empty():
-		best_target = _find_detected_target(rec, arch, targets, los_checker)
+		best_target = _find_detected_target(rec, arch, targets, los_checker, env_modifiers)
 	var engaged: bool = (
 		rec.ai_state == ZombieStateMachine.AiState.CHASE
 		or rec.ai_state == ZombieStateMachine.AiState.ATTACK
@@ -96,7 +173,7 @@ static func step_perception(
 		# Un avistamiento nuevo requiere acumular conciencia; si ya está en combate o fue
 		# alertado (ruido, daño) por ese mismo objetivo, reacciona al instante.
 		var pre_alerted: bool = rec.alert_timer > 0.0 and rec.target_id == best_target["id"]
-		var aware: bool = engaged or pre_alerted or _accumulate_awareness(rec, arch, best_target, dt)
+		var aware: bool = engaged or pre_alerted or _accumulate_awareness(rec, arch, best_target, dt, env_modifiers)
 		if aware:
 			rec.awareness = 1.0
 			rec.target_id = best_target["id"]
@@ -106,7 +183,8 @@ static func step_perception(
 			if rec.ai_state != ZombieStateMachine.AiState.ATTACK:
 				rec.ai_state = ZombieStateMachine.AiState.CHASE
 			if not engaged:
-				_alert_nearby(rec, best_target["pos"], records)
+				var shout_scale: float = clampf(float(env_modifiers.get("hearing_mult", 1.0)), 0.7, 1.4)
+				_alert_nearby(rec, best_target["pos"], records, SHOUT_RADIUS * shout_scale)
 		else:
 			# Sospecha: se acerca con cautela hacia lo que cree haber visto
 			rec.investigate_pos = best_target["pos"]
@@ -173,7 +251,8 @@ static func _find_detected_target(
 	rec: ZombieRecord,
 	arch: ZombieArchetypeData,
 	targets: Array[Dictionary],
-	los_checker: Callable
+	los_checker: Callable,
+	env_modifiers: Dictionary = {}
 ) -> Dictionary:
 	var best: Dictionary = {}
 	var best_dist_sq: float = INF
@@ -181,9 +260,9 @@ static func _find_detected_target(
 
 	for t: Dictionary in targets:
 		var t_pos: Vector3 = t["pos"]
-		var vis_mult: float = clampf(float(t.get("visibility_mult", 1.0)), 0.35, 1.5)
-		var eff_sight: float = arch.sight_range * vis_mult
-		var eff_prox: float = arch.proximity_sense_range * lerpf(1.0, vis_mult, 0.5)
+		var vis_scale: float = compute_target_sight_scale(t, env_modifiers)
+		var eff_sight: float = arch.sight_range * vis_scale
+		var eff_prox: float = arch.proximity_sense_range * lerpf(1.0, clampf(vis_scale, 0.45, 1.5), 0.5)
 		var to_t: Vector3 = t_pos - rec.position
 		to_t.y = 0.0
 		var d_sq: float = to_t.length_squared()
@@ -210,29 +289,35 @@ static func _find_detected_target(
 
 
 ## Sube la conciencia del zombi sobre un objetivo avistado. Devuelve true al alcanzar 1.0.
-## Dentro del rango de proximidad es instantáneo; más lejos tarda más (y más aún si el objetivo es sigiloso).
+## Dentro del rango de proximidad es instantáneo; más lejos tarda más (y más aún si hay niebla/oscuridad/sigilo).
 static func _accumulate_awareness(
 	rec: ZombieRecord,
 	arch: ZombieArchetypeData,
 	target: Dictionary,
-	dt: float
+	dt: float,
+	env_modifiers: Dictionary = {}
 ) -> bool:
-	var vis_mult: float = clampf(float(target.get("visibility_mult", 1.0)), 0.35, 1.5)
-	var eff_prox: float = arch.proximity_sense_range * lerpf(1.0, vis_mult, 0.5)
+	var vis_scale: float = compute_target_sight_scale(target, env_modifiers)
+	var eff_prox: float = arch.proximity_sense_range * lerpf(1.0, clampf(vis_scale, 0.45, 1.5), 0.5)
 	var t_pos: Vector3 = target["pos"]
 	var dist: float = sqrt(SimLod.flat_distance_sq(rec.position, t_pos))
 	if dist <= eff_prox:
 		rec.awareness = 1.0
 		return true
-	var eff_sight: float = maxf(0.1, arch.sight_range * vis_mult)
-	var reaction: float = lerpf(REACTION_TIME_CLOSE, REACTION_TIME_FAR, clampf(dist / eff_sight, 0.0, 1.0)) / vis_mult
+	var eff_sight: float = maxf(0.1, arch.sight_range * vis_scale)
+	var reaction: float = lerpf(REACTION_TIME_CLOSE, REACTION_TIME_FAR, clampf(dist / eff_sight, 0.0, 1.0)) / maxf(0.35, vis_scale)
 	rec.awareness = minf(1.0, rec.awareness + dt / maxf(0.05, reaction))
 	return rec.awareness >= 1.0
 
 
 ## Grito de la horda: al avistar un zombi a un objetivo, los cercanos desocupados van a investigar.
-static func _alert_nearby(source: ZombieRecord, pos: Vector3, records: Dictionary) -> void:
-	var r_sq: float = SHOUT_RADIUS * SHOUT_RADIUS
+static func _alert_nearby(
+	source: ZombieRecord,
+	pos: Vector3,
+	records: Dictionary,
+	shout_radius: float = SHOUT_RADIUS
+) -> void:
+	var r_sq: float = shout_radius * shout_radius
 	for other_var: Variant in records.values():
 		var other := other_var as ZombieRecord
 		if other == null or other == source or other.is_dead or not ZombieStateMachine.can_detect(other.ai_state):

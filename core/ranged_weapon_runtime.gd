@@ -4,10 +4,13 @@ extends RefCounted
 ## Estado y ciclo puro de un arma a distancia sin depender de Resources de `data/`.
 ## Compartido entre jugador (`RangedWeaponLogic`) y acompañantes (`CompanionCombatExecutor`).
 
+const LOW_MAG_THRESHOLD_RATIO: float = 0.35
+
 var current_ammo: int = 0
 var is_reloading: bool = false
 var cooldown_timer: float = 0.0
 var reload_timer: float = 0.0
+var post_reload_shots_remaining: int = 0
 
 var base_damage: float = 34.0
 var base_fire_rate: float = 8.0
@@ -54,6 +57,7 @@ func configure(base_stats: Dictionary, eff_stats: Dictionary = {}, reset_ammo: b
 	is_automatic = bool(base_stats.get("is_automatic", true))
 	is_silent = bool(base_stats.get("is_silent", false))
 	apply_effective_stats(eff_stats)
+	post_reload_shots_remaining = 0
 	if reset_ammo:
 		current_ammo = effective_magazine_size
 
@@ -87,7 +91,12 @@ func _recompute_character_scaled_stats() -> void:
 	current_ammo = clampi(current_ammo, 0, effective_magazine_size)
 
 
-func step_with_reserve(delta: float, reload_speed_mult: float, reserve_available: int) -> int:
+func step_with_reserve(
+	delta: float,
+	reload_speed_mult: float,
+	reserve_available: int,
+	post_reload_empower_grant: int = 0
+) -> int:
 	## Devuelve >= 0 (balas tomadas de la reserva) en el frame en que finaliza la recarga; -1 si sigue pendiente.
 	var loaded_from_reserve: int = -1
 	if cooldown_timer > 0.0:
@@ -100,6 +109,8 @@ func step_with_reserve(delta: float, reload_speed_mult: float, reserve_available
 			var loaded: int = mini(needed, maxi(0, reserve_available))
 			current_ammo += loaded
 			loaded_from_reserve = loaded
+			if loaded > 0 and post_reload_empower_grant > 0:
+				post_reload_shots_remaining = post_reload_empower_grant
 	return loaded_from_reserve
 
 
@@ -157,3 +168,18 @@ func is_quiet(noise_mult: float, noise_threshold: float = 15.0) -> bool:
 	if is_silent:
 		return true
 	return (effective_noise_radius * maxf(0.05, noise_mult)) <= noise_threshold
+
+
+func is_low_mag_before_fired() -> bool:
+	## Evalúa justo tras `try_fire()` si el disparo salió con <= 35% del cargador disponible.
+	if effective_magazine_size < 2:
+		return false
+	var ammo_before: float = float(current_ammo + 1)
+	return ammo_before <= maxf(1.0, float(effective_magazine_size) * LOW_MAG_THRESHOLD_RATIO)
+
+
+func consume_post_reload_empower() -> bool:
+	if post_reload_shots_remaining <= 0:
+		return false
+	post_reload_shots_remaining -= 1
+	return true

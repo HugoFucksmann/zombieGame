@@ -74,8 +74,21 @@ func step(delta: float, reload_speed_mult: float = 1.0) -> bool:
 	return step_with_reserve(delta, reload_speed_mult, runtime.effective_magazine_size) >= 0
 
 
-func step_with_reserve(delta: float, reload_speed_mult: float, reserve_available: int) -> int:
-	return runtime.step_with_reserve(delta, reload_speed_mult, reserve_available)
+func step_with_reserve(
+	delta: float,
+	reload_speed_mult: float,
+	reserve_available: int,
+	post_reload_empower_grant: int = 0
+) -> int:
+	return runtime.step_with_reserve(delta, reload_speed_mult, reserve_available, post_reload_empower_grant)
+
+
+func is_low_mag_before_fired() -> bool:
+	return runtime.is_low_mag_before_fired()
+
+
+func consume_post_reload_empower() -> bool:
+	return runtime.consume_post_reload_empower()
 
 
 func cancel_reload() -> void:

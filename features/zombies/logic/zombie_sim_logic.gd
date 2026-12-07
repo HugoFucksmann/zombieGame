@@ -24,6 +24,17 @@ var max_near_active: int = DEFAULT_MAX_NEAR_ACTIVE
 var hostility_enabled: bool = true
 var safe_zone_center: Vector3 = Vector3.ZERO
 var safe_zone_radius: float = 0.0
+var env_phase_id: StringName = &"day"
+var env_weather_id: StringName = &"clear_haze"
+var env_visibility_factor: float = 1.0
+var _env_perception: Dictionary = {
+	"phase_sight_mult": 1.0,
+	"weather_sight_mult": 1.0,
+	"sight_mult": 1.0,
+	"hearing_mult": 1.0,
+	"flashlight_darkness_negation": 0.75,
+	"min_env_sight_mult": 0.35,
+}
 
 var config: ZombieHordeConfigData = ZombieHordeConfigData.new()
 var spatial_grid: ZombieSpatialGridLogic = ZombieSpatialGridLogic.new()
@@ -70,17 +81,39 @@ func clear_aim_focus(shooter_id: StringName) -> void:
 	aim_focuses.erase(shooter_id)
 
 
+func set_environment_perception(phase_id: StringName, weather_id: StringName, visibility_factor: float) -> void:
+	env_phase_id = phase_id if phase_id != &"" else &"day"
+	env_weather_id = weather_id if weather_id != &"" else &"clear_haze"
+	env_visibility_factor = clampf(visibility_factor, 0.35, 1.25)
+	_refresh_environment_perception()
+
+
+func get_environment_perception() -> Dictionary:
+	return _env_perception.duplicate()
+
+
+func _refresh_environment_perception() -> void:
+	_env_perception = ZombiePerceptionLogic.compute_environment_modifiers(
+		env_phase_id,
+		env_weather_id,
+		env_visibility_factor,
+		config
+	)
+
+
 func spawn_zombie(
 	zombie_id: StringName,
 	archetype_id: StringName,
 	spawn_pos: Vector3,
-	variant_index: int = 0
+	variant_index: int = 0,
+	spawn_chunk_key: String = ""
 ) -> ZombieRecord:
 	var arch: ZombieArchetypeData = get_archetype(archetype_id)
 	var rec := ZombieRecord.new()
 	rec.zombie_id = zombie_id
 	rec.archetype_id = arch.archetype_id
 	rec.variant_index = variant_index
+	rec.spawn_chunk_key = spawn_chunk_key
 	rec.position = spawn_pos
 	rec.stuck_anchor_pos = spawn_pos
 	rec.yaw = _rng.randf_range(-PI, PI)
@@ -105,16 +138,27 @@ func apply_zonal_damage(
 	hit_zone: ZombieDamageLogic.HitZone,
 	source_id: StringName = &"",
 	hit_pos: Vector3 = Vector3.ZERO,
-	headshot_bonus_mult: float = 1.0
+	headshot_bonus_mult: float = 1.0,
+	unalerted_bonus_mult: float = 1.0,
+	full_hp_headshot_mult: float = 1.0
 ) -> Dictionary:
 	var rec: ZombieRecord = records.get(zombie_id, null) as ZombieRecord
 	var arch: ZombieArchetypeData = get_archetype(rec.archetype_id) if rec != null else null
-	return ZombieDamageLogic.apply_zonal_damage(rec, arch, base_amount, hit_zone, source_id, hit_pos, _rng, headshot_bonus_mult)
+	return ZombieDamageLogic.apply_zonal_damage(
+		rec, arch, base_amount, hit_zone, source_id, hit_pos, _rng,
+		headshot_bonus_mult, unalerted_bonus_mult, full_hp_headshot_mult
+	)
 
 
-func apply_damage(zombie_id: StringName, amount: float, source_id: StringName, hit_pos: Vector3 = Vector3.ZERO) -> bool:
+func apply_damage(
+	zombie_id: StringName,
+	amount: float,
+	source_id: StringName,
+	hit_pos: Vector3 = Vector3.ZERO,
+	unalerted_bonus_mult: float = 1.0
+) -> bool:
 	var rec: ZombieRecord = records.get(zombie_id, null) as ZombieRecord
-	return ZombieDamageLogic.apply_damage(rec, amount, source_id, hit_pos)
+	return ZombieDamageLogic.apply_damage(rec, amount, source_id, hit_pos, unalerted_bonus_mult)
 
 
 func apply_melee_outcome(
@@ -139,7 +183,9 @@ func apply_knockback(zombie_id: StringName, direction: Vector3, strength: float)
 
 func apply_noise(origin: Vector3, radius: float, source_id: StringName = &"") -> int:
 	## Alerta a todos los zombis cuyo radio auditivo alcance el sonido. Devuelve cantidad alertada.
-	return ZombiePerceptionLogic.apply_noise(records, archetypes, hostility_enabled, origin, radius, source_id)
+	_refresh_environment_perception()
+	var hearing_mult: float = float(_env_perception.get("hearing_mult", 1.0))
+	return ZombiePerceptionLogic.apply_noise(records, archetypes, hostility_enabled, origin, radius, source_id, hearing_mult)
 
 
 func step_all(
@@ -151,6 +197,7 @@ func step_all(
 ) -> Array[Dictionary]:
 	## Actualiza LODs, grilla espacial, IA y movimiento de MID/FAR; devuelve ataques completados.
 	var t_start_usec: int = Time.get_ticks_usec()
+	_refresh_environment_perception()
 	_barrier_noise_cooldown = maxf(0.0, _barrier_noise_cooldown - delta)
 	var completed_attacks: Array[Dictionary] = []
 	var near_candidates: Array[Dictionary] = []
@@ -196,7 +243,7 @@ func step_all(
 				var ev: Dictionary = ZombieAiLogic.step_zombie(
 					rec, arch, delta, targets, false, los_checker,
 					records, spatial_grid, aim_focuses, config, _rng,
-					hostility_enabled, safe_zone_center, safe_zone_radius, move_blocker
+					hostility_enabled, safe_zone_center, safe_zone_radius, move_blocker, _env_perception
 				)
 				if not ev.is_empty():
 					_dispatch_step_event(ev, completed_attacks)
@@ -208,7 +255,7 @@ func step_all(
 					var ev_mid: Dictionary = ZombieAiLogic.step_zombie(
 						rec, arch, step_dt, targets, true, los_checker,
 						records, spatial_grid, aim_focuses, config, _rng,
-						hostility_enabled, safe_zone_center, safe_zone_radius, move_blocker
+						hostility_enabled, safe_zone_center, safe_zone_radius, move_blocker, _env_perception
 					)
 					if not ev_mid.is_empty():
 						_dispatch_step_event(ev_mid, completed_attacks)
@@ -220,7 +267,7 @@ func step_all(
 					var ev_far: Dictionary = ZombieAiLogic.step_zombie(
 						rec, arch, far_dt, targets, true, los_checker,
 						records, spatial_grid, aim_focuses, config, _rng,
-						hostility_enabled, safe_zone_center, safe_zone_radius, move_blocker
+						hostility_enabled, safe_zone_center, safe_zone_radius, move_blocker, _env_perception
 					)
 					if not ev_far.is_empty():
 						_dispatch_step_event(ev_far, completed_attacks)
@@ -323,6 +370,9 @@ func to_dict(include_dead: bool = false) -> Dictionary:
 		"hostility_enabled": hostility_enabled,
 		"safe_zone_center": [safe_zone_center.x, safe_zone_center.y, safe_zone_center.z],
 		"safe_zone_radius": safe_zone_radius,
+		"env_phase_id": String(env_phase_id),
+		"env_weather_id": String(env_weather_id),
+		"env_visibility_factor": env_visibility_factor,
 		"records": rec_out,
 	}
 
@@ -334,6 +384,11 @@ func from_dict(data: Dictionary) -> void:
 	max_near_active = maxi(1, int(data.get("max_near_active", DEFAULT_MAX_NEAR_ACTIVE)))
 	hostility_enabled = bool(data.get("hostility_enabled", true))
 	safe_zone_radius = maxf(0.0, float(data.get("safe_zone_radius", 0.0)))
+	set_environment_perception(
+		StringName(str(data.get("env_phase_id", "day"))),
+		StringName(str(data.get("env_weather_id", "clear_haze"))),
+		float(data.get("env_visibility_factor", 1.0))
+	)
 
 	var szc: Variant = data.get("safe_zone_center", [0.0, 0.0, 0.0])
 	if szc is Array and (szc as Array).size() >= 3:

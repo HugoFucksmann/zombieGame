@@ -108,7 +108,9 @@ func tick_timers(char_id: StringName, delta: float) -> float:
 
 	var cat_idx: int = get_ranged_category()
 	var eff_reload_mult: float = stats.get_reload_speed_mult(cat_idx)
-	var loaded: int = ranged_runtime.step_with_reserve(delta, eff_reload_mult, reserve_ammo)
+	var loaded: int = ranged_runtime.step_with_reserve(
+		delta, eff_reload_mult, reserve_ammo, stats.get_resolved_post_reload_shots()
+	)
 	if loaded >= 0 and ranged_data != null:
 		reserve_ammo -= loaded
 		EventBus.character_ammo_sync.emit(char_id, ranged_data.weapon_id, ranged_runtime.current_ammo, reserve_ammo)
@@ -118,7 +120,7 @@ func tick_timers(char_id: StringName, delta: float) -> float:
 
 func try_auto_medkit(char_id: StringName, current_hp: float, max_hp: float, config: CompanionAiConfigData) -> void:
 	if current_hp < max_hp * config.auto_medkit_hp_ratio and medkits > 0 and medkit_cooldown <= 0.0:
-		medkit_cooldown = config.auto_medkit_cooldown
+		medkit_cooldown = stats.get_scaled_heal_interval(config.auto_medkit_cooldown)
 		EventBus.medkit_use_requested.emit(char_id)
 
 
@@ -202,7 +204,12 @@ func perform_shot(
 	var cat: int = int(ranged_data.category)
 	var dir: Vector3 = (aim_pt - fire_origin).normalized()
 	var spread_rad: float = ranged_runtime.get_spread_rad(stats.spread_mult, 0.03)
-	var dmg: float = ranged_runtime.effective_damage * stats.get_ranged_damage_mult(cat) * COMPANION_RANGED_DAMAGE_SCALE
+	var extra_ranged_bonus: float = 0.0
+	if stats.post_reload_damage_mult > 0.0 and ranged_runtime.consume_post_reload_empower():
+		extra_ranged_bonus += stats.post_reload_damage_mult
+	if stats.low_mag_damage_mult > 0.0 and ranged_runtime.is_low_mag_before_fired():
+		extra_ranged_bonus += stats.low_mag_damage_mult
+	var dmg: float = ranged_runtime.effective_damage * stats.get_ranged_damage_mult(cat) * (1.0 + extra_ranged_bonus) * COMPANION_RANGED_DAMAGE_SCALE
 	var max_range: float = ranged_runtime.effective_max_range
 	var pellet_count: int = maxi(1, ranged_data.pellets + stats.get_pellets_bonus(cat))
 	var pierce_count: int = stats.get_pierce_count(cat)

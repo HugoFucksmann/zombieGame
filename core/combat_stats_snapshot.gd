@@ -43,6 +43,14 @@ var noise_mult: float = 1.0
 var dismember_bonus: float = 0.0
 var knockdown_bonus: float = 0.0
 var instant_kill_bonus: float = 0.0
+var heal_speed_mult: float = 1.0
+var post_reload_damage_mult: float = 0.0
+var post_reload_empower_shots: int = 0
+var post_dodge_damage_mult: float = 0.0
+var post_dodge_empower_shots: int = 0
+var low_mag_damage_mult: float = 0.0
+var unalerted_damage_mult: float = 0.0
+var full_hp_target_headshot_mult: float = 0.0
 
 
 func apply(stats: Dictionary) -> void:
@@ -85,6 +93,14 @@ func apply(stats: Dictionary) -> void:
 	dismember_bonus = float(stats.get("dismember_bonus", 0.0))
 	knockdown_bonus = float(stats.get("knockdown_bonus", 0.0))
 	instant_kill_bonus = float(stats.get("instant_kill_bonus", 0.0))
+	heal_speed_mult = maxf(0.25, float(stats.get("heal_speed_mult", 1.0)))
+	post_reload_damage_mult = maxf(0.0, float(stats.get("post_reload_damage_mult", 0.0)))
+	post_reload_empower_shots = maxi(0, int(stats.get("post_reload_empower_shots", 0)))
+	post_dodge_damage_mult = maxf(0.0, float(stats.get("post_dodge_damage_mult", 0.0)))
+	post_dodge_empower_shots = maxi(0, int(stats.get("post_dodge_empower_shots", 0)))
+	low_mag_damage_mult = maxf(0.0, float(stats.get("low_mag_damage_mult", 0.0)))
+	unalerted_damage_mult = maxf(0.0, float(stats.get("unalerted_damage_mult", 0.0)))
+	full_hp_target_headshot_mult = maxf(0.0, float(stats.get("full_hp_target_headshot_mult", 0.0)))
 
 
 func _dup_dict(raw: Variant) -> Dictionary:
@@ -144,6 +160,22 @@ func get_pierce_count(category: int) -> int:
 
 func get_effective_noise_mult() -> float:
 	return maxf(0.05, noise_mult)
+
+
+func get_scaled_heal_interval(base_interval: float) -> float:
+	return maxf(0.25, base_interval / maxf(0.25, heal_speed_mult))
+
+
+func get_resolved_post_reload_shots() -> int:
+	if post_reload_damage_mult <= 0.0:
+		return 0
+	return post_reload_empower_shots if post_reload_empower_shots > 0 else 1
+
+
+func get_resolved_post_dodge_shots() -> int:
+	if post_dodge_damage_mult <= 0.0:
+		return 0
+	return post_dodge_empower_shots if post_dodge_empower_shots > 0 else 1
 
 
 static func apply_max_hp_delta(next_max_hp: float, current_hp: float, prev_max_hp: float) -> Dictionary:

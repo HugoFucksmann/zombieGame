@@ -104,6 +104,13 @@ static func get_actor_stealth_visibility(node: Node) -> float:
 	return float(vis_val) if (vis_val is float or vis_val is int) else 1.0
 
 
+static func is_actor_flashlight_on(node: Node) -> bool:
+	if node == null:
+		return false
+	var light_val: Variant = node.get(&"flashlight_on")
+	return bool(light_val) if light_val is bool else false
+
+
 static func get_actor_aim_forward(node: Node3D) -> Vector3:
 	if node == null:
 		return Vector3.FORWARD

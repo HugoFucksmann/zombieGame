@@ -13,6 +13,7 @@ enum TacticalRole {
 var zombie_id: StringName = &""
 var archetype_id: StringName = &"common"
 var variant_index: int = 0
+var spawn_chunk_key: String = ""
 
 var position: Vector3 = Vector3.ZERO
 var yaw: float = 0.0
@@ -98,6 +99,7 @@ func to_dict() -> Dictionary:
 		"zombie_id": String(zombie_id),
 		"archetype_id": String(archetype_id),
 		"variant_index": variant_index,
+		"spawn_chunk_key": spawn_chunk_key,
 		"position": _vec3_to_array(position),
 		"yaw": yaw,
 		"desired_velocity": _vec3_to_array(desired_velocity),
@@ -151,6 +153,7 @@ static func from_dict(data: Dictionary) -> ZombieRecord:
 	var arch_str: String = str(data.get("archetype_id", "common"))
 	rec.archetype_id = StringName(arch_str if not arch_str.is_empty() else "common")
 	rec.variant_index = maxi(0, int(data.get("variant_index", 0)))
+	rec.spawn_chunk_key = str(data.get("spawn_chunk_key", ""))
 
 	rec.position = _array_to_vec3(data.get("position", []))
 	rec.yaw = float(data.get("yaw", 0.0))

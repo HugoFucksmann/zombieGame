@@ -42,7 +42,9 @@ static func apply_zonal_damage(
 	source_id: StringName,
 	hit_pos: Vector3,
 	rng: RandomNumberGenerator,
-	headshot_bonus_mult: float = 1.0
+	headshot_bonus_mult: float = 1.0,
+	unalerted_bonus_mult: float = 1.0,
+	full_hp_headshot_mult: float = 1.0
 ) -> Dictionary:
 	if rec == null or rec.is_dead or base_amount <= 0.0:
 		return {
@@ -54,11 +56,16 @@ static func apply_zonal_damage(
 			"headshot": false,
 		}
 
+	var was_unalerted: bool = not rec.is_alerted()
+	var was_full_hp: bool = rec.hp >= rec.max_hp - 0.01
 	var dmg_mult: float = 1.0
 	if hit_zone == HitZone.HEAD:
-		dmg_mult = HEADSHOT_DAMAGE_MULT * maxf(0.5, headshot_bonus_mult)
+		var hs_scale: float = maxf(0.5, headshot_bonus_mult) * (maxf(1.0, full_hp_headshot_mult) if was_full_hp else 1.0)
+		dmg_mult = HEADSHOT_DAMAGE_MULT * hs_scale
 	elif hit_zone == HitZone.LEGS:
 		dmg_mult = LEGS_DAMAGE_MULT
+	if was_unalerted and unalerted_bonus_mult > 1.0:
+		dmg_mult *= unalerted_bonus_mult
 
 	var final_damage: float = base_amount * dmg_mult
 	var killed: bool = apply_damage(rec, final_damage, source_id, hit_pos)
@@ -91,12 +98,17 @@ static func apply_damage(
 	rec: ZombieRecord,
 	amount: float,
 	source_id: StringName,
-	hit_pos: Vector3 = Vector3.ZERO
+	hit_pos: Vector3 = Vector3.ZERO,
+	unalerted_bonus_mult: float = 1.0
 ) -> bool:
 	if rec == null or rec.is_dead or amount <= 0.0:
 		return false
 
-	rec.hp = maxf(0.0, rec.hp - amount)
+	var effective_amount: float = amount
+	if unalerted_bonus_mult > 1.0 and not rec.is_alerted():
+		effective_amount *= unalerted_bonus_mult
+
+	rec.hp = maxf(0.0, rec.hp - effective_amount)
 	if rec.hp <= 0.0:
 		mark_dead(rec)
 		return true
