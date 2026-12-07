@@ -10,6 +10,9 @@ func run() -> void:
 	_test_chunk_state_deltas_and_respawn()
 	_test_zombie_chunk_director_lifecycle()
 	_test_world_chunk_service_and_save_integration()
+	_test_chunk_layout_determinism_and_safe_zone()
+	_test_loot_search_hold_cancel_and_remainder()
+	_test_chunk_terrain_service_and_crate_integration()
 
 
 func _make_test_config() -> WorldStreamConfigData:
@@ -314,3 +317,223 @@ func _test_world_chunk_service_and_save_integration() -> void:
 		base_reset_conns,
 		"unmounting services leaves zero leaked world_state_reset connections"
 	)
+
+
+func _test_chunk_layout_determinism_and_safe_zone() -> void:
+	assert_eq(WorldChunkLayoutLogic.sample_ground_y(123.4, -567.8), 0.0, "sample_ground_y returns flat y=0 hook")
+
+	var coord := Vector2i(2, -1)
+	var origin := Vector3(128.0, 0.0, -64.0)
+	var layout_a: Dictionary = WorldChunkLayoutLogic.build_chunk_layout(
+		coord, origin, 64.0, WorldRegionLogic.ZONE_SUBURB, 2, 8899, Vector3.ZERO, 36.0
+	)
+	var layout_b: Dictionary = WorldChunkLayoutLogic.build_chunk_layout(
+		coord, origin, 64.0, WorldRegionLogic.ZONE_SUBURB, 2, 8899, Vector3.ZERO, 36.0
+	)
+	var obs_a: Array = layout_a["obstacles"] as Array
+	var obs_b: Array = layout_b["obstacles"] as Array
+	var loot_a: Array = layout_a["loot_spots"] as Array
+	var loot_b: Array = layout_b["loot_spots"] as Array
+
+	assert_eq(obs_a.size(), obs_b.size(), "chunk obstacle layout is deterministic for same seed")
+	assert_eq(loot_a.size(), loot_b.size(), "chunk loot spot layout is deterministic for same seed")
+	assert_true(obs_a.size() >= 4, "suburb chunk generates obstacle cover")
+	assert_true(loot_a.size() >= 1, "suburb chunk generates at least one loot crate")
+
+	# Verificar que nada se solape y que permanezcan dentro del chunk
+	var all_points: Array[Vector3] = []
+	for obs_var: Variant in obs_a:
+		var obs := obs_var as Dictionary
+		var opos: Vector3 = obs["pos"] as Vector3
+		assert_true(
+			opos.x > origin.x and opos.x < origin.x + 64.0 and opos.z > origin.z and opos.z < origin.z + 64.0,
+			"obstacle stays inside chunk boundaries"
+		)
+		for prev: Vector3 in all_points:
+			assert_true(SimLod.flat_distance_sq(opos, prev) >= 4.0, "obstacles keep separation from other placed items")
+		all_points.append(opos)
+
+	for spot_var: Variant in loot_a:
+		var spot := spot_var as Dictionary
+		var lpos: Vector3 = spot["pos"] as Vector3
+		for prev: Vector3 in all_points:
+			assert_true(SimLod.flat_distance_sq(lpos, prev) >= 4.0, "loot crates never overlap obstacles or other crates")
+		all_points.append(lpos)
+
+	# Zona segura del campamento (chunk (0,0), tier 0): cero cajas y obstáculos fuera de safe_camp_radius_m + 3
+	var safe_layout: Dictionary = WorldChunkLayoutLogic.build_chunk_layout(
+		Vector2i(0, 0), Vector3.ZERO, 64.0, WorldRegionLogic.ZONE_CAMP_PERIMETER, 0, 555, Vector3.ZERO, 36.0
+	)
+	assert_true((safe_layout["loot_spots"] as Array).is_empty(), "camp perimeter spawns zero loot crates")
+	var min_safe_sq: float = 39.0 * 39.0
+	for obs_var: Variant in safe_layout["obstacles"] as Array:
+		var obs := obs_var as Dictionary
+		var opos: Vector3 = obs["pos"] as Vector3
+		assert_true(
+			SimLod.flat_distance_sq(opos, Vector3.ZERO) >= min_safe_sq,
+			"chunk obstacles respect safe camp radius margin"
+		)
+
+	var bundle1: Array[Dictionary] = WorldChunkLayoutLogic.roll_loot_bundle(8899, &"crate_2_-1_00", 3)
+	var bundle2: Array[Dictionary] = WorldChunkLayoutLogic.roll_loot_bundle(8899, &"crate_2_-1_00", 3)
+	assert_true(not bundle1.is_empty(), "roll_loot_bundle returns at least one item")
+	assert_eq(bundle1.size(), bundle2.size(), "roll_loot_bundle is deterministic for chunk_seed + loot_key")
+	for entry: Dictionary in bundle1:
+		assert_true((entry["item_id"] as StringName) != &"", "rolled item has valid item_id")
+		assert_true(int(entry["amount"]) > 0, "rolled item has positive amount")
+
+
+func _test_loot_search_hold_cancel_and_remainder() -> void:
+	var logic := WorldLootSearchLogic.new()
+	logic.configure([
+		{"item_id": &"ammo", "amount": 10},
+		{"item_id": &"med_bandage", "amount": 2},
+	], false, 1.4)
+
+	assert_false(logic.is_searched, "fresh crate starts unsearched")
+	assert_false(logic.is_empty(), "fresh crate starts with items")
+	assert_eq(logic.step_interaction(0.016, false, false, true), WorldLootSearchLogic.RESULT_IDLE, "idle when not holding interact")
+
+	# Sostener parcialmente y soltar cancela y reinicia a 0
+	assert_eq(logic.step_interaction(0.6, true, true, true), WorldLootSearchLogic.RESULT_SEARCHING, "holding interact advances search")
+	assert_true(logic.get_progress_ratio() > 0.35, "progress ratio advances during hold")
+	assert_eq(logic.step_interaction(0.016, false, false, true), WorldLootSearchLogic.RESULT_SEARCH_CANCELLED, "releasing key cancels search")
+	assert_eq(logic.progress_sec, 0.0, "cancelling search resets progress to zero")
+
+	# Salir de rango mientras se mantiene también cancela y reinicia a 0
+	assert_eq(logic.step_interaction(0.5, true, false, true), WorldLootSearchLogic.RESULT_SEARCHING, "re-holding starts from zero")
+	assert_eq(logic.progress_sec, 0.5, "progress reflects only new hold")
+	assert_eq(logic.step_interaction(0.016, true, false, false), WorldLootSearchLogic.RESULT_SEARCH_CANCELLED, "leaving range cancels search")
+	assert_eq(logic.progress_sec, 0.0, "out-of-range cancellation resets progress to zero")
+
+	# Mantener completo hasta completar apertura
+	assert_eq(logic.step_interaction(0.8, true, false, true), WorldLootSearchLogic.RESULT_SEARCHING, "partial hold before completion stays searching")
+	assert_eq(logic.step_interaction(0.7, true, false, true), WorldLootSearchLogic.RESULT_SEARCH_COMPLETED, "completing duration finishes search once")
+	assert_true(logic.is_searched, "is_searched stays true once opened")
+
+	# Simular mochila llena: ammo deja sobrante 4, bandage entra completo
+	assert_false(logic.apply_resolved_item(&"med_bandage", 0), "crate not empty while ammo remainder exists")
+	assert_false(logic.apply_resolved_item(&"ammo", 4), "partial pickup preserves remaining stack amount")
+	assert_eq(logic.items.size(), 1, "only uncollected remainder stays in crate")
+	assert_eq(int(logic.items[0]["amount"]), 4, "remainder keeps exact uncollected amount")
+
+	# Seguir manteniendo [E] justo al terminar no dispara auto-recogida infinita; pulsar [E] recoge al instante sin esperar
+	assert_eq(logic.step_interaction(0.016, true, false, true), WorldLootSearchLogic.RESULT_AWAITING_REMAINDER, "opened crate with remainder awaits fresh interact press")
+	assert_eq(logic.step_interaction(0.016, true, true, true), WorldLootSearchLogic.RESULT_COLLECT_REMAINDER, "fresh [E] press collects remainder immediately")
+	assert_true(logic.apply_resolved_item(&"ammo", 0), "collecting remainder empties crate")
+	assert_true(logic.is_empty(), "crate reports empty after remainder taken")
+	assert_eq(logic.step_interaction(0.016, true, true, true), WorldLootSearchLogic.RESULT_EMPTY, "empty crate reports RESULT_EMPTY")
+
+	# Caja ya marcada como tomada en chunk
+	logic.configure([{"item_id": &"ammo", "amount": 5}], true, 1.4)
+	assert_true(logic.is_searched and logic.is_empty(), "already_taken initializes crate as searched and empty")
+
+
+func _test_chunk_terrain_service_and_crate_integration() -> void:
+	var base_loaded_conns: int = EventBus.get_signal_connection_list(&"world_chunk_loaded").size()
+	var base_unloaded_conns: int = EventBus.get_signal_connection_list(&"world_chunk_unloaded").size()
+	var base_reset_conns: int = EventBus.get_signal_connection_list(&"world_state_reset").size()
+	var base_loot_req_conns: int = EventBus.get_signal_connection_list(&"loot_pickup_requested").size()
+	var base_loot_res_conns: int = EventBus.get_signal_connection_list(&"loot_pickup_resolved").size()
+
+	var root := Node3D.new()
+	root.name = "TestWorldTerrainIntRoot"
+	root.process_mode = Node.PROCESS_MODE_DISABLED
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		tree.root.add_child(root)
+
+	var prog := ProgressionService.new()
+	var comm := CommunityService.new()
+	var player := PlayerCombatController.new()
+	var terrain := WorldChunkTerrainService.new()
+	var world_chunks := WorldChunkService.new(_make_test_config())
+
+	terrain.bind_chunk_service(world_chunks)
+	world_chunks.follow_target = player
+
+	root.add_child(prog)
+	root.add_child(comm)
+	root.add_child(player)
+	root.add_child(terrain)
+	root.add_child(world_chunks)
+	comm.bind_player_node(player)
+
+	var stats: Dictionary = StatUpgradeLogic.roll_all_stats()
+	var c1: StringName = comm.recruit_survivor("Elena", &"survivor_01", stats, Color.WHITE)
+	prog.register_character(c1, stats)
+
+	assert_eq(terrain.get_loaded_chunk_node_count(), 25, "WorldChunkTerrainService spawns chunk roots on initial stream")
+	var target_coord := Vector2i(2, 0)
+	assert_true(terrain.has_chunk_node(target_coord), "suburb chunk (2,0) exists in scene")
+
+	var chunk_node: Node3D = terrain.get_node("Chunk_2_0") as Node3D
+	assert_true(chunk_node != null, "Chunk_2_0 node is named cleanly")
+
+	var first_crate: WorldLootCrate3D = null
+	var first_obs: StaticBody3D = null
+	var tagged_obstacles: int = 0
+	for ch: Node in chunk_node.get_children():
+		if ch is WorldLootCrate3D and first_crate == null:
+			first_crate = ch as WorldLootCrate3D
+		elif ch is StaticBody3D:
+			var sb := ch as StaticBody3D
+			if sb.is_in_group(EntityTags.GROUP_HIGH_OBSTACLE) or sb.is_in_group(EntityTags.GROUP_CLIMBABLE_OBSTACLE):
+				tagged_obstacles += 1
+				assert_true(sb.has_meta(EntityTags.META_OBSTACLE_KIND), "chunk obstacle carries META_OBSTACLE_KIND contract")
+				if first_obs == null:
+					first_obs = sb
+
+	assert_true(tagged_obstacles > 0, "chunk generates tagged obstacles")
+	assert_true(first_crate != null, "suburb chunk spawns at least one WorldLootCrate3D")
+	assert_false(first_crate.search_logic.is_searched, "fresh crate starts unsearched")
+	assert_false(first_crate.search_logic.is_empty(), "fresh crate starts populated")
+
+	# Simular retención completa y despacho real hacia CommunityService
+	var tracked_items: Array = first_crate.search_logic.items.duplicate(true)
+	var step_res: StringName = first_crate.search_logic.step_interaction(1.5, true, false, true)
+	assert_eq(step_res, WorldLootSearchLogic.RESULT_SEARCH_COMPLETED, "completing hold triggers RESULT_SEARCH_COMPLETED")
+	first_crate.loot_searched.emit(first_crate.chunk_coord, first_crate.loot_key)
+	first_crate._dispatch_loot_to_player(player)
+
+	assert_true(world_chunks.is_loot_taken(target_coord, first_crate.loot_key), "loot_searched marks chunk loot delta immediately")
+	assert_true(first_crate.search_logic.is_empty(), "CommunityService resolves loot pickup and empties crate")
+	var inv: CharacterInventoryLogic = comm.get_inventory(c1)
+	assert_true(inv != null and not tracked_items.is_empty(), "inventory exists for active survivor")
+	var first_entry: Dictionary = tracked_items[0] as Dictionary
+	var first_item_id: StringName = first_entry["item_id"] as StringName
+	if first_item_id != &"ammo":
+		assert_true(inv.backpack.get_total_count(first_item_id) >= int(first_entry["amount"]), "picked up crate item lands in survivor backpack")
+
+	# Marcar un obstáculo destruido y descargar/recargar chunk (2,0)
+	var destroyed_obs_name: StringName = StringName(first_obs.name)
+	var saved_loot_key: StringName = first_crate.loot_key
+	world_chunks.mark_obstacle_destroyed(target_coord, destroyed_obs_name)
+
+	player.global_position = Vector3(450.0, 0.0, 0.0)
+	world_chunks.step_streaming_now(true)
+	assert_false(terrain.has_chunk_node(target_coord), "moving far unloads Chunk_2_0 terrain node")
+
+	player.global_position = Vector3(128.0, 0.0, 0.0)
+	world_chunks.step_streaming_now(true)
+	assert_true(terrain.has_chunk_node(target_coord), "returning reloads Chunk_2_0 terrain node")
+
+	var reloaded_chunk: Node3D = terrain.get_node("Chunk_2_0") as Node3D
+	var reloaded_crate: WorldLootCrate3D = reloaded_chunk.get_node_or_null(String(saved_loot_key)) as WorldLootCrate3D
+	assert_true(reloaded_crate != null, "reloaded chunk keeps deterministic crate node")
+	assert_true(reloaded_crate.search_logic.is_searched and reloaded_crate.search_logic.is_empty(), "reloaded crate respects persisted loot delta")
+	assert_true(reloaded_chunk.get_node_or_null(String(destroyed_obs_name)) == null, "reloaded chunk omits destroyed obstacle")
+
+	EventBus.world_state_reset.emit()
+	assert_eq(terrain.get_loaded_chunk_node_count(), 0, "world_state_reset clears all terrain chunk nodes")
+
+	if root.get_parent() != null:
+		root.get_parent().remove_child(root)
+	root.free()
+
+	assert_eq(EventBus.get_signal_connection_list(&"world_chunk_loaded").size(), base_loaded_conns, "zero leaked world_chunk_loaded connections")
+	assert_eq(EventBus.get_signal_connection_list(&"world_chunk_unloaded").size(), base_unloaded_conns, "zero leaked world_chunk_unloaded connections")
+	assert_eq(EventBus.get_signal_connection_list(&"world_state_reset").size(), base_reset_conns, "zero leaked world_state_reset connections")
+	assert_eq(EventBus.get_signal_connection_list(&"loot_pickup_requested").size(), base_loot_req_conns, "zero leaked loot_pickup_requested connections")
+	assert_eq(EventBus.get_signal_connection_list(&"loot_pickup_resolved").size(), base_loot_res_conns, "zero leaked loot_pickup_resolved connections")
+

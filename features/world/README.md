@@ -1,6 +1,6 @@
 # features/world/
 
-Ciclos de día/noche, clima dinámico de niebla nativa por altura, capa suave rasante y base lógica/servicio para mundo abierto por chunks.
+Ciclos de día/noche, clima dinámico de niebla nativa por altura, capa suave rasante y mundo abierto por chunks con terreno, obstáculos y cajas de botín deterministas.
 
 ## Capas
 
@@ -12,12 +12,17 @@ Ciclos de día/noche, clima dinámico de niebla nativa por altura, capa suave ra
   - `WorldChunkGridLogic`: conversión 3D <-> chunk `Vector2i`, semilla determinista por chunk, ancla con histéresis espacial y colas acotadas de carga, LOD y descarga.
   - `WorldRegionLogic`: clasificación determinista de zona/bioma (`camp_perimeter`, `suburb`, `industrial`, `wilderness`), nivel de peligro y presupuestos de zombis/botín.
   - `WorldChunkStateLogic`: persistencia dispersa solo por deltas por chunk visitado/modificado (botín recogido, spawners limpiados con enfriamiento, obstáculos destruidos).
-- `components/`: `GroundFogLayer3D` (malla ligera de 2 triángulos con shader FBM en coordenadas XZ del mundo, *depth fade* y seguimiento relativo a la elevación del ancla).
+  - `WorldChunkLayoutLogic`: generador puro y determinista de obstáculos y puntos de botín por chunk según zona/peligro, respetando el radio seguro del campamento y exponiendo `sample_ground_y` como punto único para relieve futuro.
+  - `WorldLootSearchLogic`: máquina de estados pura de apertura por retención (cancelación al soltar/salir de rango y recogida instantánea de sobrante si la mochila estaba llena).
+- `components/`:
+  - `GroundFogLayer3D`: malla ligera de 2 triángulos con shader FBM en coordenadas XZ del mundo, *depth fade* y seguimiento relativo a la elevación del ancla.
+  - `WorldLootCrate3D`: caja 3D interactuable con `[E]` mantenido en su primera apertura, barra de progreso 3D, señalización de vacío/sobrante y despacho de ítems vía `EventBus`.
 - `nodes/`:
   - `WorldAtmosphereService` (`export_state`/`import_state`, actualiza `WorldEnvironment`, `DirectionalLight3D` y `GroundFogLayer3D`).
   - `WorldChunkService` (`export_state`/`import_state`, orquesta `WorldChunkGridLogic`, `WorldRegionLogic` y `WorldChunkStateLogic`, emitiendo el ciclo de vida de chunks por `EventBus`).
+  - `WorldChunkTerrainService`: construye/destruye el suelo, obstáculos (`GROUP_HIGH_OBSTACLE` / `GROUP_CLIMBABLE_OBSTACLE`) y cajas `WorldLootCrate3D` al cargarse/descargarse chunks, persistiendo sus deltas en `WorldChunkService`.
 
 ## Eventos (`EventBus`)
 
-- **Escucha**: `world_state_reset` (`WorldAtmosphereService`, `WorldChunkService`); `world_time_updated` (`WorldChunkService` para marcas temporales de repoblación).
-- **Emite**: `world_time_updated(time_of_day_hours, phase_id, day_count)`, `weather_changed(weather_id, visibility_factor)`, `world_chunk_loaded(chunk_coord, world_origin, chunk_size_m, zone_id, danger_tier, chunk_seed, is_first_visit)`, `world_chunk_lod_changed(chunk_coord, lod_tier)`, `world_chunk_unloaded(chunk_coord)`.
+- **Escucha**: `world_state_reset` (`WorldAtmosphereService`, `WorldChunkService`, `WorldChunkTerrainService`); `world_time_updated` (`WorldChunkService`); `world_chunk_loaded`, `world_chunk_unloaded` (`WorldChunkTerrainService`); `loot_pickup_resolved` (`WorldLootCrate3D`).
+- **Emite**: `world_time_updated(time_of_day_hours, phase_id, day_count)`, `weather_changed(weather_id, visibility_factor)`, `world_chunk_loaded(chunk_coord, world_origin, chunk_size_m, zone_id, danger_tier, chunk_seed, is_first_visit)`, `world_chunk_lod_changed(chunk_coord, lod_tier)`, `world_chunk_unloaded(chunk_coord)`, `loot_pickup_requested(pickup_id, char_id, pickup_type, amount)`.

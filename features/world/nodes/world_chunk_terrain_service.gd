@@ -1,0 +1,269 @@
+class_name WorldChunkTerrainService
+extends Node3D
+
+## Constructor en escena de terreno, obstáculos y cajas de botín por chunk (`features/world/`).
+## - Escucha `world_chunk_loaded`, `world_chunk_unloaded` y `world_state_reset` vía `EventBus`.
+## - Consulta y persiste deltas de botín/obstáculos en `WorldChunkService` si está enlazado.
+
+var _chunk_service: WorldChunkService
+var _base_center: Vector3 = Vector3.ZERO
+var _safe_camp_radius_m: float = 36.0
+var _chunk_nodes: Dictionary = {} # String ("cx,cz") -> Node3D
+var _bound_events: Array[Array] = []
+
+var _ground_mat: StandardMaterial3D
+var _concrete_mat: StandardMaterial3D
+var _rust_mat: StandardMaterial3D
+var _wood_mat: StandardMaterial3D
+var _fence_rail_mat: StandardMaterial3D
+
+
+func bind_chunk_service(p_service: WorldChunkService) -> void:
+	_chunk_service = p_service
+	if _chunk_service != null:
+		_base_center = _chunk_service.base_center
+		if _chunk_service.config != null:
+			_safe_camp_radius_m = _chunk_service.config.safe_camp_radius_m
+
+
+func set_safe_camp_zone(p_base_center: Vector3, p_safe_radius_m: float) -> void:
+	_base_center = p_base_center
+	_safe_camp_radius_m = maxf(0.0, p_safe_radius_m)
+
+
+func get_loaded_chunk_node_count() -> int:
+	return _chunk_nodes.size()
+
+
+func has_chunk_node(coord: Vector2i) -> bool:
+	return _chunk_nodes.has(WorldChunkGridLogic.chunk_key(coord))
+
+
+func _ready() -> void:
+	_ensure_materials()
+	_bound_events = SignalBinder.bind([
+		[EventBus.world_chunk_loaded, _on_world_chunk_loaded],
+		[EventBus.world_chunk_unloaded, _on_world_chunk_unloaded],
+		[EventBus.world_state_reset, _on_world_state_reset],
+	])
+
+
+func _exit_tree() -> void:
+	SignalBinder.unbind(_bound_events)
+	_bound_events.clear()
+
+
+func _ensure_materials() -> void:
+	if _ground_mat != null:
+		return
+	_ground_mat = StandardMaterial3D.new()
+	_ground_mat.albedo_texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_ASPHALT_GROUND)
+	_ground_mat.albedo_color = Color(0.56, 0.57, 0.55, 1.0)
+	_ground_mat.uv1_scale = Vector3(7.2, 7.2, 1.0)
+	_ground_mat.roughness = 0.94
+
+	_concrete_mat = StandardMaterial3D.new()
+	_concrete_mat.albedo_texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_ASPHALT_GROUND)
+	_concrete_mat.albedo_color = Color(0.56, 0.56, 0.54, 1.0)
+	_concrete_mat.uv1_scale = Vector3(2.0, 2.0, 1.0)
+	_concrete_mat.roughness = 0.92
+
+	_rust_mat = StandardMaterial3D.new()
+	_rust_mat.albedo_texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_ENV_RUST_METAL)
+	_rust_mat.albedo_color = Color(0.58, 0.36, 0.28, 1.0)
+	_rust_mat.roughness = 0.82
+	_rust_mat.metallic = 0.42
+
+	_wood_mat = StandardMaterial3D.new()
+	_wood_mat.albedo_texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_ENV_CRATE_WOOD)
+	_wood_mat.albedo_color = Color(0.52, 0.45, 0.34, 1.0)
+	_wood_mat.roughness = 0.88
+
+	_fence_rail_mat = StandardMaterial3D.new()
+	_fence_rail_mat.albedo_color = Color(0.46, 0.48, 0.50, 1.0)
+	_fence_rail_mat.metallic = 0.65
+	_fence_rail_mat.roughness = 0.55
+
+
+func _on_world_chunk_loaded(
+	chunk_coord: Vector2i,
+	world_origin: Vector3,
+	chunk_size_m: float,
+	zone_id: StringName,
+	danger_tier: int,
+	chunk_seed: int,
+	_is_first_visit: bool
+) -> void:
+	var key: String = WorldChunkGridLogic.chunk_key(chunk_coord)
+	if _chunk_nodes.has(key):
+		var old_node: Node = _chunk_nodes[key] as Node
+		_chunk_nodes.erase(key)
+		_dispose_chunk_node(old_node)
+
+	_ensure_materials()
+	var chunk_root := Node3D.new()
+	chunk_root.name = "Chunk_%d_%d" % [chunk_coord.x, chunk_coord.y]
+	add_child(chunk_root)
+	_chunk_nodes[key] = chunk_root
+
+	_build_ground(chunk_root, world_origin, chunk_size_m)
+
+	var layout: Dictionary = WorldChunkLayoutLogic.build_chunk_layout(
+		chunk_coord,
+		world_origin,
+		chunk_size_m,
+		zone_id,
+		danger_tier,
+		chunk_seed,
+		_base_center,
+		_safe_camp_radius_m
+	)
+
+	for obs_var: Variant in layout.get("obstacles", []):
+		var obs: Dictionary = obs_var as Dictionary
+		var obs_id: StringName = obs["id"] as StringName
+		if _chunk_service != null and _chunk_service.is_obstacle_destroyed(chunk_coord, obs_id):
+			continue
+		_build_obstacle(chunk_root, obs)
+
+	for spot_var: Variant in layout.get("loot_spots", []):
+		var spot: Dictionary = spot_var as Dictionary
+		var loot_key: StringName = spot["loot_key"] as StringName
+		var taken: bool = _chunk_service != null and _chunk_service.is_loot_taken(chunk_coord, loot_key)
+		var crate := WorldLootCrate3D.new()
+		crate.name = String(loot_key)
+		crate.position = spot["pos"] as Vector3
+		crate.rotation.y = float(spot["yaw"])
+		var bundle: Array[Dictionary] = WorldChunkLayoutLogic.roll_loot_bundle(
+			chunk_seed, loot_key, int(spot["tier"])
+		)
+		crate.configure(chunk_coord, loot_key, bundle, taken)
+		crate.loot_searched.connect(_on_crate_loot_searched)
+		crate.loot_emptied.connect(_on_crate_loot_emptied)
+		chunk_root.add_child(crate)
+
+
+func _on_world_chunk_unloaded(chunk_coord: Vector2i) -> void:
+	var key: String = WorldChunkGridLogic.chunk_key(chunk_coord)
+	if not _chunk_nodes.has(key):
+		return
+	var node: Node = _chunk_nodes[key] as Node
+	_chunk_nodes.erase(key)
+	_dispose_chunk_node(node)
+
+
+func _on_world_state_reset() -> void:
+	for key_var: Variant in _chunk_nodes.keys():
+		var node: Node = _chunk_nodes[key_var] as Node
+		_dispose_chunk_node(node)
+	_chunk_nodes.clear()
+
+
+func _dispose_chunk_node(node: Node) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	var parent_node: Node = node.get_parent()
+	if parent_node != null:
+		parent_node.remove_child(node)
+	node.queue_free()
+
+
+func _on_crate_loot_searched(coord: Vector2i, loot_key: StringName) -> void:
+	if _chunk_service != null:
+		_chunk_service.mark_loot_taken(coord, loot_key)
+
+
+func _on_crate_loot_emptied(coord: Vector2i, loot_key: StringName) -> void:
+	if _chunk_service != null:
+		_chunk_service.mark_loot_taken(coord, loot_key)
+
+
+func _build_ground(parent: Node3D, world_origin: Vector3, chunk_size_m: float) -> void:
+	var half: float = chunk_size_m * 0.5
+	var center := Vector3(world_origin.x + half, 0.0, world_origin.z + half)
+
+	var ground := StaticBody3D.new()
+	ground.collision_layer = 1
+	ground.collision_mask = 0
+	ground.position = center
+	parent.add_child(ground)
+
+	var col := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(chunk_size_m, 1.0, chunk_size_m)
+	col.shape = box
+	col.position = Vector3(0.0, -0.5, 0.0)
+	ground.add_child(col)
+
+	var mesh := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(chunk_size_m, chunk_size_m)
+	mesh.mesh = plane
+	mesh.material_override = _ground_mat
+	ground.add_child(mesh)
+
+
+func _build_obstacle(parent: Node3D, obs: Dictionary) -> void:
+	var size_vec: Vector3 = obs["size"] as Vector3
+	var pos: Vector3 = obs["pos"] as Vector3
+	var yaw: float = float(obs["yaw"])
+	var kind: StringName = obs["kind"] as StringName
+	var climbable: bool = bool(obs["climbable"])
+	var mat: Material = _resolve_material(obs["material_kind"] as StringName)
+
+	var body := StaticBody3D.new()
+	body.name = String(obs["id"])
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.position = pos + Vector3(0.0, size_vec.y * 0.5, 0.0)
+	body.rotation.y = yaw
+	body.add_to_group(EntityTags.GROUP_CLIMBABLE_OBSTACLE if climbable else EntityTags.GROUP_HIGH_OBSTACLE)
+	if kind != &"":
+		body.set_meta(EntityTags.META_OBSTACLE_KIND, kind)
+	parent.add_child(body)
+
+	var col := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size_vec
+	col.shape = box
+	body.add_child(col)
+
+	if kind == EntityTags.OBSTACLE_KIND_FENCE:
+		_build_fence_visuals(body, size_vec, mat)
+	else:
+		var mesh := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = size_vec
+		mesh.mesh = bm
+		mesh.material_override = mat
+		body.add_child(mesh)
+
+
+func _build_fence_visuals(body: StaticBody3D, size_vec: Vector3, post_mat: Material) -> void:
+	for post_x: float in [-size_vec.x * 0.46, 0.0, size_vec.x * 0.46]:
+		var post := MeshInstance3D.new()
+		var pm := BoxMesh.new()
+		pm.size = Vector3(0.14, size_vec.y, 0.14)
+		post.mesh = pm
+		post.position = Vector3(post_x, 0.0, 0.0)
+		post.material_override = post_mat
+		body.add_child(post)
+
+	for bar_y: float in [-size_vec.y * 0.25, size_vec.y * 0.16, size_vec.y * 0.40]:
+		var bar := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(size_vec.x, 0.09, 0.08)
+		bar.mesh = bm
+		bar.position = Vector3(0.0, bar_y, 0.0)
+		bar.material_override = _fence_rail_mat
+		body.add_child(bar)
+
+
+func _resolve_material(mat_kind: StringName) -> Material:
+	match mat_kind:
+		WorldChunkLayoutLogic.MAT_RUST:
+			return _rust_mat
+		WorldChunkLayoutLogic.MAT_WOOD:
+			return _wood_mat
+		_:
+			return _concrete_mat
