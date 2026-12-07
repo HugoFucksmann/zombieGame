@@ -182,6 +182,15 @@ func apply_knockback(zombie_id: StringName, direction: Vector3, strength: float)
 	ZombieDamageLogic.apply_knockback(rec, get_archetype(rec.archetype_id), direction, strength)
 
 
+func apply_slow(zombie_id: StringName, factor: float, duration_sec: float) -> void:
+	var rec: ZombieRecord = records.get(zombie_id, null) as ZombieRecord
+	if rec == null or rec.is_dead or duration_sec <= 0.0:
+		return
+	var clamped: float = clampf(factor, 0.15, 1.0)
+	rec.slow_factor = minf(rec.slow_factor, clamped) if rec.slow_timer > 0.0 else clamped
+	rec.slow_timer = maxf(rec.slow_timer, duration_sec)
+
+
 func apply_noise(origin: Vector3, radius: float, source_id: StringName = &"") -> int:
 	## Alerta a todos los zombis cuyo radio auditivo alcance el sonido. Devuelve cantidad alertada.
 	_refresh_environment_perception()

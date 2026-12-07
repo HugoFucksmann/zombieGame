@@ -198,7 +198,7 @@ static func step_perception(
 		var to_last_seen: Vector3 = rec.target_pos - rec.position
 		to_last_seen.y = 0.0
 		var reached_last_seen: bool = to_last_seen.length_squared() <= 1.2 * 1.2
-		if rec.alert_timer > 0.0 and not reached_last_seen and rec.target_id != &"":
+		if rec.barrier_target_id != &"" or (rec.alert_timer > 0.0 and not reached_last_seen and rec.target_id != &""):
 			ZombieTacticsLogic.ensure_role_for_target(rec, arch, rec.target_id, records, config)
 		else:
 			rec.investigate_pos = rec.target_pos

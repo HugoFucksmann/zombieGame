@@ -56,6 +56,9 @@ static func probe_forward_and_vault(
 			"extent_left": -1.0,
 			"extent_right": -1.0,
 			"hit_distance": -1.0,
+			"is_base_structure": false,
+			"structure_id": &"",
+			"hit_pos": Vector3.ZERO,
 		}
 
 	var origin_waist: Vector3 = origin_pos + Vector3(0.0, waist_y, 0.0)
@@ -80,17 +83,23 @@ static func probe_forward_and_vault(
 	var extent_left: float = -1.0
 	var extent_right: float = -1.0
 	var hit_distance: float = -1.0
+	var is_base_structure: bool = false
+	var structure_id: StringName = &""
+	var hit_pos: Vector3 = Vector3.ZERO
 
 	if center_blocked:
 		var front_pos: Vector3 = center_hit["position"] as Vector3
+		hit_pos = front_pos
 		hit_distance = Vector2(front_pos.x - origin_pos.x, front_pos.z - origin_pos.z).length()
 		var collider := center_hit.get("collider") as Node
 		if collider != null:
 			if collider.has_meta(EntityTags.META_OBSTACLE_KIND):
 				obstacle_kind = StringName(str(collider.get_meta(EntityTags.META_OBSTACLE_KIND)))
+			if collider.is_in_group(EntityTags.GROUP_BASE_STRUCTURE):
+				is_base_structure = true
+				structure_id = collider.get_meta(EntityTags.META_ENTITY_ID, &"") as StringName
 			climbable = is_climbable_collider(collider)
 		if climbable:
-			var hit_pos: Vector3 = center_hit["position"]
 			if measure_extent:
 				var extents: Vector2 = _measure_extent(space_state, center_hit, fwd, origin_waist.y, exclude_rids, env_mask)
 				extent_left = extents.x
@@ -155,6 +164,9 @@ static func probe_forward_and_vault(
 		"extent_right": extent_right,
 		# Distancia horizontal al obstáculo (m) que golpeó el rayo frontal; -1 si no hay.
 		"hit_distance": hit_distance,
+		"is_base_structure": is_base_structure,
+		"structure_id": structure_id,
+		"hit_pos": hit_pos,
 	}
 
 

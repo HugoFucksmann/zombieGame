@@ -2,11 +2,16 @@ class_name TestBase
 extends TestCaseBase
 
 
+const TEST_BASE_SAVE_DIR: String = "user://test_base_saves_tmp"
+
+
 func run() -> void:
 	_test_material_and_loot_drops()
 	_test_community_supply_consumption_and_signals()
 	_test_base_data_catalog_and_placement_rules()
 	_test_base_grid_crud_damage_repair_demolish_and_save()
+	_test_base_service_build_door_repair_demolish_and_save()
+	_test_spikes_trap_slow_and_zombie_barrier_attack()
 
 
 func _test_material_and_loot_drops() -> void:
@@ -171,16 +176,19 @@ func _test_base_data_catalog_and_placement_rules() -> void:
 	var snap_clamped: Dictionary = BasePlacementRulesLogic.snap_aim_point_to_cell(Vector3(0.0, 9.5, 0.0), Vector3.ZERO, cfg)
 	assert_eq(int(snap_clamped["level"]), 2, "high y clamps to max_level=2")
 
+	var actors_inside: Array[Vector3] = [Vector3(0.2, 0.0, 0.1)]
+	var actors_roof: Array[Vector3] = [Vector3(0.2, 2.0, 0.1)]
+	var actors_origin: Array[Vector3] = [Vector3(0.0, 0.0, 0.0)]
 	assert_true(
-		BasePlacementRulesLogic.would_overlap_actor(Vector2i.ZERO, 0, wall, [Vector3(0.2, 0.0, 0.1)], Vector3.ZERO, cfg),
+		BasePlacementRulesLogic.would_overlap_actor(Vector2i.ZERO, 0, wall, actors_inside, Vector3.ZERO, cfg),
 		"solid wall detects actor standing inside target cell"
 	)
 	assert_false(
-		BasePlacementRulesLogic.would_overlap_actor(Vector2i.ZERO, 0, wall, [Vector3(0.2, 2.0, 0.1)], Vector3.ZERO, cfg),
+		BasePlacementRulesLogic.would_overlap_actor(Vector2i.ZERO, 0, wall, actors_roof, Vector3.ZERO, cfg),
 		"actor standing on roof above level 0 does not block level 0 check"
 	)
 	assert_false(
-		BasePlacementRulesLogic.would_overlap_actor(Vector2i.ZERO, 0, spikes, [Vector3(0.0, 0.0, 0.0)], Vector3.ZERO, cfg),
+		BasePlacementRulesLogic.would_overlap_actor(Vector2i.ZERO, 0, spikes, actors_origin, Vector3.ZERO, cfg),
 		"non-blocking spikes can be placed under actors"
 	)
 
@@ -270,3 +278,234 @@ func _test_base_grid_crud_damage_repair_demolish_and_save() -> void:
 	reloaded_empty.from_dict(saved_empty)
 	assert_true(reloaded_empty.has_seeded_starter, "from_dict preserves has_seeded_starter flag")
 	assert_true(reloaded_empty.seed_starter_outpost().is_empty(), "empty post-demolition base does not re-seed on load")
+
+
+func _test_base_service_build_door_repair_demolish_and_save() -> void:
+	var base_dmg_conns: int = EventBus.get_signal_connection_list(&"damage_requested").size()
+	var base_sup_conns: int = EventBus.get_signal_connection_list(&"supply_consume_resolved").size()
+	var base_rst_conns: int = EventBus.get_signal_connection_list(&"world_state_reset").size()
+
+	var root := Node3D.new()
+	root.name = "TestBaseServiceIntRoot"
+	root.process_mode = Node.PROCESS_MODE_DISABLED
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		tree.root.add_child(root)
+
+	var prog := ProgressionService.new()
+	var comm := CommunityService.new()
+	var player := PlayerCombatController.new()
+	var base_svc := BaseService.new()
+	var save_svc := SaveService.new()
+	save_svc.repository = SaveRepositoryLogic.new(TEST_BASE_SAVE_DIR)
+	save_svc.repository.delete_slot("base_rt")
+
+	root.add_child(prog)
+	root.add_child(comm)
+	root.add_child(player)
+	root.add_child(base_svc)
+	root.add_child(save_svc)
+	comm.bind_player_node(player)
+	base_svc.bind_player_node(player)
+
+	save_svc.register_section(&"progression", Callable(prog, "export_state"), Callable(prog, "import_state"), 10)
+	save_svc.register_section(&"community", Callable(comm, "export_state"), Callable(comm, "import_state"), 20)
+	save_svc.register_section(&"player", Callable(player, "export_state"), Callable(player, "import_state"), 30)
+	save_svc.register_section(&"base", Callable(base_svc, "export_state"), Callable(base_svc, "import_state"), 45)
+
+	var stats: Dictionary = StatUpgradeLogic.roll_all_stats()
+	var c1: StringName = comm.recruit_survivor("Camila", &"survivor_01", stats, Color.WHITE)
+	prog.register_character(c1, stats)
+	comm.base_stash.grid.add_item_auto(&"mat_scrap", 100, comm.get_item_templates(), comm.id_gen)
+
+	var seeded: Array[Dictionary] = base_svc.initialize_starter_outpost()
+	assert_eq(seeded.size(), 8, "BaseService seeds 8 starter outpost structures")
+	assert_eq(base_svc.structures_3d.size(), 8, "BaseService spawns 8 BaseStructure3D nodes")
+
+	# No permite construir sobre el jugador; sí en celda libre consumiendo chatarra del baúl
+	player.global_position = Vector3.ZERO
+	var player_actors: Array[Vector3] = [player.global_position]
+	var overlap_res: Dictionary = base_svc.build_structure(&"base_wall", Vector2i.ZERO, 0, 0, c1, player_actors)
+	assert_false(bool(overlap_res["ok"]), "BaseService blocks building directly on top of player")
+
+	var build_res: Dictionary = base_svc.build_structure(&"base_wall", Vector2i(0, 3), 0, 1, c1, player_actors)
+	assert_true(bool(build_res["ok"]), "BaseService builds wall consuming scrap")
+	var built_id: StringName = (build_res["record"] as Dictionary)["id"] as StringName
+	assert_eq(comm.base_stash.grid.get_total_count(&"mat_scrap"), 94, "building base_wall consumes 6 scrap from stash")
+	assert_true(base_svc.structures_3d.has(built_id), "built wall has BaseStructure3D node")
+
+	var built_node: BaseStructure3D = base_svc.structures_3d[built_id] as BaseStructure3D
+	var wall_body: StaticBody3D = built_node.get_node_or_null("WallBody") as StaticBody3D
+	assert_true(wall_body != null and wall_body.is_in_group(EntityTags.GROUP_BASE_STRUCTURE), "wall collider carries GROUP_BASE_STRUCTURE")
+	assert_eq(wall_body.get_meta(EntityTags.META_ENTITY_ID, &""), built_id, "wall collider carries META_ENTITY_ID")
+
+	# Verificar puerta: cerrada bloquea (GROUP_BASE_STRUCTURE y colisión activa), abierta deja pasar
+	var door_rec: Dictionary = base_svc.grid.get_structure_at(Vector2i(0, -6), 0)
+	var door_id: StringName = door_rec["id"] as StringName
+	var door_node: BaseStructure3D = base_svc.structures_3d[door_id] as BaseStructure3D
+	var leaf_body: StaticBody3D = door_node.get_node("DoorHinge/DoorLeafBody") as StaticBody3D
+	var leaf_col: CollisionShape3D = leaf_body.get_child(0) as CollisionShape3D
+	assert_false(leaf_col.disabled, "closed door enables leaf collision")
+	assert_true(leaf_body.is_in_group(EntityTags.GROUP_BASE_STRUCTURE), "closed door blocks zombies via GROUP_BASE_STRUCTURE")
+
+	assert_true(base_svc.toggle_door(door_id), "BaseService toggles door open")
+	assert_true(leaf_col.disabled, "open door disables leaf collision")
+	assert_false(leaf_body.is_in_group(EntityTags.GROUP_BASE_STRUCTURE), "open door removes blocking GROUP_BASE_STRUCTURE from leaf")
+
+	# Rampa con ConvexPolygonShape3D
+	var ramp_rec: Dictionary = base_svc.grid.get_structure_at(Vector2i(2, -5), 0)
+	var ramp_node: BaseStructure3D = base_svc.structures_3d[ramp_rec["id"] as StringName] as BaseStructure3D
+	var ramp_body: StaticBody3D = ramp_node.get_node("RampBody") as StaticBody3D
+	var ramp_col: CollisionShape3D = ramp_body.get_child(0) as CollisionShape3D
+	assert_true(ramp_col.shape is ConvexPolygonShape3D, "base_ramp uses walkable ConvexPolygonShape3D")
+
+	# Daño vía EventBus.damage_requested + reparación con chatarra
+	EventBus.damage_requested.emit(built_id, 130.0, &"z_test", Vector3(0.0, 1.0, 7.5), true, &"")
+	assert_near(float(base_svc.grid.get_structure(built_id)["hp"]), 130.0, 0.01, "EventBus.damage_requested reduces structure HP")
+	var rep_res: Dictionary = base_svc.repair_structure(built_id, c1)
+	assert_true(bool(rep_res["ok"]), "repair_structure succeeds with scrap")
+	assert_near(float(base_svc.grid.get_structure(built_id)["hp"]), 260.0, 0.01, "repair_structure restores full HP")
+	assert_eq(comm.base_stash.grid.get_total_count(&"mat_scrap"), 92, "repair consumes proportional scrap")
+
+	# Demolición devuelve reembolso a mochila
+	var inv1: CharacterInventoryLogic = comm.get_inventory(c1)
+	var bp_before: int = inv1.backpack.get_total_count(&"mat_scrap")
+	var dem_res: Dictionary = base_svc.demolish_structure(built_id, c1, true)
+	assert_true(bool(dem_res["ok"]), "demolish_structure succeeds")
+	assert_false(base_svc.structures_3d.has(built_id), "demolished structure is removed from scene map")
+	assert_eq(inv1.backpack.get_total_count(&"mat_scrap"), bp_before + int(dem_res["refund"]), "demolish refund drops into player backpack")
+
+	# Ghost preview visibilidad
+	base_svc.ghost_preview.update_preview(true, base_svc.grid.get_piece(&"base_ramp"), base_svc.grid.config, Vector3(2.5, 0.0, 0.0), 1, true)
+	assert_true(base_svc.ghost_preview.visible, "BaseGhostPreview3D shows on active placement")
+	base_svc.ghost_preview.update_preview(false, null, base_svc.grid.config, Vector3.ZERO, 0, false)
+	assert_false(base_svc.ghost_preview.visible, "BaseGhostPreview3D hides when disabled")
+
+	# Guardado y carga roundtrip
+	assert_true(save_svc.save_game("base_rt"), "saves multi-module state with base section")
+	var build_extra: Dictionary = base_svc.build_structure(&"base_wall", Vector2i(0, 4), 0, 0, c1, [], true)
+	assert_true(bool(build_extra["ok"]), "builds extra wall before load")
+	assert_eq(base_svc.structures_3d.size(), 9, "9 structures before load")
+
+	assert_true(save_svc.load_game("base_rt"), "loads base section cleanly")
+	assert_eq(base_svc.structures_3d.size(), 8, "load restores exact 8 structures")
+	var restored_door: BaseStructure3D = base_svc.structures_3d[door_id] as BaseStructure3D
+	assert_true(restored_door.is_open, "load restores open door 3D state")
+
+	save_svc.repository.delete_slot("base_rt")
+	DirAccess.remove_absolute(TEST_BASE_SAVE_DIR)
+
+	if root.get_parent() != null:
+		root.get_parent().remove_child(root)
+	root.free()
+
+	assert_eq(EventBus.get_signal_connection_list(&"damage_requested").size(), base_dmg_conns, "zero leaked damage_requested connections")
+	assert_eq(EventBus.get_signal_connection_list(&"supply_consume_resolved").size(), base_sup_conns, "zero leaked supply_consume_resolved connections")
+	assert_eq(EventBus.get_signal_connection_list(&"world_state_reset").size(), base_rst_conns, "zero leaked world_state_reset connections")
+
+
+func _test_spikes_trap_slow_and_zombie_barrier_attack() -> void:
+	var base_slow_conns: int = EventBus.get_signal_connection_list(&"entity_slow_requested").size()
+	var base_dmg_conns: int = EventBus.get_signal_connection_list(&"damage_requested").size()
+
+	var root := Node3D.new()
+	root.name = "TestBaseTrapZombieRoot"
+	root.process_mode = Node.PROCESS_MODE_DISABLED
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		tree.root.add_child(root)
+
+	var player := PlayerCombatController.new()
+	var zombies := ZombieService.new()
+	var base_svc := BaseService.new()
+	root.add_child(player)
+	root.add_child(zombies)
+	root.add_child(base_svc)
+
+	var spike_res: Dictionary = base_svc.build_structure(&"base_spikes", Vector2i.ZERO, 0, 0, &"", [], true)
+	assert_true(bool(spike_res["ok"]), "places base_spikes trap")
+	var spike_id: StringName = (spike_res["record"] as Dictionary)["id"] as StringName
+
+	var z_id: StringName = zombies.spawn_zombie(&"common", Vector3(0.0, 0.0, 0.0))
+	var zrec: ZombieRecord = zombies.sim.records[z_id] as ZombieRecord
+	zrec.lod_tier = SimLod.Tier.NEAR
+	zrec.ai_state = ZombieStateMachine.AiState.CHASE
+	zrec.target_id = player.entity_id
+	zrec.target_pos = Vector3(0.0, 0.0, -10.0)
+	zrec.alert_timer = 7.0
+	zombies._near_pool.sync_with_sim(0.016, zombies.sim, zombies._all_variants)
+
+	var z_hp_before: float = zrec.hp
+	var spike_hp_before: float = float(base_svc.grid.get_structure(spike_id)["hp"])
+	base_svc.step_traps(0.05)
+
+	assert_near(zrec.hp, z_hp_before - 14.0, 0.05, "spikes deal trap_damage to zombie on contact")
+	assert_eq(zrec.target_id, player.entity_id, "spikes damage does not overwrite zombie target_id")
+	assert_near(zrec.slow_factor, 0.48, 0.01, "spikes emit entity_slow_requested applied by ZombieService")
+	assert_true(zrec.slow_timer > 0.5, "zombie receives slow duration from spikes")
+	assert_near(float(base_svc.grid.get_structure(spike_id)["hp"]), spike_hp_before - 4.0, 0.05, "spikes lose durability on hit")
+
+	# Cooldown evita tick inmediato, pero tras el intervalo vuelve a dañar
+	base_svc.step_traps(0.10)
+	assert_near(zrec.hp, z_hp_before - 14.0, 0.05, "trap cooldown prevents immediate double tick")
+	base_svc.step_traps(0.60)
+	assert_near(zrec.hp, z_hp_before - 28.0, 0.05, "spikes tick again once cooldown expires")
+
+	# Verificar que la ralentización reduce desired_velocity del zombi en CHASE
+	var arch: ZombieArchetypeData = zombies.sim.get_archetype(zrec.archetype_id)
+	ZombieAiLogic.step_zombie(
+		zrec, arch, 0.016,
+		[{"id": player.entity_id, "pos": Vector3(0.0, 0.0, -10.0), "visibility_mult": 1.0, "flashlight_on": false}],
+		false, Callable(), zombies.sim.records, zombies.sim.spatial_grid,
+		zombies.sim.aim_focuses, zombies.sim.config, zombies.sim._rng, true, Vector3.ZERO, 0.0, Callable()
+	)
+	assert_true(zrec.desired_velocity.length() <= arch.chase_speed * 0.52, "slow_factor reduces zombie chase velocity")
+
+	# Ataque zombi contra muro bloqueante cuando no tiene paso (left y right bloqueados)
+	var wall_res: Dictionary = base_svc.build_structure(&"base_wall", Vector2i(0, -2), 0, 0, &"", [], true)
+	var wall_id: StringName = (wall_res["record"] as Dictionary)["id"] as StringName
+	var wall_pos: Vector3 = base_svc.grid.cell_to_world(Vector2i(0, -2), 0)
+	zrec.position = Vector3(0.0, 0.0, -3.1)
+	zrec.target_pos = Vector3(0.0, 0.0, -9.0)
+	zrec.attack_cooldown_timer = 0.0
+	zrec.last_sensor = {
+		"center_blocked": true,
+		"left_blocked": true,
+		"right_blocked": true,
+		"is_base_structure": true,
+		"structure_id": wall_id,
+		"hit_distance": 0.9,
+		"hit_pos": wall_pos + Vector3(0.0, 0.5, 1.25),
+	}
+
+	var barrier_ev: Dictionary = ZombieAiLogic.step_zombie(
+		zrec, arch, 0.016,
+		[{"id": player.entity_id, "pos": Vector3(0.0, 0.0, -9.0), "visibility_mult": 1.0, "flashlight_on": false}],
+		false, Callable(), zombies.sim.records, zombies.sim.spatial_grid,
+		zombies.sim.aim_focuses, zombies.sim.config, zombies.sim._rng, true, Vector3.ZERO, 0.0, Callable()
+	)
+	assert_eq(zrec.ai_state, ZombieStateMachine.AiState.ATTACK, "blocked zombie enters ATTACK against blocking structure")
+	assert_eq(zrec.barrier_target_id, wall_id, "zombie targets blocking structure ID without losing target")
+	assert_true(barrier_ev.is_empty(), "attack windup starts before delivering hit")
+
+	var wall_hp_before: float = float(base_svc.grid.get_structure(wall_id)["hp"])
+	var hit_ev: Dictionary = ZombieAiLogic.step_zombie(
+		zrec, arch, 0.85,
+		[{"id": player.entity_id, "pos": Vector3(0.0, 0.0, -9.0), "visibility_mult": 1.0, "flashlight_on": false}],
+		false, Callable(), zombies.sim.records, zombies.sim.spatial_grid,
+		zombies.sim.aim_focuses, zombies.sim.config, zombies.sim._rng, true, Vector3.ZERO, 0.0, Callable()
+	)
+	assert_eq(hit_ev.get("event", &""), ZombieAiLogic.EVENT_ATTACK, "zombie completes attack swing against wall")
+	assert_eq(hit_ev.get("target_id", &""), wall_id, "attack event targets wall structure ID")
+	EventBus.damage_requested.emit(
+		hit_ev["target_id"], float(hit_ev["damage"]), hit_ev["zombie_id"], hit_ev["position"], true, &""
+	)
+	assert_true(float(base_svc.grid.get_structure(wall_id)["hp"]) < wall_hp_before, "zombie barrier attack damages blocking wall via EventBus")
+
+	if root.get_parent() != null:
+		root.get_parent().remove_child(root)
+	root.free()
+
+	assert_eq(EventBus.get_signal_connection_list(&"entity_slow_requested").size(), base_slow_conns, "zero leaked entity_slow_requested connections")
+	assert_eq(EventBus.get_signal_connection_list(&"damage_requested").size(), base_dmg_conns, "zero leaked damage_requested connections after trap+zombie test")
+

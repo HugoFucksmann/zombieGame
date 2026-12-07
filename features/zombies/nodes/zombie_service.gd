@@ -55,6 +55,7 @@ func _ready() -> void:
 		[EventBus.melee_attack_performed, _on_melee_attack_performed],
 		[EventBus.melee_outcome_triggered, _on_melee_outcome_triggered],
 		[EventBus.damage_requested, _on_damage_requested],
+		[EventBus.entity_slow_requested, _on_entity_slow_requested],
 		[EventBus.shot_fired, _on_shot_fired],
 		[EventBus.projectile_segment_stepped, _on_projectile_segment_stepped],
 		[EventBus.aim_state_changed, _on_aim_state_changed],
@@ -255,6 +256,10 @@ func _on_melee_outcome_triggered(target_id: StringName, dismembered: bool, knock
 		EventBus.entity_died.emit(target_id, arch.entity_type, rec.position)
 		if _last_melee_attacker_id != &"":
 			EventBus.kill_confirmed.emit(_last_melee_attacker_id, target_id, arch.entity_type, rec.position)
+
+
+func _on_entity_slow_requested(entity_id: StringName, slow_factor: float, duration_sec: float) -> void:
+	sim.apply_slow(entity_id, slow_factor, duration_sec)
 
 
 func _on_damage_requested(target_id: StringName, amount: float, source_id: StringName, hit_position: Vector3, is_melee: bool, weapon_id: StringName = &"") -> void:

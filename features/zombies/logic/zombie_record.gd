@@ -68,6 +68,12 @@ var vault_duration: float = 0.0
 var vault_cooldown_timer: float = 0.0
 var barrier_pressure_timer: float = 0.0
 
+# Ralentización y ataque a estructuras bloqueantes de base
+var slow_factor: float = 1.0
+var slow_timer: float = 0.0
+var barrier_target_id: StringName = &""
+var barrier_attack_pos: Vector3 = Vector3.ZERO
+
 # Lecturas efímeras del tick (no requieren persistencia)
 var last_sensor: Dictionary = {}
 var last_crowd_behind: int = 0
@@ -141,6 +147,8 @@ func to_dict() -> Dictionary:
 		"vault_duration": vault_duration,
 		"vault_cooldown_timer": vault_cooldown_timer,
 		"barrier_pressure_timer": barrier_pressure_timer,
+		"slow_factor": slow_factor,
+		"slow_timer": slow_timer,
 		"mid_accum": mid_accum,
 		"far_accum": far_accum,
 		"dead_cleanup_timer": dead_cleanup_timer,
@@ -216,6 +224,12 @@ static func from_dict(data: Dictionary) -> ZombieRecord:
 	rec.vault_duration = maxf(0.0, float(data.get("vault_duration", 0.0)))
 	rec.vault_cooldown_timer = maxf(0.0, float(data.get("vault_cooldown_timer", 0.0)))
 	rec.barrier_pressure_timer = maxf(0.0, float(data.get("barrier_pressure_timer", 0.0)))
+	rec.slow_factor = clampf(float(data.get("slow_factor", 1.0)), 0.15, 1.0)
+	rec.slow_timer = maxf(0.0, float(data.get("slow_timer", 0.0)))
+	if rec.slow_timer <= 0.0:
+		rec.slow_factor = 1.0
+	rec.barrier_target_id = &""
+	rec.barrier_attack_pos = Vector3.ZERO
 
 	# Recuperación segura si se cargó un guardado en medio de VAULTING sin trayectoria válida
 	if rec.ai_state == ZombieStateMachine.AiState.VAULTING:

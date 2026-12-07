@@ -38,6 +38,10 @@ static func step_zombie(
 		rec.attack_cooldown_timer = maxf(0.0, rec.attack_cooldown_timer - dt)
 	if rec.vault_cooldown_timer > 0.0:
 		rec.vault_cooldown_timer = maxf(0.0, rec.vault_cooldown_timer - dt)
+	if rec.slow_timer > 0.0:
+		rec.slow_timer = maxf(0.0, rec.slow_timer - dt)
+		if rec.slow_timer <= 0.0:
+			rec.slow_factor = 1.0
 
 	# Salto cinemático por presión sobre barricada baja
 	if rec.ai_state == ZombieStateMachine.AiState.VAULTING:
@@ -48,6 +52,7 @@ static func step_zombie(
 
 	# Estados incapacitados: derribo y levantarse
 	if rec.ai_state == ZombieStateMachine.AiState.KNOCKED_DOWN:
+		rec.barrier_target_id = &""
 		rec.desired_velocity = Vector3.ZERO
 		rec.state_timer -= dt
 		if rec.state_timer <= 0.0:
@@ -56,6 +61,7 @@ static func step_zombie(
 		return {}
 
 	if rec.ai_state == ZombieStateMachine.AiState.GETTING_UP:
+		rec.barrier_target_id = &""
 		rec.desired_velocity = Vector3.ZERO
 		rec.state_timer -= dt
 		if rec.state_timer <= 0.0:
@@ -65,6 +71,9 @@ static func step_zombie(
 			else:
 				rec.ai_state = ZombieStateMachine.AiState.WANDER
 		return {}
+
+	if rec.barrier_target_id != &"":
+		rec.alert_timer = maxf(rec.alert_timer, 2.5)
 
 	ZombiePerceptionLogic.step_perception(
 		rec,
@@ -77,12 +86,15 @@ static func step_zombie(
 		config,
 		env_perception
 	)
+	if not hostility_enabled:
+		rec.barrier_target_id = &""
 
 	# Detector de atasco para respaldar a los rayos ante esquinas o cuellos de botella
 	if ZombieSteeringLogic.update_stuck_detector(rec, dt, config):
 		ZombieTacticsLogic.rotate_role_on_stuck(rec, arch)
 
-	var speed_mult: float = arch.crawl_speed_mult if rec.is_dismembered else 1.0
+	var slow_mult: float = clampf(rec.slow_factor, 0.15, 1.0) if rec.slow_timer > 0.0 else 1.0
+	var speed_mult: float = (arch.crawl_speed_mult if rec.is_dismembered else 1.0) * slow_mult
 	var is_light_lod: bool = (rec.lod_tier != SimLod.Tier.NEAR)
 	var sensor: Dictionary = {} if is_light_lod else rec.last_sensor
 	var step_event: Dictionary = {}
@@ -147,6 +159,29 @@ static func _step_attack(
 	los_checker: Callable
 ) -> Dictionary:
 	rec.desired_velocity = Vector3.ZERO
+	if rec.barrier_target_id != &"":
+		var to_b: Vector3 = rec.barrier_attack_pos - rec.position
+		to_b.y = 0.0
+		if to_b.length_squared() > 0.01:
+			rec.yaw = atan2(-to_b.x, -to_b.z)
+		if rec.attack_pending:
+			rec.attack_windup_timer -= dt
+			if rec.attack_windup_timer <= 0.0:
+				rec.attack_pending = false
+				if to_b.length() <= arch.attack_range + 1.25:
+					var dmg_b: float = arch.attack_damage * (0.65 if rec.is_dismembered else 1.0)
+					return {
+						"event": EVENT_ATTACK,
+						"zombie_id": rec.zombie_id,
+						"target_id": rec.barrier_target_id,
+						"damage": dmg_b,
+						"position": rec.barrier_attack_pos,
+					}
+		elif rec.attack_cooldown_timer <= arch.attack_cooldown * 0.25:
+			rec.barrier_target_id = &""
+			rec.ai_state = ZombieStateMachine.AiState.CHASE
+		return {}
+
 	var to_t: Vector3 = rec.target_pos - rec.position
 	to_t.y = 0.0
 	if to_t.length_squared() > 0.01:
@@ -187,12 +222,30 @@ static func _step_chase(
 	to_target.y = 0.0
 	var dist: float = to_target.length()
 	if dist <= arch.attack_range and rec.attack_cooldown_timer <= 0.0 and rec.lod_tier == SimLod.Tier.NEAR:
+		rec.barrier_target_id = &""
 		rec.desired_velocity = Vector3.ZERO
 		rec.ai_state = ZombieStateMachine.AiState.ATTACK
 		rec.attack_pending = true
 		rec.attack_windup_timer = clampf(arch.attack_cooldown * 0.42, 0.48, 0.72)
 		rec.attack_cooldown_timer = arch.attack_cooldown
 		return {}
+
+	if not is_light_lod and rec.lod_tier == SimLod.Tier.NEAR and rec.attack_cooldown_timer <= 0.0:
+		if bool(sensor.get("is_base_structure", false)) and (sensor.get("structure_id", &"") as StringName) != &"":
+			var hit_dist: float = float(sensor.get("hit_distance", 99.0))
+			var both_sides_blocked: bool = bool(sensor.get("left_blocked", false)) and bool(sensor.get("right_blocked", false))
+			var stalled_front: bool = rec.stuck_timer >= 0.35 or rec.stuck_escape_timer > 0.0
+			if hit_dist <= maxf(arch.attack_range + 0.25, 1.55) and (both_sides_blocked or stalled_front):
+				var fallback_dir: Vector3 = MathUtils.flat_direction(to_target)
+				rec.barrier_target_id = sensor["structure_id"] as StringName
+				rec.barrier_attack_pos = sensor.get("hit_pos", rec.position + fallback_dir * 0.8) as Vector3
+				rec.desired_velocity = Vector3.ZERO
+				rec.ai_state = ZombieStateMachine.AiState.ATTACK
+				rec.attack_pending = true
+				rec.attack_windup_timer = clampf(arch.attack_cooldown * 0.42, 0.48, 0.72)
+				rec.attack_cooldown_timer = arch.attack_cooldown
+				rec.alert_timer = maxf(rec.alert_timer, 3.0)
+				return {}
 
 	if dist <= 0.25:
 		rec.desired_velocity = Vector3.ZERO
