@@ -306,11 +306,13 @@ func refresh_aim() -> Dictionary:
 				_collect_chest_inspect_exclude_rids()
 			)
 			_last_aim_result["area_valid"] = bool(area_chk.get("ok", false))
+			_last_aim_result["area_inspected"] = true
 			if not bool(area_chk.get("ok", false)):
 				_last_aim_result["can_build"] = false
 				_last_aim_result["reason"] = str(area_chk.get("reason", "Zona no válida para el cofre"))
 		else:
 			_last_aim_result["area_valid"] = false
+			_last_aim_result["area_inspected"] = false
 	if not manual_rot_locked and bool(_last_aim_result.get("has_target", false)):
 		rot_steps = int(_last_aim_result.get("rot_steps", rot_steps))
 	_sync_ghost_preview()
@@ -443,6 +445,7 @@ static func evaluate_aim_hit(
 		"has_target": true,
 		"can_build": can_build,
 		"area_valid": surface_valid,
+		"area_inspected": false,
 		"reason": reason,
 		"cell": cell,
 		"level": level,
@@ -566,26 +569,27 @@ func try_place_current() -> Dictionary:
 			action_feedback.emit(area_msg, true)
 			refresh_aim()
 			return {"ok": false, "reason": area_msg}
-		var vp: Viewport = get_viewport()
-		var cam: Camera3D = vp.get_camera_3d() if vp != null else null
-		if cam != null:
-			var world_3d: World3D = cam.get_world_3d()
-			var space_state_ref: PhysicsDirectSpaceState3D = world_3d.direct_space_state if world_3d != null else null
-			if space_state_ref != null:
-				var world_target: Vector3 = _last_aim_result.get("world_pos", _base_service.grid.cell_to_world(cell, level)) as Vector3
-				var live_area: Dictionary = inspect_placement_area(
-					space_state_ref,
-					world_target,
-					eff_rot,
-					piece,
-					_base_service.grid,
-					_collect_chest_inspect_exclude_rids()
-				)
-				if not bool(live_area.get("ok", false)):
-					var live_msg: String = str(live_area.get("reason", "Zona no válida para el cofre"))
-					action_feedback.emit(live_msg, true)
-					refresh_aim()
-					return {"ok": false, "reason": live_msg}
+		if bool(_last_aim_result.get("area_inspected", false)):
+			var vp: Viewport = get_viewport()
+			var cam: Camera3D = vp.get_camera_3d() if vp != null else null
+			if cam != null:
+				var world_3d: World3D = cam.get_world_3d()
+				var space_state_ref: PhysicsDirectSpaceState3D = world_3d.direct_space_state if world_3d != null else null
+				if space_state_ref != null:
+					var world_target: Vector3 = _last_aim_result.get("world_pos", _base_service.grid.cell_to_world(cell, level)) as Vector3
+					var live_area: Dictionary = inspect_placement_area(
+						space_state_ref,
+						world_target,
+						eff_rot,
+						piece,
+						_base_service.grid,
+						_collect_chest_inspect_exclude_rids()
+					)
+					if not bool(live_area.get("ok", false)):
+						var live_msg: String = str(live_area.get("reason", "Zona no válida para el cofre"))
+						action_feedback.emit(live_msg, true)
+						refresh_aim()
+						return {"ok": false, "reason": live_msg}
 	var actor_positions: Array[Vector3] = _collect_blocking_actor_positions(piece_id)
 	var actor_id: StringName = _resolve_actor_id()
 	var needs_custom_commit: bool = (
