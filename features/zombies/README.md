@@ -26,6 +26,7 @@ Simulación de zombis y hordas en 3 niveles (`SimLod.Tier`) para 200+ entidades 
   - `ZombieActor3D`: `CharacterBody3D` en pool para `NEAR` (publica `alerted` y `attacking`).
   - `ZombieClipDriver`: adaptador de reproducción de clips esqueléticos sobre `AnimationPlayer` a partir de `ZombieClipLogic`.
   - `ZombieMultiMeshRenderer`: render por lotes `MultiMeshInstance3D` para `MID`.
+  - `MutantSurfaceSetup`: acabado de materiales de los mutados (GLB de `tools/blender/build_mutant_pustule.py`): SSS y clearcoat en piel, color por vértice y brillo en granos/ojos/dientes. Se aplica al instanciar el modelo en `ZombieActor3D`.
 - `nodes/`: `ZombieService` (carga `horde_config.tres`, orquesta `ZombieNearPool`, `ZombieMultiMeshRenderer`, `ZombieBallisticsTracker`, `ZombieChunkDirectorLogic`, foco de apuntado y `export_state`/`import_state`).
 
 ## Eventos (`EventBus`)

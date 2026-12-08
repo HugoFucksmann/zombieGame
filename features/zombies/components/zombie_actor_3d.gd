@@ -210,6 +210,7 @@ func prewarm_skeletal_variant(path: String, is_tank: bool) -> bool:
 	_visual_pivot.add_child(model)
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(model, meshes)
+	MutantSurfaceSetup.apply(meshes)
 	var clips := ZombieClipDriver.new(model, is_tank)
 	clips.stop()
 	_skel_models[path] = {"model": model, "clips": clips, "meshes": meshes}

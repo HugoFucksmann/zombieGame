@@ -16,6 +16,12 @@ const BASE_MODELS: Array[Dictionary] = [
 	{"label": "Zombie Female A", "path": "res://assets/models_v3/zombies/simple_zombie_female_a_rigged.glb", "lib": "scary_zombie"},
 	{"label": "Zombie Female B", "path": "res://assets/models_v3/zombies/simple_zombie_female_b_rigged.glb", "lib": "scary_zombie"},
 	{"label": "Zombie Runner", "path": "res://assets/models_v3/zombies/simple_zombie_runner_rigged.glb", "lib": "scary_zombie"},
+	{"label": "Mutado Delgado", "path": "res://assets/models_v3/zombies/mutant_thin.glb", "lib": "scary_zombie"},
+	{"label": "Mutado Gordo", "path": "res://assets/models_v3/zombies/mutant_fat.glb", "lib": "scary_zombie"},
+	{"label": "Mutado Largo", "path": "res://assets/models_v3/zombies/mutant_long.glb", "lib": "scary_zombie"},
+	{"label": "Mutado Delgado (sin ropa)", "path": "res://assets/models_v3/zombies/mutant_thin_nude.glb", "lib": "scary_zombie"},
+	{"label": "Mutado Gordo (sin ropa)", "path": "res://assets/models_v3/zombies/mutant_fat_nude.glb", "lib": "scary_zombie"},
+	{"label": "Mutado Largo (sin ropa)", "path": "res://assets/models_v3/zombies/mutant_long_nude.glb", "lib": "scary_zombie"},
 	{"label": "Zombie Tank", "path": "res://assets/models_v3/zombies/simple_zombie_tank_rigged.glb", "lib": "creature"},
 ]
 
@@ -352,6 +358,7 @@ func _spawn_all_models() -> void:
 		if inst == null:
 			continue
 		holder.add_child(inst)
+		_fix_vertex_color_materials(inst)
 
 		var ap := AnimationPlayer.new()
 		inst.add_child(ap)
@@ -376,6 +383,13 @@ func _spawn_all_models() -> void:
 		}
 		_entries.append(entry)
 		_load_library_for_entry(entry, str(spec["lib"]), i)
+
+
+func _fix_vertex_color_materials(node: Node) -> void:
+	var meshes: Array[MeshInstance3D] = []
+	for m: Node in node.find_children("*", "MeshInstance3D", true, false):
+		meshes.append(m as MeshInstance3D)
+	MutantSurfaceSetup.apply(meshes)
 
 
 func _load_library_for_entry(entry: Dictionary, lib_name: String, default_offset: int = 0) -> void:

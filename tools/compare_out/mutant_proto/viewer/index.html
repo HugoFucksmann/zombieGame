@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Mutado común – visor 3D</title>
+<meta name="claude:search" content="Visor 3D interactivo de un personaje humanoide mutado (modelo de videojuego). Se rota, acerca y desplaza con el ratón sobre fondo oscuro. Estilo survival horror / zombi.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#15181b;color:#cfd4d8;font:13px system-ui,sans-serif;overflow:hidden}
+#c{display:block;width:100%;height:100%}#hud{position:fixed;left:12px;top:10px;line-height:1.5;pointer-events:none}
+#hud b{font-size:15px}#bar{position:fixed;right:12px;top:10px;display:flex;gap:6px}
+button{background:#2a3036;color:#cfd4d8;border:1px solid #444c54;border-radius:6px;padding:5px 10px;cursor:pointer}button:hover{background:#38414a}
+#msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%)}</style></head>
+<body><canvas id="c"></canvas>
+<div id="hud"><b>Mutado común (prototipo v6)</b><br>Arrastrar: rotar · Rueda: zoom · Clic derecho: mover<br>Colores aproximados: las texturas aún no están horneadas.</div>
+<div id="bar"><button id="wf">Malla</button><button id="rot">Auto-giro</button></div><div id="msg">Cargando…</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+const cv=document.getElementById('c'),r=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+r.setPixelRatio(devicePixelRatio);r.outputEncoding=THREE.sRGBEncoding;
+const s=new THREE.Scene();s.background=new THREE.Color(0x15181b);
+const cam=new THREE.PerspectiveCamera(35,1,.05,50);cam.position.set(0,1.1,4.2);
+const oc=new THREE.OrbitControls(cam,cv);oc.target.set(0,.9,0);oc.autoRotate=true;oc.autoRotateSpeed=1.5;
+s.add(new THREE.HemisphereLight(0xbcc8d0,0x2a2418,.7));
+const k=new THREE.DirectionalLight(0xffffff,1.1);k.position.set(-3,4,3);s.add(k);
+const rim=new THREE.DirectionalLight(0x88aacc,.7);rim.position.set(3,2,-4);s.add(rim);
+const g=new THREE.Mesh(new THREE.CircleGeometry(2,48),new THREE.MeshStandardMaterial({color:0x22272b,roughness:1}));g.rotation.x=-Math.PI/2;s.add(g);
+const tint=n=>/pants/i.test(n)?0x3a4656:/shirt/i.test(n)?0x6b5d40:0x8e9486;
+const mats=[];
+new THREE.GLTFLoader().load('mutant_common.glb',gl=>{
+  gl.scene.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.frustumCulled=false;
+    o.material=new THREE.MeshStandardMaterial({color:tint(o.name),roughness:.8,skinning:!!o.isSkinnedMesh});mats.push(o.material);}});
+  s.add(gl.scene);document.getElementById('msg').remove();
+},undefined,e=>{document.getElementById('msg').textContent='Error cargando el modelo';console.error(e)});
+function rs(){r.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',rs);rs();
+document.getElementById('wf').onclick=()=>mats.forEach(m=>m.wireframe=!m.wireframe);
+document.getElementById('rot').onclick=()=>oc.autoRotate=!oc.autoRotate;
+(function loop(){oc.update();r.render(s,cam);requestAnimationFrame(loop)})();
+</script></body></html>
