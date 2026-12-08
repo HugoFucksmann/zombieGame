@@ -749,10 +749,15 @@ func _test_controller_concurrency_reset_and_atomic_chest_edge_cases() -> void:
 	assert_eq(build_ctrl._demolish_hold_sid, w2_id, "keeps original demolish hold target w2 intact")
 	build_ctrl.step_demolish_hold(0.1, false)
 
+	var prev_cam: Camera3D = build_ctrl.get_viewport().get_camera_3d() if build_ctrl.get_viewport() != null else null
+	if prev_cam != null:
+		prev_cam.clear_current(false)
 	build_ctrl._last_aim_result = {"has_target": true, "can_build": true, "cell": Vector2i.ZERO, "level": 0, "rot_steps": 0, "world_pos": Vector3.ZERO, "target_structure_id": &"", "target_record": {}, "target_debris_id": &"", "target_debris_record": {}}
 	var no_cam_res: Dictionary = build_ctrl.refresh_aim()
 	assert_true(no_cam_res.is_empty() and build_ctrl._last_aim_result.is_empty(), "refresh_aim clears stale aim result when no camera is active")
 	assert_false(base_svc.ghost_preview.visible, "refresh_aim hides ghost preview when no camera is active")
+	if prev_cam != null:
+		prev_cam.make_current()
 
 	# 3) Rollback atómico de cofre restaura escombro previo en la celda + revalidación al completar hold
 	var spikes_id: StringName = (base_svc.build_structure(&"base_spikes", Vector2i(4, -3), 0, 0, cid, [], true)["record"] as Dictionary)["id"] as StringName
