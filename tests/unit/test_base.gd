@@ -18,6 +18,7 @@ func run() -> void:
 	_test_sandbox_arena_has_no_perimeter_barricade_ring()
 	_test_phase_b_movable_base_stash_chest()
 	_test_phase_b_hud_ownership_rollback_and_save_roundtrip()
+	_test_chest_area_inspection_and_far_portable_nav()
 
 
 func _mount_root(root_name: String) -> Node3D:
@@ -93,6 +94,7 @@ func _test_community_supply_consumption_and_signals() -> void:
 	root.add_child(comm)
 	root.add_child(player)
 	comm.bind_player_node(player)
+	comm.set_base_zone(true, Vector3.ZERO)
 
 	var stats: Dictionary = StatUpgradeLogic.roll_all_stats()
 	var c1: StringName = comm.recruit_survivor("Tomas", &"survivor_01", stats, Color.WHITE)
@@ -419,6 +421,7 @@ func _test_base_service_build_door_repair_demolish_and_save() -> void:
 	root.add_child(base_svc)
 	root.add_child(save_svc)
 	comm.bind_player_node(player)
+	comm.set_base_zone(true, Vector3.ZERO)
 	base_svc.bind_player_node(player)
 
 	save_svc.register_section(&"progression", Callable(prog, "export_state"), Callable(prog, "import_state"), 10)
@@ -444,16 +447,18 @@ func _test_base_service_build_door_repair_demolish_and_save() -> void:
 	# Muro en borde (0, 3) rot 1 consume scrap_cost actual del .tres
 	var wall_cost: int = base_svc.grid.get_piece(&"base_wall").scrap_cost
 	var build_res: Dictionary = base_svc.build_structure(&"base_wall", Vector2i(0, 3), 0, 1, c1, player_actors)
-	assert_true(bool(build_res["ok"]), "BaseService builds edge wall consuming scrap")
-	var built_id: StringName = (build_res["record"] as Dictionary)["id"] as StringName
-	assert_eq(comm.base_stash.grid.get_total_count(&"mat_scrap"), 100 - wall_cost, "building base_wall consumes scrap_cost from stash")
-	assert_true(base_svc.structures_3d.has(built_id), "built wall has BaseStructure3D node")
+	var built_ok: bool = bool(build_res.get("ok", false))
+	assert_true(built_ok, "BaseService builds edge wall consuming scrap")
+	if built_ok:
+		var built_id: StringName = (build_res["record"] as Dictionary)["id"] as StringName
+		assert_eq(comm.base_stash.grid.get_total_count(&"mat_scrap"), 100 - wall_cost, "building base_wall consumes scrap_cost from stash")
+		assert_true(base_svc.structures_3d.has(built_id), "built wall has BaseStructure3D node")
 
-	var built_node: BaseStructure3D = base_svc.structures_3d[built_id] as BaseStructure3D
-	var wall_body: StaticBody3D = built_node.get_node_or_null("WallBody") as StaticBody3D
-	assert_true(wall_body != null and wall_body.is_in_group(EntityTags.GROUP_BASE_STRUCTURE), "wall collider carries GROUP_BASE_STRUCTURE")
-	assert_eq(wall_body.get_meta(EntityTags.META_ENTITY_ID, &""), built_id, "wall collider carries META_ENTITY_ID")
-	assert_eq(wall_body.collision_layer, EntityTags.LAYER_WORLD_SOLID, "solid wall stays on LAYER_WORLD_SOLID")
+		var built_node: BaseStructure3D = base_svc.structures_3d[built_id] as BaseStructure3D
+		var wall_body: StaticBody3D = built_node.get_node_or_null("WallBody") as StaticBody3D
+		assert_true(wall_body != null and wall_body.is_in_group(EntityTags.GROUP_BASE_STRUCTURE), "wall collider carries GROUP_BASE_STRUCTURE")
+		assert_eq(wall_body.get_meta(EntityTags.META_ENTITY_ID, &""), built_id, "wall collider carries META_ENTITY_ID")
+		assert_eq(wall_body.collision_layer, EntityTags.LAYER_WORLD_SOLID, "solid wall stays on LAYER_WORLD_SOLID")
 
 	# Verificar Medio muro (0.95 m, escalable) y Reja (capa 16 pasante a balas y LOS, bloqueante a actores)
 	var half_rec: Dictionary = base_svc.grid.get_edge_structure_at(Vector2i(-1, -6), 0, 0)
@@ -488,23 +493,25 @@ func _test_base_service_build_door_repair_demolish_and_save() -> void:
 	assert_true(leaf_col.disabled, "open door disables leaf collision")
 	assert_false(leaf_body.is_in_group(EntityTags.GROUP_BASE_STRUCTURE), "open door removes blocking GROUP_BASE_STRUCTURE from leaf")
 
-	# Daño vía EventBus.damage_requested + reparación con chatarra (35% de 6 * 0.5 = 1.05 -> 2 chatarra)
-	EventBus.damage_requested.emit(built_id, 130.0, &"z_test", Vector3(0.0, 1.0, 6.0), true, &"")
-	assert_near(float(base_svc.grid.get_structure(built_id)["hp"]), 130.0, 0.01, "EventBus.damage_requested reduces structure HP")
-	var expected_rep: int = base_svc.grid.compute_repair_cost(built_id)
-	var rep_res: Dictionary = base_svc.repair_structure(built_id, c1)
-	assert_true(bool(rep_res["ok"]), "repair_structure succeeds with scrap")
-	assert_near(float(base_svc.grid.get_structure(built_id)["hp"]), 260.0, 0.01, "repair_structure restores full HP")
-	assert_eq(comm.base_stash.grid.get_total_count(&"mat_scrap"), 100 - wall_cost - expected_rep, "repair consumes proportional scrap")
+	if built_ok:
+		var built_id2: StringName = (build_res["record"] as Dictionary)["id"] as StringName
+		# Daño vía EventBus.damage_requested + reparación con chatarra (35% de 6 * 0.5 = 1.05 -> 2 chatarra)
+		EventBus.damage_requested.emit(built_id2, 130.0, &"z_test", Vector3(0.0, 1.0, 6.0), true, &"")
+		assert_near(float(base_svc.grid.get_structure(built_id2)["hp"]), 130.0, 0.01, "EventBus.damage_requested reduces structure HP")
+		var expected_rep: int = base_svc.grid.compute_repair_cost(built_id2)
+		var rep_res: Dictionary = base_svc.repair_structure(built_id2, c1)
+		assert_true(bool(rep_res["ok"]), "repair_structure succeeds with scrap")
+		assert_near(float(base_svc.grid.get_structure(built_id2)["hp"]), 260.0, 0.01, "repair_structure restores full HP")
+		assert_eq(comm.base_stash.grid.get_total_count(&"mat_scrap"), 100 - wall_cost - expected_rep, "repair consumes proportional scrap")
 
-	# Demolición destruye la estructura sin devolver materiales a mochila
-	var inv1: CharacterInventoryLogic = comm.get_inventory(c1)
-	var bp_before: int = inv1.backpack.get_total_count(&"mat_scrap")
-	var dem_res: Dictionary = base_svc.demolish_structure(built_id, &"", true)
-	assert_true(bool(dem_res["ok"]), "demolish_structure succeeds cleanly")
-	assert_eq(int(dem_res["refund"]), 0, "demolishing undamaged base_wall returns 0 scrap")
-	assert_false(base_svc.structures_3d.has(built_id), "demolished structure is removed from scene map")
-	assert_eq(inv1.backpack.get_total_count(&"mat_scrap"), bp_before, "demolishing leaves player backpack materials unchanged")
+		# Demolición destruye la estructura sin devolver materiales a mochila
+		var inv1: CharacterInventoryLogic = comm.get_inventory(c1)
+		var bp_before: int = inv1.backpack.get_total_count(&"mat_scrap")
+		var dem_res: Dictionary = base_svc.demolish_structure(built_id2, &"", true)
+		assert_true(bool(dem_res["ok"]), "demolish_structure succeeds cleanly")
+		assert_eq(int(dem_res["refund"]), 0, "demolishing undamaged base_wall returns 0 scrap")
+		assert_false(base_svc.structures_3d.has(built_id2), "demolished structure is removed from scene map")
+		assert_eq(inv1.backpack.get_total_count(&"mat_scrap"), bp_before, "demolishing leaves player backpack materials unchanged")
 
 	# Ghost preview visibilidad
 	base_svc.ghost_preview.update_preview(true, base_svc.grid.get_piece(&"base_fence"), base_svc.grid.config, Vector3(2.0, 0.0, 0.0), 1, true)
@@ -516,7 +523,7 @@ func _test_base_service_build_door_repair_demolish_and_save() -> void:
 	assert_true(save_svc.save_game("base_rt"), "saves multi-module state with base section")
 	var build_extra: Dictionary = base_svc.build_structure(&"base_wall", Vector2i(0, 4), 0, 0, c1, [], true)
 	assert_true(bool(build_extra["ok"]), "builds extra edge wall before load")
-	assert_eq(base_svc.structures_3d.size(), 9, "9 structures before load")
+	assert_eq(base_svc.structures_3d.size(), 9 if built_ok else 8, "9 structures before load")
 
 	assert_true(save_svc.load_game("base_rt"), "loads base section cleanly")
 	assert_eq(base_svc.structures_3d.size(), 8, "load restores exact 8 structures")
@@ -731,6 +738,7 @@ func _test_build_controller_aim_combat_suppression_and_hud() -> void:
 	root.add_child(build_hud)
 
 	comm.bind_player_node(player)
+	comm.set_base_zone(true, Vector3.ZERO)
 	base_svc.bind_player_node(player)
 	build_ctrl.bind_services(base_svc, player)
 	build_ctrl.active_actor_id_provider = func() -> StringName: return comm.roster.active_char_id
@@ -766,59 +774,71 @@ func _test_build_controller_aim_combat_suppression_and_hud() -> void:
 
 	# Colocar muro de borde en (0, -2) rot=0 -> borde en (0.0, 0.0, -5.0)
 	var wall_res: Dictionary = base_svc.build_structure(&"base_wall", Vector2i(0, -2), 0, 0, c1, [], false)
-	assert_true(bool(wall_res["ok"]), "places edge base_wall at (0, -2) rot=0")
-	var wall_id: StringName = (wall_res["record"] as Dictionary)["id"] as StringName
-	var wall_node: BaseStructure3D = base_svc.structures_3d[wall_id] as BaseStructure3D
-	var wall_body: StaticBody3D = wall_node.get_node("WallBody") as StaticBody3D
+	var wall_ok: bool = bool(wall_res.get("ok", false))
+	assert_true(wall_ok, "places edge base_wall at (0, -2) rot=0")
+	var wall_id: StringName = &""
+	var top_aim: Dictionary = {}
+	if wall_ok:
+		wall_id = (wall_res["record"] as Dictionary)["id"] as StringName
+		var wall_node: BaseStructure3D = base_svc.structures_3d[wall_id] as BaseStructure3D
+		var wall_body: StaticBody3D = wall_node.get_node("WallBody") as StaticBody3D
 
-	var top_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
-		true, Vector3(0.0, 2.0, -5.0), Vector3.UP, wall_body,
-		Vector3(0.0, 4.0, -1.0), Vector3(0.0, -0.5, -1.0).normalized(),
-		base_svc.grid, &"base_wall", [], 194, []
-	)
-	assert_false(bool(top_aim["can_build"]), "aiming top face of ground-level wall does not stack a second level")
-	assert_eq(top_aim["cell"], Vector2i(0, -2), "top face keeps edge cell (0, -2)")
-	assert_eq(int(top_aim["level"]), 0, "top face stays clamped at level 0")
-	assert_eq(top_aim["target_structure_id"], wall_id, "top face detects existing wall for repair/demolish")
+		top_aim = BaseBuildController.evaluate_aim_hit(
+			true, Vector3(0.0, 2.0, -5.0), Vector3.UP, wall_body,
+			Vector3(0.0, 4.0, -1.0), Vector3(0.0, -0.5, -1.0).normalized(),
+			base_svc.grid, &"base_wall", [], 194, []
+		)
+		assert_false(bool(top_aim["can_build"]), "aiming top face of ground-level wall does not stack a second level")
+		assert_eq(top_aim["cell"], Vector2i(0, -2), "top face keeps edge cell (0, -2)")
+		assert_eq(int(top_aim["level"]), 0, "top face stays clamped at level 0")
+		assert_eq(top_aim["target_structure_id"], wall_id, "top face detects existing wall for repair/demolish")
 
 	# Apuntar al marco de una puerta abierta sigue resolviendo su ID vía META_STRUCTURE_REF
 	var door_res: Dictionary = base_svc.build_structure(&"base_door", Vector2i(2, -2), 0, 0, c1, [], false)
-	var door_id: StringName = (door_res["record"] as Dictionary)["id"] as StringName
-	base_svc.toggle_door(door_id)
-	var door_node: BaseStructure3D = base_svc.structures_3d[door_id] as BaseStructure3D
-	var door_frame: StaticBody3D = door_node.get_node("DoorFrameBody") as StaticBody3D
-	var frame_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
-		true, Vector3(3.2, 1.0, -5.0), Vector3.FORWARD, door_frame,
-		Vector3(3.2, 1.5, -1.0), Vector3.FORWARD,
-		base_svc.grid, &"base_wall", [], 187, []
-	)
-	assert_eq(frame_aim["target_structure_id"], door_id, "aiming open DoorFrameBody resolves door ID via META_STRUCTURE_REF")
+	var door_ok: bool = bool(door_res.get("ok", false))
+	assert_true(door_ok, "places edge base_door at (2, -2) rot=0")
+	if door_ok:
+		var door_id: StringName = (door_res["record"] as Dictionary)["id"] as StringName
+		base_svc.toggle_door(door_id)
+		var door_node: BaseStructure3D = base_svc.structures_3d[door_id] as BaseStructure3D
+		var door_frame: StaticBody3D = door_node.get_node("DoorFrameBody") as StaticBody3D
+		var frame_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
+			true, Vector3(3.2, 1.0, -5.0), Vector3.FORWARD, door_frame,
+			Vector3(3.2, 1.5, -1.0), Vector3.FORWARD,
+			base_svc.grid, &"base_wall", [], 187, []
+		)
+		assert_eq(frame_aim["target_structure_id"], door_id, "aiming open DoorFrameBody resolves door ID via META_STRUCTURE_REF")
 
 	# Pinchos sin collider físico igual son detectados por celda en grilla 2.0 m (celda (1,-2) -> x=2.0, z=-4.0)
 	var spike_res: Dictionary = base_svc.build_structure(&"base_spikes", Vector2i(1, -2), 0, 0, c1, [], false)
-	var spike_id: StringName = (spike_res["record"] as Dictionary)["id"] as StringName
-	var spike_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
-		true, Vector3(2.0, 0.0, -4.0), Vector3.UP, null,
-		Vector3(2.0, 2.0, -2.0), Vector3(0.0, -0.5, -1.0).normalized(),
-		base_svc.grid, &"base_wall", [], 182, []
-	)
-	assert_eq(spike_aim["target_structure_id"], spike_id, "aiming ground cell with base_spikes resolves trap structure ID without collider")
+	var spike_ok: bool = bool(spike_res.get("ok", false))
+	assert_true(spike_ok, "places cell base_spikes at (1, -2)")
+	if spike_ok:
+		var spike_id: StringName = (spike_res["record"] as Dictionary)["id"] as StringName
+		var spike_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
+			true, Vector3(2.0, 0.0, -4.0), Vector3.UP, null,
+			Vector3(2.0, 2.0, -2.0), Vector3(0.0, -0.5, -1.0).normalized(),
+			base_svc.grid, &"base_wall", [], 182, []
+		)
+		assert_eq(spike_aim["target_structure_id"], spike_id, "aiming ground cell with base_spikes resolves trap structure ID without collider")
 
 	# Brasero de fuego posee FireTrapPickArea en LAYER_BALLISTIC_TRANSPARENT para puntería sin bloquear balas ni paso
 	comm.base_stash.grid.add_stackable(&"mat_alloy", 4, comm.get_item_templates(), comm.id_gen)
 	var fire_res: Dictionary = base_svc.build_structure(&"base_fire_trap", Vector2i(3, -3), 0, 0, c1, [], false)
-	assert_true(bool(fire_res["ok"]), "places base_fire_trap with alloy")
-	var fire_id: StringName = (fire_res["record"] as Dictionary)["id"] as StringName
-	var fire_node: BaseStructure3D = base_svc.structures_3d[fire_id] as BaseStructure3D
-	var fire_pick: Area3D = fire_node.get_node_or_null("FireTrapPickArea") as Area3D
-	assert_true(fire_pick != null and fire_pick.collision_layer == EntityTags.LAYER_BALLISTIC_TRANSPARENT, "fire trap spawns FireTrapPickArea on ballistic-transparent layer")
-	assert_eq(fire_pick.get_meta(EntityTags.META_STRUCTURE_REF, &""), fire_id, "FireTrapPickArea exposes META_STRUCTURE_REF")
-	var fire_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
-		true, Vector3(6.0, 0.25, -6.0), Vector3.UP, fire_pick,
-		Vector3(6.0, 2.0, -4.0), Vector3(0.0, -0.5, -1.0).normalized(),
-		base_svc.grid, &"base_wall", [], 170, []
-	)
-	assert_eq(fire_aim["target_structure_id"], fire_id, "aiming FireTrapPickArea resolves fire trap structure ID")
+	var fire_ok: bool = bool(fire_res.get("ok", false))
+	assert_true(fire_ok, "places base_fire_trap with alloy")
+	if fire_ok:
+		var fire_id: StringName = (fire_res["record"] as Dictionary)["id"] as StringName
+		var fire_node: BaseStructure3D = base_svc.structures_3d[fire_id] as BaseStructure3D
+		var fire_pick: Area3D = fire_node.get_node_or_null("FireTrapPickArea") as Area3D
+		assert_true(fire_pick != null and fire_pick.collision_layer == EntityTags.LAYER_BALLISTIC_TRANSPARENT, "fire trap spawns FireTrapPickArea on ballistic-transparent layer")
+		assert_eq(fire_pick.get_meta(EntityTags.META_STRUCTURE_REF, &""), fire_id, "FireTrapPickArea exposes META_STRUCTURE_REF")
+		var fire_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
+			true, Vector3(6.0, 0.25, -6.0), Vector3.UP, fire_pick,
+			Vector3(6.0, 2.0, -4.0), Vector3(0.0, -0.5, -1.0).normalized(),
+			base_svc.grid, &"base_wall", [], 170, []
+		)
+		assert_eq(fire_aim["target_structure_id"], fire_id, "aiming FireTrapPickArea resolves fire trap structure ID")
 
 	# Ghost preview cambia silueta minimalista para puerta, brasero y muro alto sin texto
 	base_svc.ghost_preview.update_preview(true, base_svc.grid.get_piece(&"base_door"), base_svc.grid.config, Vector3.ZERO, 0, true)
@@ -827,28 +847,29 @@ func _test_build_controller_aim_combat_suppression_and_hud() -> void:
 	assert_true(base_svc.ghost_preview.visible, "ghost preview renders high_wall with rear scaffold")
 
 	# [X] repara si está dañado; demolición canalizada requiere mantener 1.0s
-	base_svc.damage_structure(wall_id, 130.0)
-	build_ctrl._last_aim_result = top_aim
-	var rep_res: Dictionary = build_ctrl.try_repair_or_demolish(false)
-	assert_true(bool(rep_res["ok"]), "try_repair_or_demolish repairs damaged wall first")
-	assert_near(float(base_svc.grid.get_structure(wall_id)["hp"]), 260.0, 0.01, "wall repaired to full HP")
+	if wall_ok:
+		base_svc.damage_structure(wall_id, 130.0)
+		build_ctrl._last_aim_result = top_aim
+		var rep_res: Dictionary = build_ctrl.try_repair_or_demolish(false)
+		assert_true(bool(rep_res["ok"]), "try_repair_or_demolish repairs damaged wall first")
+		assert_near(float(base_svc.grid.get_structure(wall_id)["hp"]), 260.0, 0.01, "wall repaired to full HP")
 
-	build_ctrl._last_aim_result = top_aim
-	var hold_start: Dictionary = build_ctrl.try_repair_or_demolish(false, true)
-	assert_true(bool(hold_start.get("holding", false)), "channeled demolish on undamaged wall starts 1.0s hold")
-	var blocked_place: Dictionary = build_ctrl.try_place_current()
-	assert_false(bool(blocked_place["ok"]), "cannot place structure while demolish hold is active")
-	var hold_half: Dictionary = build_ctrl.step_demolish_hold(0.45, true)
-	assert_true(bool(hold_half["active"]) and not bool(hold_half["completed"]), "holding less than 1.0s does not demolish yet")
-	var hold_abort: Dictionary = build_ctrl.step_demolish_hold(0.10, false)
-	assert_true(bool(hold_abort["cancelled"]), "releasing [X] early cancels demolish hold")
-	assert_true(base_svc.grid.structures.has(wall_id), "aborted demolish preserves structure")
+		build_ctrl._last_aim_result = top_aim
+		var hold_start: Dictionary = build_ctrl.try_repair_or_demolish(false, true)
+		assert_true(bool(hold_start.get("holding", false)), "channeled demolish on undamaged wall starts 1.0s hold")
+		var blocked_place: Dictionary = build_ctrl.try_place_current()
+		assert_false(bool(blocked_place["ok"]), "cannot place structure while demolish hold is active")
+		var hold_half: Dictionary = build_ctrl.step_demolish_hold(0.45, true)
+		assert_true(bool(hold_half["active"]) and not bool(hold_half["completed"]), "holding less than 1.0s does not demolish yet")
+		var hold_abort: Dictionary = build_ctrl.step_demolish_hold(0.10, false)
+		assert_true(bool(hold_abort["cancelled"]), "releasing [X] early cancels demolish hold")
+		assert_true(base_svc.grid.structures.has(wall_id), "aborted demolish preserves structure")
 
-	build_ctrl._last_aim_result = top_aim
-	build_ctrl.try_repair_or_demolish(false, true)
-	var hold_done: Dictionary = build_ctrl.step_demolish_hold(1.05, true)
-	assert_true(bool(hold_done["completed"]), "holding [X] for 1.0s completes demolition")
-	assert_false(base_svc.grid.structures.has(wall_id), "demolished wall removed from grid after 1.0s hold")
+		build_ctrl._last_aim_result = top_aim
+		build_ctrl.try_repair_or_demolish(false, true)
+		var hold_done: Dictionary = build_ctrl.step_demolish_hold(1.05, true)
+		assert_true(bool(hold_done["completed"]), "holding [X] for 1.0s completes demolition")
+		assert_false(base_svc.grid.structures.has(wall_id), "demolished wall removed from grid after 1.0s hold")
 
 	build_ctrl.set_enabled(false)
 	assert_false(player.build_mode_active, "disabling build mode restores combat input")
@@ -898,6 +919,23 @@ func _test_sandbox_arena_has_no_perimeter_barricade_ring() -> void:
 		root.get_parent().remove_child(root)
 	root.free()
 
+	var env_root := Node3D.new()
+	env_root.name = "TestArenaEnvOnlyRoot"
+	env_root.process_mode = Node.PROCESS_MODE_DISABLED
+	if tree != null and tree.root != null:
+		tree.root.add_child(env_root)
+	SandboxArenaBuilder.setup_environment(env_root)
+	assert_true(env_root.get_node_or_null("SunLight") is DirectionalLight3D, "setup_environment creates SunLight")
+	assert_true(env_root.get_node_or_null("WorldEnvironment") is WorldEnvironment, "setup_environment creates WorldEnvironment")
+	var static_count: int = 0
+	for c: Node in env_root.get_children():
+		if c is StaticBody3D or c is CombatTargetDummy:
+			static_count += 1
+	assert_eq(static_count, 0, "setup_environment spawns zero test cover props or target dummies")
+	if env_root.get_parent() != null:
+		env_root.get_parent().remove_child(env_root)
+	env_root.free()
+
 
 func _test_phase3_interact_targeting_and_blueprint_wiring() -> void:
 	var base_loot_conns: int = EventBus.get_signal_connection_list(&"loot_pickup_requested").size()
@@ -916,6 +954,7 @@ func _test_phase3_interact_targeting_and_blueprint_wiring() -> void:
 	root.add_child(build_ctrl)
 
 	comm.bind_player_node(player)
+	comm.set_base_zone(true, Vector3.ZERO)
 	base_svc.bind_player_node(player)
 	build_ctrl.bind_services(base_svc, player)
 	build_ctrl.active_actor_id_provider = func() -> StringName: return comm.roster.active_char_id
@@ -1409,5 +1448,93 @@ func _test_phase_b_hud_ownership_rollback_and_save_roundtrip() -> void:
 	assert_eq(EventBus.get_signal_connection_list(&"supply_counts_changed").size(), base_sup_conns, "zero leaked supply_counts_changed connections")
 	assert_eq(EventBus.get_signal_connection_list(&"loot_pickup_requested").size(), base_loot_conns, "zero leaked loot_pickup_requested connections")
 	assert_eq(EventBus.get_signal_connection_list(&"world_state_reset").size(), base_rst_conns, "zero leaked world_state_reset connections")
+
+
+func _test_chest_area_inspection_and_far_portable_nav() -> void:
+	var root: Node3D = _mount_root("TestChestInspectFarNavRoot")
+	var comm := CommunityService.new()
+	var zombies := ZombieService.new()
+	var player := PlayerCombatController.new()
+	var base_svc := BaseService.new()
+	var build_ctrl := BaseBuildController.new()
+
+	root.add_child(comm)
+	root.add_child(zombies)
+	root.add_child(player)
+	root.add_child(base_svc)
+	root.add_child(build_ctrl)
+	comm.bind_player_node(player)
+	base_svc.bind_player_node(player)
+	build_ctrl.bind_services(base_svc, player)
+
+	var stats: Dictionary = StatUpgradeLogic.roll_all_stats()
+	var cid: StringName = comm.recruit_survivor("Explorador", &"survivor_01", stats, Color.WHITE)
+	comm.set_base_zone(false, Vector3.ZERO)
+	comm.grant_stash_chest_to_character(cid)
+	build_ctrl.active_actor_id_provider = func() -> StringName: return comm.roster.active_char_id
+	build_ctrl.item_owned_provider = func(item_id: StringName) -> bool:
+		return comm.has_stash_chest_in_inventory(comm.roster.active_char_id) if item_id == GameDataCatalog.BASE_STASH_CHEST_ITEM_ID else true
+	build_ctrl.custom_place_commit_handler = func(piece_id: StringName, world_pos: Vector3, _sid: StringName) -> bool:
+		return piece_id == GameDataCatalog.BASE_STASH_CHEST_ITEM_ID and comm.consume_stash_chest_from_inventory(comm.roster.active_char_id, world_pos)
+
+	build_ctrl.set_enabled(true)
+	build_ctrl.select_slot(8)
+	player.global_position = Vector3(294.0, 0.05, -200.0)
+
+	# 1) Rechaza impacto lateral (pared/obstáculo) o elevado (sobre caja/camión) al colocar el cofre
+	var wall_side_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
+		true, Vector3(300.0, 0.6, -200.0), Vector3.FORWARD, null,
+		Vector3(300.0, 1.5, -197.0), Vector3(0.0, -0.3, -1.0).normalized(),
+		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, true
+	)
+	assert_false(bool(wall_side_aim["can_build"]), "chest aim rejects vertical obstacle face")
+	assert_false(bool(wall_side_aim["area_valid"]), "chest aim marks area_valid=false on vertical face")
+
+	build_ctrl._last_aim_result = wall_side_aim
+	var side_place: Dictionary = build_ctrl.try_place_current()
+	assert_false(bool(side_place["ok"]), "try_place_current blocks chest placement when area_valid is false")
+	assert_eq(base_svc.grid.count_structures_by_piece(&"base_stash_chest"), 0, "rejected area leaves chest unplaced")
+
+	var elevated_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
+		true, Vector3(300.0, 0.70, -200.0), Vector3.UP, null,
+		Vector3(300.0, 2.0, -197.0), Vector3(0.0, -0.4, -1.0).normalized(),
+		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, true
+	)
+	assert_false(bool(elevated_aim["can_build"]), "chest aim rejects elevated top surface of obstacle/crate")
+	assert_false(bool(elevated_aim["area_valid"]), "chest aim marks area_valid=false on elevated surface")
+
+	var flat_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
+		true, Vector3(300.0, 0.0, -200.0), Vector3.UP, null,
+		Vector3(300.0, 2.0, -197.0), Vector3(0.0, -0.5, -1.0).normalized(),
+		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, true
+	)
+	assert_true(bool(flat_aim["can_build"]) and bool(flat_aim["area_valid"]), "chest aim accepts clear flat ground at far portable coordinate")
+	build_ctrl._last_aim_result = flat_aim
+	var far_place: Dictionary = build_ctrl.try_place_current()
+	assert_true(bool(far_place["ok"]), "places portable chest cleanly at (300, 0, -200)")
+
+	# 2) BaseService sincroniza nav_graph con ancla dinámica al construir lejos del origen (300, 0, -200)
+	var far_cell := Vector2i(150, -100)
+	base_svc.build_structure(&"base_wall", far_cell, 0, 0, cid, [], true)
+	base_svc.build_structure(&"base_wall", far_cell + Vector2i(-1, 0), 0, 0, cid, [], true)
+	base_svc.build_structure(&"base_wall", far_cell + Vector2i(1, 0), 0, 0, cid, [], true)
+
+	assert_true(zombies.sim.nav_graph.has_edges(), "far portable base syncs edges into ZombieSimLogic nav_graph")
+	assert_true(
+		zombies.sim.nav_graph.base_center.distance_to(Vector3(300.0, 0.0, -200.0)) <= 4.0,
+		"nav_graph centers dynamically near far portable base instead of clamping at world origin"
+	)
+	var z_outside := Vector3(300.0, 0.05, -204.0)
+	var p_inside := Vector3(300.0, 0.05, -198.0)
+	var nav_q: Dictionary = zombies.sim.nav_graph.query_navigation(z_outside, cid, p_inside)
+	assert_true(bool(nav_q["has_path"]), "far portable base nav_graph resolves path around far perimeter walls")
+	var wp: Vector3 = nav_q["waypoint"] as Vector3
+	assert_true(
+		absf(wp.x - 300.0) > 0.5 and wp.z <= -200.5,
+		"far portable base nav_graph detours laterally toward open flank around wall at x=300"
+	)
+
+	_unmount_root(root)
+
 
 

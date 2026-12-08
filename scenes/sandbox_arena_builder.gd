@@ -4,6 +4,10 @@ extends RefCounted
 ## Constructor de entorno 3D, iluminación y coberturas de prueba para escenas sandbox/dev.
 
 
+static func setup_environment(parent: Node3D) -> void:
+	_setup_sky_and_sun(parent)
+
+
 static func build(parent: Node3D, include_ground: bool = true) -> void:
 	_setup_sky_and_sun(parent)
 	if include_ground:

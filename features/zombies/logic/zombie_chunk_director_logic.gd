@@ -8,10 +8,24 @@ extends RefCounted
 ##   conservando la cuota restante para reaparecer al volver (y repuebla tras cooldown).
 
 var _chunk_states: Dictionary = {} # String ("cx,cz") -> Dictionary
+var spawn_exclusion_center: Vector3 = Vector3.ZERO
+var spawn_exclusion_radius: float = 0.0
 
 
 func reset() -> void:
 	_chunk_states.clear()
+	spawn_exclusion_center = Vector3.ZERO
+	spawn_exclusion_radius = 0.0
+
+
+func set_spawn_exclusion(center: Vector3, radius_m: float) -> void:
+	spawn_exclusion_center = center
+	spawn_exclusion_radius = maxf(0.0, radius_m)
+
+
+func clear_spawn_exclusion() -> void:
+	spawn_exclusion_center = Vector3.ZERO
+	spawn_exclusion_radius = 0.0
 
 
 static func chunk_key(coord: Vector2i) -> String:
@@ -107,6 +121,8 @@ func on_chunk_loaded(
 	var max_z: float = world_origin.z + safe_size - margin
 	var safe_r: float = maxf(0.0, sim.safe_zone_radius)
 	var safe_r_sq: float = (safe_r + 2.0) * (safe_r + 2.0) if safe_r > 0.0 else 0.0
+	var excl_r: float = maxf(0.0, spawn_exclusion_radius)
+	var excl_r_sq: float = excl_r * excl_r if excl_r > 0.0 else 0.0
 	var tank_ratio: float = clampf(cfg.chunk_tank_ratio_base + float(danger_tier) * cfg.chunk_tank_ratio_per_tier, 0.0, 0.45)
 
 	var rng := RandomNumberGenerator.new()
@@ -116,18 +132,24 @@ func on_chunk_loaded(
 	for _i: int in to_spawn:
 		var chosen_pos := Vector3.ZERO
 		var valid: bool = false
-		for _attempt: int in 8:
+		var rejected_by_safe: bool = false
+		for _attempt: int in 16:
 			var cand := Vector3(
 				rng.randf_range(min_x, max_x),
 				0.05,
 				rng.randf_range(min_z, max_z)
 			)
-			if safe_r_sq <= 0.0 or SimLod.flat_distance_sq(cand, sim.safe_zone_center) >= safe_r_sq:
+			var in_safe: bool = safe_r_sq > 0.0 and SimLod.flat_distance_sq(cand, sim.safe_zone_center) < safe_r_sq
+			var in_spawn_excl: bool = excl_r_sq > 0.0 and SimLod.flat_distance_sq(cand, spawn_exclusion_center) < excl_r_sq
+			if not in_safe and not in_spawn_excl:
 				chosen_pos = cand
 				valid = true
 				break
+			if in_safe:
+				rejected_by_safe = true
 		if not valid:
-			skipped_safe += 1
+			if rejected_by_safe:
+				skipped_safe += 1
 			continue
 
 		var is_tank: bool = rng.randf() < tank_ratio

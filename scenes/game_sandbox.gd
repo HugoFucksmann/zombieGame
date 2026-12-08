@@ -22,7 +22,7 @@ func _ready() -> void:
 	InputActions.ensure_registered()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
-	SandboxArenaBuilder.build(self, false)
+	SandboxArenaBuilder.setup_environment(self)
 
 	_progression = ProgressionService.new()
 	_progression.name = "ProgressionService"
@@ -75,14 +75,10 @@ func _ready() -> void:
 	_zombies.name = "ZombieService"
 	add_child(_zombies)
 	_zombies.set_hostility_enabled(false)
-	# Zombis visibles al frente para probar rápido común, tanque, ruido y desmembramiento
-	_zombies.spawn_zombie(&"common", Vector3(-2.5, 0.05, -23.5))
-	_zombies.spawn_zombie(&"common", Vector3(2.8, 0.05, -22.0))
-	_zombies.spawn_zombie(&"common", Vector3(0.0, 0.05, -26.0))
-	_zombies.spawn_zombie(&"tank", Vector3(4.5, 0.05, -30.0))
 
 	_world_chunks = WorldChunkService.new()
 	_world_chunks.name = "WorldChunkService"
+	_world_chunks.streaming_enabled = false
 	_world_chunks.follow_target = _player
 
 	_world_terrain = WorldChunkTerrainService.new()
@@ -203,7 +199,15 @@ func _on_main_character_confirmed(display_name: String, skin_id: StringName, rol
 	_community.grant_stash_chest_to_character(main_id)
 	_sync_base_chest_and_zone()
 	_sync_build_blueprints(main_id)
-	_zombies.set_hostility_enabled(true)
+	var spawn_pos: Vector3 = _player.global_position if _player != null else Vector3.ZERO
+	if _world_terrain != null:
+		_world_terrain.set_initial_spawn_clear_zone(spawn_pos, 16.0)
+	if _zombies != null:
+		_zombies.set_initial_spawn_exclusion(spawn_pos, 18.0)
+		_zombies.set_hostility_enabled(true)
+	if _world_chunks != null:
+		_world_chunks.streaming_enabled = true
+		_world_chunks.step_streaming_now(true)
 	_ui.on_game_started()
 
 
@@ -276,8 +280,16 @@ func _sync_base_chest_and_zone() -> void:
 func _on_load_game_completed(_slot_name: String, success: bool, _message: String) -> void:
 	if not success:
 		return
+	if _world_terrain != null:
+		_world_terrain.clear_initial_spawn_clear_zone()
+	if _zombies != null:
+		_zombies.clear_initial_spawn_exclusion()
+		_zombies.set_hostility_enabled(true)
 	_reconcile_legacy_base_chest()
 	_sync_base_chest_and_zone()
+	if _world_chunks != null:
+		_world_chunks.streaming_enabled = true
+		_world_chunks.step_streaming_now(true)
 	if _ui != null:
 		_ui.refresh_all()
 

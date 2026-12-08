@@ -322,6 +322,7 @@ func _test_channeled_repair_cancel_and_debris_salvage() -> void:
 	root.add_child(player)
 	root.add_child(base_svc)
 	comm.bind_player_node(player)
+	comm.set_base_zone(true, Vector3.ZERO)
 	base_svc.bind_player_node(player)
 
 	var stats: Dictionary = StatUpgradeLogic.roll_all_stats()
@@ -331,54 +332,62 @@ func _test_channeled_repair_cancel_and_debris_salvage() -> void:
 
 	# 1. Destrucción genera escombros reciclables sin bloquear reconstrucción
 	var w_res: Dictionary = base_svc.build_structure(&"base_wall", Vector2i(0, -1), 0, 0, c1, [], false)
-	var w_id: StringName = (w_res["record"] as Dictionary)["id"] as StringName
-	base_svc.damage_structure(w_id, 999.0, &"z1")
-	assert_eq(base_svc.grid.debris.size(), 1, "destroyed structure spawns debris")
-	assert_eq(base_svc.debris_nodes.size(), 1, "BaseService spawns 3D debris node")
+	var w_ok: bool = bool(w_res.get("ok", false))
+	assert_true(w_ok, "places base_wall with stash scrap")
+	if w_ok:
+		var w_id: StringName = (w_res["record"] as Dictionary)["id"] as StringName
+		base_svc.damage_structure(w_id, 999.0, &"z1")
+		assert_eq(base_svc.grid.debris.size(), 1, "destroyed structure spawns debris")
+		assert_eq(base_svc.debris_nodes.size(), 1, "BaseService spawns 3D debris node")
 
-	# Reconstruir encima reemplaza el escombro sin bloquear
-	var rebuild: Dictionary = base_svc.build_structure(&"base_wall", Vector2i(0, -1), 0, 0, c1, [], false)
-	assert_true(bool(rebuild.get("ok", false)), "debris does not block rebuilding on same edge")
-	assert_eq(base_svc.grid.debris.size(), 0, "rebuilding clears overlapping debris")
-	var w2_id: StringName = (rebuild["record"] as Dictionary)["id"] as StringName
+		# Reconstruir encima reemplaza el escombro sin bloquear
+		var rebuild: Dictionary = base_svc.build_structure(&"base_wall", Vector2i(0, -1), 0, 0, c1, [], false)
+		var rebuild_ok: bool = bool(rebuild.get("ok", false))
+		assert_true(rebuild_ok, "debris does not block rebuilding on same edge")
+		assert_eq(base_svc.grid.debris.size(), 0, "rebuilding clears overlapping debris")
+		if rebuild_ok:
+			var w2_id: StringName = (rebuild["record"] as Dictionary)["id"] as StringName
 
-	# Destruir de nuevo y limpiar escombros con [X] sin devolución de materiales
-	base_svc.damage_structure(w2_id, 999.0, &"z1")
-	var deb_id: StringName = base_svc.grid.debris.keys()[0] as StringName
-	var bp0: int = comm.get_inventory(c1).backpack.get_total_count(&"mat_scrap")
-	var salv: Dictionary = base_svc.salvage_debris(deb_id, c1)
-	assert_true(bool(salv.get("ok", false)) and int(salv.get("refund", -1)) == 0, "salvage_debris clears debris with 0 scrap refund")
-	assert_eq(comm.get_inventory(c1).backpack.get_total_count(&"mat_scrap"), bp0, "clearing debris leaves backpack scrap unchanged")
-	assert_eq(base_svc.debris_nodes.size(), 0, "clearing debris removes 3D debris node")
+			# Destruir de nuevo y limpiar escombros con [X] sin devolución de materiales
+			base_svc.damage_structure(w2_id, 999.0, &"z1")
+			var deb_id: StringName = base_svc.grid.debris.keys()[0] as StringName
+			var bp0: int = comm.get_inventory(c1).backpack.get_total_count(&"mat_scrap")
+			var salv: Dictionary = base_svc.salvage_debris(deb_id, c1)
+			assert_true(bool(salv.get("ok", false)) and int(salv.get("refund", -1)) == 0, "salvage_debris clears debris with 0 scrap refund")
+			assert_eq(comm.get_inventory(c1).backpack.get_total_count(&"mat_scrap"), bp0, "clearing debris leaves backpack scrap unchanged")
+			assert_eq(base_svc.debris_nodes.size(), 0, "clearing debris removes 3D debris node")
 
 	# 2. Canalización de reparación: completa en 1.6 s, cancela por movimiento y cancela por daño
 	var rw_res: Dictionary = base_svc.build_structure(&"base_wall", Vector2i(1, -1), 0, 0, c1, [], true)
-	var rw_id: StringName = (rw_res["record"] as Dictionary)["id"] as StringName
-	var w_pos: Vector3 = base_svc.grid.get_structure_world_pos(rw_res["record"] as Dictionary)
-	player.global_position = w_pos + Vector3(0.0, 0.0, 1.2)
-	base_svc.damage_structure(rw_id, 130.0, &"z1")
+	var rw_ok: bool = bool(rw_res.get("ok", false))
+	assert_true(rw_ok, "places repair-channel wall")
+	if rw_ok:
+		var rw_id: StringName = (rw_res["record"] as Dictionary)["id"] as StringName
+		var w_pos: Vector3 = base_svc.grid.get_structure_world_pos(rw_res["record"] as Dictionary)
+		player.global_position = w_pos + Vector3(0.0, 0.0, 1.2)
+		base_svc.damage_structure(rw_id, 130.0, &"z1")
 
-	var start_ok: Dictionary = base_svc.start_repair_channel(c1, rw_id, false)
-	assert_true(bool(start_ok.get("ok", false)), "starts repair channel near damaged wall")
-	base_svc._step_repair_channels(1.0)
-	assert_true(float(base_svc.grid.get_structure(rw_id)["hp"]) < 200.0, "repair does not complete before 1.6s")
-	base_svc._step_repair_channels(0.7)
-	assert_near(float(base_svc.grid.get_structure(rw_id)["hp"]), 260.0, 0.01, "repair completes after 1.6s channel")
-	assert_false(bool(base_svc.get_channel_snapshot(c1)["active"]), "channel deactivates after completion")
+		var start_ok: Dictionary = base_svc.start_repair_channel(c1, rw_id, false)
+		assert_true(bool(start_ok.get("ok", false)), "starts repair channel near damaged wall")
+		base_svc._step_repair_channels(1.0)
+		assert_true(float(base_svc.grid.get_structure(rw_id)["hp"]) < 200.0, "repair does not complete before 1.6s")
+		base_svc._step_repair_channels(0.7)
+		assert_near(float(base_svc.grid.get_structure(rw_id)["hp"]), 260.0, 0.01, "repair completes after 1.6s channel")
+		assert_false(bool(base_svc.get_channel_snapshot(c1)["active"]), "channel deactivates after completion")
 
-	# Cancelación al alejarse > 1.5 m
-	base_svc.damage_structure(rw_id, 130.0, &"z1")
-	base_svc.start_repair_channel(c1, rw_id, true)
-	player.global_position += Vector3(2.0, 0.0, 0.0)
-	base_svc._step_repair_channels(0.1)
-	assert_false(bool(base_svc.get_channel_snapshot(c1)["active"]), "moving away > 1.5m cancels repair channel")
-	assert_near(float(base_svc.grid.get_structure(rw_id)["hp"]), 130.0, 0.01, "cancelled channel leaves wall damaged")
+		# Cancelación al alejarse > 1.5 m
+		base_svc.damage_structure(rw_id, 130.0, &"z1")
+		base_svc.start_repair_channel(c1, rw_id, true)
+		player.global_position += Vector3(2.0, 0.0, 0.0)
+		base_svc._step_repair_channels(0.1)
+		assert_false(bool(base_svc.get_channel_snapshot(c1)["active"]), "moving away > 1.5m cancels repair channel")
+		assert_near(float(base_svc.grid.get_structure(rw_id)["hp"]), 130.0, 0.01, "cancelled channel leaves wall damaged")
 
-	# Cancelación al recibir golpe
-	player.global_position = w_pos + Vector3(0.0, 0.0, 1.2)
-	base_svc.start_repair_channel(c1, rw_id, true)
-	EventBus.damage_requested.emit(c1, 5.0, &"z1", player.global_position, true, &"")
-	assert_false(bool(base_svc.get_channel_snapshot(c1)["active"]), "receiving damage cancels repair channel")
+		# Cancelación al recibir golpe
+		player.global_position = w_pos + Vector3(0.0, 0.0, 1.2)
+		base_svc.start_repair_channel(c1, rw_id, true)
+		EventBus.damage_requested.emit(c1, 5.0, &"z1", player.global_position, true, &"")
+		assert_false(bool(base_svc.get_channel_snapshot(c1)["active"]), "receiving damage cancels repair channel")
 
 	_unmount_root(root)
 	assert_eq(EventBus.get_signal_connection_list(&"loot_pickup_requested").size(), base_loot_conns, "zero leaked loot_pickup_requested connections after debris test")
@@ -449,6 +458,7 @@ func _test_alloy_rollback_base_center_and_structure_pooling() -> void:
 	base_svc.bind_player_node(player)
 	base_svc.grid.base_center = Vector3(12.0, 0.0, -8.0)
 	player.global_position = Vector3(12.0, 0.0, -8.0)
+	comm.set_base_zone(true, Vector3(12.0, 0.0, -8.0))
 
 	var stats: Dictionary = StatUpgradeLogic.roll_all_stats()
 	var c1: StringName = comm.recruit_survivor("Mateo", &"survivor_01", stats, Color.WHITE)
@@ -467,12 +477,16 @@ func _test_alloy_rollback_base_center_and_structure_pooling() -> void:
 	# 2. Construcción con scrap + alloy, base_center aplicado al nodo 3D y snapshot dual en HUD
 	comm.base_stash.grid.add_stackable(&"mat_scrap", 40, comm.get_item_templates(), comm.id_gen)
 	var ok_hw: Dictionary = base_svc.build_structure(&"base_high_wall", Vector2i(1, 0), 0, 0, c1, [], false)
-	assert_true(bool(ok_hw.get("ok", false)), "builds base_high_wall consuming scrap and alloy")
-	var hw_id: StringName = (ok_hw["record"] as Dictionary)["id"] as StringName
-	var hw_node: BaseStructure3D = base_svc.structures_3d[hw_id] as BaseStructure3D
-	var expected_pos: Vector3 = base_svc.grid.get_structure_world_pos(ok_hw["record"] as Dictionary)
-	assert_true(hw_node.position.is_equal_approx(expected_pos), "BaseStructure3D uses grid.base_center offset")
-	assert_true(expected_pos.x > 10.0, "base_center shifts placed world position away from origin")
+	var hw_built_ok: bool = bool(ok_hw.get("ok", false))
+	assert_true(hw_built_ok, "builds base_high_wall consuming scrap and alloy")
+	var hw_id: StringName = &""
+	var expected_pos: Vector3 = Vector3.ZERO
+	if hw_built_ok:
+		hw_id = (ok_hw["record"] as Dictionary)["id"] as StringName
+		var hw_node: BaseStructure3D = base_svc.structures_3d[hw_id] as BaseStructure3D
+		expected_pos = base_svc.grid.get_structure_world_pos(ok_hw["record"] as Dictionary)
+		assert_true(hw_node.position.is_equal_approx(expected_pos), "BaseStructure3D uses grid.base_center offset")
+		assert_true(expected_pos.x > 10.0, "base_center shifts placed world position away from origin")
 
 	# 3. _process gating y copy-on-write de materiales entre estructuras sanas/dañadas
 	var w1_id: StringName = (base_svc.build_structure(&"base_wall", Vector2i(2, 0), 0, 0, c1, [], true)["record"] as Dictionary)["id"] as StringName
@@ -502,33 +516,34 @@ func _test_alloy_rollback_base_center_and_structure_pooling() -> void:
 	assert_true(fire_node.is_processing(), "fire trap keeps _process active for flame animation")
 
 	# 4. Snapshot HUD expone repair_costs y refunds duales
-	var build_ctrl := BaseBuildController.new()
-	root.add_child(build_ctrl)
-	build_ctrl.bind_services(base_svc, player)
-	build_ctrl.active_actor_id_provider = func() -> StringName: return c1
-	build_ctrl.scrap_count_provider = func() -> int: return comm.get_available_supply(&"mat_scrap", c1, true)
-	build_ctrl.alloy_count_provider = func() -> int: return comm.get_available_supply(&"mat_alloy", c1, true)
-	base_svc.damage_structure(hw_id, hw_piece.max_hp * 0.5, &"z1")
-	build_ctrl._last_aim_result = {
-		"has_target": true,
-		"can_build": false,
-		"reason": "",
-		"cell": Vector2i(1, 0),
-		"level": 0,
-		"rot_steps": 0,
-		"world_pos": expected_pos,
-		"target_structure_id": hw_id,
-		"target_record": base_svc.grid.get_structure(hw_id),
-		"target_debris_id": &"",
-		"target_debris_record": {},
-	}
-	var snap: Dictionary = build_ctrl.build_hud_snapshot()
-	var t_struct: Dictionary = snap.get("target_structure", {}) as Dictionary
-	var rep_costs: Dictionary = t_struct.get("repair_costs", {}) as Dictionary
-	var dem_refs: Dictionary = t_struct.get("refunds", {}) as Dictionary
-	assert_true(int(rep_costs.get("scrap", 0)) > 0 and int(rep_costs.get("alloy", 0)) > 0, "HUD snapshot exposes dual repair_costs")
-	assert_eq(int(dem_refs.get("scrap", -1)), 0, "HUD snapshot exposes 0 scrap refund on demolish")
-	assert_eq(int(dem_refs.get("alloy", -1)), 0, "HUD snapshot exposes 0 alloy refund on demolish")
+	if hw_built_ok:
+		var build_ctrl := BaseBuildController.new()
+		root.add_child(build_ctrl)
+		build_ctrl.bind_services(base_svc, player)
+		build_ctrl.active_actor_id_provider = func() -> StringName: return c1
+		build_ctrl.scrap_count_provider = func() -> int: return comm.get_available_supply(&"mat_scrap", c1, true)
+		build_ctrl.alloy_count_provider = func() -> int: return comm.get_available_supply(&"mat_alloy", c1, true)
+		base_svc.damage_structure(hw_id, hw_piece.max_hp * 0.5, &"z1")
+		build_ctrl._last_aim_result = {
+			"has_target": true,
+			"can_build": false,
+			"reason": "",
+			"cell": Vector2i(1, 0),
+			"level": 0,
+			"rot_steps": 0,
+			"world_pos": expected_pos,
+			"target_structure_id": hw_id,
+			"target_record": base_svc.grid.get_structure(hw_id),
+			"target_debris_id": &"",
+			"target_debris_record": {},
+		}
+		var snap: Dictionary = build_ctrl.build_hud_snapshot()
+		var t_struct: Dictionary = snap.get("target_structure", {}) as Dictionary
+		var rep_costs: Dictionary = t_struct.get("repair_costs", {}) as Dictionary
+		var dem_refs: Dictionary = t_struct.get("refunds", {}) as Dictionary
+		assert_true(int(rep_costs.get("scrap", 0)) > 0 and int(rep_costs.get("alloy", 0)) > 0, "HUD snapshot exposes dual repair_costs")
+		assert_eq(int(dem_refs.get("scrap", -1)), 0, "HUD snapshot exposes 0 scrap refund on demolish")
+		assert_eq(int(dem_refs.get("alloy", -1)), 0, "HUD snapshot exposes 0 alloy refund on demolish")
 
 	_unmount_root(root)
 	assert_eq(EventBus.get_signal_connection_list(&"loot_pickup_requested").size(), base_loot_conns, "zero leaked loot_pickup_requested connections after pooling test")
@@ -765,30 +780,32 @@ func _test_controller_concurrency_reset_and_atomic_chest_edge_cases() -> void:
 		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, true
 	)
 	var ok_chest: Dictionary = build_ctrl.try_place_current()
-	assert_true(bool(ok_chest.get("ok", false)), "places chest cleanly once commit handler allows")
-	var chest_sid: StringName = (ok_chest["record"] as Dictionary)["id"] as StringName
-	build_ctrl._last_aim_result = {
-		"has_target": true, "can_build": false, "reason": "", "cell": Vector2i(4, -3), "level": 0, "rot_steps": 0,
-		"world_pos": Vector3(8.0, 0.0, -6.0), "target_structure_id": chest_sid, "target_record": base_svc.grid.get_structure(chest_sid),
-		"target_debris_id": &"", "target_debris_record": {},
-	}
-	var start_pick: Dictionary = build_ctrl.try_repair_or_demolish(false, true)
-	assert_true(bool(start_pick.get("holding", false)), "starts chest pickup hold while space is available")
+	var chest_placed_ok: bool = bool(ok_chest.get("ok", false))
+	assert_true(chest_placed_ok, "places chest cleanly once commit handler allows")
+	if chest_placed_ok:
+		var chest_sid: StringName = (ok_chest["record"] as Dictionary)["id"] as StringName
+		build_ctrl._last_aim_result = {
+			"has_target": true, "can_build": false, "reason": "", "cell": Vector2i(4, -3), "level": 0, "rot_steps": 0,
+			"world_pos": Vector3(8.0, 0.0, -6.0), "target_structure_id": chest_sid, "target_record": base_svc.grid.get_structure(chest_sid),
+			"target_debris_id": &"", "target_debris_record": {},
+		}
+		var start_pick: Dictionary = build_ctrl.try_repair_or_demolish(false, true)
+		assert_true(bool(start_pick.get("holding", false)), "starts chest pickup hold while space is available")
 
-	# Llenar mochila DURANTE el hold para verificar revalidación final antes de _execute_demolish
-	var inv: CharacterInventoryLogic = comm.get_inventory(cid)
-	for ry: int in inv.backpack.unlocked_rows:
-		for rx: int in inv.backpack.columns:
-			if inv.backpack.can_place_at(Vector2i(rx, ry), Vector2i.ONE):
-				var filler := ItemInstanceLogic.new(comm.id_gen.next_id(&"fil"), &"med_bandage", 1)
-				inv.backpack.add_item(filler, tmpls, Vector2i(rx, ry))
+		# Llenar mochila DURANTE el hold para verificar revalidación final antes de _execute_demolish
+		var inv: CharacterInventoryLogic = comm.get_inventory(cid)
+		for ry: int in inv.backpack.unlocked_rows:
+			for rx: int in inv.backpack.columns:
+				if inv.backpack.can_place_at(Vector2i(rx, ry), Vector2i.ONE):
+					var filler := ItemInstanceLogic.new(comm.id_gen.next_id(&"fil"), &"med_bandage", 1)
+					inv.backpack.add_item(filler, tmpls, Vector2i(rx, ry))
 
-	var end_pick: Dictionary = build_ctrl.step_demolish_hold(BaseBuildController.DEMOLISH_HOLD_DURATION + 0.05, true)
-	assert_true(bool(end_pick.get("completed", false)), "hold timer completes after full duration")
-	var end_res: Dictionary = end_pick.get("result", {}) as Dictionary
-	assert_false(bool(end_res.get("ok", true)), "re-validation rejects chest pickup if backpack became full during hold")
-	assert_true(base_svc.grid.structures.has(chest_sid), "chest remains in world after post-hold validation failure")
-	assert_true(comm.base_placed, "base_placed remains true after post-hold validation failure")
+		var end_pick: Dictionary = build_ctrl.step_demolish_hold(BaseBuildController.DEMOLISH_HOLD_DURATION + 0.05, true)
+		assert_true(bool(end_pick.get("completed", false)), "hold timer completes after full duration")
+		var end_res: Dictionary = end_pick.get("result", {}) as Dictionary
+		assert_false(bool(end_res.get("ok", true)), "re-validation rejects chest pickup if backpack became full during hold")
+		assert_true(base_svc.grid.structures.has(chest_sid), "chest remains in world after post-hold validation failure")
+		assert_true(comm.base_placed, "base_placed remains true after post-hold validation failure")
 
 	# 4) world_state_reset cierra modo construcción en silencio sin toast de error ni caché vieja
 	build_ctrl._last_aim_result = {

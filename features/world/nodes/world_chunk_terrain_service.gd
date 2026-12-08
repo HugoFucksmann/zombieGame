@@ -12,6 +12,8 @@ var _chunk_service: WorldChunkService
 var _base_placed: bool = false
 var _base_center: Vector3 = Vector3.ZERO
 var _safe_camp_radius_m: float = 36.0
+var _initial_spawn_clear_center: Vector3 = Vector3.ZERO
+var _initial_spawn_clear_radius_m: float = 0.0
 var _chunk_nodes: Dictionary = {} # String ("cx,cz") -> Node3D
 var _chunk_crates: Dictionary = {} # String ("cx,cz") -> Array[WorldLootCrate3D]
 var _chunk_origins: Dictionary = {} # String ("cx,cz") -> Vector3
@@ -42,6 +44,16 @@ func set_safe_camp_zone(p_base_center: Vector3, p_safe_radius_m: float, p_placed
 	_base_center = p_base_center if _base_placed else Vector3.ZERO
 	if p_safe_radius_m > 0.0:
 		_safe_camp_radius_m = p_safe_radius_m
+
+
+func set_initial_spawn_clear_zone(p_center: Vector3, p_radius_m: float) -> void:
+	_initial_spawn_clear_center = p_center
+	_initial_spawn_clear_radius_m = maxf(0.0, p_radius_m)
+
+
+func clear_initial_spawn_clear_zone() -> void:
+	_initial_spawn_clear_center = Vector3.ZERO
+	_initial_spawn_clear_radius_m = 0.0
 
 
 func get_loaded_chunk_node_count() -> int:
@@ -131,7 +143,9 @@ func _on_world_chunk_loaded(
 		danger_tier,
 		chunk_seed,
 		_base_center,
-		active_safe_radius
+		active_safe_radius,
+		_initial_spawn_clear_center,
+		_initial_spawn_clear_radius_m
 	)
 
 	for obs_var: Variant in layout.get("obstacles", []):
@@ -238,6 +252,8 @@ func _on_world_state_reset() -> void:
 	_chunk_sizes.clear()
 	_base_placed = false
 	_base_center = Vector3.ZERO
+	_initial_spawn_clear_center = Vector3.ZERO
+	_initial_spawn_clear_radius_m = 0.0
 
 
 func _dispose_chunk_node(node: Node) -> void:

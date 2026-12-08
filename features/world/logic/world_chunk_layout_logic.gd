@@ -34,7 +34,9 @@ static func build_chunk_layout(
 	danger_tier: int,
 	chunk_seed: int,
 	base_center: Vector3 = Vector3.ZERO,
-	safe_camp_radius_m: float = 36.0
+	safe_camp_radius_m: float = 36.0,
+	spawn_clear_center: Vector3 = Vector3.ZERO,
+	spawn_clear_radius_m: float = 0.0
 ) -> Dictionary:
 	var safe_size: float = maxf(16.0, chunk_size_m)
 	var rng := RandomNumberGenerator.new()
@@ -50,6 +52,7 @@ static func build_chunk_layout(
 	var min_z: float = world_origin.z + edge_margin
 	var max_z: float = world_origin.z + safe_size - edge_margin
 	var safe_clear_r: float = (safe_camp_radius_m + 3.0) if safe_camp_radius_m > 0.0 else 0.0
+	var spawn_clear_r: float = maxf(0.0, spawn_clear_radius_m)
 
 	var obstacle_count: int = _obstacle_count_for_zone(zone_id, danger_tier, rng)
 	for i: int in obstacle_count:
@@ -57,10 +60,12 @@ static func build_chunk_layout(
 		var size_vec: Vector3 = spec["size"] as Vector3
 		var footprint_r: float = 0.5 * sqrt(size_vec.x * size_vec.x + size_vec.z * size_vec.z) + 1.4
 		var obs_min_base: float = (safe_clear_r + footprint_r) if safe_clear_r > 0.0 else 0.0
+		var obs_min_spawn: float = (spawn_clear_r + footprint_r) if spawn_clear_r > 0.0 else 0.0
 		var pos: Vector3 = _find_free_spot(
 			rng, min_x, max_x, min_z, max_z,
 			footprint_r, base_center, obs_min_base,
-			placed_footprints, 10
+			placed_footprints, 10,
+			spawn_clear_center, obs_min_spawn
 		)
 		if pos.y < -999.0:
 			continue
@@ -79,11 +84,13 @@ static func build_chunk_layout(
 	var loot_count: int = _loot_count_for_zone(zone_id, danger_tier, rng)
 	var loot_clear_r: float = 4.2
 	var loot_min_base: float = (safe_clear_r + 2.5) if safe_clear_r > 0.0 else 0.0
+	var loot_min_spawn: float = (spawn_clear_r + 2.5) if spawn_clear_r > 0.0 else 0.0
 	for j: int in loot_count:
 		var lpos: Vector3 = _find_free_spot(
 			rng, min_x + 1.5, max_x - 1.5, min_z + 1.5, max_z - 1.5,
 			loot_clear_r, base_center, loot_min_base,
-			placed_footprints, 12
+			placed_footprints, 12,
+			spawn_clear_center, loot_min_spawn
 		)
 		if lpos.y < -999.0:
 			continue
@@ -206,16 +213,21 @@ static func _find_free_spot(
 	base_center: Vector3,
 	min_base_dist: float,
 	placed_footprints: Array[Dictionary],
-	attempts: int
+	attempts: int,
+	extra_clear_center: Vector3 = Vector3.ZERO,
+	extra_min_dist: float = 0.0
 ) -> Vector3:
 	if min_x >= max_x or min_z >= max_z:
 		return Vector3(0.0, -1000.0, 0.0)
 	var base_r_sq: float = min_base_dist * min_base_dist
+	var extra_r_sq: float = extra_min_dist * extra_min_dist
 	for _a: int in attempts:
 		var px: float = rng.randf_range(min_x, max_x)
 		var pz: float = rng.randf_range(min_z, max_z)
 		var cand := Vector3(px, sample_ground_y(px, pz), pz)
 		if min_base_dist > 0.0 and SimLod.flat_distance_sq(cand, base_center) < base_r_sq:
+			continue
+		if extra_min_dist > 0.0 and SimLod.flat_distance_sq(cand, extra_clear_center) < extra_r_sq:
 			continue
 		var overlaps: bool = false
 		for fp: Dictionary in placed_footprints:
