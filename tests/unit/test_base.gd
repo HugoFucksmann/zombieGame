@@ -481,6 +481,7 @@ func _test_spikes_trap_slow_and_zombie_barrier_attack() -> void:
 	root.add_child(player)
 	root.add_child(zombies)
 	root.add_child(base_svc)
+	player.global_position = Vector3(0.0, 0.0, -10.0)
 
 	var spike_res: Dictionary = base_svc.build_structure(&"base_spikes", Vector2i.ZERO, 0, 0, &"", [], true)
 	assert_true(bool(spike_res["ok"]), "places base_spikes trap")

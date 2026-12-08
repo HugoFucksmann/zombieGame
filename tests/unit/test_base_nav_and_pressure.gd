@@ -135,7 +135,7 @@ func _test_max_two_attackers_and_queue_overflow() -> void:
 	var z_ids: Array[StringName] = []
 	for i: int in range(5):
 		var zid := StringName("zq_%d" % i)
-		var r: ZombieRecord = sim.spawn_zombie(&"common", zid, Vector3(-0.4 + float(i) * 0.2, 0.05, -1.65))
+		var r: ZombieRecord = sim.spawn_zombie(zid, &"common", Vector3(-0.4 + float(i) * 0.2, 0.05, -1.65))
 		r.lod_tier = SimLod.Tier.NEAR
 		r.ai_state = ZombieStateMachine.AiState.CHASE
 		r.target_id = &"p1"
@@ -147,7 +147,7 @@ func _test_max_two_attackers_and_queue_overflow() -> void:
 
 	var observer := Vector3(0.0, 0.05, -1.65)
 	var fence_damage_total: float = 0.0
-	for _step: int in range(12): # 1.2 s (< 2.0 s cross interval)
+	for _step: int in range(10): # 1.0 s (< 2.0 s cross interval, dentro del ciclo ATTACK)
 		var atks: Array[Dictionary] = sim.step_all(0.1, observer, targets)
 		for atk: Dictionary in atks:
 			if atk["target_id"] == fence_id:

@@ -291,9 +291,12 @@ static func evaluate_aim_hit(
 			if (absf(hit_normal.y) < 0.5 and target_sid != &"" and int(target_rec.get("edge_axis", -1)) >= 0)
 			else 0.12
 		)
+		var eff_rot_hint: int = rot_steps_hint
+		if eff_rot_hint < 0 and absf(hit_normal.y) >= 0.5 and target_sid != &"" and int(target_rec.get("edge_axis", -1)) >= 0:
+			eff_rot_hint = int(target_rec.get("rot_steps", -1))
 		var place_point: Vector3 = hit_pos + hit_normal * push_dist
 		var edge_snap: Dictionary = BasePlacementRulesLogic.snap_aim_point_to_edge(
-			place_point, grid.base_center, grid.config, rot_steps_hint
+			place_point, grid.base_center, grid.config, eff_rot_hint
 		)
 		cell = edge_snap["cell"] as Vector2i
 		level = int(edge_snap["level"])

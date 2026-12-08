@@ -64,9 +64,9 @@ func _test_high_wall_pressure_scaffold_melee_and_collapse() -> void:
 	var grid := BaseGridLogic.new()
 	var hw_edge_rec: Dictionary = grid.place_structure(&"base_high_wall", Vector2i(0, 0), 0, 0)
 	var hw_edge_id: StringName = hw_edge_rec["id"] as StringName
-	grid.place_structure(&"base_wall", Vector2i(0, 0), 0, 1)
-	grid.place_structure(&"base_wall", Vector2i(0, 0), 0, 2)
-	grid.place_structure(&"base_wall", Vector2i(0, 0), 0, 3)
+	grid.place_structure(&"base_high_wall", Vector2i(0, 0), 0, 1)
+	grid.place_structure(&"base_high_wall", Vector2i(0, 0), 0, 2)
+	grid.place_structure(&"base_high_wall", Vector2i(0, 0), 0, 3)
 
 	var nav := BaseNavGraphLogic.new()
 	nav.set_edges(grid.base_center, grid.config.cell_size_m, grid.config.build_radius_m, grid.export_nav_edges(0))
@@ -375,15 +375,15 @@ func _test_channeled_repair_cancel_and_debris_salvage() -> void:
 func _test_horde_proximity_intensity_and_hud() -> void:
 	var sim := ZombieSimLogic.new(12)
 	for i: int in range(4):
-		sim.spawn_zombie(&"common", StringName("hp_%d" % i), Vector3(float(i) * 1.5, 0.05, 0.0))
+		sim.spawn_zombie(StringName("hp_%d" % i), &"common", Vector3(float(i) * 1.5, 0.05, 0.0))
 	assert_near(sim.compute_horde_proximity_intensity(Vector3.ZERO), 0.0, 0.001, "fewer than 5 nearby zombies gives zero horde intensity")
 
-	sim.spawn_zombie(&"common", &"hp_4", Vector3(2.0, 0.05, 2.0))
+	sim.spawn_zombie(&"hp_4", &"common", Vector3(2.0, 0.05, 2.0))
 	var int_5: float = sim.compute_horde_proximity_intensity(Vector3.ZERO)
 	assert_true(int_5 > 0.2, "5 nearby zombies activates horde proximity pulse")
 
 	for j: int in range(5, 18):
-		sim.spawn_zombie(&"common", StringName("hp_%d" % j), Vector3(float(j % 4), 0.05, 1.0))
+		sim.spawn_zombie(StringName("hp_%d" % j), &"common", Vector3(float(j % 4), 0.05, 1.0))
 	assert_near(sim.compute_horde_proximity_intensity(Vector3.ZERO), 1.0, 0.001, "dense horde clamps proximity intensity at 1.0")
 
 	var fb := HudFeedbackLogic.new()
