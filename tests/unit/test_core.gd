@@ -12,6 +12,7 @@ func run() -> void:
 	_test_game_settings_and_clamping()
 	_test_humanoid_motion_driver()
 	_test_signal_binder()
+	_test_input_actions_registration()
 
 
 func _test_id_generator_and_persistence() -> void:
@@ -251,3 +252,24 @@ func _test_signal_binder() -> void:
 	var bound_freed: Array[Array] = SignalBinder.bind([[sig, cb]])
 	emitter.free()
 	SignalBinder.unbind(bound_freed)
+
+
+func _test_input_actions_registration() -> void:
+	InputActions.ensure_registered()
+	var expected_keys: Dictionary = {
+		InputActions.WEAPON_SLOT_9: KEY_9,
+		InputActions.TOGGLE_BUILD_MODE: KEY_B,
+		InputActions.BUILD_ROTATE: KEY_R,
+		InputActions.BUILD_DEMOLISH: KEY_X,
+	}
+	for action_var: Variant in expected_keys.keys():
+		var action_name := action_var as StringName
+		var target_key: int = int(expected_keys[action_var])
+		assert_true(InputMap.has_action(action_name), "InputMap registers action %s" % String(action_name))
+		var matched: bool = false
+		for ev: InputEvent in InputMap.action_get_events(action_name):
+			if ev is InputEventKey and int((ev as InputEventKey).physical_keycode) == target_key:
+				matched = true
+				break
+		assert_true(matched, "action %s binds expected physical key %d" % [String(action_name), target_key])
+

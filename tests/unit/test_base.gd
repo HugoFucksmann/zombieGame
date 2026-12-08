@@ -17,6 +17,7 @@ func run() -> void:
 	_test_phase3_interact_targeting_and_blueprint_wiring()
 	_test_sandbox_arena_has_no_perimeter_barricade_ring()
 	_test_phase_b_movable_base_stash_chest()
+	_test_phase_b_hud_ownership_rollback_and_save_roundtrip()
 
 
 func _test_material_and_loot_drops() -> void:
@@ -964,13 +965,13 @@ func _test_phase3_interact_targeting_and_blueprint_wiring() -> void:
 
 	# Bloqueo y desbloqueo de planos en BaseBuildController (set_unlocked_blueprints)
 	var gated_piece := BasePieceData.new()
-	gated_piece.id = &"test_gated_wall"
+	gated_piece.piece_id = &"test_gated_wall"
 	gated_piece.display_name = "Muro reforzado"
-	gated_piece.slot_type = BasePieceData.SlotType.EDGE
+	gated_piece.placement_slot = BasePieceData.PlacementSlot.EDGE
 	gated_piece.scrap_cost = 4
 	gated_piece.max_hp = 300.0
 	gated_piece.required_blueprint_id = &"reinforced_wall"
-	base_svc.grid.piece_catalog[&"test_gated_wall"] = gated_piece
+	base_svc.grid.pieces[&"test_gated_wall"] = gated_piece
 
 	build_ctrl.set_unlocked_blueprints([])
 	var locked_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
@@ -1135,4 +1136,231 @@ func _test_phase_b_movable_base_stash_chest() -> void:
 	if root.get_parent() != null:
 		root.get_parent().remove_child(root)
 	root.free()
+
+
+func _test_phase_b_hud_ownership_rollback_and_save_roundtrip() -> void:
+	var base_switch_conns: int = EventBus.get_signal_connection_list(&"character_switched").size()
+	var base_sup_conns: int = EventBus.get_signal_connection_list(&"supply_counts_changed").size()
+
+	var root := Node3D.new()
+	root.name = "TestPhaseBHudSaveRoot"
+	root.process_mode = Node.PROCESS_MODE_DISABLED
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		tree.root.add_child(root)
+
+	var prog := ProgressionService.new()
+	var comm := CommunityService.new()
+	var zombies := ZombieService.new()
+	var player := PlayerCombatController.new()
+	var base_svc := BaseService.new()
+	var chest_3d := BaseStashChest3D.new()
+	var build_ctrl := BaseBuildController.new()
+	var build_hud := BaseBuildHud.new()
+	var save_svc := SaveService.new()
+	save_svc.repository = SaveRepositoryLogic.new(TEST_BASE_SAVE_DIR)
+	save_svc.repository.delete_slot("chest_roundtrip")
+
+	root.add_child(prog)
+	root.add_child(comm)
+	root.add_child(zombies)
+	root.add_child(player)
+	root.add_child(base_svc)
+	root.add_child(chest_3d)
+	root.add_child(build_ctrl)
+	root.add_child(build_hud)
+	root.add_child(save_svc)
+
+	comm.bind_player_node(player)
+	base_svc.bind_player_node(player)
+	build_ctrl.bind_services(base_svc, player)
+
+	save_svc.register_section(&"progression", Callable(prog, "export_state"), Callable(prog, "import_state"), 10)
+	save_svc.register_section(&"community", Callable(comm, "export_state"), Callable(comm, "import_state"), 20)
+	save_svc.register_section(&"player", Callable(player, "export_state"), Callable(player, "import_state"), 30)
+	save_svc.register_section(&"zombies", Callable(zombies, "export_state"), Callable(zombies, "import_state"), 40)
+	save_svc.register_section(&"base", Callable(base_svc, "export_state"), Callable(base_svc, "import_state"), 45)
+
+	var stats: Dictionary = StatUpgradeLogic.roll_all_stats()
+	var c_lead: StringName = comm.recruit_survivor("Líder", &"survivor_01", stats, Color.WHITE)
+	var c_comp: StringName = comm.recruit_survivor("Elena", &"survivor_06", stats, Color.WHITE, &"crowbar")
+	prog.register_character(c_lead, stats)
+	prog.register_character(c_comp, stats)
+	comm.toggle_companion(c_comp)
+	comm.set_base_zone(false, Vector3.ZERO)
+	comm.grant_stash_chest_to_character(c_lead)
+	chest_3d.set_chest_active(false, Vector3.ZERO)
+	assert_false(chest_3d.visible, "chest 3D starts hidden while carried in backpack")
+	assert_true(chest_3d._col_shape != null and chest_3d._col_shape.disabled, "chest 3D disables collision while hidden")
+
+	comm.base_zone_changed.connect(func(placed: bool, bpos: Vector3) -> void:
+		zombies.sim.safe_zone_center = bpos if placed else Vector3.ZERO
+		zombies.sim.safe_zone_radius = CommunityService.BASE_ZONE_RADIUS if placed else 0.0
+		var chest_ids: Array[StringName] = base_svc.grid.find_structure_ids_by_piece(GameDataCatalog.BASE_STASH_CHEST_ITEM_ID)
+		var c_sid: StringName = chest_ids[0] if (placed and not chest_ids.is_empty()) else &""
+		chest_3d.set_chest_active(placed, bpos, c_sid, 0.0)
+	)
+	build_ctrl.build_state_updated.connect(func(snap: Dictionary) -> void: build_hud.apply_snapshot(snap))
+	build_ctrl.active_actor_id_provider = func() -> StringName: return comm.roster.active_char_id
+	build_ctrl.item_owned_provider = func(item_id: StringName) -> bool:
+		return comm.has_stash_chest_in_inventory(comm.roster.active_char_id) if item_id == GameDataCatalog.BASE_STASH_CHEST_ITEM_ID else true
+
+	var fail_commit := {"force_fail": false}
+	build_ctrl.custom_place_commit_handler = func(piece_id: StringName, world_pos: Vector3, _sid: StringName) -> bool:
+		if bool(fail_commit["force_fail"]):
+			return false
+		return piece_id == GameDataCatalog.BASE_STASH_CHEST_ITEM_ID and comm.consume_stash_chest_from_inventory(comm.roster.active_char_id, world_pos)
+	build_ctrl.custom_demolish_validator = func(_sid: StringName, piece_id: StringName) -> Dictionary:
+		if piece_id != GameDataCatalog.BASE_STASH_CHEST_ITEM_ID:
+			return {"ok": false, "reason": "No disponible"}
+		var chk: Dictionary = comm.can_pickup_stash_chest(comm.roster.active_char_id)
+		return {"ok": bool(chk.get("allowed", false)), "reason": str(chk.get("reason", ""))}
+	build_ctrl.custom_demolish_commit_handler = func(_sid: StringName, piece_id: StringName) -> Dictionary:
+		if piece_id != GameDataCatalog.BASE_STASH_CHEST_ITEM_ID:
+			return {"ok": false, "reason": "No disponible"}
+		return comm.pickup_stash_chest_to_inventory(comm.roster.active_char_id, false)
+
+	build_ctrl.set_enabled(true)
+	build_ctrl.select_slot(8)
+
+	# 1) Estado de HUD y firma cuando el personaje activo lleva el cofre y al cambiar a compañero sin cofre
+	var snap_lead: Dictionary = build_ctrl.build_hud_snapshot()
+	var card9_lead: Dictionary = (snap_lead["pieces"] as Array)[8] as Dictionary
+	assert_true(bool(card9_lead["requires_item"]) and bool(card9_lead["has_item"]) and bool(card9_lead["affordable"]), "slot 9 snapshot marks owned chest as buildable")
+	assert_eq((build_hud._card_nodes[8]["cost"] as Label).text, "EN MOCH.", "BaseBuildHud renders EN MOCH. when active character owns chest")
+
+	var sig_owned: String = BaseBuildHudLogic.build_signature(true, 8, 0, 0, 0, base_svc.grid, {}, {"active": false, "progress": 0.0}, false, {}, {&"base_stash_chest": true})
+	var sig_missing: String = BaseBuildHudLogic.build_signature(true, 8, 0, 0, 0, base_svc.grid, {}, {"active": false, "progress": 0.0}, false, {}, {&"base_stash_chest": false})
+	assert_true(sig_owned != sig_missing, "HUD signature invalidates when chest ownership changes")
+
+	player.global_position = Vector3(1.0, 0.05, 1.0)
+	comm.switch_to_character(c_comp)
+	var snap_comp: Dictionary = build_ctrl.build_hud_snapshot()
+	var card9_comp: Dictionary = (snap_comp["pieces"] as Array)[8] as Dictionary
+	assert_false(bool(card9_comp["has_item"]) or bool(card9_comp["affordable"]), "switching to companion without chest disables slot 9 affordability")
+	assert_eq((build_hud._card_nodes[8]["cost"] as Label).text, "SIN COFRE", "BaseBuildHud renders SIN COFRE when active character lacks chest")
+
+	build_ctrl._last_aim_result = BaseBuildController.evaluate_aim_hit(
+		true, Vector3(8.0, 0.0, -6.0), Vector3.UP, null,
+		Vector3(8.0, 2.0, -3.0), Vector3(0.0, -0.5, -1.0).normalized(),
+		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, false
+	)
+	assert_false(bool(build_ctrl.try_place_current()["ok"]), "rejects chest placement while switched to companion without item")
+
+	# Volver al líder
+	comm.switch_to_character(c_lead)
+	assert_eq((build_hud._card_nodes[8]["cost"] as Label).text, "EN MOCH.", "BaseBuildHud restores EN MOCH. on switching back to chest carrier")
+
+	# 2) Silueta ghost preview de cofre y rollback atómico si falla custom_place_commit_handler
+	var chest_piece: BasePieceData = base_svc.grid.get_piece(&"base_stash_chest")
+	base_svc.ghost_preview.update_preview(true, chest_piece, base_svc.grid.config, Vector3(8.0, 0.0, -6.0), 0, true)
+	assert_true(base_svc.ghost_preview.visible, "ghost preview visible for chest")
+	assert_eq(base_svc.ghost_preview._active_key, &"chest", "ghost preview uses dedicated chest silhouette")
+
+	fail_commit["force_fail"] = true
+	player.global_position = Vector3(0.0, 0.05, 0.0)
+	build_ctrl._last_aim_result = BaseBuildController.evaluate_aim_hit(
+		true, Vector3(8.0, 0.0, -6.0), Vector3.UP, null,
+		Vector3(8.0, 2.0, -3.0), Vector3(0.0, -0.5, -1.0).normalized(),
+		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, true
+	)
+	var rollback_res: Dictionary = build_ctrl.try_place_current()
+	assert_false(bool(rollback_res["ok"]), "try_place_current fails cleanly if custom_place_commit_handler rejects")
+	assert_eq(base_svc.grid.count_structures_by_piece(&"base_stash_chest"), 0, "failed commit rolls back chest from BaseGridLogic")
+	assert_eq(base_svc.structures_3d.size(), 0, "failed commit leaves zero chest BaseStructure3D nodes")
+	fail_commit["force_fail"] = false
+
+	# 3) SaveService roundtrip con cofre sin colocar
+	zombies.sim.safe_zone_center = Vector3.ZERO
+	zombies.sim.safe_zone_radius = 0.0
+	assert_true(save_svc.save_game("chest_roundtrip"), "saves game with unplaced chest in backpack")
+	assert_true(save_svc.load_game("chest_roundtrip"), "loads game with unplaced chest")
+	assert_false(comm.base_placed, "loaded unplaced save keeps base_placed = false")
+	assert_near(zombies.sim.safe_zone_radius, 0.0, 0.001, "loaded unplaced save keeps zombie safe_zone_radius = 0")
+	assert_true(comm.has_stash_chest_in_inventory(c_lead), "loaded unplaced save keeps chest item in leader backpack")
+
+	# 4) Colocar cofre -> sin malla duplicada en BaseStructure3D, bloquea celda, activa COLOCADO + colisión + safe_zone_radius
+	build_ctrl._last_aim_result = BaseBuildController.evaluate_aim_hit(
+		true, Vector3(8.0, 0.0, -6.0), Vector3.UP, null,
+		Vector3(8.0, 2.0, -3.0), Vector3(0.0, -0.5, -1.0).normalized(),
+		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, true
+	)
+	var place_ok: Dictionary = build_ctrl.try_place_current()
+	assert_true(bool(place_ok["ok"]), "places chest at (4, -3)")
+	var chest_sid: StringName = (place_ok["record"] as Dictionary)["id"] as StringName
+	var chest_struct_node: BaseStructure3D = base_svc.structures_3d[chest_sid] as BaseStructure3D
+	assert_eq(chest_struct_node.get_child_count(), 0, "BaseStructure3D omits duplicate mesh/collider for chest")
+	assert_false(bool(base_svc.grid.can_place(&"base_spikes", Vector2i(4, -3), 0)["ok"]), "chest occupies ground cell preventing overlapping trap")
+	assert_false(chest_3d._col_shape.disabled, "BaseStashChest3D enables collision after placement")
+	assert_near(zombies.sim.safe_zone_radius, CommunityService.BASE_ZONE_RADIUS, 0.01, "placing chest activates zombie safe_zone_radius")
+	assert_near(zombies.sim.safe_zone_center.x, 8.0, 0.05, "placing chest syncs zombie safe_zone_center X")
+	assert_eq((build_hud._card_nodes[8]["cost"] as Label).text, "COLOCADO", "BaseBuildHud updates slot 9 to COLOCADO once placed")
+
+	# 5) Prompts del HUD al apuntar y recoger + bloqueo por falta de espacio 2x3 con baúl vacío
+	build_ctrl._last_aim_result = {
+		"has_target": true,
+		"can_build": false,
+		"reason": "Solo se puede colocar 1",
+		"cell": Vector2i(4, -3),
+		"level": 0,
+		"rot_steps": 0,
+		"world_pos": Vector3(8.0, 0.0, -6.0),
+		"target_structure_id": chest_sid,
+		"target_record": base_svc.grid.get_structure(chest_sid),
+		"target_debris_id": &"",
+		"target_debris_record": {},
+	}
+	var aim_snap: Dictionary = build_ctrl.build_hud_snapshot()
+	var tgt_info: Dictionary = aim_snap["target_structure"] as Dictionary
+	assert_true(bool(tgt_info.get("pickup_on_demolish", false)) and bool(tgt_info.get("indestructible", false)), "HUD target snapshot exposes pickup_on_demolish & indestructible")
+	build_hud.apply_snapshot(aim_snap)
+	assert_true(build_hud._status_label.text.contains("Mantener [X] Recoger"), "status strip prompts Mantener [X] Recoger on placed chest")
+
+	# Llenar mochila de c_lead para impedir 2x3 aun con base_stash vacío
+	var lead_inv: CharacterInventoryLogic = comm.get_inventory(c_lead)
+	var tmpls: Dictionary = comm.get_item_templates()
+	var filler_ids: Array[StringName] = []
+	for ry: int in lead_inv.backpack.unlocked_rows:
+		for rx: int in lead_inv.backpack.columns:
+			if lead_inv.backpack.can_place_at(Vector2i(rx, ry), Vector2i.ONE):
+				var fi := ItemInstanceLogic.new(comm.id_gen.next_id(&"blk"), &"med_bandage", 1)
+				if lead_inv.backpack.add_item(fi, tmpls, Vector2i(rx, ry)):
+					filler_ids.append(fi.instance_id)
+	var no_space_pick: Dictionary = build_ctrl.try_repair_or_demolish(false, true)
+	assert_false(bool(no_space_pick.get("ok", true)) or bool(no_space_pick.get("holding", false)), "blocks [X] pickup when backpack lacks 2x3 space even if stash is empty")
+	for fid: StringName in filler_ids:
+		lead_inv.backpack.remove_item(fid, tmpls)
+
+	# Iniciar hold de recogida -> status strip muestra Recogiendo...
+	var pick_hold: Dictionary = build_ctrl.try_repair_or_demolish(false, true)
+	assert_true(bool(pick_hold.get("holding", false)), "starts chest pickup hold once backpack has 2x3 space")
+	assert_true(build_hud._status_label.text.contains("Recogiendo..."), "status strip shows Recogiendo... during chest pickup hold")
+	build_ctrl.step_demolish_hold(0.1, false)
+
+	# 6) SaveService roundtrip con cofre colocado y reconciliación de guardado legado sin estructura de cofre
+	assert_true(save_svc.save_game("chest_roundtrip"), "saves game with placed chest")
+	assert_true(save_svc.load_game("chest_roundtrip"), "loads game with placed chest")
+	assert_true(comm.base_placed, "loaded placed save restores base_placed = true")
+	assert_eq(base_svc.grid.count_structures_by_piece(&"base_stash_chest"), 1, "loaded placed save preserves chest structure in BaseService")
+	assert_near(zombies.sim.safe_zone_radius, CommunityService.BASE_ZONE_RADIUS, 0.01, "loaded placed save preserves zombie safe_zone_radius")
+
+	# Simular guardado legado: base_placed=true en Vector3.ZERO sin registro base_stash_chest en BaseGridLogic
+	var loaded_chest_ids: Array[StringName] = base_svc.grid.find_structure_ids_by_piece(GameDataCatalog.BASE_STASH_CHEST_ITEM_ID)
+	base_svc.demolish_structure(loaded_chest_ids[0], c_lead, false)
+	comm.set_base_zone(true, Vector3.ZERO, false)
+	assert_eq(base_svc.grid.count_structures_by_piece(&"base_stash_chest"), 0, "legacy setup starts with base_placed=true and 0 chest records")
+	var legacy_res: Dictionary = base_svc.build_structure(GameDataCatalog.BASE_STASH_CHEST_ITEM_ID, Vector2i.ZERO, 0, 0, &"", [], true)
+	assert_true(bool(legacy_res["ok"]), "legacy reconciliation places missing chest structure freely")
+	assert_eq(base_svc.grid.count_structures_by_piece(&"base_stash_chest"), 1, "legacy save holds exactly 1 chest after reconciliation")
+
+	save_svc.repository.delete_slot("chest_roundtrip")
+	DirAccess.remove_absolute(TEST_BASE_SAVE_DIR)
+
+	if root.get_parent() != null:
+		root.get_parent().remove_child(root)
+	root.free()
+
+	assert_eq(EventBus.get_signal_connection_list(&"character_switched").size(), base_switch_conns, "zero leaked character_switched connections")
+	assert_eq(EventBus.get_signal_connection_list(&"supply_counts_changed").size(), base_sup_conns, "zero leaked supply_counts_changed connections")
+
 
