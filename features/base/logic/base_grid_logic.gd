@@ -62,8 +62,21 @@ func get_structure_world_pos(rec: Dictionary) -> Vector3:
 
 
 func is_within_build_radius(world_pos: Vector3) -> bool:
+	if config == null or not config.enforce_build_radius or config.build_radius_m <= 0.0:
+		return true
 	var radius: float = maxf(1.0, config.build_radius_m)
 	return SimLod.flat_distance_sq(world_pos, base_center) <= radius * radius + 0.001
+
+
+func compute_nav_sync_radius() -> float:
+	var max_dist: float = config.build_radius_m if config != null else 26.0
+	for sid_var: Variant in structures.keys():
+		var rec: Dictionary = structures[sid_var] as Dictionary
+		var pos: Vector3 = get_structure_world_pos(rec)
+		var dist: float = sqrt(SimLod.flat_distance_sq(pos, base_center)) + 4.0
+		if dist > max_dist:
+			max_dist = dist
+	return max_dist
 
 
 func can_place(
@@ -79,7 +92,12 @@ func can_place(
 	if not BasePlacementRulesLogic.is_blueprint_unlocked(piece, unlocked_blueprints):
 		return {"ok": false, "reason": "Plano bloqueado"}
 	if level < 0 or level > config.max_level:
-		return {"ok": false, "reason": "Nivel fuera de rango (0..%d)" % config.max_level}
+		var lvl_reason: String = (
+			"Solo se puede construir al nivel del suelo"
+			if config.max_level == 0
+			else "Nivel fuera de rango (0..%d)" % config.max_level
+		)
+		return {"ok": false, "reason": lvl_reason}
 	if structures.size() >= maxi(1, config.max_structure_count):
 		return {"ok": false, "reason": "Límite técnico de piezas alcanzado (%d)" % config.max_structure_count}
 
@@ -379,8 +397,9 @@ func compute_demolish_refunds(structure_id: StringName) -> Dictionary:
 	if piece == null or (piece.scrap_cost <= 0 and piece.advanced_cost <= 0):
 		return {"scrap": 0, "alloy": 0}
 	var hp_ratio: float = clampf(float(rec["hp"]) / maxf(1.0, float(rec["max_hp"])), 0.0, 1.0)
-	var scrap_r: int = maxi(1, int(floorf(float(piece.scrap_cost) * config.demolish_refund_ratio * hp_ratio))) if piece.scrap_cost > 0 else 0
-	var alloy_r: int = int(floorf(float(piece.advanced_cost) * config.demolish_refund_ratio * hp_ratio)) if piece.advanced_cost > 0 else 0
+	var ratio: float = clampf(config.demolish_refund_ratio, 0.0, 1.0)
+	var scrap_r: int = int(floorf(float(piece.scrap_cost) * ratio * hp_ratio + 0.0001)) if piece.scrap_cost > 0 else 0
+	var alloy_r: int = int(floorf(float(piece.advanced_cost) * ratio * hp_ratio + 0.0001)) if piece.advanced_cost > 0 else 0
 	return {"scrap": scrap_r, "alloy": alloy_r}
 
 

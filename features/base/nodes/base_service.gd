@@ -99,7 +99,7 @@ func execute_command(
 	unlocked_blueprints: Array = []
 ) -> Dictionary:
 	var action := StringName(str(cmd.get("action", "")))
-	var actor_id := StringName(str(cmd.get("actor_id", "")))
+	var actor_id: StringName = _resolve_actor_id(cmd)
 
 	if action == &"toggle_scaffold":
 		var sid := StringName(str(cmd.get("structure_id", "")))
@@ -169,19 +169,20 @@ func start_repair_channel(
 	structure_id: StringName,
 	free_cost: bool = false
 ) -> Dictionary:
-	if actor_id == &"" or structure_id == &"":
+	var eff_actor_id: StringName = actor_id if actor_id != &"" else _resolve_actor_id()
+	if eff_actor_id == &"" or structure_id == &"":
 		return {"ok": false, "reason": "Actor o estructura inválida"}
 	var check: Dictionary = grid.validate_command({"action": &"repair", "structure_id": structure_id})
 	if not bool(check["ok"]):
 		return {"ok": false, "reason": str(check.get("reason", "No requiere reparación"))}
 
-	var actor_node: Node3D = _find_actor_node(actor_id)
+	var actor_node: Node3D = _find_actor_node(eff_actor_id)
 	var s_pos: Vector3 = grid.get_structure_world_pos(grid.get_structure(structure_id))
 	var start_pos: Vector3 = actor_node.global_position if actor_node != null else s_pos
 	if actor_node != null and SimLod.flat_distance(start_pos, s_pos) > REPAIR_MAX_TARGET_DIST:
 		return {"ok": false, "reason": "Acercate más para reparar"}
 
-	_repair_channels.start_channel(actor_id, structure_id, start_pos, free_cost, REPAIR_CHANNEL_DURATION)
+	_repair_channels.start_channel(eff_actor_id, structure_id, start_pos, free_cost, REPAIR_CHANNEL_DURATION)
 	return {"ok": true, "duration": REPAIR_CHANNEL_DURATION, "costs": check.get("costs", {})}
 
 
@@ -525,6 +526,17 @@ func _set_highlighted_interact(struct_id: StringName, kind: StringName) -> void:
 					cur_node.set_prompt_visible(true, "[E] Subir al andamio")
 
 
+func _resolve_actor_id(cmd: Dictionary = {}) -> StringName:
+	var explicit_id := StringName(str(cmd.get("actor_id", "")))
+	if explicit_id != &"":
+		return explicit_id
+	if _player_node != null and is_instance_valid(_player_node):
+		var meta_id := _player_node.get_meta(EntityTags.META_ENTITY_ID, &"") as StringName
+		if meta_id != &"":
+			return meta_id
+	return &""
+
+
 func _find_actor_node(actor_id: StringName) -> Node3D:
 	if actor_id == &"":
 		return null
@@ -616,16 +628,17 @@ func _on_world_state_reset() -> void:
 
 
 func _sync_nav_graph() -> void:
+	var sync_radius: float = grid.compute_nav_sync_radius()
 	EventBus.base_nav_edges_synced.emit(
 		grid.base_center,
 		grid.config.cell_size_m,
-		grid.config.build_radius_m,
+		sync_radius,
 		grid.export_nav_edges(0)
 	)
 	EventBus.base_nav_cells_synced.emit(
 		grid.base_center,
 		grid.config.cell_size_m,
-		grid.config.build_radius_m,
+		sync_radius,
 		grid.export_nav_cells(0)
 	)
 

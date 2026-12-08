@@ -158,11 +158,12 @@ func _test_base_data_catalog_and_placement_rules() -> void:
 	var cfg: BaseConfigData = GameDataCatalog.load_base_config()
 	assert_near(cfg.cell_size_m, 2.0, 0.001, "base config cell size is 2.0m")
 	assert_near(cfg.level_height_m, 2.0, 0.001, "base config level height is 2.0m")
-	assert_eq(cfg.max_level, 2, "base config max_level is 2")
+	assert_eq(cfg.max_level, 0, "base config max_level is 0 (single ground level)")
+	assert_false(cfg.enforce_build_radius, "base config disables fixed build radius")
 	assert_near(cfg.build_radius_m, 26.0, 0.001, "base config build_radius_m is 26.0m")
 	assert_eq(cfg.max_structure_count, 350, "base config technical max_structure_count is 350")
 	assert_near(cfg.repair_cost_ratio, 0.35, 0.001, "base config repair_cost_ratio is 0.35")
-	assert_near(cfg.demolish_refund_ratio, 0.50, 0.001, "base config demolish_refund_ratio is 0.50")
+	assert_near(cfg.demolish_refund_ratio, 0.30, 0.001, "base config demolish_refund_ratio is 0.30")
 	assert_eq(cfg.advanced_material_item_id, &"mat_alloy", "base config advanced material is mat_alloy")
 
 	var pieces: Dictionary = GameDataCatalog.load_base_piece_map()
@@ -202,10 +203,10 @@ func _test_base_data_catalog_and_placement_rules() -> void:
 	assert_eq(int(snap0["level"]), 0, "ground level snaps to 0")
 
 	var snap1: Dictionary = BasePlacementRulesLogic.snap_aim_point_to_cell(Vector3(0.0, 2.0, 0.0), Vector3.ZERO, cfg)
-	assert_eq(int(snap1["level"]), 1, "top of level 0 (y=2.0) snaps to level 1")
+	assert_eq(int(snap1["level"]), 0, "single-level config keeps y=2.0 clamped to level 0")
 
 	var snap_clamped: Dictionary = BasePlacementRulesLogic.snap_aim_point_to_cell(Vector3(0.0, 9.5, 0.0), Vector3.ZERO, cfg)
-	assert_eq(int(snap_clamped["level"]), 2, "high y clamps to max_level=2")
+	assert_eq(int(snap_clamped["level"]), 0, "high y clamps to max_level=0")
 
 	# Normalización canónica de aristas opuestas (N de celda B == S de celda B-1; O de celda A == E de celda A-1)
 	var n_north: Dictionary = BasePlacementRulesLogic.normalize_edge(Vector2i(0, -3), 0)
@@ -243,13 +244,30 @@ func _test_base_data_catalog_and_placement_rules() -> void:
 		"non-blocking spikes can be placed under actors"
 	)
 
+	var high_wall := pieces[&"base_high_wall"] as BasePieceData
+	assert_false(
+		BasePlacementRulesLogic.would_overlap_actor(Vector2i.ZERO, 0, high_wall, actor_center, Vector3.ZERO, cfg, 0.45, 0),
+		"ground actor behind wall does not overlap elevated rear scaffold deck"
+	)
+	var actor_on_deck: Array[Vector3] = [Vector3(0.0, 1.80, -0.15)]
+	assert_true(
+		BasePlacementRulesLogic.would_overlap_actor(Vector2i.ZERO, 0, high_wall, actor_on_deck, Vector3.ZERO, cfg, 0.45, 0),
+		"elevated actor standing on rear scaffold deck volume blocks placing high_wall"
+	)
+
 
 func _test_base_grid_crud_damage_repair_demolish_and_save() -> void:
 	var grid := BaseGridLogic.new()
 	assert_false(bool(grid.can_place(&"unknown_piece", Vector2i.ZERO, 0)["ok"]), "rejects unknown piece")
 	assert_false(bool(grid.can_place(&"base_wall", Vector2i.ZERO, -1)["ok"]), "rejects negative level")
-	assert_false(bool(grid.can_place(&"base_wall", Vector2i.ZERO, 3)["ok"]), "rejects level above max_level")
-	assert_false(bool(grid.can_place(&"base_wall", Vector2i(14, 0), 0)["ok"]), "rejects placement outside 26m build_radius_m")
+	assert_false(bool(grid.can_place(&"base_wall", Vector2i.ZERO, 1)["ok"]), "rejects level above max_level=0")
+	assert_true(bool(grid.can_place(&"base_wall", Vector2i(14, 0), 0)["ok"]), "allows free placement beyond 26m when enforce_build_radius is false")
+
+	var bounded_cfg := BaseConfigData.new()
+	bounded_cfg.enforce_build_radius = true
+	bounded_cfg.build_radius_m = 26.0
+	var bounded_grid := BaseGridLogic.new(bounded_cfg)
+	assert_false(bool(bounded_grid.can_place(&"base_wall", Vector2i(14, 0), 0)["ok"]), "rejects placement outside 26m when enforce_build_radius is enabled")
 
 	var w0: Dictionary = grid.place_structure(&"base_wall", Vector2i(1, -2), 0, 5)
 	assert_false(w0.is_empty(), "places base_wall on edge level 0")
@@ -259,7 +277,7 @@ func _test_base_grid_crud_damage_repair_demolish_and_save() -> void:
 	assert_true(bool(grid.can_place(&"base_spikes", Vector2i(1, -2), 0)["ok"]), "cell trap can coexist on same cell alongside edge wall")
 
 	var w1: Dictionary = grid.place_structure(&"base_wall", Vector2i(1, -2), 1, 1)
-	assert_false(w1.is_empty(), "allows stacking edge wall on level 1 above level 0")
+	assert_true(w1.is_empty(), "rejects stacking wall on level 1 under single-level design")
 
 	var door_rec: Dictionary = grid.place_structure(&"base_door", Vector2i(0, -2), 0, 2)
 	assert_false(door_rec.is_empty(), "places base_door on edge")
@@ -291,15 +309,22 @@ func _test_base_grid_crud_damage_repair_demolish_and_save() -> void:
 	assert_true(grid.get_edge_structure_at(Vector2i(1, -2), 1, 0).is_empty(), "destroyed wall frees canonical edge")
 	assert_true(bool(grid.can_place(&"base_wall", Vector2i(1, -2), 0, [], 1)["ok"]), "edge can be rebuilt after destruction")
 
-	# Demolición y reembolso
+	# Demolición y reembolso del 30% escalado por HP
 	var fence_rec: Dictionary = grid.place_structure(&"base_fence", Vector2i(3, -2), 0, 0)
 	var fence_id: StringName = fence_rec["id"] as StringName
 	var expected_refund: int = grid.compute_demolish_refund(fence_id)
-	assert_true(expected_refund > 0, "demolishing fence calculates positive scrap refund")
+	assert_eq(expected_refund, 1, "undamaged base_fence (cost 5) refunds 30% floored = 1 scrap")
+	grid.apply_damage(fence_id, float(fence_rec["max_hp"]) * 0.6)
+	assert_eq(grid.compute_demolish_refund(fence_id), 0, "heavily damaged base_fence drops demolish refund to 0")
 	var rem_res: Dictionary = grid.remove_structure(fence_id)
-	assert_true(bool(rem_res["valid"]), "remove_structure succeeds")
-	assert_eq(int(rem_res["refund"]), expected_refund, "remove_structure returns expected scrap refund")
+	assert_true(bool(rem_res["valid"]), "remove_structure succeeds even when damaged refund is 0")
+	assert_eq(int(rem_res["refund"]), 0, "remove_structure returns scaled scrap refund")
 	assert_true(grid.get_structure(fence_id).is_empty(), "removed structure is erased")
+
+	var high_rec: Dictionary = grid.place_structure(&"base_high_wall", Vector2i(4, -2), 0, 0)
+	var high_id: StringName = high_rec["id"] as StringName
+	assert_eq(grid.compute_demolish_refund(high_id), 3, "undamaged base_high_wall (cost 10) refunds exact 30% = 3 scrap")
+	grid.remove_structure(high_id)
 
 	# Puesto inicial y roundtrip de guardado
 	grid.clear()
@@ -441,11 +466,12 @@ func _test_base_service_build_door_repair_demolish_and_save() -> void:
 	assert_near(float(base_svc.grid.get_structure(built_id)["hp"]), 260.0, 0.01, "repair_structure restores full HP")
 	assert_eq(comm.base_stash.grid.get_total_count(&"mat_scrap"), 94 - expected_rep, "repair consumes proportional scrap")
 
-	# Demolición devuelve reembolso a mochila
+	# Demolición devuelve reembolso a mochila (incluso si actor_id viene vacío y se resuelve vía _player_node)
 	var inv1: CharacterInventoryLogic = comm.get_inventory(c1)
 	var bp_before: int = inv1.backpack.get_total_count(&"mat_scrap")
-	var dem_res: Dictionary = base_svc.demolish_structure(built_id, c1, true)
-	assert_true(bool(dem_res["ok"]), "demolish_structure succeeds")
+	var dem_res: Dictionary = base_svc.demolish_structure(built_id, &"", true)
+	assert_true(bool(dem_res["ok"]), "demolish_structure succeeds resolving active player ID")
+	assert_eq(int(dem_res["refund"]), 1, "demolishing undamaged base_wall (cost 6) refunds 30% floored = 1 scrap")
 	assert_false(base_svc.structures_3d.has(built_id), "demolished structure is removed from scene map")
 	assert_eq(inv1.backpack.get_total_count(&"mat_scrap"), bp_before + int(dem_res["refund"]), "demolish refund drops into player backpack")
 
@@ -715,9 +741,9 @@ func _test_build_controller_aim_combat_suppression_and_hud() -> void:
 		Vector3(0.0, 4.0, -1.0), Vector3(0.0, -0.5, -1.0).normalized(),
 		base_svc.grid, &"base_wall", [], 194, []
 	)
-	assert_true(bool(top_aim["can_build"]), "aiming top face of level-0 edge wall allows stacking level 1")
+	assert_false(bool(top_aim["can_build"]), "aiming top face of ground-level wall does not stack a second level")
 	assert_eq(top_aim["cell"], Vector2i(0, -2), "top face keeps edge cell (0, -2)")
-	assert_eq(int(top_aim["level"]), 1, "top face snaps to level 1")
+	assert_eq(int(top_aim["level"]), 0, "top face stays clamped at level 0")
 	assert_eq(top_aim["target_structure_id"], wall_id, "top face detects existing wall for repair/demolish")
 
 	# Apuntar al marco de una puerta abierta sigue resolviendo su ID vía META_STRUCTURE_REF

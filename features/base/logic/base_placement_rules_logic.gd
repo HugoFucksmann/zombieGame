@@ -71,7 +71,7 @@ static func world_y_to_level(
 	config: BaseConfigData
 ) -> int:
 	var lvl_h: float = maxf(0.1, config.level_height_m if config != null else 2.0)
-	var max_lvl: int = maxi(0, config.max_level if config != null else 2)
+	var max_lvl: int = maxi(0, config.max_level if config != null else 0)
 	var raw_lvl: int = int(floorf((world_y - base_center.y + 0.15) / lvl_h))
 	return clampi(raw_lvl, 0, max_lvl)
 
@@ -112,7 +112,7 @@ static func snap_aim_point_to_cell(
 	level_override: int = -1
 ) -> Dictionary:
 	var cell: Vector2i = world_to_cell(world_point, base_center, config)
-	var max_lvl: int = maxi(0, config.max_level if config != null else 2)
+	var max_lvl: int = maxi(0, config.max_level if config != null else 0)
 	var level: int = (
 		clampi(level_override, 0, max_lvl)
 		if level_override >= 0
@@ -134,7 +134,7 @@ static func snap_aim_point_to_edge(
 ) -> Dictionary:
 	var cell_size: float = maxf(0.1, config.cell_size_m if config != null else 2.0)
 	var half_cs: float = cell_size * 0.5
-	var max_lvl: int = maxi(0, config.max_level if config != null else 2)
+	var max_lvl: int = maxi(0, config.max_level if config != null else 0)
 	var level: int = (
 		clampi(level_override, 0, max_lvl)
 		if level_override >= 0
@@ -204,12 +204,13 @@ static func would_overlap_actor(
 	var center: Vector3
 	var half_x: float
 	var half_z: float
+	var yaw: float = rot_steps_to_yaw(rot_steps)
+	var edge_margin: float = minf(actor_margin_m, 0.35)
 	if piece.is_edge_piece():
 		var norm: Dictionary = normalize_edge(cell, rot_steps)
 		var canon_cell: Vector2i = norm["canon_cell"] as Vector2i
 		var edge_axis: int = int(norm["edge_axis"])
 		center = edge_to_world(canon_cell, edge_axis, level, base_center, config)
-		var edge_margin: float = minf(actor_margin_m, 0.35)
 		if edge_axis == EDGE_AXIS_X:
 			half_x = cell_size * 0.5 + edge_margin
 			half_z = EDGE_HALF_THICKNESS_M + edge_margin
@@ -225,8 +226,18 @@ static func would_overlap_actor(
 	var y_max: float = center.y + piece_h - 0.05
 
 	for pos: Vector3 in actor_positions:
-		if absf(pos.x - center.x) >= half_x or absf(pos.z - center.z) >= half_z:
-			continue
-		if pos.y < y_max and (pos.y + 1.65) > y_min:
-			return true
+		if absf(pos.x - center.x) < half_x and absf(pos.z - center.z) < half_z:
+			if pos.y < y_max and (pos.y + 1.65) > y_min:
+				return true
+		if piece.scaffold_enabled and piece.is_edge_piece():
+			var rel: Vector3 = (pos - center).rotated(Vector3.UP, -yaw)
+			var deck_y: float = center.y + piece.scaffold_deck_y
+			if (
+				absf(rel.x) < cell_size * 0.5 + edge_margin
+				and rel.z >= 0.10
+				and rel.z <= 1.55 + edge_margin
+				and pos.y < (deck_y + 0.35)
+				and (pos.y + 1.65) > (deck_y - 0.14)
+			):
+				return true
 	return false

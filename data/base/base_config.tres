@@ -6,11 +6,12 @@
 script = ExtResource("1_bc")
 cell_size_m = 2.0
 level_height_m = 2.0
-max_level = 2
+max_level = 0
+enforce_build_radius = false
 build_radius_m = 26.0
 max_structure_count = 350
 repair_cost_ratio = 0.35
-demolish_refund_ratio = 0.50
+demolish_refund_ratio = 0.30
 debris_refund_ratio = 0.25
 material_item_id = &"mat_scrap"
 advanced_material_item_id = &"mat_alloy"
