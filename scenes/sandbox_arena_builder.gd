@@ -1,10 +1,10 @@
 class_name SandboxArenaBuilder
 extends RefCounted
 
-## Constructor de entorno 3D, iluminación, coberturas y perímetro base para GameSandbox.
+## Constructor de entorno 3D, iluminación y coberturas de prueba para escenas sandbox/dev.
 
 
-static func build(parent: Node3D, base_radius: float = 22.0, include_ground: bool = true) -> void:
+static func build(parent: Node3D, include_ground: bool = true) -> void:
 	_setup_sky_and_sun(parent)
 	if include_ground:
 		_setup_ground(parent)
@@ -53,8 +53,6 @@ static func build(parent: Node3D, base_radius: float = 22.0, include_ground: boo
 		dummy.dummy_id = StringName("dummy_%02d" % (i + 1))
 		dummy.position = dummy_positions[i]
 		parent.add_child(dummy)
-
-	_build_base_perimeter(parent, base_radius, rust_mat)
 
 
 static func _setup_sky_and_sun(parent: Node3D) -> void:
@@ -119,63 +117,6 @@ static func _setup_ground(parent: Node3D) -> void:
 	floor_mat.roughness = 0.94
 	floor_mesh.material_override = floor_mat
 	ground.add_child(floor_mesh)
-
-
-static func _build_base_perimeter(
-	parent: Node3D,
-	base_radius: float,
-	rust_mat: Material
-) -> void:
-	var segments: int = 16
-	for i: int in segments:
-		if i % 4 != 0:
-			continue
-		var ang: float = float(i) * (TAU / float(segments))
-		var pos := Vector3(cos(ang) * base_radius, 0.0, sin(ang) * base_radius)
-		# Postes iluminados en los 4 ejes cardinales marcando el área edificable del campamento
-		_spawn_static_box(parent, pos + Vector3(0.0, 1.3, 0.0), Vector3(0.24, 2.6, 0.24), rust_mat, 0.0)
-
-		var camp_light := OmniLight3D.new()
-		camp_light.position = pos + Vector3(0.0, 2.45, 0.0)
-		camp_light.light_color = Color(0.98, 0.72, 0.36, 1.0)
-		camp_light.light_energy = 1.35
-		camp_light.omni_range = 12.0
-		parent.add_child(camp_light)
-
-	# Fogata/barril en campamento central y cartel identificador
-	var barrel_body := StaticBody3D.new()
-	barrel_body.collision_layer = 1
-	barrel_body.position = Vector3(3.0, 0.46, 3.2)
-	parent.add_child(barrel_body)
-	var barrel_col := CollisionShape3D.new()
-	var barrel_shape := CylinderShape3D.new()
-	barrel_shape.radius = 0.38
-	barrel_shape.height = 0.92
-	barrel_col.shape = barrel_shape
-	barrel_body.add_child(barrel_col)
-	var barrel := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.36
-	cyl.bottom_radius = 0.38
-	cyl.height = 0.92
-	barrel.mesh = cyl
-	barrel.material_override = rust_mat
-	barrel_body.add_child(barrel)
-
-	var fire_light := OmniLight3D.new()
-	fire_light.position = Vector3(3.0, 1.25, 3.2)
-	fire_light.light_color = Color(1.0, 0.52, 0.18, 1.0)
-	fire_light.light_energy = 2.4
-	fire_light.omni_range = 14.0
-	parent.add_child(fire_light)
-
-	var base_sign := Label3D.new()
-	base_sign.text = "CAMPAMENTO BASE"
-	base_sign.position = Vector3(3.0, 2.1, 3.2)
-	base_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	base_sign.font_size = 30
-	base_sign.modulate = Color(0.88, 0.78, 0.56, 1.0)
-	parent.add_child(base_sign)
 
 
 static func _spawn_vaultable_fence(

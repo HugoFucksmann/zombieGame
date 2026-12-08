@@ -91,21 +91,29 @@ func _test_chunk_grid_hysteresis_and_budgets() -> void:
 
 func _test_region_zones_and_budgets() -> void:
 	var cfg: WorldStreamConfigData = _make_test_config()
-	var camp: Dictionary = WorldRegionLogic.evaluate_chunk(Vector2i(0, 0), cfg, Vector3.ZERO)
-	assert_eq(camp["zone_id"], WorldRegionLogic.ZONE_CAMP_PERIMETER, "origin chunk belongs to camp perimeter")
+	var origin_unplaced: Dictionary = WorldRegionLogic.evaluate_chunk(Vector2i(0, 0), cfg, Vector3.ZERO, false)
+	assert_eq(origin_unplaced["zone_id"], WorldRegionLogic.ZONE_SUBURB, "origin chunk is suburb when no portable base is placed")
+	assert_true(int(origin_unplaced["danger_tier"]) >= 1, "unplaced origin chunk has positive danger_tier")
+	assert_false(bool(origin_unplaced["is_safe_zone"]), "unplaced origin chunk is not safe zone")
+
+	var camp: Dictionary = WorldRegionLogic.evaluate_chunk(Vector2i(2, 0), cfg, Vector3(128.0, 0.0, 0.0), true)
+	assert_eq(camp["zone_id"], WorldRegionLogic.ZONE_CAMP_PERIMETER, "active portable base marks its chunk as camp perimeter")
 	assert_eq(int(camp["danger_tier"]), 0, "camp perimeter has danger_tier=0")
 	assert_true(bool(camp["is_safe_zone"]), "camp perimeter is safe zone")
 	assert_eq(int(camp["suggested_zombie_budget"]), 0, "camp perimeter suggests zero zombies")
 
-	var sub: Dictionary = WorldRegionLogic.evaluate_chunk(Vector2i(2, 0), cfg, Vector3.ZERO)
+	var origin_with_far_base: Dictionary = WorldRegionLogic.evaluate_chunk(Vector2i(0, 0), cfg, Vector3(128.0, 0.0, 0.0), true)
+	assert_eq(origin_with_far_base["zone_id"], WorldRegionLogic.ZONE_SUBURB, "origin chunk reverts to suburb when portable base is elsewhere")
+
+	var sub: Dictionary = WorldRegionLogic.evaluate_chunk(Vector2i(2, 0), cfg, Vector3.ZERO, false)
 	assert_eq(sub["zone_id"], WorldRegionLogic.ZONE_SUBURB, "mid distance chunk maps to suburb")
 	assert_true(int(sub["danger_tier"]) >= 1, "suburb has positive danger_tier")
 
-	var ind: Dictionary = WorldRegionLogic.evaluate_chunk(Vector2i(4, 0), cfg, Vector3.ZERO)
+	var ind: Dictionary = WorldRegionLogic.evaluate_chunk(Vector2i(4, 0), cfg, Vector3.ZERO, false)
 	assert_eq(ind["zone_id"], WorldRegionLogic.ZONE_INDUSTRIAL, "further chunk maps to industrial")
 	assert_true(int(ind["danger_tier"]) >= int(sub["danger_tier"]), "industrial danger >= suburb danger")
 
-	var wild: Dictionary = WorldRegionLogic.evaluate_chunk(Vector2i(9, 0), cfg, Vector3.ZERO)
+	var wild: Dictionary = WorldRegionLogic.evaluate_chunk(Vector2i(9, 0), cfg, Vector3.ZERO, false)
 	assert_eq(wild["zone_id"], WorldRegionLogic.ZONE_WILDERNESS, "far chunk maps to wilderness")
 	assert_eq(int(wild["danger_tier"]), cfg.max_danger_tier, "wilderness reaches max_danger_tier")
 
@@ -220,6 +228,7 @@ func _test_zombie_chunk_director_lifecycle() -> void:
 func _test_world_chunk_service_and_save_integration() -> void:
 	var base_chunk_conns: int = EventBus.get_signal_connection_list(&"world_chunk_loaded").size()
 	var base_reset_conns: int = EventBus.get_signal_connection_list(&"world_state_reset").size()
+	var base_zone_conns: int = EventBus.get_signal_connection_list(&"base_zone_changed").size()
 
 	var root := Node3D.new()
 	root.name = "TestWorldChunkIntRoot"
@@ -238,8 +247,7 @@ func _test_world_chunk_service_and_save_integration() -> void:
 	save_svc.repository = SaveRepositoryLogic.new(TEST_WORLD_SAVE_DIR)
 	save_svc.repository.delete_slot("world_chunks_rt")
 
-	zombies.sim.safe_zone_center = Vector3.ZERO
-	zombies.sim.safe_zone_radius = CommunityService.BASE_ZONE_RADIUS
+	world_chunks.streaming_enabled = false
 	world_chunks.follow_target = player
 
 	root.add_child(prog)
@@ -262,7 +270,17 @@ func _test_world_chunk_service_and_save_integration() -> void:
 	var c1: StringName = comm.recruit_survivor("Mila", &"survivor_01", stats, Color.WHITE)
 	prog.register_character(c1, stats)
 
-	# Al iniciar en (0,0,0) con far_chunk_radius=2, debe haber 25 chunks cargados y zombis solo fuera de la zona segura
+	assert_false(world_chunks.base_placed, "WorldChunkService starts without active portable base")
+	assert_near(zombies.sim.safe_zone_radius, 0.0, 0.001, "ZombieService starts with safe_zone_radius = 0 without active base")
+
+	comm.set_base_zone(true, Vector3.ZERO)
+	assert_true(world_chunks.base_placed, "EventBus.base_zone_changed activates WorldChunkService.base_placed")
+	assert_near(zombies.sim.safe_zone_radius, CommunityService.BASE_ZONE_RADIUS, 0.01, "EventBus.base_zone_changed syncs ZombieService.sim.safe_zone_radius")
+
+	world_chunks.streaming_enabled = true
+	world_chunks.step_streaming_now(true)
+
+	# Al iniciar en (0,0,0) con base colocada y far_chunk_radius=2, debe haber 25 chunks cargados y zombis solo fuera de la zona segura
 	assert_eq(world_chunks.grid_logic.get_loaded_count(), 25, "WorldChunkService loads initial ring on _ready")
 	assert_eq(world_chunks.state_logic.get_discovered_count(), 25, "initial chunks are marked visited")
 	var initial_zombies: int = zombies.sim.records.size()
@@ -317,6 +335,11 @@ func _test_world_chunk_service_and_save_integration() -> void:
 		base_reset_conns,
 		"unmounting services leaves zero leaked world_state_reset connections"
 	)
+	assert_eq(
+		EventBus.get_signal_connection_list(&"base_zone_changed").size(),
+		base_zone_conns,
+		"unmounting services leaves zero leaked base_zone_changed connections"
+	)
 
 
 func _test_chunk_layout_determinism_and_safe_zone() -> void:
@@ -359,6 +382,12 @@ func _test_chunk_layout_determinism_and_safe_zone() -> void:
 		for prev: Vector3 in all_points:
 			assert_true(SimLod.flat_distance_sq(lpos, prev) >= 4.0, "loot crates never overlap obstacles or other crates")
 		all_points.append(lpos)
+
+	# Sin base colocada (chunk (0,0), ZONE_SUBURB tier 1, radio seguro 0): genera cajas y no reserva círculo vacío
+	var unplaced_origin_layout: Dictionary = WorldChunkLayoutLogic.build_chunk_layout(
+		Vector2i(0, 0), Vector3.ZERO, 64.0, WorldRegionLogic.ZONE_SUBURB, 1, 555, Vector3.ZERO, 0.0
+	)
+	assert_true((unplaced_origin_layout["loot_spots"] as Array).size() >= 1, "origin suburb chunk without active base spawns loot crates")
 
 	# Zona segura del campamento (chunk (0,0), tier 0): cero cajas y obstáculos fuera de safe_camp_radius_m + 3
 	var safe_layout: Dictionary = WorldChunkLayoutLogic.build_chunk_layout(
@@ -433,6 +462,7 @@ func _test_chunk_terrain_service_and_crate_integration() -> void:
 	var base_loaded_conns: int = EventBus.get_signal_connection_list(&"world_chunk_loaded").size()
 	var base_unloaded_conns: int = EventBus.get_signal_connection_list(&"world_chunk_unloaded").size()
 	var base_reset_conns: int = EventBus.get_signal_connection_list(&"world_state_reset").size()
+	var base_zone_conns: int = EventBus.get_signal_connection_list(&"base_zone_changed").size()
 	var base_loot_req_conns: int = EventBus.get_signal_connection_list(&"loot_pickup_requested").size()
 	var base_loot_res_conns: int = EventBus.get_signal_connection_list(&"loot_pickup_resolved").size()
 
@@ -534,6 +564,7 @@ func _test_chunk_terrain_service_and_crate_integration() -> void:
 	assert_eq(EventBus.get_signal_connection_list(&"world_chunk_loaded").size(), base_loaded_conns, "zero leaked world_chunk_loaded connections")
 	assert_eq(EventBus.get_signal_connection_list(&"world_chunk_unloaded").size(), base_unloaded_conns, "zero leaked world_chunk_unloaded connections")
 	assert_eq(EventBus.get_signal_connection_list(&"world_state_reset").size(), base_reset_conns, "zero leaked world_state_reset connections")
+	assert_eq(EventBus.get_signal_connection_list(&"base_zone_changed").size(), base_zone_conns, "zero leaked base_zone_changed connections")
 	assert_eq(EventBus.get_signal_connection_list(&"loot_pickup_requested").size(), base_loot_req_conns, "zero leaked loot_pickup_requested connections")
 	assert_eq(EventBus.get_signal_connection_list(&"loot_pickup_resolved").size(), base_loot_res_conns, "zero leaked loot_pickup_resolved connections")
 

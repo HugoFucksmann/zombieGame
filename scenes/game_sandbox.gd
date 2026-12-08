@@ -22,7 +22,7 @@ func _ready() -> void:
 	InputActions.ensure_registered()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
-	SandboxArenaBuilder.build(self, CommunityService.BASE_ZONE_RADIUS, false)
+	SandboxArenaBuilder.build(self, false)
 
 	_progression = ProgressionService.new()
 	_progression.name = "ProgressionService"
@@ -68,17 +68,12 @@ func _ready() -> void:
 	projectile_service.name = "CombatProjectileService"
 	add_child(projectile_service)
 
-	var loot_spawner := SupplyLootSpawner.new()
-	loot_spawner.name = "SupplyLootSpawner"
-	add_child(loot_spawner)
-
+	# Sin SupplyLootSpawner: el botín proviene únicamente de cajas y contenedores del mundo
 	_community.set_base_zone(false, Vector3.ZERO, false)
 
 	_zombies = ZombieService.new()
 	_zombies.name = "ZombieService"
 	add_child(_zombies)
-	_zombies.sim.safe_zone_center = Vector3.ZERO
-	_zombies.sim.safe_zone_radius = 0.0
 	_zombies.set_hostility_enabled(false)
 	# Zombis visibles al frente para probar rápido común, tanque, ruido y desmembramiento
 	_zombies.spawn_zombie(&"common", Vector3(-2.5, 0.05, -23.5))
@@ -88,7 +83,6 @@ func _ready() -> void:
 
 	_world_chunks = WorldChunkService.new()
 	_world_chunks.name = "WorldChunkService"
-	_world_chunks.base_center = Vector3.ZERO
 	_world_chunks.follow_target = _player
 
 	_world_terrain = WorldChunkTerrainService.new()
@@ -275,9 +269,6 @@ func _sync_base_chest_and_zone() -> void:
 			var rec: Dictionary = _base.grid.get_structure(chest_sid)
 			chest_yaw = BasePlacementRulesLogic.rot_steps_to_yaw(int(rec.get("rot_steps", 0)))
 			bpos = _base.grid.get_structure_world_pos(rec)
-	if _zombies != null:
-		_zombies.sim.safe_zone_center = bpos if placed else Vector3.ZERO
-		_zombies.sim.safe_zone_radius = CommunityService.BASE_ZONE_RADIUS if placed else 0.0
 	if _base_stash_chest != null:
 		_base_stash_chest.set_chest_active(placed, bpos, chest_sid, chest_yaw)
 
@@ -316,7 +307,7 @@ func _reconcile_legacy_base_chest() -> void:
 	if found_free:
 		var res: Dictionary = _base.build_structure(GameDataCatalog.BASE_STASH_CHEST_ITEM_ID, chosen_cell, 0, 0, &"", [], true)
 		if bool(res.get("ok", false)):
-			_community.set_base_zone(true, _base.grid.cell_to_world(chosen_cell, 0), false)
+			_community.set_base_zone(true, _base.grid.cell_to_world(chosen_cell, 0), true)
 
 
 func _on_world_state_reset() -> void:

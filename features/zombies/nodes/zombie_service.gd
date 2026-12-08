@@ -41,6 +41,9 @@ var _multimesh_dirty: bool = false
 var _cleanup_accum: float = 0.0
 var _horde_prox_accum: float = 0.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _bus_safe_zone_synced: bool = false
+var _bus_safe_zone_center: Vector3 = Vector3.ZERO
+var _bus_safe_zone_radius: float = 0.0
 
 
 func _ready() -> void:
@@ -78,6 +81,7 @@ func _ready() -> void:
 		[EventBus.world_state_reset, _on_world_state_reset],
 		[EventBus.base_nav_edges_synced, _on_base_nav_edges_synced],
 		[EventBus.base_nav_cells_synced, _on_base_nav_cells_synced],
+		[EventBus.base_zone_changed, _on_base_zone_changed],
 		[EventBus.pit_trap_triggered, _on_pit_trap_triggered],
 	])
 
@@ -616,12 +620,25 @@ func _on_pit_trap_triggered(
 	sim.trap_zombie_in_pit(actor_id, pit_id, pit_center, trap_sec, tank_trap_sec)
 
 
+func _on_base_zone_changed(placed: bool, p_base_pos: Vector3, safe_radius_m: float) -> void:
+	_bus_safe_zone_synced = true
+	_bus_safe_zone_center = p_base_pos if placed else Vector3.ZERO
+	_bus_safe_zone_radius = maxf(0.0, safe_radius_m) if placed else 0.0
+	sim.safe_zone_center = _bus_safe_zone_center
+	sim.safe_zone_radius = _bus_safe_zone_radius
+
+
 func _on_world_state_reset() -> void:
 	_ballistics.clear_all()
 	_total_world_hours = 0.0
 	_env_phase_id = &"day"
 	_env_weather_id = &"clear_haze"
 	_env_visibility_factor = 1.0
+	_bus_safe_zone_synced = false
+	_bus_safe_zone_center = Vector3.ZERO
+	_bus_safe_zone_radius = 0.0
+	sim.safe_zone_center = Vector3.ZERO
+	sim.safe_zone_radius = 0.0
 	sim.set_environment_perception(_env_phase_id, _env_weather_id, _env_visibility_factor)
 	_clear_all_zombies()
 
@@ -646,6 +663,9 @@ func import_state(data: Dictionary) -> void:
 	var sim_raw: Variant = data.get("sim", {})
 	if sim_raw is Dictionary:
 		sim.from_dict(sim_raw as Dictionary)
+	if _bus_safe_zone_synced:
+		sim.safe_zone_center = _bus_safe_zone_center
+		sim.safe_zone_radius = _bus_safe_zone_radius
 	_env_phase_id = sim.env_phase_id
 	_env_weather_id = sim.env_weather_id
 	_env_visibility_factor = sim.env_visibility_factor

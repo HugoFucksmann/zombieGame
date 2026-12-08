@@ -130,6 +130,7 @@ func _test_community_service_lifecycle_and_events() -> void:
 	var cid1: StringName = cs.recruit_survivor("Ana", &"survivor_01", base_stats, Color.WHITE)
 	var cid2: StringName = cs.recruit_survivor("Luis", &"survivor_02", base_stats, Color.WHITE, &"crowbar")
 	assert_eq(cs.roster.active_char_id, cid1, "first recruited survivor becomes active")
+	cs.set_base_zone(true, Vector3.ZERO)
 	assert_true(cs.toggle_companion(cid2), "adds second survivor to companion squad while in base")
 	assert_true(cs._squad.has_companion_node(cid2), "spawns CompanionFollower3D node inside squad controller")
 
@@ -229,6 +230,7 @@ func _test_full_save_service_multi_module_roundtrip() -> void:
 	prog.invest_skill(c1, &"start_raider")
 	prog.invest_stat(c1, StatDefinitionData.STAT_MAX_HP)
 
+	comm.set_base_zone(true, Vector3.ZERO)
 	comm.toggle_companion(c2)
 	comm.set_companion_order(c2, EntityTags.ORDER_STEALTH, false)
 	var tmpls: Dictionary = comm.get_item_templates()

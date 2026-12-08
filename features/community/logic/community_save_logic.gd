@@ -11,7 +11,7 @@ static func export_core_state(
 	roster: CommunityRosterLogic,
 	base_stash: BaseStashLogic,
 	inventories: Dictionary,
-	base_placed: bool = true
+	base_placed: bool = false
 ) -> Dictionary:
 	var inv_out: Dictionary = {}
 	for cid: StringName in inventories.keys():
@@ -40,7 +40,7 @@ static func import_core_state(
 	else:
 		id_gen.reset()
 
-	var base_placed: bool = bool(data.get("base_placed", true))
+	var base_placed: bool = bool(data.get("base_placed", false))
 	var base_pos: Vector3 = MathUtils.array_to_vec3(data.get("base_position", null), Vector3.ZERO)
 
 	var roster_raw: Variant = data.get("roster", {})

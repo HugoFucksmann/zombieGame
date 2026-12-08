@@ -18,7 +18,7 @@ const BASE_REST_HEAL_AMOUNT: float = 2.0
 var roster: CommunityRosterLogic = CommunityRosterLogic.new()
 var base_stash: BaseStashLogic = BaseStashLogic.new()
 var id_gen: IdGenerator = IdGenerator.new()
-var base_placed: bool = true
+var base_placed: bool = false
 var base_position: Vector3 = Vector3.ZERO
 
 var inventories: Dictionary = {} # char_id -> CharacterInventoryLogic
@@ -153,8 +153,17 @@ func set_base_zone(placed: bool, pos: Vector3 = Vector3.ZERO, emit_change: bool 
 	base_placed = placed
 	base_position = target_pos
 	if emit_change and changed:
-		base_zone_changed.emit(base_placed, base_position)
+		_emit_base_zone_signals()
 		roster_changed.emit()
+
+
+func _emit_base_zone_signals() -> void:
+	base_zone_changed.emit(base_placed, base_position)
+	EventBus.base_zone_changed.emit(
+		base_placed,
+		base_position,
+		BASE_ZONE_RADIUS if base_placed else 0.0
+	)
 
 
 func has_stash_chest_in_inventory(char_id: StringName = &"") -> bool:
@@ -658,9 +667,9 @@ func _on_world_state_reset() -> void:
 	id_gen.reset()
 	roster = CommunityRosterLogic.new()
 	base_stash = BaseStashLogic.new()
-	base_placed = true
+	base_placed = false
 	base_position = Vector3.ZERO
-	base_zone_changed.emit(base_placed, base_position)
+	_emit_base_zone_signals()
 
 
 func import_state(data: Dictionary) -> void:
@@ -669,7 +678,7 @@ func import_state(data: Dictionary) -> void:
 	var loaded: Dictionary = CommunitySaveLogic.import_core_state(
 		data, id_gen, _item_templates
 	)
-	base_placed = bool(loaded.get("base_placed", true))
+	base_placed = bool(loaded.get("base_placed", false))
 	base_position = loaded["base_position"]
 	roster = loaded["roster"]
 	base_stash = loaded["base_stash"]
@@ -690,7 +699,7 @@ func import_state(data: Dictionary) -> void:
 	_sync_companions_3d()
 	_squad.import_states(data)
 
-	base_zone_changed.emit(base_placed, base_position)
+	_emit_base_zone_signals()
 	EventBus.expedition_squad_changed.emit(roster.community_id, roster.active_char_id, roster.companion_ids)
 	roster_changed.emit()
 

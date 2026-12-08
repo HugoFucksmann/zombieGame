@@ -49,16 +49,17 @@ static func build_chunk_layout(
 	var max_x: float = world_origin.x + safe_size - edge_margin
 	var min_z: float = world_origin.z + edge_margin
 	var max_z: float = world_origin.z + safe_size - edge_margin
-	var safe_clear_r: float = maxf(0.0, safe_camp_radius_m) + 3.0
+	var safe_clear_r: float = (safe_camp_radius_m + 3.0) if safe_camp_radius_m > 0.0 else 0.0
 
 	var obstacle_count: int = _obstacle_count_for_zone(zone_id, danger_tier, rng)
 	for i: int in obstacle_count:
 		var spec: Dictionary = _pick_obstacle_spec(zone_id, rng)
 		var size_vec: Vector3 = spec["size"] as Vector3
 		var footprint_r: float = 0.5 * sqrt(size_vec.x * size_vec.x + size_vec.z * size_vec.z) + 1.4
+		var obs_min_base: float = (safe_clear_r + footprint_r) if safe_clear_r > 0.0 else 0.0
 		var pos: Vector3 = _find_free_spot(
 			rng, min_x, max_x, min_z, max_z,
-			footprint_r, base_center, safe_clear_r + footprint_r,
+			footprint_r, base_center, obs_min_base,
 			placed_footprints, 10
 		)
 		if pos.y < -999.0:
@@ -77,10 +78,11 @@ static func build_chunk_layout(
 
 	var loot_count: int = _loot_count_for_zone(zone_id, danger_tier, rng)
 	var loot_clear_r: float = 4.2
+	var loot_min_base: float = (safe_clear_r + 2.5) if safe_clear_r > 0.0 else 0.0
 	for j: int in loot_count:
 		var lpos: Vector3 = _find_free_spot(
 			rng, min_x + 1.5, max_x - 1.5, min_z + 1.5, max_z - 1.5,
-			loot_clear_r, base_center, safe_clear_r + 2.5,
+			loot_clear_r, base_center, loot_min_base,
 			placed_footprints, 12
 		)
 		if lpos.y < -999.0:

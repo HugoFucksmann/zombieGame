@@ -13,6 +13,7 @@ var structure_id: StringName = &""
 
 var _prompt_label: Label3D
 var _col_shape: CollisionShape3D
+var _camp_light: OmniLight3D
 var _in_range: bool = false
 
 
@@ -66,6 +67,9 @@ func set_chest_active(
 
 func _apply_active_state() -> void:
 	visible = active
+	set_process(active)
+	if _camp_light != null:
+		_camp_light.visible = active
 	if _col_shape != null:
 		_col_shape.disabled = not active
 	if not active:
@@ -159,3 +163,14 @@ func _build_visuals() -> void:
 	_prompt_label.modulate = Color(0.94, 0.86, 0.58, 1.0)
 	_prompt_label.visible = false
 	add_child(_prompt_label)
+
+	_camp_light = OmniLight3D.new()
+	_camp_light.name = "CampOmniLight"
+	_camp_light.light_color = Color(1.0, 0.56, 0.22, 1.0)
+	_camp_light.light_energy = 1.6
+	_camp_light.omni_range = 13.0
+	_camp_light.omni_attenuation = 1.15
+	_camp_light.shadow_enabled = false
+	_camp_light.position = Vector3(0.0, 1.05, 0.0)
+	_camp_light.visible = false
+	add_child(_camp_light)

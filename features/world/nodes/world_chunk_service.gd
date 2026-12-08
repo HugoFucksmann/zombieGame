@@ -12,6 +12,7 @@ var config: WorldStreamConfigData
 var grid_logic: WorldChunkGridLogic
 var state_logic: WorldChunkStateLogic = WorldChunkStateLogic.new()
 var follow_target: Node3D
+var base_placed: bool = false
 var base_center: Vector3 = Vector3.ZERO
 var streaming_enabled: bool = true
 
@@ -34,6 +35,7 @@ func _ready() -> void:
 	_bound_events = SignalBinder.bind([
 		[EventBus.world_time_updated, _on_world_time_updated],
 		[EventBus.world_state_reset, _on_world_state_reset],
+		[EventBus.base_zone_changed, _on_base_zone_changed],
 	])
 	if streaming_enabled:
 		step_streaming_now(true)
@@ -71,7 +73,7 @@ func step_streaming_now(force_full_step: bool = false) -> Dictionary:
 	for ld_var: Variant in diff.get("loaded", []):
 		var ld := ld_var as Dictionary
 		var coord: Vector2i = ld["coord"] as Vector2i
-		var info: Dictionary = WorldRegionLogic.evaluate_chunk(coord, config, base_center)
+		var info: Dictionary = WorldRegionLogic.evaluate_chunk(coord, config, base_center, base_placed)
 		var is_first_visit: bool = state_logic.mark_chunk_visited(coord, _total_world_hours)
 		EventBus.world_chunk_loaded.emit(
 			coord,
@@ -91,7 +93,7 @@ func get_chunk_coord_at(world_pos: Vector3) -> Vector2i:
 
 
 func get_chunk_info(coord: Vector2i) -> Dictionary:
-	return WorldRegionLogic.evaluate_chunk(coord, config, base_center)
+	return WorldRegionLogic.evaluate_chunk(coord, config, base_center, base_placed)
 
 
 func mark_loot_taken(coord: Vector2i, loot_key: StringName) -> void:
@@ -133,9 +135,16 @@ func _on_world_time_updated(time_of_day_hours: float, _phase_id: StringName, day
 	_total_world_hours = float(maxi(0, day_count - 1)) * 24.0 + fposmod(time_of_day_hours, 24.0)
 
 
+func _on_base_zone_changed(placed: bool, p_base_center: Vector3, _safe_radius_m: float) -> void:
+	base_placed = placed
+	base_center = p_base_center if placed else Vector3.ZERO
+
+
 func _on_world_state_reset() -> void:
 	grid_logic.reset()
 	state_logic.reset()
+	base_placed = false
+	base_center = Vector3.ZERO
 	_total_world_hours = 0.0
 
 

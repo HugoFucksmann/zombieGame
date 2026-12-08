@@ -870,18 +870,29 @@ func _test_sandbox_arena_has_no_perimeter_barricade_ring() -> void:
 	if tree != null and tree.root != null:
 		tree.root.add_child(root)
 
-	SandboxArenaBuilder.build(root, CommunityService.BASE_ZONE_RADIUS, false)
+	SandboxArenaBuilder.build(root, false)
 
 	var ring_barricades: int = 0
 	var camp_lights: int = 0
+	var camp_signs: int = 0
 	for child: Node in root.get_children():
 		if child is OmniLight3D:
 			camp_lights += 1
+		if child is Label3D and (child as Label3D).text == "CAMPAMENTO BASE":
+			camp_signs += 1
 		if child.is_in_group(EntityTags.GROUP_CLIMBABLE_OBSTACLE) and child.get_meta(EntityTags.META_OBSTACLE_KIND, &"") == EntityTags.OBSTACLE_KIND_BARRICADE:
 			ring_barricades += 1
 
 	assert_eq(ring_barricades, 0, "SandboxArenaBuilder spawns zero indestructible perimeter ring barricades")
-	assert_eq(camp_lights, 5, "SandboxArenaBuilder keeps 4 perimeter light posts plus central camp fire")
+	assert_eq(camp_lights, 0, "SandboxArenaBuilder spawns zero fixed camp lights at origin")
+	assert_eq(camp_signs, 0, "SandboxArenaBuilder spawns zero fixed CAMPAMENTO BASE sign at origin")
+
+	var chest := BaseStashChest3D.new()
+	root.add_child(chest)
+	chest.set_chest_active(false, Vector3.ZERO)
+	assert_true(chest._camp_light != null and not chest._camp_light.visible, "BaseStashChest3D camp light stays hidden while unplaced")
+	chest.set_chest_active(true, Vector3(12.0, 0.0, -8.0), &"chest_test", 0.0)
+	assert_true(chest._camp_light.visible, "BaseStashChest3D camp light turns visible when chest is placed")
 
 	if root.get_parent() != null:
 		root.get_parent().remove_child(root)
@@ -1229,8 +1240,6 @@ func _test_phase_b_hud_ownership_rollback_and_save_roundtrip() -> void:
 	assert_true(chest_3d._col_shape != null and chest_3d._col_shape.disabled, "chest 3D disables collision while hidden")
 
 	comm.base_zone_changed.connect(func(placed: bool, bpos: Vector3) -> void:
-		zombies.sim.safe_zone_center = bpos if placed else Vector3.ZERO
-		zombies.sim.safe_zone_radius = CommunityService.BASE_ZONE_RADIUS if placed else 0.0
 		var chest_ids: Array[StringName] = base_svc.grid.find_structure_ids_by_piece(GameDataCatalog.BASE_STASH_CHEST_ITEM_ID)
 		var c_sid: StringName = chest_ids[0] if (placed and not chest_ids.is_empty()) else &""
 		chest_3d.set_chest_active(placed, bpos, c_sid, 0.0)
@@ -1306,8 +1315,6 @@ func _test_phase_b_hud_ownership_rollback_and_save_roundtrip() -> void:
 	fail_commit["force_fail"] = false
 
 	# 3) SaveService roundtrip con cofre sin colocar
-	zombies.sim.safe_zone_center = Vector3.ZERO
-	zombies.sim.safe_zone_radius = 0.0
 	assert_true(save_svc.save_game("chest_roundtrip"), "saves game with unplaced chest in backpack")
 	assert_true(save_svc.load_game("chest_roundtrip"), "loads game with unplaced chest")
 	assert_false(build_ctrl.active, "load_game closes build mode on world_state_reset")

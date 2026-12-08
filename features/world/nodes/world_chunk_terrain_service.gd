@@ -9,6 +9,7 @@ const CRATE_WAKE_INTERVAL_SEC: float = 0.20
 const CRATE_WAKE_RADIUS_M: float = 12.0
 
 var _chunk_service: WorldChunkService
+var _base_placed: bool = false
 var _base_center: Vector3 = Vector3.ZERO
 var _safe_camp_radius_m: float = 36.0
 var _chunk_nodes: Dictionary = {} # String ("cx,cz") -> Node3D
@@ -30,14 +31,17 @@ var _ground_shapes: Dictionary = {} # float (chunk_size_m) -> BoxShape3D
 func bind_chunk_service(p_service: WorldChunkService) -> void:
 	_chunk_service = p_service
 	if _chunk_service != null:
+		_base_placed = _chunk_service.base_placed
 		_base_center = _chunk_service.base_center
 		if _chunk_service.config != null:
 			_safe_camp_radius_m = _chunk_service.config.safe_camp_radius_m
 
 
-func set_safe_camp_zone(p_base_center: Vector3, p_safe_radius_m: float) -> void:
-	_base_center = p_base_center
-	_safe_camp_radius_m = maxf(0.0, p_safe_radius_m)
+func set_safe_camp_zone(p_base_center: Vector3, p_safe_radius_m: float, p_placed: bool = true) -> void:
+	_base_placed = p_placed and p_safe_radius_m > 0.0
+	_base_center = p_base_center if _base_placed else Vector3.ZERO
+	if p_safe_radius_m > 0.0:
+		_safe_camp_radius_m = p_safe_radius_m
 
 
 func get_loaded_chunk_node_count() -> int:
@@ -53,6 +57,7 @@ func _ready() -> void:
 	_bound_events = SignalBinder.bind([
 		[EventBus.world_chunk_loaded, _on_world_chunk_loaded],
 		[EventBus.world_chunk_unloaded, _on_world_chunk_unloaded],
+		[EventBus.base_zone_changed, _on_base_zone_changed],
 		[EventBus.world_state_reset, _on_world_state_reset],
 	])
 
@@ -117,6 +122,7 @@ func _on_world_chunk_loaded(
 
 	_build_ground(chunk_root, world_origin, chunk_size_m)
 
+	var active_safe_radius: float = _safe_camp_radius_m if _base_placed else 0.0
 	var layout: Dictionary = WorldChunkLayoutLogic.build_chunk_layout(
 		chunk_coord,
 		world_origin,
@@ -125,7 +131,7 @@ func _on_world_chunk_loaded(
 		danger_tier,
 		chunk_seed,
 		_base_center,
-		_safe_camp_radius_m
+		active_safe_radius
 	)
 
 	for obs_var: Variant in layout.get("obstacles", []):
@@ -215,6 +221,13 @@ func _on_world_chunk_unloaded(chunk_coord: Vector2i) -> void:
 	_dispose_chunk_node(node)
 
 
+func _on_base_zone_changed(placed: bool, p_base_center: Vector3, safe_radius_m: float) -> void:
+	_base_placed = placed
+	_base_center = p_base_center if placed else Vector3.ZERO
+	if _chunk_service == null and placed and safe_radius_m > 0.0:
+		_safe_camp_radius_m = safe_radius_m
+
+
 func _on_world_state_reset() -> void:
 	for key_var: Variant in _chunk_nodes.keys():
 		var node: Node = _chunk_nodes[key_var] as Node
@@ -223,6 +236,8 @@ func _on_world_state_reset() -> void:
 	_chunk_crates.clear()
 	_chunk_origins.clear()
 	_chunk_sizes.clear()
+	_base_placed = false
+	_base_center = Vector3.ZERO
 
 
 func _dispose_chunk_node(node: Node) -> void:

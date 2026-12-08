@@ -31,7 +31,7 @@ Simulación de zombis y hordas en 3 niveles (`SimLod.Tier`) para 200+ entidades 
 
 ## Eventos (`EventBus`)
 
-- **Escucha**: `noise_emitted`, `melee_attack_performed`, `melee_outcome_triggered`, `damage_requested`, `shot_fired`, `projectile_segment_stepped`, `aim_state_changed`, `world_time_updated`, `weather_changed`, `world_chunk_loaded`, `world_chunk_lod_changed`, `world_chunk_unloaded`, `base_nav_edges_synced`, `base_nav_cells_synced`, `pit_trap_triggered`, `world_state_reset`.
+- **Escucha**: `noise_emitted`, `melee_attack_performed`, `melee_outcome_triggered`, `damage_requested`, `shot_fired`, `projectile_segment_stepped`, `aim_state_changed`, `world_time_updated`, `weather_changed`, `world_chunk_loaded`, `world_chunk_lod_changed`, `world_chunk_unloaded`, `base_nav_edges_synced`, `base_nav_cells_synced`, `base_zone_changed`, `pit_trap_triggered`, `world_state_reset`.
 - **Emite**: `damage_requested` (ataques melee y desgaste sobre estructuras de base), `hit_confirmed`, `melee_outcome_confirmed`, `mid_shot_hit`, `projectile_mid_hit`, `entity_died`, `kill_confirmed`, `zombie_state_changed`, `horde_proximity_updated`, `noise_emitted` (`barrier_impact`).
 
 ## Modelos esqueléticos (NEAR)

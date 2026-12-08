@@ -21,7 +21,7 @@ Zombis y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esce
 
 ## Archivos
 
-- `event_bus.gd` (Autoload `EventBus`): bus global de señales entre módulos (incluye `base_nav_edges_synced`, `base_nav_cells_synced`, `pit_trap_triggered` y `horde_proximity_updated`).
+- `event_bus.gd` (Autoload `EventBus`): bus global de señales entre módulos (incluye `base_zone_changed`, `base_nav_edges_synced`, `base_nav_cells_synced`, `pit_trap_triggered` y `horde_proximity_updated`).
 - `signal_binder.gd` (`SignalBinder`): utilidad compartida para conectar/desconectar lotes de señales (`[Signal, Callable]`) de forma segura.
 - `entity_tags.gd` (`EntityTags`): capas/máscaras compartidas (`LAYER_WORLD_SOLID`, `LAYER_BALLISTIC_TRANSPARENT`, `MASK_ACTOR_MOVE_ENV`), grupos de escena (`GROUP_TRANSIENT_FX`, `GROUP_HAZARD_TRAP`, obstáculos, actores), metadatos (`entity_id`, `structure_id_ref`, `alerted`, `attacking`, `threat_id`, `obstacle_kind`, `hazard_radius`, `hazard_half_extent`), fuente `SOURCE_HIGH_WALL_COLLAPSE`, lectores tipados del contrato de actores, tipos en `entity_died`, órdenes de acompañantes y métricas compartidas de postura/sigilo/pasos.
 - `id_generator.gd` (`IdGenerator`): generador de IDs únicos por prefijo con serialización para guardado.

@@ -1286,7 +1286,7 @@ func _test_phase_a_movable_stash_chest_and_base_zone() -> void:
 	assert_true(inv.backpack.items.has(chest_inst.instance_id), "chest stays in backpack after blocked deposit")
 	assert_true(stash.is_empty(), "stash remains empty after blocked deposit")
 
-	# 3) CommunitySaveLogic mantiene compatibilidad hacia atrás (default base_placed = true) y persiste false
+	# 3) CommunitySaveLogic mantiene default base_placed = false y persiste true/false
 	var roster := CommunityRosterLogic.new()
 	var stats: Dictionary = StatUpgradeLogic.roll_all_stats()
 	roster.recruit_member(&"c_s0", "Mara", &"survivor_01", stats, Color.WHITE)
@@ -1299,7 +1299,7 @@ func _test_phase_a_movable_stash_chest_and_base_zone() -> void:
 	var legacy_dict: Dictionary = saved_unplaced.duplicate()
 	legacy_dict.erase("base_placed")
 	var restored_legacy: Dictionary = CommunitySaveLogic.import_core_state(legacy_dict, IdGenerator.new(), templates)
-	assert_true(bool(restored_legacy["base_placed"]), "defaults base_placed = true on legacy saves missing field")
+	assert_false(bool(restored_legacy["base_placed"]), "defaults base_placed = false when field is omitted")
 
 	# 4) CommunityService: zona dinámica, recoger con validación (vacío + 2x3), colocar y rescate por muerte
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
@@ -1313,7 +1313,7 @@ func _test_phase_a_movable_stash_chest_and_base_zone() -> void:
 	root.add_child(player)
 	comm.bind_player_node(player)
 
-	assert_true(comm.base_placed, "CommunityService defaults base_placed = true for backward compatibility")
+	assert_false(comm.base_placed, "CommunityService defaults base_placed = false")
 	var zone_events: Array[Dictionary] = []
 	comm.base_zone_changed.connect(func(placed: bool, bpos: Vector3) -> void:
 		zone_events.append({"placed": placed, "pos": bpos})
@@ -1323,8 +1323,6 @@ func _test_phase_a_movable_stash_chest_and_base_zone() -> void:
 	var c1: StringName = comm.recruit_survivor("Nico", &"survivor_02", stats, Color.WHITE)
 	assert_true(c0 != &"" and c1 != &"", "recruits two survivors for chest tests")
 
-	comm.set_base_zone(false, Vector3.ZERO)
-	assert_false(comm.base_placed, "set_base_zone(false) clears base_placed")
 	assert_false(comm.is_player_in_base(), "is_player_in_base is false when base is not placed")
 	assert_true(comm.grant_stash_chest_to_character(c0), "grants unique chest to active survivor at new game")
 	assert_true(comm.has_stash_chest_in_inventory(c0), "active survivor carries granted chest")
@@ -1371,7 +1369,7 @@ func _test_phase_a_movable_stash_chest_and_base_zone() -> void:
 	assert_false(comm.base_placed, "deactivates base zone on chest pickup")
 	assert_false(comm.is_player_in_base(), "is_player_in_base is false after chest pickup")
 	assert_true(comm.has_stash_chest_in_inventory(c0), "returns 2x3 chest item to backpack on pickup")
-	assert_true(zone_events.size() >= 3, "emits base_zone_changed transitions cleanly")
+	assert_eq(zone_events.size(), 2, "emits base_zone_changed transitions cleanly")
 
 	# Roundtrip save/load desde CommunityService manteniendo estado desarmado
 	var exported_comm: Dictionary = comm.export_state()
