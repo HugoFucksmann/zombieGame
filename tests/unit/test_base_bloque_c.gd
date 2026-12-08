@@ -10,6 +10,7 @@ func run() -> void:
 	_test_channeled_repair_cancel_and_debris_salvage()
 	_test_horde_proximity_intensity_and_hud()
 	_test_alloy_rollback_base_center_and_structure_pooling()
+	_test_modular_helpers_and_pit_exhaustion_same_tick()
 
 
 func _mount_root(root_name: String) -> Node3D:
@@ -514,5 +515,72 @@ func _test_alloy_rollback_base_center_and_structure_pooling() -> void:
 	var dem_refs: Dictionary = t_struct.get("refunds", {}) as Dictionary
 	assert_true(int(rep_costs.get("scrap", 0)) > 0 and int(rep_costs.get("alloy", 0)) > 0, "HUD snapshot exposes dual repair_costs")
 	assert_true(int(dem_refs.get("scrap", 0)) > 0, "HUD snapshot exposes dual demolish refunds")
+
+	_unmount_root(root)
+
+
+func _test_modular_helpers_and_pit_exhaustion_same_tick() -> void:
+	# 1. BaseRepairChannelLogic puro (headless): progreso, cancelación por movimiento y completado
+	var grid := BaseGridLogic.new()
+	var wall_rec: Dictionary = grid.place_structure(&"base_wall", Vector2i.ZERO, 0, 0)
+	var wall_id: StringName = wall_rec["id"] as StringName
+	grid.apply_damage(wall_id, 80.0)
+
+	var ch_logic := BaseRepairChannelLogic.new()
+	ch_logic.start_channel(&"p1", wall_id, Vector3.ZERO, false, 1.6)
+	assert_true(ch_logic.has_channel(&"p1"), "BaseRepairChannelLogic tracks active channel")
+	var snap_mid: Dictionary = ch_logic.step(0.8, grid, func(_aid: StringName) -> Dictionary: return {"dead": false, "pos": Vector3.ZERO})
+	assert_true((snap_mid["cancelled"] as Array).is_empty() and (snap_mid["completed"] as Array).is_empty(), "half duration stays in progress")
+	assert_near(float(ch_logic.get_snapshot(&"p1")["progress"]), 0.5, 0.01, "channel progress tracks elapsed/duration")
+
+	var step_done: Dictionary = ch_logic.step(0.9, grid, func(_aid: StringName) -> Dictionary: return {"dead": false, "pos": Vector3.ZERO})
+	assert_eq((step_done["completed"] as Array).size(), 1, "channel emits completion when duration finishes")
+	assert_false(ch_logic.has_channel(&"p1"), "completed channel clears state")
+
+	ch_logic.start_channel(&"p1", wall_id, Vector3.ZERO, true, 1.6)
+	var step_moved: Dictionary = ch_logic.step(0.1, grid, func(_aid: StringName) -> Dictionary: return {"dead": false, "pos": Vector3(2.2, 0.0, 0.0)})
+	assert_eq((step_moved["cancelled"] as Array).size(), 1, "moving beyond max_move_dist cancels channel")
+	assert_false(ch_logic.has_channel(&"p1"), "cancelled channel clears state")
+
+	# 2. BaseBuildHudLogic puro: firma estable y snapshot coherente
+	var sig_a: String = BaseBuildHudLogic.build_signature(true, 0, 1, 12, 3, grid, {}, {"active": false, "progress": 0.0})
+	var sig_b: String = BaseBuildHudLogic.build_signature(true, 0, 1, 12, 3, grid, {}, {"active": false, "progress": 0.0})
+	var sig_c: String = BaseBuildHudLogic.build_signature(true, 1, 1, 12, 3, grid, {}, {"active": false, "progress": 0.0})
+	assert_eq(sig_a, sig_b, "identical HUD state produces identical signature")
+	assert_true(sig_a != sig_c, "changed selection alters HUD signature")
+
+	var hud_snap: Dictionary = BaseBuildHudLogic.build_snapshot(
+		true, 0, 1, 12, 3, BaseBuildController.PIECE_ORDER, grid, {}, {"active": false, "progress": 0.0}
+	)
+	assert_eq((hud_snap["pieces"] as Array).size(), 8, "BaseBuildHudLogic builds all 8 piece entries")
+	assert_eq(int(hud_snap["scrap_count"]), 12, "BaseBuildHudLogic preserves scrap count")
+	assert_eq(int(hud_snap["alloy_count"]), 3, "BaseBuildHudLogic preserves alloy count")
+
+	# 3. Foso colmatado por un zombi en el mismo tick no daña a aliado parado encima
+	var root: Node3D = _mount_root("TestPitSameTickExhaustRoot")
+	var base_svc := BaseService.new()
+	var zombies := ZombieService.new()
+	var player := PlayerCombatController.new()
+	root.add_child(player)
+	root.add_child(zombies)
+	root.add_child(base_svc)
+
+	var pit_res: Dictionary = base_svc.build_structure(&"base_pit", Vector2i(0, 0), 0, 0, &"", [], true)
+	var pit_id: StringName = (pit_res["record"] as Dictionary)["id"] as StringName
+	for _f: int in range(7):
+		base_svc.grid.record_pit_fall(pit_id)
+	assert_false(base_svc.grid.is_pit_exhausted(base_svc.grid.get_structure(pit_id)), "pit remains active on 7/8 falls")
+
+	var zid: StringName = zombies.spawn_zombie(&"common", Vector3(0.0, 0.05, 0.0))
+	var zrec := zombies.sim.records[zid] as ZombieRecord
+	zrec.lod_tier = SimLod.Tier.NEAR
+	zombies._near_pool.sync_with_sim(0.016, zombies.sim, zombies._all_variants)
+
+	player.global_position = Vector3(0.0, 0.0, 0.0)
+	var p_hp0: float = player.health_component.logic.current_hp
+	base_svc._step_pits(0.05)
+
+	assert_true(base_svc.grid.is_pit_exhausted(base_svc.grid.get_structure(pit_id)), "8th fall exhausts pit in tick")
+	assert_near(player.health_component.logic.current_hp, p_hp0, 0.001, "ally standing on pit is not damaged after pit exhausts in same tick")
 
 	_unmount_root(root)
