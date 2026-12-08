@@ -64,6 +64,7 @@ static func _setup_sky_and_sun(parent: Node3D) -> void:
 	sun.light_color = Color(0.68, 0.72, 0.80, 1.0)
 	sun.light_energy = 0.65
 	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 75.0
 	parent.add_child(sun)
 
@@ -89,7 +90,7 @@ static func _setup_sky_and_sun(parent: Node3D) -> void:
 	env.fog_height_density = 0.22
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 1.08
-	env.ssao_enabled = true
+	env.ssao_enabled = GameSettings.is_ssao_enabled()
 	env_node.environment = env
 	parent.add_child(env_node)
 

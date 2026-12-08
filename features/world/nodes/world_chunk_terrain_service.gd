@@ -16,6 +16,8 @@ var _concrete_mat: StandardMaterial3D
 var _rust_mat: StandardMaterial3D
 var _wood_mat: StandardMaterial3D
 var _fence_rail_mat: StandardMaterial3D
+var _ground_meshes: Dictionary = {} # float (chunk_size_m) -> PlaneMesh
+var _ground_shapes: Dictionary = {} # float (chunk_size_m) -> BoxShape3D
 
 
 func bind_chunk_service(p_service: WorldChunkService) -> void:
@@ -189,15 +191,21 @@ func _build_ground(parent: Node3D, world_origin: Vector3, chunk_size_m: float) -
 	parent.add_child(ground)
 
 	var col := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(chunk_size_m, 1.0, chunk_size_m)
+	var box: BoxShape3D = _ground_shapes.get(chunk_size_m, null) as BoxShape3D
+	if box == null:
+		box = BoxShape3D.new()
+		box.size = Vector3(chunk_size_m, 1.0, chunk_size_m)
+		_ground_shapes[chunk_size_m] = box
 	col.shape = box
 	col.position = Vector3(0.0, -0.5, 0.0)
 	ground.add_child(col)
 
 	var mesh := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(chunk_size_m, chunk_size_m)
+	var plane: PlaneMesh = _ground_meshes.get(chunk_size_m, null) as PlaneMesh
+	if plane == null:
+		plane = PlaneMesh.new()
+		plane.size = Vector2(chunk_size_m, chunk_size_m)
+		_ground_meshes[chunk_size_m] = plane
 	mesh.mesh = plane
 	mesh.material_override = _ground_mat
 	ground.add_child(mesh)

@@ -104,7 +104,8 @@ func _build_scene() -> void:
 		_viewport = SubViewport.new()
 		_viewport.own_world_3d = true
 		_viewport.transparent_bg = false
-		_viewport.msaa_3d = Viewport.MSAA_4X
+		_viewport.msaa_3d = GameSettings.get_backdrop_msaa_mode()
+		_viewport.add_to_group(&"quality_scaled_viewport")
 		_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 		_viewport_container.add_child(_viewport)
 
@@ -141,7 +142,7 @@ func _setup_world_3d() -> void:
 	moon_rim.rotation_degrees = Vector3(-16.0, 148.0, 0.0)
 	moon_rim.light_color = Color(0.46, 0.62, 0.84, 1.0)
 	moon_rim.light_energy = 1.25
-	moon_rim.shadow_enabled = true
+	moon_rim.shadow_enabled = GameSettings.get_quality_index() >= 1
 	_viewport.add_child(moon_rim)
 
 	# Relleno tenue frontal frío
@@ -249,7 +250,7 @@ func _build_environment_props() -> void:
 	_fire_light.light_energy = 3.25
 	_fire_light.omni_range = 8.0
 	_fire_light.omni_attenuation = 1.25
-	_fire_light.shadow_enabled = true
+	_fire_light.shadow_enabled = false
 	_viewport.add_child(_fire_light)
 
 	_fire_bounce_light = OmniLight3D.new()
@@ -399,22 +400,21 @@ float noise2(vec2 p) {
 	);
 }
 
-float fbm3(vec2 p) {
-	float v = 0.0;
-	float a = 0.5;
-	for (int i = 0; i < 3; i++) {
-		v += a * noise2(p);
-		p = p * 2.05 + vec2(17.1, 29.3);
-		a *= 0.5;
-	}
+float fbm2(vec2 p) {
+	float v = 0.55 * noise2(p);
+	p = p * 2.05 + vec2(17.1, 29.3);
+	v += 0.28 * noise2(p);
 	return v;
 }
 
 void fragment() {
-	float n1 = fbm3(UV * scale_uv + vec2(TIME * speed, TIME * speed * 0.35));
-	float n2 = fbm3(UV * (scale_uv * 1.8) - vec2(TIME * speed * 0.7, 0.0));
 	float edge = smoothstep(0.0, 0.24, UV.x) * smoothstep(1.0, 0.76, UV.x) * smoothstep(0.0, 0.24, UV.y) * smoothstep(1.0, 0.76, UV.y);
-	float alpha = smoothstep(0.32, 0.86, mix(n1, n2, 0.48)) * edge * mist_color.a;
+	if (edge <= 0.005) {
+		discard;
+	}
+	float n1 = fbm2(UV * scale_uv + vec2(TIME * speed, TIME * speed * 0.35));
+	float n2 = fbm2(UV * (scale_uv * 1.8) - vec2(TIME * speed * 0.7, 0.0));
+	float alpha = smoothstep(0.28, 0.78, mix(n1, n2, 0.48)) * edge * mist_color.a;
 	ALBEDO = mist_color.rgb;
 	ALPHA = alpha;
 }

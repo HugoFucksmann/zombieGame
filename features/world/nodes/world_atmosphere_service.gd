@@ -9,6 +9,8 @@ var config: WorldAtmosphereConfigData
 var logic: WorldCycleLogic
 var follow_target: Node3D
 
+const ATMOS_APPLY_INTERVAL_SEC: float = 0.25
+
 var _world_env: WorldEnvironment
 var _sun_light: DirectionalLight3D
 var _ground_fog: GroundFogLayer3D
@@ -16,6 +18,7 @@ var _last_emitted_hour_bucket: int = -1
 var _last_emitted_phase: StringName = &""
 var _last_emitted_weather: StringName = &""
 var _fog_anchor_y: float = 0.0
+var _apply_accum: float = 0.0
 
 
 func _init(p_config: WorldAtmosphereConfigData = null) -> void:
@@ -47,6 +50,7 @@ func reset_cycle() -> void:
 	_last_emitted_hour_bucket = -1
 	_last_emitted_phase = &""
 	_last_emitted_weather = &""
+	_apply_accum = 0.0
 	_fog_anchor_y = _resolve_follow_position().y
 	apply_atmosphere(true, 0.0)
 
@@ -66,7 +70,12 @@ func _process(delta: float) -> void:
 		return
 	var step_info: Dictionary = logic.step(delta)
 	var force_events: bool = bool(step_info.get("phase_changed", false)) or bool(step_info.get("weather_changed", false))
-	apply_atmosphere(force_events, delta)
+	_apply_accum += delta
+	if force_events or _apply_accum >= ATMOS_APPLY_INTERVAL_SEC:
+		_apply_accum = 0.0
+		apply_atmosphere(force_events, delta)
+	elif _ground_fog != null and _ground_fog.visible:
+		_update_ground_fog_transform(delta)
 
 
 func apply_atmosphere(force_events: bool = false, delta: float = 0.0) -> void:
@@ -90,18 +99,20 @@ func apply_atmosphere(force_events: bool = false, delta: float = 0.0) -> void:
 		env.fog_height_density = float(snap["fog_height_density"])
 		if env.sky != null and env.sky.sky_material is ProceduralSkyMaterial:
 			var sky_mat := env.sky.sky_material as ProceduralSkyMaterial
-			sky_mat.sky_top_color = snap["sky_top_color"] as Color
-			sky_mat.sky_horizon_color = snap["sky_horizon_color"] as Color
-			sky_mat.ground_horizon_color = snap["ground_horizon_color"] as Color
+			var next_top: Color = snap["sky_top_color"] as Color
+			var next_hor: Color = snap["sky_horizon_color"] as Color
+			var next_gnd: Color = snap["ground_horizon_color"] as Color
+			# Evitar mutar ProceduralSkyMaterial si el cambio es imperceptible (reduce re-horneado de IBL en Forward+)
+			if force_events or not _color_approx_eq(sky_mat.sky_top_color, next_top):
+				sky_mat.sky_top_color = next_top
+			if force_events or not _color_approx_eq(sky_mat.sky_horizon_color, next_hor):
+				sky_mat.sky_horizon_color = next_hor
+			if force_events or not _color_approx_eq(sky_mat.ground_horizon_color, next_gnd):
+				sky_mat.ground_horizon_color = next_gnd
 
 	_ensure_ground_fog()
 	if _ground_fog != null:
-		var raw_pos: Vector3 = _resolve_follow_position()
-		if delta > 0.0:
-			_fog_anchor_y = MathUtils.damp_float(_fog_anchor_y, raw_pos.y, 3.0, delta)
-		else:
-			_fog_anchor_y = raw_pos.y
-		var center_pos := Vector3(raw_pos.x, _fog_anchor_y, raw_pos.z)
+		var center_pos: Vector3 = _compute_fog_center(delta)
 		_ground_fog.update_atmosphere(
 			center_pos,
 			snap["fog_color"] as Color,
@@ -121,6 +132,25 @@ func apply_atmosphere(force_events: bool = false, delta: float = 0.0) -> void:
 	if force_events or cur_weather != _last_emitted_weather:
 		_last_emitted_weather = cur_weather
 		EventBus.weather_changed.emit(cur_weather, float(snap["visibility_factor"]))
+
+
+func _compute_fog_center(delta: float) -> Vector3:
+	var raw_pos: Vector3 = _resolve_follow_position()
+	if delta > 0.0:
+		_fog_anchor_y = MathUtils.damp_float(_fog_anchor_y, raw_pos.y, 3.0, delta)
+	else:
+		_fog_anchor_y = raw_pos.y
+	return Vector3(raw_pos.x, _fog_anchor_y, raw_pos.z)
+
+
+func _update_ground_fog_transform(delta: float) -> void:
+	if _ground_fog == null:
+		return
+	_ground_fog.update_position(_compute_fog_center(delta))
+
+
+static func _color_approx_eq(a: Color, b: Color, eps: float = 0.0025) -> bool:
+	return absf(a.r - b.r) <= eps and absf(a.g - b.g) <= eps and absf(a.b - b.b) <= eps
 
 
 func export_state() -> Dictionary:

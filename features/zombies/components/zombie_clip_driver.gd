@@ -35,11 +35,20 @@ const TANK := {
 const FORCE_LOOP: Array[StringName] = [&"scary_zombie/zombie_attack", &"creature/mutant_punch", &"scary_zombie/zombie_scream", &"creature/mutant_roaring", &"loose/zombie_reaction_hit"]
 const FORCE_ONCE: Array[StringName] = [&"loose/push_up_to_idle", &"pro_rifle/death_from_right", &"scary_zombie/zombie_dying", &"creature/mutant_dying", &"scary_zombie/zombie_death"]
 
+static var _libs_configured: bool = false
+static var _clip_travel_cache: Dictionary = {} # StringName -> float
+static var _clip_length_cache: Dictionary = {} # StringName -> float
+
 var player: AnimationPlayer
 var _set: Dictionary = COMMON
 var _current: StringName = &""
 var _oneshot_scale: float = 1.0
 var _hit_react_until: int = 0
+
+
+static func preload_shared_libraries() -> void:
+	for lib: String in LIBS:
+		ClipMotionDriver.load_library(lib)
 
 
 func _init(model: Node3D, is_tank: bool) -> void:
@@ -52,12 +61,14 @@ func _init(model: Node3D, is_tank: bool) -> void:
 		var res := ClipMotionDriver.load_library(lib)
 		if res != null:
 			player.add_animation_library(lib, res)
-	for c in FORCE_LOOP:
-		if player.has_animation(c):
-			player.get_animation(c).loop_mode = Animation.LOOP_LINEAR
-	for c in FORCE_ONCE:
-		if player.has_animation(c):
-			player.get_animation(c).loop_mode = Animation.LOOP_NONE
+	if not _libs_configured:
+		for c in FORCE_LOOP:
+			if player.has_animation(c):
+				player.get_animation(c).loop_mode = Animation.LOOP_LINEAR
+		for c in FORCE_ONCE:
+			if player.has_animation(c):
+				player.get_animation(c).loop_mode = Animation.LOOP_NONE
+		_libs_configured = true
 
 
 ## Fuerza la próxima llamada a `update` a reiniciar el clip (al reutilizar el nodo para otro zombi).
@@ -92,6 +103,22 @@ func trigger_hit_reaction() -> void:
 	_current = &"loose/zombie_reaction_hit"
 
 
+func _get_travel_speed(clip: StringName) -> float:
+	if _clip_travel_cache.has(clip):
+		return float(_clip_travel_cache[clip])
+	var travel: float = float(player.get_animation(clip).get_meta("travel_speed", 0.0))
+	_clip_travel_cache[clip] = travel
+	return travel
+
+
+func _get_clip_length(clip: StringName) -> float:
+	if _clip_length_cache.has(clip):
+		return float(_clip_length_cache[clip])
+	var anim_len: float = player.get_animation(clip).length
+	_clip_length_cache[clip] = anim_len
+	return anim_len
+
+
 func update(rec: ZombieRecord, speed: float, desync: float) -> void:
 	var key: String = ZombieClipLogic.clip_key(rec, speed)
 	if Time.get_ticks_msec() < _hit_react_until and key != "down" and key != "death" and key != "getup" and key != "crawl":
@@ -100,11 +127,11 @@ func update(rec: ZombieRecord, speed: float, desync: float) -> void:
 		# Si ya cayó al suelo (knockdown), no volver a levantarlo para reproducir death
 		return
 	var clip: StringName = _set[key]
-	if not player.has_animation(clip):
+	if clip != _current and not player.has_animation(clip):
 		return
 	var scale: float = 1.0
 	if key == "run" or key == "walk":
-		var travel: float = float(player.get_animation(clip).get_meta("travel_speed", 0.0))
+		var travel: float = _get_travel_speed(clip)
 		if travel > 0.1:
 			scale = clampf(speed / travel, 0.6, 2.0)
 	elif key == "crawl":
@@ -113,7 +140,7 @@ func update(rec: ZombieRecord, speed: float, desync: float) -> void:
 		var blend: float = 0.08 if (key == "down" or key == "death" or key == "tumble") else (0.25 if key == "getup" else BLEND)
 		player.play(clip, blend)
 		if key == "idle" or key == "walk" or key == "run" or key == "crawl":
-			player.seek(desync * player.get_animation(clip).length, false)
+			player.seek(desync * _get_clip_length(clip), false)
 		elif key == "down":
 			# Salta los 0.80s de pie iniciales de death_from_right para caer directo al suelo sin salto ni rebote
 			player.seek(0.80, true)
@@ -123,7 +150,7 @@ func update(rec: ZombieRecord, speed: float, desync: float) -> void:
 			player.seek(skip_d, true)
 			_oneshot_scale = 1.0
 		elif key == "getup":
-			var clip_len: float = player.get_animation(clip).length
+			var clip_len: float = _get_clip_length(clip)
 			_oneshot_scale = clampf(clip_len / maxf(rec.state_timer, 0.35), 1.2, 3.5)
 		else:
 			_oneshot_scale = 1.0

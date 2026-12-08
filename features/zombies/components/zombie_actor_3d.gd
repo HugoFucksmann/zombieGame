@@ -44,6 +44,8 @@ var _locomotion_vel: Vector2 = Vector2.ZERO
 var _applied_dismembered: bool = false
 
 ## Modelo esquelético por variante (se instancia al primer uso y se reutiliza). Vacío = cuerpo de cajas.
+static var _scene_cache: Dictionary = {} # model_path -> PackedScene
+
 var _skel_models: Dictionary = {}  # model_path -> {"model": Node3D, "clips": ZombieClipDriver, "meshes": Array[MeshInstance3D]}
 var _skel: Dictionary = {}
 var _skel_active: bool = false
@@ -171,6 +173,49 @@ func activate(rec: ZombieRecord, arch: ZombieArchetypeData, variant: ZombieVaria
 	_attach_skeletal(arch, variant)
 
 
+static func preload_variant_scene(path: String) -> PackedScene:
+	if path.is_empty():
+		return null
+	if _scene_cache.has(path):
+		return _scene_cache[path] as PackedScene
+	if not ResourceLoader.exists(path):
+		return null
+	var scene := load(path) as PackedScene
+	if scene != null:
+		_scene_cache[path] = scene
+	return scene
+
+
+func has_skeletal_variant(path: String) -> bool:
+	return _skel_models.has(path)
+
+
+func has_any_skeletal() -> bool:
+	return not _skel_models.is_empty()
+
+
+func prewarm_skeletal_variant(path: String, is_tank: bool) -> bool:
+	if path.is_empty() or _visual_pivot == null:
+		return false
+	if _skel_models.has(path):
+		return true
+	var scene: PackedScene = preload_variant_scene(path)
+	if scene == null:
+		return false
+	var model := scene.instantiate() as Node3D
+	if model == null:
+		return false
+	model.rotation.y = PI  # el glTF mira a +Z; el juego usa -Z como frente
+	model.visible = false
+	_visual_pivot.add_child(model)
+	var meshes: Array[MeshInstance3D] = []
+	_collect_meshes(model, meshes)
+	var clips := ZombieClipDriver.new(model, is_tank)
+	clips.stop()
+	_skel_models[path] = {"model": model, "clips": clips, "meshes": meshes}
+	return true
+
+
 ## Muestra el modelo esquelético de la variante (si existe) en lugar del cuerpo de cajas.
 func _attach_skeletal(arch: ZombieArchetypeData, variant: ZombieVariantData) -> void:
 	for entry: Dictionary in _skel_models.values():
@@ -178,20 +223,9 @@ func _attach_skeletal(arch: ZombieArchetypeData, variant: ZombieVariantData) -> 
 	_skel_active = false
 	_skel = {}
 	var path: String = variant.model_path
-	if path.is_empty() or not ResourceLoader.exists(path):
+	if path.is_empty() or not prewarm_skeletal_variant(path, arch.archetype_id == &"tank"):
 		_body_root.visible = true
 		return
-	if not _skel_models.has(path):
-		var scene := load(path) as PackedScene
-		if scene == null:
-			_body_root.visible = true
-			return
-		var model := scene.instantiate() as Node3D
-		model.rotation.y = PI  # el glTF mira a +Z; el juego usa -Z como frente
-		_visual_pivot.add_child(model)
-		var meshes: Array[MeshInstance3D] = []
-		_collect_meshes(model, meshes)
-		_skel_models[path] = {"model": model, "clips": ZombieClipDriver.new(model, arch.archetype_id == &"tank"), "meshes": meshes}
 	_skel = _skel_models[path]
 	var m := _skel["model"] as Node3D
 	m.visible = true

@@ -36,13 +36,9 @@ float vnoise(vec2 p) {
 }
 
 float fbm(vec2 p) {
-	float v = 0.0;
-	float amp = 0.54;
-	for (int i = 0; i < 3; i++) {
-		v += amp * vnoise(p);
-		p = p * 2.07 + vec2(11.3, 7.9);
-		amp *= 0.48;
-	}
+	float v = 0.54 * vnoise(p);
+	p = p * 2.07 + vec2(11.3, 7.9);
+	v += 0.28 * vnoise(p);
 	return v;
 }
 
@@ -51,19 +47,21 @@ void vertex() {
 }
 
 void fragment() {
+	// Descartar píxeles fuera del radio o demasiado cercanos antes de evaluar ruido/profundidad
+	float dist_edge = length(v_world_pos.xz - center_xz);
+	float edge_fade = 1.0 - smoothstep(radius_m * 0.48, radius_m * 0.96, dist_edge);
+	float cam_dist = -VERTEX.z;
+	float near_fade = smoothstep(1.2, 4.8, cam_dist);
+	float mask_fade = edge_fade * near_fade;
+	if (mask_fade <= 0.004) {
+		discard;
+	}
+
 	vec2 uv_w = v_world_pos.xz * 0.052;
 	float t = TIME * wind_speed;
 	float n1 = fbm(uv_w + vec2(t * 1.1, t * 0.45));
 	float n2 = fbm(uv_w * 1.65 - vec2(t * 0.65, -t * 0.85));
-	float wisps = smoothstep(0.28, 0.82, n1 * 0.62 + n2 * 0.38);
-
-	// Fade radial suave para ocultar los bordes de la malla
-	float dist_edge = length(v_world_pos.xz - center_xz);
-	float edge_fade = 1.0 - smoothstep(radius_m * 0.48, radius_m * 0.96, dist_edge);
-
-	// Fade suave cerca de la cámara para no tapar al personaje ni la mira
-	float cam_dist = -VERTEX.z;
-	float near_fade = smoothstep(1.2, 4.8, cam_dist);
+	float wisps = smoothstep(0.24, 0.76, n1 * 0.62 + n2 * 0.38);
 
 	// Soft-intersection contra muros, vehículos y piernas usando profundidad de escena
 	float depth_raw = texture(depth_tex, SCREEN_UV).x;
@@ -74,7 +72,7 @@ void fragment() {
 	float depth_diff = max(0.0, (-view_pos.z) - cam_dist);
 	float soft_intersect = smoothstep(0.0, max(0.08, soft_fade_m), depth_diff);
 
-	float alpha = fog_opacity * wisps * edge_fade * near_fade * soft_intersect;
+	float alpha = fog_opacity * wisps * mask_fade * soft_intersect;
 	ALBEDO = fog_color;
 	ALPHA = clamp(alpha, 0.0, 0.72);
 }
@@ -114,6 +112,14 @@ func _rebuild_mesh_and_material() -> void:
 
 	_shader_mat.set_shader_parameter("radius_m", _radius_m)
 	_shader_mat.set_shader_parameter("soft_fade_m", _soft_fade_m)
+
+
+func update_position(center_world_pos: Vector3) -> void:
+	if not visible:
+		return
+	global_position = Vector3(center_world_pos.x, center_world_pos.y + _height_y, center_world_pos.z)
+	if _shader_mat != null:
+		_shader_mat.set_shader_parameter("center_xz", Vector2(center_world_pos.x, center_world_pos.z))
 
 
 func update_atmosphere(

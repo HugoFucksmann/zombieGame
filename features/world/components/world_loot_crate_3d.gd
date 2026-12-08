@@ -17,8 +17,22 @@ var chunk_coord: Vector2i = Vector2i.ZERO
 var loot_key: StringName = &""
 var search_logic: WorldLootSearchLogic = WorldLootSearchLogic.new()
 
+static var _shared_ready: bool = false
+static var _shared_col_box: BoxShape3D
+static var _shared_base_mesh: BoxMesh
+static var _shared_lid_mesh: BoxMesh
+static var _shared_latch_mesh: BoxMesh
+static var _shared_bar_bg_mesh: QuadMesh
+static var _shared_bar_fill_mesh: QuadMesh
+static var _shared_body_mat: StandardMaterial3D
+static var _shared_metal_mat: StandardMaterial3D
+static var _shared_latch_active_mat: StandardMaterial3D
+static var _shared_latch_empty_mat: StandardMaterial3D
+static var _shared_bar_bg_mat: StandardMaterial3D
+static var _shared_bar_fill_mat: StandardMaterial3D
+
 var _lid_pivot: Node3D
-var _latch_mat: StandardMaterial3D
+var _latch_mesh: MeshInstance3D
 var _prompt_label: Label3D
 var _bar_root: Node3D
 var _bar_fill: MeshInstance3D
@@ -129,14 +143,9 @@ func _on_loot_pickup_resolved(pickup_id: StringName, remaining_amount: int) -> v
 func _refresh_visual_state() -> void:
 	if _lid_pivot != null:
 		_lid_pivot.rotation.x = -0.68 if search_logic.is_searched else 0.0
-	if _latch_mat != null:
-		if search_logic.is_searched and search_logic.is_empty():
-			_latch_mat.emission_enabled = false
-			_latch_mat.albedo_color = Color(0.28, 0.30, 0.32, 1.0)
-		else:
-			_latch_mat.emission_enabled = true
-			_latch_mat.albedo_color = Color(0.84, 0.70, 0.32, 1.0)
-			_latch_mat.emission = Color(0.55, 0.42, 0.14, 1.0)
+	if _latch_mesh != null:
+		var is_done: bool = search_logic.is_searched and search_logic.is_empty()
+		_latch_mesh.material_override = _shared_latch_empty_mat if is_done else _shared_latch_active_mat
 
 
 func _update_prompt_ui(state_res: StringName) -> void:
@@ -178,39 +187,77 @@ func _update_prompt_ui(state_res: StringName) -> void:
 		_bar_root.visible = false
 
 
+static func _ensure_shared_resources() -> void:
+	if _shared_ready:
+		return
+	_shared_ready = true
+
+	_shared_col_box = BoxShape3D.new()
+	_shared_col_box.size = Vector3(1.06, 0.58, 0.68)
+
+	_shared_base_mesh = BoxMesh.new()
+	_shared_base_mesh.size = Vector3(1.00, 0.40, 0.62)
+
+	_shared_lid_mesh = BoxMesh.new()
+	_shared_lid_mesh.size = Vector3(1.06, 0.14, 0.66)
+
+	_shared_latch_mesh = BoxMesh.new()
+	_shared_latch_mesh.size = Vector3(0.14, 0.12, 0.06)
+
+	_shared_bar_bg_mesh = QuadMesh.new()
+	_shared_bar_bg_mesh.size = Vector2(BAR_WIDTH + 0.06, 0.10)
+
+	_shared_bar_fill_mesh = QuadMesh.new()
+	_shared_bar_fill_mesh.size = Vector2(BAR_WIDTH, 0.06)
+
+	_shared_body_mat = StandardMaterial3D.new()
+	_shared_body_mat.albedo_texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_ENV_CRATE_WOOD)
+	_shared_body_mat.albedo_color = Color(0.36, 0.40, 0.31, 1.0)
+	_shared_body_mat.roughness = 0.86
+
+	_shared_metal_mat = StandardMaterial3D.new()
+	_shared_metal_mat.albedo_texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_ENV_RUST_METAL)
+	_shared_metal_mat.albedo_color = Color(0.34, 0.37, 0.40, 1.0)
+	_shared_metal_mat.metallic = 0.58
+	_shared_metal_mat.roughness = 0.52
+
+	_shared_latch_active_mat = StandardMaterial3D.new()
+	_shared_latch_active_mat.albedo_color = Color(0.84, 0.70, 0.32, 1.0)
+	_shared_latch_active_mat.metallic = 0.78
+	_shared_latch_active_mat.roughness = 0.35
+	_shared_latch_active_mat.emission_enabled = true
+	_shared_latch_active_mat.emission = Color(0.55, 0.42, 0.14, 1.0)
+	_shared_latch_active_mat.emission_energy_multiplier = 0.55
+
+	_shared_latch_empty_mat = StandardMaterial3D.new()
+	_shared_latch_empty_mat.albedo_color = Color(0.28, 0.30, 0.32, 1.0)
+	_shared_latch_empty_mat.metallic = 0.78
+	_shared_latch_empty_mat.roughness = 0.35
+
+	_shared_bar_bg_mat = StandardMaterial3D.new()
+	_shared_bar_bg_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_shared_bar_bg_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_shared_bar_bg_mat.albedo_color = Color(0.06, 0.07, 0.09, 0.88)
+	_shared_bar_bg_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+
+	_shared_bar_fill_mat = StandardMaterial3D.new()
+	_shared_bar_fill_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_shared_bar_fill_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_shared_bar_fill_mat.albedo_color = Color(0.94, 0.72, 0.24, 1.0)
+
+
 func _build_visuals() -> void:
+	_ensure_shared_resources()
+
 	var col := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(1.06, 0.58, 0.68)
-	col.shape = box
+	col.shape = _shared_col_box
 	col.position = Vector3(0.0, 0.29, 0.0)
 	add_child(col)
 
-	var body_mat := StandardMaterial3D.new()
-	body_mat.albedo_texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_ENV_CRATE_WOOD)
-	body_mat.albedo_color = Color(0.36, 0.40, 0.31, 1.0)
-	body_mat.roughness = 0.86
-
-	var metal_mat := StandardMaterial3D.new()
-	metal_mat.albedo_texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_ENV_RUST_METAL)
-	metal_mat.albedo_color = Color(0.34, 0.37, 0.40, 1.0)
-	metal_mat.metallic = 0.58
-	metal_mat.roughness = 0.52
-
-	_latch_mat = StandardMaterial3D.new()
-	_latch_mat.albedo_color = Color(0.84, 0.70, 0.32, 1.0)
-	_latch_mat.metallic = 0.78
-	_latch_mat.roughness = 0.35
-	_latch_mat.emission_enabled = true
-	_latch_mat.emission = Color(0.55, 0.42, 0.14, 1.0)
-	_latch_mat.emission_energy_multiplier = 0.55
-
 	var base_mesh := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(1.00, 0.40, 0.62)
-	base_mesh.mesh = bm
+	base_mesh.mesh = _shared_base_mesh
 	base_mesh.position = Vector3(0.0, 0.20, 0.0)
-	base_mesh.material_override = body_mat
+	base_mesh.material_override = _shared_body_mat
 	add_child(base_mesh)
 
 	_lid_pivot = Node3D.new()
@@ -218,20 +265,16 @@ func _build_visuals() -> void:
 	add_child(_lid_pivot)
 
 	var lid_mesh := MeshInstance3D.new()
-	var lm := BoxMesh.new()
-	lm.size = Vector3(1.06, 0.14, 0.66)
-	lid_mesh.mesh = lm
+	lid_mesh.mesh = _shared_lid_mesh
 	lid_mesh.position = Vector3(0.0, 0.07, 0.31)
-	lid_mesh.material_override = metal_mat
+	lid_mesh.material_override = _shared_metal_mat
 	_lid_pivot.add_child(lid_mesh)
 
-	var latch := MeshInstance3D.new()
-	var l_box := BoxMesh.new()
-	l_box.size = Vector3(0.14, 0.12, 0.06)
-	latch.mesh = l_box
-	latch.position = Vector3(0.0, 0.36, 0.33)
-	latch.material_override = _latch_mat
-	add_child(latch)
+	_latch_mesh = MeshInstance3D.new()
+	_latch_mesh.mesh = _shared_latch_mesh
+	_latch_mesh.position = Vector3(0.0, 0.36, 0.33)
+	_latch_mesh.material_override = _shared_latch_active_mat
+	add_child(_latch_mesh)
 
 	_prompt_label = Label3D.new()
 	_prompt_label.text = "[E] MANTENER PARA REGISTRAR"
@@ -248,28 +291,13 @@ func _build_visuals() -> void:
 	_bar_root.visible = false
 	add_child(_bar_root)
 
-	var bg_mat := StandardMaterial3D.new()
-	bg_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bg_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	bg_mat.albedo_color = Color(0.06, 0.07, 0.09, 0.88)
-	bg_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-
-	var fill_mat := StandardMaterial3D.new()
-	fill_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fill_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	fill_mat.albedo_color = Color(0.94, 0.72, 0.24, 1.0)
-
 	var bg_quad := MeshInstance3D.new()
-	var bg_qm := QuadMesh.new()
-	bg_qm.size = Vector2(BAR_WIDTH + 0.06, 0.10)
-	bg_quad.mesh = bg_qm
-	bg_quad.material_override = bg_mat
+	bg_quad.mesh = _shared_bar_bg_mesh
+	bg_quad.material_override = _shared_bar_bg_mat
 	_bar_root.add_child(bg_quad)
 
 	_bar_fill = MeshInstance3D.new()
-	var fill_qm := QuadMesh.new()
-	fill_qm.size = Vector2(BAR_WIDTH, 0.06)
-	_bar_fill.mesh = fill_qm
+	_bar_fill.mesh = _shared_bar_fill_mesh
 	_bar_fill.position = Vector3(0.0, 0.0, 0.01)
-	_bar_fill.material_override = fill_mat
+	_bar_fill.material_override = _shared_bar_fill_mat
 	_bar_root.add_child(_bar_fill)

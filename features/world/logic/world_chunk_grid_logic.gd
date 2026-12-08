@@ -9,6 +9,7 @@ var config: WorldStreamConfigData
 var active_chunks: Dictionary = {} # Vector2i -> int (SimLod.Tier)
 var anchor_chunk: Vector2i = Vector2i.ZERO
 var has_anchor: bool = false
+var _has_pending_work: bool = false
 
 
 func _init(p_config: WorldStreamConfigData = null) -> void:
@@ -20,6 +21,7 @@ func reset() -> void:
 	active_chunks.clear()
 	anchor_chunk = Vector2i.ZERO
 	has_anchor = false
+	_has_pending_work = false
 
 
 static func world_pos_to_chunk(world_pos: Vector3, chunk_size_m: float) -> Vector2i:
@@ -108,6 +110,14 @@ func update_anchor(anchor_world_pos: Vector3) -> bool:
 
 func step_streaming(anchor_world_pos: Vector3, force_full_step: bool = false) -> Dictionary:
 	var anchor_changed: bool = update_anchor(anchor_world_pos)
+	if not force_full_step and not anchor_changed and not _has_pending_work:
+		return {
+			"anchor_changed": false,
+			"anchor_chunk": anchor_chunk,
+			"loaded": [],
+			"tier_changed": [],
+			"unloaded": [],
+		}
 	var safe_size: float = maxf(8.0, config.chunk_size_m)
 	var near_r: int = maxi(0, config.near_chunk_radius)
 	var far_r: int = maxi(near_r, config.far_chunk_radius)
@@ -186,6 +196,8 @@ func step_streaming(anchor_world_pos: Vector3, force_full_step: bool = false) ->
 			"chunk_size_m": safe_size,
 			"seed": compute_chunk_seed(config.world_seed, c),
 		})
+
+	_has_pending_work = (unloaded.size() < unload_candidates.size()) or (loaded.size() < load_candidates.size())
 
 	return {
 		"anchor_changed": anchor_changed,

@@ -271,14 +271,10 @@ float noise2(vec2 p) {
 	);
 }
 
-float fbm4(vec2 p) {
-	float v = 0.0;
-	float amp = 0.50;
-	for (int i = 0; i < 4; i++) {
-		v += amp * noise2(p);
-		p = p * 2.04 + vec2(19.3, 37.1);
-		amp *= 0.50;
-	}
+float fbm2(vec2 p) {
+	float v = 0.54 * noise2(p);
+	p = p * 2.04 + vec2(19.3, 37.1);
+	v += 0.30 * noise2(p);
 	return v;
 }
 
@@ -287,15 +283,15 @@ void fragment() {
 	float dist = length(centered);
 	float vig = smoothstep(0.32, 0.94, dist) * vignette_strength;
 
-	// Warping orgánico de dos capas de humo concentrado en el tercio inferior
+	// Warping orgánico ligero concentrado en el tercio inferior
 	vec2 warp = vec2(
-		fbm4(vec2(UV.x * 2.2 - TIME * 0.015, UV.y * 1.8 + TIME * 0.008)),
-		fbm4(vec2(UV.x * 2.5 + TIME * 0.012, UV.y * 2.1 - TIME * 0.009))
+		fbm2(vec2(UV.x * 2.2 - TIME * 0.015, UV.y * 1.8 + TIME * 0.008)),
+		noise2(vec2(UV.x * 2.5 + TIME * 0.012, UV.y * 2.1 - TIME * 0.009))
 	) - vec2(0.5);
 
-	float layer_a = fbm4(vec2(UV.x * 2.4 - TIME * 0.022, UV.y * 2.0 - TIME * 0.006) + warp * 0.55);
-	float layer_b = fbm4(vec2(UV.x * 4.8 + TIME * 0.016, UV.y * 3.4 - TIME * 0.010) - warp * 0.35);
-	float wisps = smoothstep(0.30, 0.88, mix(layer_a, layer_b, 0.44));
+	float layer_a = fbm2(vec2(UV.x * 2.4 - TIME * 0.022, UV.y * 2.0 - TIME * 0.006) + warp * 0.55);
+	float layer_b = noise2(vec2(UV.x * 4.8 + TIME * 0.016, UV.y * 3.4 - TIME * 0.010) - warp * 0.35);
+	float wisps = smoothstep(0.24, 0.78, mix(layer_a, layer_b, 0.42));
 
 	// Zona superior limpia en negro profundo; niebla densa subiendo desde abajo
 	float bottom_rise = smoothstep(0.46, 0.98, UV.y);

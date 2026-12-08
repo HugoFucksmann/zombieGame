@@ -115,18 +115,42 @@ static func apply_to_runtime(values: Dictionary, tree: SceneTree = null) -> void
 	_apply_audio_bus(&"UI", float(_current.get("ui_volume", 80.0)))
 
 	if tree != null and tree.root != null:
-		var q_idx: int = clampi(int(_current.get("quality", 2)), 0, 3)
-		var msaa_modes: Array[Viewport.MSAA] = [
-			Viewport.MSAA_DISABLED,
-			Viewport.MSAA_2X,
-			Viewport.MSAA_4X,
-			Viewport.MSAA_8X,
-		]
-		tree.root.msaa_3d = msaa_modes[q_idx]
+		tree.root.msaa_3d = get_msaa_mode()
+		var ssao_on: bool = is_ssao_enabled()
+		var backdrop_msaa: Viewport.MSAA = get_backdrop_msaa_mode()
+		for vp_node: Node in tree.get_nodes_in_group(&"quality_scaled_viewport"):
+			var sub_vp := vp_node as Viewport
+			if sub_vp != null:
+				sub_vp.msaa_3d = backdrop_msaa
 		var world_env := tree.root.find_child("WorldEnvironment", true, false) as WorldEnvironment
 		if world_env != null and world_env.environment != null:
+			world_env.environment.ssao_enabled = ssao_on
 			world_env.environment.adjustment_enabled = true
 			world_env.environment.adjustment_brightness = get_gamma()
+
+
+static func get_quality_index() -> int:
+	return clampi(int(_current.get("quality", 2)), 0, 3)
+
+
+static func get_msaa_mode() -> Viewport.MSAA:
+	match get_quality_index():
+		0:
+			return Viewport.MSAA_DISABLED
+		1:
+			return Viewport.MSAA_DISABLED
+		2:
+			return Viewport.MSAA_2X
+		_:
+			return Viewport.MSAA_4X
+
+
+static func get_backdrop_msaa_mode() -> Viewport.MSAA:
+	return Viewport.MSAA_2X if get_quality_index() >= 2 else Viewport.MSAA_DISABLED
+
+
+static func is_ssao_enabled() -> bool:
+	return get_quality_index() >= 3
 
 
 static func _apply_audio_bus(bus_name: StringName, pct: float) -> void:

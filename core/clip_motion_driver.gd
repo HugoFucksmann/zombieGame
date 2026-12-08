@@ -43,6 +43,9 @@ var _was_dodging: bool = false
 var _fire_pulse_until: float = 0.0
 
 
+static var _lib_cache: Dictionary = {} # lib_name -> AnimationLibrary
+
+
 static func resolve_library_path(lib_name: String) -> String:
 	var subdir: String = String(LIB_SUBDIRS.get(lib_name, ""))
 	if not subdir.is_empty():
@@ -51,10 +54,15 @@ static func resolve_library_path(lib_name: String) -> String:
 
 
 static func load_library(lib_name: String) -> AnimationLibrary:
+	if _lib_cache.has(lib_name):
+		return _lib_cache[lib_name] as AnimationLibrary
 	var path: String = resolve_library_path(lib_name)
 	if not ResourceLoader.exists(path):
 		return null
-	return load(path) as AnimationLibrary
+	var lib := load(path) as AnimationLibrary
+	if lib != null:
+		_lib_cache[lib_name] = lib
+	return lib
 
 
 ## `libs`: nombres de librería (archivos en LIB_DIR/<dominio>/ sin extensión). Cada una se registra con ese nombre, p. ej. `pro_rifle/idle`.

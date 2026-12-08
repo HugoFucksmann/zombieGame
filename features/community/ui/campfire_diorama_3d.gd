@@ -83,7 +83,8 @@ func _build_viewport() -> void:
 	_viewport = SubViewport.new()
 	_viewport.own_world_3d = true
 	_viewport.transparent_bg = false
-	_viewport.msaa_3d = Viewport.MSAA_4X
+	_viewport.msaa_3d = GameSettings.get_backdrop_msaa_mode()
+	_viewport.add_to_group(&"quality_scaled_viewport")
 	_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	_viewport_container.add_child(_viewport)
 
@@ -195,7 +196,7 @@ func _build_ground_and_props() -> void:
 	_fire_light.light_energy = 2.85
 	_fire_light.omni_range = 8.5
 	_fire_light.omni_attenuation = 1.25
-	_fire_light.shadow_enabled = true
+	_fire_light.shadow_enabled = false
 	_viewport.add_child(_fire_light)
 
 	# Brasas ascendentes nativas

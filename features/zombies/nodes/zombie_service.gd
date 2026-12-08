@@ -49,7 +49,7 @@ func _ready() -> void:
 	_multimesh_renderer.name = "MidZombieMultiMesh"
 	add_child(_multimesh_renderer)
 
-	_near_pool.prewarm(MAX_POOL_SIZE + CORPSE_POOL_BUFFER)
+	_near_pool.prewarm(MAX_POOL_SIZE + CORPSE_POOL_BUFFER, _build_prewarm_variant_specs())
 
 	_bound_events = SignalBinder.bind([
 		[EventBus.noise_emitted, _on_noise_emitted],
@@ -81,6 +81,7 @@ func _exit_tree() -> void:
 
 
 func _load_defaults() -> void:
+	ZombieClipDriver.preload_shared_libraries()
 	_melee_catalog = GameDataCatalog.load_melee_weapon_map()
 	_ranged_catalog = GameDataCatalog.load_ranged_weapon_map()
 	var horde_cfg := load("res://data/zombies/horde_config.tres") as ZombieHordeConfigData
@@ -105,11 +106,25 @@ func _load_defaults() -> void:
 		if v != null:
 			_common_variants.append(v)
 			_all_variants.append(v)
+			ZombieActor3D.preload_variant_scene(v.model_path)
 
 	_tank_variant = load("res://data/zombies/variants/variant_tank.tres") as ZombieVariantData
 	if _tank_variant == null:
 		_tank_variant = ZombieVariantData.new()
 	_all_variants.append(_tank_variant)
+	ZombieActor3D.preload_variant_scene(_tank_variant.model_path)
+
+
+func _build_prewarm_variant_specs() -> Array[Dictionary]:
+	var specs: Array[Dictionary] = []
+	for cv: ZombieVariantData in _common_variants:
+		if not cv.model_path.is_empty():
+			# 2 entradas por variante común + 1 tanque cada ~11 slots (~9% tanques)
+			specs.append({"path": cv.model_path, "is_tank": false})
+			specs.append({"path": cv.model_path, "is_tank": false})
+	if _tank_variant != null and not _tank_variant.model_path.is_empty():
+		specs.append({"path": _tank_variant.model_path, "is_tank": true})
+	return specs
 
 
 func set_hostility_enabled(enabled: bool) -> void:

@@ -3,16 +3,59 @@ extends Node3D
 
 ## Pool de actores físicos `ZombieActor3D` para el nivel NEAR y limpieza de registros muertos.
 
+const PREWARM_ACTORS_PER_FRAME: int = 3
+
 var free_actors: Array[ZombieActor3D] = []
 var active_actors: Dictionary = {} # zombie_id -> ZombieActor3D
+var _pending_prewarm: Array[Dictionary] = [] # {"actor": ZombieActor3D, "path": String, "is_tank": bool}
 
 
-func prewarm(count: int) -> void:
+func prewarm(count: int, variant_specs: Array[Dictionary] = []) -> void:
+	_pending_prewarm.clear()
 	for i: int in count:
 		var actor := ZombieActor3D.new()
 		actor.name = "ZombiePool_%02d" % i
 		add_child(actor)
 		free_actors.append(actor)
+		if not variant_specs.is_empty():
+			var spec: Dictionary = variant_specs[i % variant_specs.size()]
+			var path: String = str(spec.get("path", ""))
+			if not path.is_empty():
+				_pending_prewarm.append({
+					"actor": actor,
+					"path": path,
+					"is_tank": bool(spec.get("is_tank", false)),
+				})
+
+
+func _process(_delta: float) -> void:
+	if _pending_prewarm.is_empty():
+		return
+	var budget: int = PREWARM_ACTORS_PER_FRAME
+	while budget > 0 and not _pending_prewarm.is_empty():
+		var item: Dictionary = _pending_prewarm.pop_front()
+		var actor := item.get("actor", null) as ZombieActor3D
+		if actor == null or not is_instance_valid(actor) or actor.is_pooled_active or actor.has_any_skeletal():
+			continue
+		actor.prewarm_skeletal_variant(str(item.get("path", "")), bool(item.get("is_tank", false)))
+		budget -= 1
+
+
+func _pop_free_actor_for_variant(model_path: String) -> ZombieActor3D:
+	if free_actors.is_empty():
+		return null
+	if not model_path.is_empty():
+		for i: int in range(free_actors.size() - 1, -1, -1):
+			var candidate: ZombieActor3D = free_actors[i]
+			if candidate.has_skeletal_variant(model_path):
+				free_actors.remove_at(i)
+				return candidate
+		for i: int in range(free_actors.size() - 1, -1, -1):
+			var empty_cand: ZombieActor3D = free_actors[i]
+			if not empty_cand.has_any_skeletal():
+				free_actors.remove_at(i)
+				return empty_cand
+	return free_actors.pop_back()
 
 
 func sync_with_sim(delta: float, sim: ZombieSimLogic, all_variants: Array[ZombieVariantData]) -> void:
@@ -45,10 +88,10 @@ func sync_with_sim(delta: float, sim: ZombieSimLogic, all_variants: Array[Zombie
 			rec.lod_tier = SimLod.Tier.MID
 			rec.last_sensor = {}
 			continue
-		var actor: ZombieActor3D = free_actors.pop_back()
 		var arch: ZombieArchetypeData = sim.get_archetype(rec.archetype_id)
 		var v_idx: int = posmod(rec.variant_index, all_variants.size()) if not all_variants.is_empty() else 0
 		var variant: ZombieVariantData = all_variants[v_idx] if not all_variants.is_empty() else ZombieVariantData.new()
+		var actor: ZombieActor3D = _pop_free_actor_for_variant(variant.model_path)
 		actor.activate(rec, arch, variant)
 		active_actors[rec.zombie_id] = actor
 
