@@ -128,6 +128,20 @@ func _test_community_supply_consumption_and_signals() -> void:
 	assert_true(bool(tracker["last_success"]), "out-of-base consumes from backpack")
 	assert_eq(inv.backpack.get_total_count(&"mat_scrap"), 4, "backpack decremented by 6 outside base")
 
+	var alloy_counts: Dictionary = {"bp": -1, "st": -1}
+	var on_alloy_counts := func(_cid: StringName, item_id: StringName, bp_cnt: int, st_cnt: int) -> void:
+		if item_id == &"mat_alloy":
+			alloy_counts["bp"] = bp_cnt
+			alloy_counts["st"] = st_cnt
+	EventBus.supply_counts_changed.connect(on_alloy_counts)
+	comm.base_stash.grid.add_stackable(&"mat_alloy", 6, comm.get_item_templates(), comm.id_gen)
+	player.global_position = Vector3.ZERO
+	EventBus.supply_consume_requested.emit(&"req_alloy", c1, &"mat_alloy", 2, true)
+	assert_true(bool(tracker["last_success"]), "consumes mat_alloy from stash in base")
+	assert_eq(int(alloy_counts["bp"]), 0, "supply_counts_changed reports backpack mat_alloy")
+	assert_eq(int(alloy_counts["st"]), 4, "supply_counts_changed reports updated stash mat_alloy")
+	EventBus.supply_counts_changed.disconnect(on_alloy_counts)
+
 	EventBus.supply_consume_resolved.disconnect(on_resolved)
 	EventBus.supply_counts_changed.disconnect(on_counts)
 

@@ -482,7 +482,7 @@ func _on_supply_consume_requested(
 
 
 func _emit_supply_counts(char_id: StringName, item_id: StringName) -> void:
-	if item_id != &"mat_scrap":
+	if item_id != &"mat_scrap" and item_id != &"mat_alloy":
 		return
 	var inv: CharacterInventoryLogic = get_inventory(char_id)
 	var bp_cnt: int = inv.backpack.get_total_count(item_id) if inv != null else 0
