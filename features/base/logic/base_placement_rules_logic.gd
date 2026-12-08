@@ -130,7 +130,8 @@ static func snap_aim_point_to_edge(
 	base_center: Vector3,
 	config: BaseConfigData,
 	rot_steps_hint: int = -1,
-	level_override: int = -1
+	level_override: int = -1,
+	lock_rotation: bool = false
 ) -> Dictionary:
 	var cell_size: float = maxf(0.1, config.cell_size_m if config != null else 2.0)
 	var half_cs: float = cell_size * 0.5
@@ -140,6 +141,32 @@ static func snap_aim_point_to_edge(
 		if level_override >= 0
 		else world_y_to_level(world_point.y, base_center, config)
 	)
+
+	if lock_rotation and rot_steps_hint >= 0:
+		var locked_rot: int = normalize_rot_steps(rot_steps_hint)
+		var locked_axis: int = EDGE_AXIS_X if (locked_rot % 2) == 0 else EDGE_AXIS_Z
+		var local_x: float = world_point.x - base_center.x
+		var local_z: float = world_point.z - base_center.z
+		var locked_canon: Vector2i
+		if locked_axis == EDGE_AXIS_X:
+			locked_canon = Vector2i(
+				int(roundf(local_x / cell_size)),
+				int(roundf((local_z + half_cs - 0.0001) / cell_size))
+			)
+		else:
+			locked_canon = Vector2i(
+				int(roundf((local_x + half_cs - 0.0001) / cell_size)),
+				int(roundf(local_z / cell_size))
+			)
+		var locked_place_cell: Vector2i = placement_cell_for_canonical_edge(locked_canon, locked_axis, locked_rot)
+		return {
+			"cell": locked_place_cell,
+			"canon_cell": locked_canon,
+			"edge_axis": locked_axis,
+			"rot_steps": locked_rot,
+			"level": level,
+			"world_pos": edge_to_world(locked_canon, locked_axis, level, base_center, config),
+		}
 
 	var cell: Vector2i = world_to_cell(world_point, base_center, config)
 	var center: Vector3 = cell_to_world(cell, level, base_center, config)

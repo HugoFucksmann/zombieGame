@@ -223,6 +223,14 @@ func _test_base_data_catalog_and_placement_rules() -> void:
 	assert_eq(edge_snap["canon_cell"], Vector2i.ZERO, "aim near z=-1.0 snaps to North canonical edge of (0,0)")
 	assert_eq(int(edge_snap["edge_axis"]), BasePlacementRulesLogic.EDGE_AXIS_X, "North border has EDGE_AXIS_X")
 
+	# Con lock_rotation=true ([R]), mantiene la orientación elegida aunque el puntero se acerque a una arista perpendicular
+	var locked_snap: Dictionary = BasePlacementRulesLogic.snap_aim_point_to_edge(
+		Vector3(-0.96, 0.0, -0.45), Vector3.ZERO, cfg, 0, -1, true
+	)
+	assert_eq(int(locked_snap["rot_steps"]), 0, "locked rotation keeps rot_steps=0 even near perpendicular West edge")
+	assert_eq(int(locked_snap["edge_axis"]), BasePlacementRulesLogic.EDGE_AXIS_X, "locked rotation preserves EDGE_AXIS_X")
+	assert_eq(locked_snap["canon_cell"], Vector2i.ZERO, "locked rotation snaps cleanly to nearest parallel X edge")
+
 	# Solapamiento de actores diferencia borde vs centro de celda
 	var actor_center: Array[Vector3] = [Vector3(0.0, 0.0, 0.0)]
 	var actor_on_edge: Array[Vector3] = [Vector3(0.0, 0.0, -0.92)]
@@ -728,6 +736,10 @@ func _test_build_controller_aim_combat_suppression_and_hud() -> void:
 	assert_eq(build_ctrl.get_selected_piece_id(), &"base_half_wall", "slot 0 selects base_half_wall")
 	build_ctrl.rotate_cw()
 	assert_eq(build_ctrl.rot_steps, 1, "rotate_cw advances rot_steps")
+	assert_true(build_ctrl.manual_rot_locked, "rotate_cw locks manual rotation after pressing [R]")
+	assert_eq(build_hud._orient_lbl.text, "O · FIJO", "BaseBuildHud shows compact direction + FIJO without NV.1")
+	build_ctrl.reset_auto_rotation()
+	assert_false(build_ctrl.manual_rot_locked, "reset_auto_rotation restores auto edge snapping")
 
 	# Colocar muro de borde en (0, -2) rot=0 -> borde en (0.0, 0.0, -5.0)
 	var wall_res: Dictionary = base_svc.build_structure(&"base_wall", Vector2i(0, -2), 0, 0, c1, [], false)
@@ -769,7 +781,29 @@ func _test_build_controller_aim_combat_suppression_and_hud() -> void:
 	)
 	assert_eq(spike_aim["target_structure_id"], spike_id, "aiming ground cell with base_spikes resolves trap structure ID without collider")
 
-	# [X] repara si está dañado, y [Shift+X] / segundo [X] demuele
+	# Brasero de fuego posee FireTrapPickArea en LAYER_BALLISTIC_TRANSPARENT para puntería sin bloquear balas ni paso
+	comm.base_stash.grid.add_stackable(&"mat_alloy", 4, comm.get_item_templates(), comm.id_gen)
+	var fire_res: Dictionary = base_svc.build_structure(&"base_fire_trap", Vector2i(3, -3), 0, 0, c1, [], false)
+	assert_true(bool(fire_res["ok"]), "places base_fire_trap with alloy")
+	var fire_id: StringName = (fire_res["record"] as Dictionary)["id"] as StringName
+	var fire_node: BaseStructure3D = base_svc.structures_3d[fire_id] as BaseStructure3D
+	var fire_pick: Area3D = fire_node.get_node_or_null("FireTrapPickArea") as Area3D
+	assert_true(fire_pick != null and fire_pick.collision_layer == EntityTags.LAYER_BALLISTIC_TRANSPARENT, "fire trap spawns FireTrapPickArea on ballistic-transparent layer")
+	assert_eq(fire_pick.get_meta(EntityTags.META_STRUCTURE_REF, &""), fire_id, "FireTrapPickArea exposes META_STRUCTURE_REF")
+	var fire_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
+		true, Vector3(6.0, 0.25, -6.0), Vector3.UP, fire_pick,
+		Vector3(6.0, 2.0, -4.0), Vector3(0.0, -0.5, -1.0).normalized(),
+		base_svc.grid, &"base_wall", [], 170, []
+	)
+	assert_eq(fire_aim["target_structure_id"], fire_id, "aiming FireTrapPickArea resolves fire trap structure ID")
+
+	# Ghost preview cambia silueta minimalista para puerta, brasero y muro alto sin texto
+	base_svc.ghost_preview.update_preview(true, base_svc.grid.get_piece(&"base_door"), base_svc.grid.config, Vector3.ZERO, 0, true)
+	assert_true(base_svc.ghost_preview.visible, "ghost preview renders door silhouette")
+	base_svc.ghost_preview.update_preview(true, base_svc.grid.get_piece(&"base_high_wall"), base_svc.grid.config, Vector3.ZERO, 2, false)
+	assert_true(base_svc.ghost_preview.visible, "ghost preview renders high_wall with rear scaffold")
+
+	# [X] repara si está dañado; demolición canalizada requiere mantener 1.0s
 	base_svc.damage_structure(wall_id, 130.0)
 	build_ctrl._last_aim_result = top_aim
 	var rep_res: Dictionary = build_ctrl.try_repair_or_demolish(false)
@@ -777,12 +811,25 @@ func _test_build_controller_aim_combat_suppression_and_hud() -> void:
 	assert_near(float(base_svc.grid.get_structure(wall_id)["hp"]), 260.0, 0.01, "wall repaired to full HP")
 
 	build_ctrl._last_aim_result = top_aim
-	var dem_res: Dictionary = build_ctrl.try_repair_or_demolish(false)
-	assert_true(bool(dem_res["ok"]), "try_repair_or_demolish demolishes undamaged wall")
-	assert_false(base_svc.grid.structures.has(wall_id), "demolished wall removed from grid")
+	var hold_start: Dictionary = build_ctrl.try_repair_or_demolish(false, true)
+	assert_true(bool(hold_start.get("holding", false)), "channeled demolish on undamaged wall starts 1.0s hold")
+	var blocked_place: Dictionary = build_ctrl.try_place_current()
+	assert_false(bool(blocked_place["ok"]), "cannot place structure while demolish hold is active")
+	var hold_half: Dictionary = build_ctrl.step_demolish_hold(0.45, true)
+	assert_true(bool(hold_half["active"]) and not bool(hold_half["completed"]), "holding less than 1.0s does not demolish yet")
+	var hold_abort: Dictionary = build_ctrl.step_demolish_hold(0.10, false)
+	assert_true(bool(hold_abort["cancelled"]), "releasing [X] early cancels demolish hold")
+	assert_true(base_svc.grid.structures.has(wall_id), "aborted demolish preserves structure")
+
+	build_ctrl._last_aim_result = top_aim
+	build_ctrl.try_repair_or_demolish(false, true)
+	var hold_done: Dictionary = build_ctrl.step_demolish_hold(1.05, true)
+	assert_true(bool(hold_done["completed"]), "holding [X] for 1.0s completes demolition")
+	assert_false(base_svc.grid.structures.has(wall_id), "demolished wall removed from grid after 1.0s hold")
 
 	build_ctrl.set_enabled(false)
 	assert_false(player.build_mode_active, "disabling build mode restores combat input")
+	assert_false(build_ctrl.manual_rot_locked, "disabling build mode resets manual rotation lock back to auto")
 	assert_false(build_hud.visible, "BaseBuildHud hides when build mode exits")
 
 	if root.get_parent() != null:

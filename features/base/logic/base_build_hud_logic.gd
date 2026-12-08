@@ -14,7 +14,9 @@ static func build_snapshot(
 	piece_order: Array[StringName],
 	grid: BaseGridLogic,
 	aim_result: Dictionary,
-	channel_info: Dictionary
+	channel_info: Dictionary,
+	manual_rot_locked: bool = false,
+	demolish_hold: Dictionary = {}
 ) -> Dictionary:
 	var pieces_list: Array[Dictionary] = []
 	for i: int in piece_order.size():
@@ -68,6 +70,7 @@ static func build_snapshot(
 		"active": active,
 		"selected_index": selected_index,
 		"rot_steps": int(aim_result.get("rot_steps", rot_steps)),
+		"manual_rot_locked": manual_rot_locked,
 		"scrap_count": scrap,
 		"alloy_count": alloy,
 		"pieces": pieces_list,
@@ -78,6 +81,7 @@ static func build_snapshot(
 		"target_structure": target_info,
 		"target_debris": debris_info,
 		"channel": channel_info,
+		"demolish_hold": demolish_hold,
 	}
 
 
@@ -89,7 +93,9 @@ static func build_signature(
 	alloy: int,
 	grid: BaseGridLogic,
 	aim_result: Dictionary,
-	channel_info: Dictionary
+	channel_info: Dictionary,
+	manual_rot_locked: bool = false,
+	demolish_hold: Dictionary = {}
 ) -> String:
 	var eff_rot: int = int(aim_result.get("rot_steps", rot_steps))
 	var has_target: bool = bool(aim_result.get("has_target", false))
@@ -125,10 +131,11 @@ static func build_signature(
 		var drec: Dictionary = grid.get_debris(target_did)
 		d_alloy = int(drec.get("refund_alloy", 0))
 
-	return "%s|%d|%d|%d|%d|%s|%s|%d|%s|%s|%d|%d|%d|%d|%d|%d|%s|%d|%s|%.2f" % [
+	return "%s|%d|%d|%s|%d|%d|%s|%s|%d|%s|%s|%d|%d|%d|%d|%d|%d|%s|%d|%s|%.2f|%s|%.2f" % [
 		str(active),
 		selected_index,
 		eff_rot,
+		str(manual_rot_locked),
 		scrap,
 		alloy,
 		str(has_target),
@@ -146,4 +153,6 @@ static func build_signature(
 		d_alloy,
 		str(channel_info.get("active", false)),
 		snappedf(float(channel_info.get("progress", 0.0)), 0.05),
+		str(demolish_hold.get("active", false)),
+		snappedf(float(demolish_hold.get("progress", 0.0)), 0.05),
 	]

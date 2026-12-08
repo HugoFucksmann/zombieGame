@@ -33,10 +33,12 @@ const SLOT_ACTIONS: Array[StringName] = [
 ]
 const MAX_AIM_DISTANCE: float = 12.0
 const MIN_AIM_DISTANCE: float = 1.2
+const DEMOLISH_HOLD_DURATION: float = 1.0
 
 var active: bool = false
 var selected_index: int = 0
 var rot_steps: int = 0
+var manual_rot_locked: bool = false
 var unlocked_blueprints: Array[StringName] = []
 
 var active_actor_id_provider: Callable = Callable()
@@ -50,6 +52,9 @@ var _cached_alloy: int = 0
 var _last_aim_result: Dictionary = {}
 var _last_snapshot_sig: String = ""
 var _bound_events: Array[Array] = []
+var _demolish_hold_active: bool = false
+var _demolish_hold_sid: StringName = &""
+var _demolish_hold_elapsed: float = 0.0
 
 
 func _ready() -> void:
@@ -82,6 +87,8 @@ func set_enabled(enabled: bool) -> void:
 	active = enabled
 	_last_snapshot_sig = ""
 	if not active:
+		_reset_demolish_hold_state()
+		manual_rot_locked = false
 		if _base_service != null:
 			_base_service.cancel_repair_channel(_resolve_actor_id(), "Modo construcción cerrado")
 		_last_aim_result = {}
@@ -104,6 +111,7 @@ func select_slot(idx: int) -> void:
 		return
 	if selected_index == idx:
 		return
+	_reset_demolish_hold_state()
 	selected_index = idx
 	if active:
 		refresh_aim()
@@ -111,7 +119,22 @@ func select_slot(idx: int) -> void:
 
 
 func rotate_cw() -> void:
-	rot_steps = BasePlacementRulesLogic.normalize_rot_steps(rot_steps + 1)
+	var base_rot: int = (
+		rot_steps
+		if manual_rot_locked
+		else int(_last_aim_result.get("rot_steps", rot_steps))
+	)
+	manual_rot_locked = true
+	rot_steps = BasePlacementRulesLogic.normalize_rot_steps(base_rot + 1)
+	if active:
+		refresh_aim()
+	_emit_state_snapshot(true)
+
+
+func reset_auto_rotation() -> void:
+	if not manual_rot_locked:
+		return
+	manual_rot_locked = false
 	if active:
 		refresh_aim()
 	_emit_state_snapshot(true)
@@ -134,14 +157,17 @@ func get_available_alloy() -> int:
 	return _cached_alloy
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if not active:
 		return
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		_cancel_demolish_hold()
 		if _base_service != null and _base_service.ghost_preview != null:
 			_base_service.ghost_preview.update_preview(false, null, _base_service.grid.config, Vector3.ZERO, 0, false)
 		return
 	refresh_aim()
+	if _demolish_hold_active:
+		step_demolish_hold(delta, Input.is_action_pressed(InputActions.BUILD_DEMOLISH))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -153,12 +179,19 @@ func _unhandled_input(event: InputEvent) -> void:
 			_mark_input_handled()
 			return
 	if event.is_action_pressed(InputActions.BUILD_ROTATE, false):
-		rotate_cw()
+		if Input.is_key_pressed(KEY_SHIFT):
+			reset_auto_rotation()
+		else:
+			rotate_cw()
 		_mark_input_handled()
 		return
 	if event.is_action_pressed(InputActions.BUILD_DEMOLISH, false):
 		var force_demolish: bool = Input.is_key_pressed(KEY_SHIFT)
 		try_repair_or_demolish(force_demolish, true)
+		_mark_input_handled()
+		return
+	if event.is_action_released(InputActions.BUILD_DEMOLISH) and _demolish_hold_active:
+		_cancel_demolish_hold()
 		_mark_input_handled()
 		return
 	if event.is_action_pressed(InputActions.PRIMARY_ATTACK, false):
@@ -192,6 +225,7 @@ func refresh_aim() -> Dictionary:
 				ray_origin + ray_dir * MAX_AIM_DISTANCE,
 				EntityTags.MASK_ACTOR_MOVE_ENV
 			)
+			query.collide_with_areas = true
 			var res: Dictionary = space_state.intersect_ray(query)
 			if not res.is_empty():
 				var raw_pos: Vector3 = res["position"] as Vector3
@@ -203,6 +237,7 @@ func refresh_aim() -> Dictionary:
 
 	var selected_id: StringName = get_selected_piece_id()
 	var actor_positions: Array[Vector3] = _collect_blocking_actor_positions(selected_id)
+	var hint_rot: int = rot_steps if manual_rot_locked else -1
 
 	_last_aim_result = evaluate_aim_hit(
 		has_hit,
@@ -217,9 +252,12 @@ func refresh_aim() -> Dictionary:
 		get_available_scrap(),
 		unlocked_blueprints,
 		MAX_AIM_DISTANCE,
-		rot_steps,
-		get_available_alloy()
+		hint_rot,
+		get_available_alloy(),
+		manual_rot_locked
 	)
+	if not manual_rot_locked and bool(_last_aim_result.get("has_target", false)):
+		rot_steps = int(_last_aim_result.get("rot_steps", rot_steps))
 	_sync_ghost_preview()
 	_emit_state_snapshot(false)
 	return _last_aim_result
@@ -239,7 +277,8 @@ static func evaluate_aim_hit(
 	p_unlocked_blueprints: Array = [],
 	max_distance: float = MAX_AIM_DISTANCE,
 	rot_steps_hint: int = -1,
-	available_alloy: int = 0
+	available_alloy: int = 0,
+	lock_rotation: bool = false
 ) -> Dictionary:
 	if grid == null:
 		return {"has_target": false}
@@ -299,7 +338,7 @@ static func evaluate_aim_hit(
 			eff_rot_hint = int(target_rec.get("rot_steps", -1))
 		var place_point: Vector3 = hit_pos + hit_normal * push_dist
 		var edge_snap: Dictionary = BasePlacementRulesLogic.snap_aim_point_to_edge(
-			place_point, grid.base_center, grid.config, eff_rot_hint
+			place_point, grid.base_center, grid.config, eff_rot_hint, -1, lock_rotation
 		)
 		cell = edge_snap["cell"] as Vector2i
 		level = int(edge_snap["level"])
@@ -372,6 +411,10 @@ static func _resolve_target_structure_id(collider: Object, hit_pos: Vector3, gri
 func try_place_current() -> Dictionary:
 	if not active or _base_service == null:
 		return {"ok": false, "reason": "Modo construcción inactivo"}
+	if _is_action_channel_busy():
+		var busy_msg: String = "Reparación o demolición en curso"
+		action_feedback.emit(busy_msg, true)
+		return {"ok": false, "reason": busy_msg}
 	if _last_aim_result.is_empty():
 		refresh_aim()
 	if not bool(_last_aim_result.get("has_target", false)):
@@ -453,17 +496,34 @@ func try_repair_or_demolish(force_demolish: bool = false, channeled: bool = fals
 		refresh_aim()
 		return rep_res
 
-	var dem_res: Dictionary = _base_service.demolish_structure(sid, actor_id, true)
-	_refresh_material_cache()
-	if bool(dem_res["ok"]):
-		var dem_ref: Dictionary = dem_res.get("refunds", {}) as Dictionary
-		var dem_scrap: int = int(dem_ref.get("scrap", dem_res.get("refund", 0)))
-		var dem_alloy: int = int(dem_ref.get("alloy", 0))
-		action_feedback.emit("Demolido (+%s)" % BaseGridLogic.format_material_pair(dem_scrap, dem_alloy), false)
-	else:
-		action_feedback.emit("No se pudo demoler", true)
-	refresh_aim()
-	return dem_res
+	if channeled:
+		return _start_demolish_hold(sid)
+	return _execute_demolish(sid)
+
+
+func step_demolish_hold(delta: float, is_held: bool) -> Dictionary:
+	if not _demolish_hold_active:
+		return {"active": false, "completed": false, "cancelled": false}
+	if not active or _base_service == null or not _base_service.grid.structures.has(_demolish_hold_sid):
+		_cancel_demolish_hold()
+		return {"active": false, "completed": false, "cancelled": true}
+	var aimed_sid: StringName = _last_aim_result.get("target_structure_id", &"") as StringName
+	if aimed_sid != _demolish_hold_sid or not is_held:
+		_cancel_demolish_hold()
+		return {"active": false, "completed": false, "cancelled": true}
+	_demolish_hold_elapsed += maxf(0.0, delta)
+	if _demolish_hold_elapsed >= DEMOLISH_HOLD_DURATION:
+		var target_sid: StringName = _demolish_hold_sid
+		_reset_demolish_hold_state()
+		var dem_res: Dictionary = _execute_demolish(target_sid)
+		return {"active": false, "completed": true, "cancelled": false, "result": dem_res}
+	_emit_state_snapshot(false)
+	return {
+		"active": true,
+		"completed": false,
+		"cancelled": false,
+		"progress": clampf(_demolish_hold_elapsed / DEMOLISH_HOLD_DURATION, 0.0, 1.0),
+	}
 
 
 func build_hud_snapshot() -> Dictionary:
@@ -477,7 +537,9 @@ func build_hud_snapshot() -> Dictionary:
 		PIECE_ORDER,
 		grid,
 		_last_aim_result,
-		_get_channel_snapshot()
+		_get_channel_snapshot(),
+		manual_rot_locked,
+		_get_demolish_hold_snapshot()
 	)
 
 
@@ -503,6 +565,7 @@ func _emit_state_snapshot(force: bool) -> void:
 	var scrap: int = get_available_scrap()
 	var alloy: int = get_available_alloy()
 	var ch_info: Dictionary = _get_channel_snapshot()
+	var dem_hold_info: Dictionary = _get_demolish_hold_snapshot()
 	var sig: String = BaseBuildHudLogic.build_signature(
 		active,
 		selected_index,
@@ -511,7 +574,9 @@ func _emit_state_snapshot(force: bool) -> void:
 		alloy,
 		grid,
 		_last_aim_result,
-		ch_info
+		ch_info,
+		manual_rot_locked,
+		dem_hold_info
 	)
 	if force or sig != _last_snapshot_sig:
 		_last_snapshot_sig = sig
@@ -525,7 +590,9 @@ func _emit_state_snapshot(force: bool) -> void:
 				PIECE_ORDER,
 				grid,
 				_last_aim_result,
-				ch_info
+				ch_info,
+				manual_rot_locked,
+				dem_hold_info
 			)
 		)
 
@@ -534,6 +601,61 @@ func _get_channel_snapshot() -> Dictionary:
 	if _base_service == null:
 		return {"active": false, "structure_id": &"", "progress": 0.0}
 	return _base_service.get_channel_snapshot(_resolve_actor_id())
+
+
+func _get_demolish_hold_snapshot() -> Dictionary:
+	if not _demolish_hold_active:
+		return {"active": false, "structure_id": &"", "progress": 0.0}
+	return {
+		"active": true,
+		"structure_id": _demolish_hold_sid,
+		"progress": clampf(_demolish_hold_elapsed / DEMOLISH_HOLD_DURATION, 0.0, 1.0),
+	}
+
+
+func _is_action_channel_busy() -> bool:
+	if _demolish_hold_active:
+		return true
+	var ch: Dictionary = _get_channel_snapshot()
+	return bool(ch.get("active", false))
+
+
+func _start_demolish_hold(sid: StringName) -> Dictionary:
+	if _demolish_hold_active and _demolish_hold_sid == sid:
+		return {"ok": true, "holding": true, "duration": DEMOLISH_HOLD_DURATION}
+	_demolish_hold_active = true
+	_demolish_hold_sid = sid
+	_demolish_hold_elapsed = 0.0
+	_emit_state_snapshot(true)
+	return {"ok": true, "holding": true, "duration": DEMOLISH_HOLD_DURATION}
+
+
+func _cancel_demolish_hold() -> void:
+	if not _demolish_hold_active:
+		return
+	_reset_demolish_hold_state()
+	_emit_state_snapshot(true)
+
+
+func _reset_demolish_hold_state() -> void:
+	_demolish_hold_active = false
+	_demolish_hold_sid = &""
+	_demolish_hold_elapsed = 0.0
+
+
+func _execute_demolish(sid: StringName) -> Dictionary:
+	var actor_id: StringName = _resolve_actor_id()
+	var dem_res: Dictionary = _base_service.demolish_structure(sid, actor_id, true)
+	_refresh_material_cache()
+	if bool(dem_res["ok"]):
+		var dem_ref: Dictionary = dem_res.get("refunds", {}) as Dictionary
+		var dem_scrap: int = int(dem_ref.get("scrap", dem_res.get("refund", 0)))
+		var dem_alloy: int = int(dem_ref.get("alloy", 0))
+		action_feedback.emit("Demolido (+%s)" % BaseGridLogic.format_material_pair(dem_scrap, dem_alloy), false)
+	else:
+		action_feedback.emit("No se pudo demoler", true)
+	refresh_aim()
+	return dem_res
 
 
 func _refresh_material_cache() -> void:
@@ -621,6 +743,8 @@ func _on_character_loadout_updated(_char_id: StringName, _loadout: Dictionary) -
 
 
 func _on_world_state_reset() -> void:
+	_reset_demolish_hold_state()
+	manual_rot_locked = false
 	set_enabled(false)
 	_cached_scrap = 0
 	_cached_alloy = 0

@@ -42,7 +42,7 @@ static func build_geometry(
 	elif piece_data.is_pit:
 		_build_pit(owner_node, cs, pit_exhausted, ctx)
 	elif piece_data.is_fire_trap:
-		_build_fire_trap(owner_node, piece_data, cs, ctx)
+		_build_fire_trap(owner_node, structure_id, piece_data, cs, ctx)
 	elif piece_data.is_trap:
 		_build_spikes(owner_node, cs, ctx)
 	elif piece_data.scaffold_enabled or h >= 3.2:
@@ -579,6 +579,7 @@ static func _build_pit(
 
 static func _build_fire_trap(
 	owner_node: Node3D,
+	structure_id: StringName,
 	piece_data: BasePieceData,
 	cs: float,
 	ctx: Dictionary
@@ -587,6 +588,23 @@ static func _build_fire_trap(
 	var aoe_r: float = piece_data.fire_aoe_radius if piece_data != null else 1.65
 	owner_node.set_meta(EntityTags.META_HAZARD_HALF_EXTENT, cs * 0.48)
 	owner_node.set_meta(EntityTags.META_HAZARD_RADIUS, aoe_r)
+
+	var pick_area := Area3D.new()
+	pick_area.name = "FireTrapPickArea"
+	pick_area.collision_layer = EntityTags.LAYER_BALLISTIC_TRANSPARENT
+	pick_area.collision_mask = 0
+	pick_area.monitoring = false
+	pick_area.monitorable = true
+	pick_area.set_meta(EntityTags.META_STRUCTURE_REF, structure_id)
+	owner_node.add_child(pick_area)
+
+	var pick_col := CollisionShape3D.new()
+	var pick_cyl := CylinderShape3D.new()
+	pick_cyl.radius = cs * 0.43
+	pick_cyl.height = 0.36
+	pick_col.shape = pick_cyl
+	pick_col.position = Vector3(0.0, 0.18, 0.0)
+	pick_area.add_child(pick_col)
 
 	var iron_mat: StandardMaterial3D = _make_metal_mat(Color(0.22, 0.20, 0.20, 1.0), 0.78, 0.52)
 	var ember_mat: StandardMaterial3D = _get_fire_ember_mat()

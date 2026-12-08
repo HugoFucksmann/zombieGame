@@ -55,9 +55,9 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 
 	var dir_names: PackedStringArray = PackedStringArray(["N", "O", "S", "E"])
 	var rot_idx: int = posmod(int(snapshot.get("rot_steps", 0)), 4)
-	var lvl: int = int(snapshot.get("level", 0)) + 1
+	var rot_locked: bool = bool(snapshot.get("manual_rot_locked", false))
 	if _orient_lbl != null:
-		_orient_lbl.text = "NV.%d · %s" % [lvl, dir_names[rot_idx]]
+		_orient_lbl.text = "%s · %s" % [dir_names[rot_idx], "FIJO" if rot_locked else "AUTO"]
 
 	var pieces: Array = snapshot.get("pieces", []) as Array
 	for i: int in mini(_card_nodes.size(), pieces.size()):
@@ -98,6 +98,13 @@ func _update_status_strip(snapshot: Dictionary) -> void:
 		_status_label.modulate = UiPalette.STATUS_OK
 		return
 
+	var demolish_hold: Dictionary = snapshot.get("demolish_hold", {}) as Dictionary
+	if bool(demolish_hold.get("active", false)):
+		var dem_pct: int = clampi(int(roundf(float(demolish_hold.get("progress", 0.0)) * 100.0)), 0, 100)
+		_status_label.text = "Demoliendo... %d%% (mantené [X])" % dem_pct
+		_status_label.modulate = UiPalette.STATUS_DANGER
+		return
+
 	var target: Dictionary = snapshot.get("target_structure", {}) as Dictionary
 	var debris: Dictionary = snapshot.get("target_debris", {}) as Dictionary
 	var reason: String = str(snapshot.get("reason", ""))
@@ -117,7 +124,7 @@ func _update_status_strip(snapshot: Dictionary) -> void:
 		var rep_txt: String = BaseGridLogic.format_material_pair(rep_scrap, rep_alloy)
 		var dem_txt: String = BaseGridLogic.format_material_pair(dem_scrap, dem_alloy)
 		if rep_scrap > 0 or rep_alloy > 0:
-			target_txt = "%s%s (%d/%d) · [X] Reparar (%s) · [Shift+X] Demoler (+%s)" % [
+			target_txt = "%s%s (%d/%d) · [X] Reparar (%s) · Mantener [Shift+X] Demoler (+%s)" % [
 				t_name,
 				pit_txt,
 				int(roundf(float(target.get("hp", 0.0)))),
@@ -126,7 +133,7 @@ func _update_status_strip(snapshot: Dictionary) -> void:
 				dem_txt,
 			]
 		else:
-			target_txt = "%s%s · [X] Demoler (+%s)" % [t_name, pit_txt, dem_txt]
+			target_txt = "%s%s · Mantener [X] Demoler (+%s)" % [t_name, pit_txt, dem_txt]
 	elif not debris.is_empty():
 		var deb_scrap: int = int(debris.get("refund", 0))
 		var deb_alloy: int = int(debris.get("alloy_refund", 0))
@@ -139,7 +146,7 @@ func _update_status_strip(snapshot: Dictionary) -> void:
 		_status_label.text = target_txt
 		_status_label.modulate = UiPalette.TEXT_TITLE
 	else:
-		_status_label.text = "[Click] Colocar · [R] Rotar · [X] Reparar/Demoler · [B] Salir"
+		_status_label.text = "[Click] Colocar · [R] Fijar rotación ([Shift+R] Auto) · [X] Reparar/Demoler · [B] Salir"
 		_status_label.modulate = UiPalette.TEXT_SECONDARY
 
 
@@ -291,7 +298,7 @@ func _build_ui() -> void:
 	alloy_row.add_child(_alloy_value_lbl)
 
 	_orient_lbl = Label.new()
-	_orient_lbl.text = "NV.1 · N"
+	_orient_lbl.text = "N · AUTO"
 	UiFonts.apply_numeric(_orient_lbl, 10)
 	_orient_lbl.modulate = UiPalette.TEXT_PRIMARY
 	info_col.add_child(_orient_lbl)
