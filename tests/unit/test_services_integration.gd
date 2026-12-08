@@ -255,7 +255,8 @@ func _test_full_save_service_multi_module_roundtrip() -> void:
 	world.set_time_hours(2.0)
 	world.set_weather(WorldAtmosphereConfigData.WEATHER_CLEAR_HAZE, true)
 	player.global_position = Vector3(40.0, 0.1, 40.0)
-	base_svc.demolish_structure((extra_wall["record"] as Dictionary)["id"] as StringName, c1, false)
+	if bool(extra_wall.get("ok", false)):
+		base_svc.demolish_structure((extra_wall["record"] as Dictionary)["id"] as StringName, c1, false)
 	save_svc.playtime_sec = 0.0
 
 	var load_results: Array[bool] = []

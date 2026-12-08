@@ -268,6 +268,8 @@ func _test_pit_nav_detour_trap_exhaust_and_repair() -> void:
 
 
 func _test_fire_trap_aoe_no_propagation() -> void:
+	var base_dmg_conns: int = EventBus.get_signal_connection_list(&"damage_requested").size()
+	var base_rst_conns: int = EventBus.get_signal_connection_list(&"world_state_reset").size()
 	var root: Node3D = _mount_root("TestFireTrapRoot")
 	var base_svc := BaseService.new()
 	var zombies := ZombieService.new()
@@ -301,9 +303,13 @@ func _test_fire_trap_aoe_no_propagation() -> void:
 	assert_near(float(base_svc.grid.get_structure(wall_id)["hp"]), wall_hp0, 0.01, "fire trap never propagates fire damage to adjacent structures")
 
 	_unmount_root(root)
+	assert_eq(EventBus.get_signal_connection_list(&"damage_requested").size(), base_dmg_conns, "zero leaked damage_requested connections after fire trap test")
+	assert_eq(EventBus.get_signal_connection_list(&"world_state_reset").size(), base_rst_conns, "zero leaked world_state_reset connections after fire trap test")
 
 
 func _test_channeled_repair_cancel_and_debris_salvage() -> void:
+	var base_loot_conns: int = EventBus.get_signal_connection_list(&"loot_pickup_requested").size()
+	var base_rst_conns: int = EventBus.get_signal_connection_list(&"world_state_reset").size()
 	var root: Node3D = _mount_root("TestChannelDebrisRoot")
 	var prog := ProgressionService.new()
 	var comm := CommunityService.new()
@@ -334,14 +340,14 @@ func _test_channeled_repair_cancel_and_debris_salvage() -> void:
 	assert_eq(base_svc.grid.debris.size(), 0, "rebuilding clears overlapping debris")
 	var w2_id: StringName = (rebuild["record"] as Dictionary)["id"] as StringName
 
-	# Destruir de nuevo y recoger escombros con [X]
+	# Destruir de nuevo y limpiar escombros con [X] sin devolución de materiales
 	base_svc.damage_structure(w2_id, 999.0, &"z1")
 	var deb_id: StringName = base_svc.grid.debris.keys()[0] as StringName
 	var bp0: int = comm.get_inventory(c1).backpack.get_total_count(&"mat_scrap")
 	var salv: Dictionary = base_svc.salvage_debris(deb_id, c1)
-	assert_true(bool(salv.get("ok", false)) and int(salv.get("refund", 0)) >= 1, "salvage_debris refunds partial scrap")
-	assert_eq(comm.get_inventory(c1).backpack.get_total_count(&"mat_scrap"), bp0 + int(salv["refund"]), "salvaged debris scrap enters backpack")
-	assert_eq(base_svc.debris_nodes.size(), 0, "salvaging removes 3D debris node")
+	assert_true(bool(salv.get("ok", false)) and int(salv.get("refund", -1)) == 0, "salvage_debris clears debris with 0 scrap refund")
+	assert_eq(comm.get_inventory(c1).backpack.get_total_count(&"mat_scrap"), bp0, "clearing debris leaves backpack scrap unchanged")
+	assert_eq(base_svc.debris_nodes.size(), 0, "clearing debris removes 3D debris node")
 
 	# 2. Canalización de reparación: completa en 1.6 s, cancela por movimiento y cancela por daño
 	var rw_res: Dictionary = base_svc.build_structure(&"base_wall", Vector2i(1, -1), 0, 0, c1, [], true)
@@ -373,6 +379,8 @@ func _test_channeled_repair_cancel_and_debris_salvage() -> void:
 	assert_false(bool(base_svc.get_channel_snapshot(c1)["active"]), "receiving damage cancels repair channel")
 
 	_unmount_root(root)
+	assert_eq(EventBus.get_signal_connection_list(&"loot_pickup_requested").size(), base_loot_conns, "zero leaked loot_pickup_requested connections after debris test")
+	assert_eq(EventBus.get_signal_connection_list(&"world_state_reset").size(), base_rst_conns, "zero leaked world_state_reset connections after debris test")
 
 
 func _test_horde_proximity_intensity_and_hud() -> void:
@@ -421,9 +429,11 @@ func _test_alloy_rollback_base_center_and_structure_pooling() -> void:
 	})
 	assert_eq(g_deb.debris.size(), 1, "from_dict restores debris even when structures is non-array")
 	var deb_refunds: Dictionary = g_deb.compute_debris_refunds(&"bdeb_9")
-	assert_eq(int(deb_refunds["scrap"]), 3, "restored debris keeps scrap refund")
-	assert_eq(int(deb_refunds["alloy"]), 1, "restored debris keeps alloy refund")
+	assert_eq(int(deb_refunds["scrap"]), 0, "debris refunds 0 scrap when debris_refund_ratio is 0")
+	assert_eq(int(deb_refunds["alloy"]), 0, "debris refunds 0 alloy when debris_refund_ratio is 0")
 
+	var base_loot_conns: int = EventBus.get_signal_connection_list(&"loot_pickup_requested").size()
+	var base_rst_conns: int = EventBus.get_signal_connection_list(&"world_state_reset").size()
 	var root: Node3D = _mount_root("TestAlloyAndPoolingRoot")
 	var prog := ProgressionService.new()
 	var comm := CommunityService.new()
@@ -515,9 +525,12 @@ func _test_alloy_rollback_base_center_and_structure_pooling() -> void:
 	var rep_costs: Dictionary = t_struct.get("repair_costs", {}) as Dictionary
 	var dem_refs: Dictionary = t_struct.get("refunds", {}) as Dictionary
 	assert_true(int(rep_costs.get("scrap", 0)) > 0 and int(rep_costs.get("alloy", 0)) > 0, "HUD snapshot exposes dual repair_costs")
-	assert_true(int(dem_refs.get("scrap", 0)) > 0, "HUD snapshot exposes dual demolish refunds")
+	assert_eq(int(dem_refs.get("scrap", -1)), 0, "HUD snapshot exposes 0 scrap refund on demolish")
+	assert_eq(int(dem_refs.get("alloy", -1)), 0, "HUD snapshot exposes 0 alloy refund on demolish")
 
 	_unmount_root(root)
+	assert_eq(EventBus.get_signal_connection_list(&"loot_pickup_requested").size(), base_loot_conns, "zero leaked loot_pickup_requested connections after pooling test")
+	assert_eq(EventBus.get_signal_connection_list(&"world_state_reset").size(), base_rst_conns, "zero leaked world_state_reset connections after pooling test")
 
 
 func _test_modular_helpers_and_pit_exhaustion_same_tick() -> void:

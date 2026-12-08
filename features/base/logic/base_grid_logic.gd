@@ -421,14 +421,16 @@ func repair_structure(structure_id: StringName) -> Dictionary:
 
 
 func compute_demolish_refunds(structure_id: StringName) -> Dictionary:
-	if not structures.has(structure_id):
+	if not structures.has(structure_id) or config == null:
+		return {"scrap": 0, "alloy": 0}
+	var ratio: float = clampf(config.demolish_refund_ratio, 0.0, 1.0)
+	if ratio <= 0.0:
 		return {"scrap": 0, "alloy": 0}
 	var rec: Dictionary = structures[structure_id] as Dictionary
 	var piece: BasePieceData = get_piece(rec["piece_id"] as StringName)
 	if piece == null or (piece.scrap_cost <= 0 and piece.advanced_cost <= 0):
 		return {"scrap": 0, "alloy": 0}
 	var hp_ratio: float = clampf(float(rec["hp"]) / maxf(1.0, float(rec["max_hp"])), 0.0, 1.0)
-	var ratio: float = clampf(config.demolish_refund_ratio, 0.0, 1.0)
 	var scrap_r: int = int(floorf(float(piece.scrap_cost) * ratio * hp_ratio + 0.0001)) if piece.scrap_cost > 0 else 0
 	var alloy_r: int = int(floorf(float(piece.advanced_cost) * ratio * hp_ratio + 0.0001)) if piece.advanced_cost > 0 else 0
 	return {"scrap": scrap_r, "alloy": alloy_r}
@@ -460,7 +462,7 @@ func get_debris(debris_id: StringName) -> Dictionary:
 
 
 func compute_debris_refunds(debris_id: StringName) -> Dictionary:
-	if not debris.has(debris_id):
+	if not debris.has(debris_id) or config == null or config.debris_refund_ratio <= 0.0:
 		return {"scrap": 0, "alloy": 0}
 	var rec: Dictionary = debris[debris_id] as Dictionary
 	return {
@@ -796,9 +798,12 @@ func from_dict(data: Dictionary) -> void:
 
 func _spawn_debris_for_record(rec: Dictionary, piece: BasePieceData) -> Dictionary:
 	var did: StringName = id_gen.next_id(&"bdeb")
-	var ratio: float = clampf(config.debris_refund_ratio, 0.05, 0.5)
-	var r_scrap: int = maxi(1, int(floorf(float(piece.scrap_cost) * ratio))) if piece.scrap_cost > 0 else 0
-	var r_alloy: int = int(floorf(float(piece.advanced_cost) * ratio)) if piece.advanced_cost > 0 else 0
+	var ratio: float = clampf(config.debris_refund_ratio, 0.0, 0.5) if config != null else 0.0
+	var r_scrap: int = 0
+	var r_alloy: int = 0
+	if ratio > 0.0:
+		r_scrap = maxi(1, int(floorf(float(piece.scrap_cost) * ratio))) if piece.scrap_cost > 0 else 0
+		r_alloy = int(floorf(float(piece.advanced_cost) * ratio)) if piece.advanced_cost > 0 else 0
 	var drec: Dictionary = {
 		"id": did,
 		"piece_id": rec.get("piece_id", &""),

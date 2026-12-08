@@ -510,7 +510,12 @@ func try_repair_or_demolish(force_demolish: bool = false, channeled: bool = fals
 				var deb_ref: Dictionary = deb_res.get("refunds", {}) as Dictionary
 				var deb_scrap: int = int(deb_ref.get("scrap", deb_res.get("refund", 0)))
 				var deb_alloy: int = int(deb_ref.get("alloy", 0))
-				action_feedback.emit("Escombros recogidos (+%s)" % BaseGridLogic.format_material_pair(deb_scrap, deb_alloy), false)
+				var deb_msg: String = (
+					"Escombros recogidos (+%s)" % BaseGridLogic.format_material_pair(deb_scrap, deb_alloy)
+					if (deb_scrap > 0 or deb_alloy > 0)
+					else "Escombros limpiados"
+				)
+				action_feedback.emit(deb_msg, false)
 			else:
 				action_feedback.emit("No se pudo recoger escombro", true)
 			refresh_aim()
@@ -727,7 +732,12 @@ func _execute_demolish(sid: StringName) -> Dictionary:
 		var dem_ref: Dictionary = dem_res.get("refunds", {}) as Dictionary
 		var dem_scrap: int = int(dem_ref.get("scrap", dem_res.get("refund", 0)))
 		var dem_alloy: int = int(dem_ref.get("alloy", 0))
-		action_feedback.emit("Demolido (+%s)" % BaseGridLogic.format_material_pair(dem_scrap, dem_alloy), false)
+		var dem_msg: String = (
+			"Demolido (+%s)" % BaseGridLogic.format_material_pair(dem_scrap, dem_alloy)
+			if (dem_scrap > 0 or dem_alloy > 0)
+			else "Estructura demolida"
+		)
+		action_feedback.emit(dem_msg, false)
 	else:
 		action_feedback.emit("No se pudo demoler", true)
 	refresh_aim()

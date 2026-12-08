@@ -139,24 +139,28 @@ func _update_status_strip(snapshot: Dictionary) -> void:
 		var pit_max: int = int(target.get("pit_max_falls", 0))
 		var pit_txt: String = " [%d/%d caídas]" % [int(target.get("pit_falls", 0)), pit_max] if pit_max > 0 else ""
 		var rep_txt: String = BaseGridLogic.format_material_pair(rep_scrap, rep_alloy)
-		var dem_txt: String = BaseGridLogic.format_material_pair(dem_scrap, dem_alloy)
+		var has_dem_refund: bool = dem_scrap > 0 or dem_alloy > 0
+		var dem_suffix: String = " (+%s)" % BaseGridLogic.format_material_pair(dem_scrap, dem_alloy) if has_dem_refund else ""
 		if is_pickup_piece:
 			target_txt = "%s · Mantener [X] Recoger" % t_name
 		elif rep_scrap > 0 or rep_alloy > 0:
-			target_txt = "%s%s (%d/%d) · [X] Reparar (%s) · Mantener [Shift+X] Demoler (+%s)" % [
+			target_txt = "%s%s (%d/%d) · [X] Reparar (%s) · Mantener [Shift+X] Demoler%s" % [
 				t_name,
 				pit_txt,
 				int(roundf(float(target.get("hp", 0.0)))),
 				int(roundf(float(target.get("max_hp", 1.0)))),
 				rep_txt,
-				dem_txt,
+				dem_suffix,
 			]
 		else:
-			target_txt = "%s%s · Mantener [X] Demoler (+%s)" % [t_name, pit_txt, dem_txt]
+			target_txt = "%s%s · Mantener [X] Demoler%s" % [t_name, pit_txt, dem_suffix]
 	elif not debris.is_empty():
 		var deb_scrap: int = int(debris.get("refund", 0))
 		var deb_alloy: int = int(debris.get("alloy_refund", 0))
-		target_txt = "Escombros · [X] Recoger (+%s)" % BaseGridLogic.format_material_pair(deb_scrap, deb_alloy)
+		if deb_scrap > 0 or deb_alloy > 0:
+			target_txt = "Escombros · [X] Recoger (+%s)" % BaseGridLogic.format_material_pair(deb_scrap, deb_alloy)
+		else:
+			target_txt = "Escombros · [X] Limpiar"
 
 	if not can_build and not reason.is_empty():
 		_status_label.text = reason if target_txt.is_empty() else "%s  |  %s" % [reason, target_txt]

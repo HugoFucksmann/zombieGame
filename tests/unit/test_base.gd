@@ -20,6 +20,24 @@ func run() -> void:
 	_test_phase_b_hud_ownership_rollback_and_save_roundtrip()
 
 
+func _mount_root(root_name: String) -> Node3D:
+	var root := Node3D.new()
+	root.name = root_name
+	root.process_mode = Node.PROCESS_MODE_DISABLED
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		tree.root.add_child(root)
+	return root
+
+
+func _unmount_root(root: Node) -> void:
+	if root == null or not is_instance_valid(root):
+		return
+	if root.get_parent() != null:
+		root.get_parent().remove_child(root)
+	root.free()
+
+
 func _test_material_and_loot_drops() -> void:
 	var mats: Dictionary = GameDataCatalog.load_material_map()
 	assert_true(mats.has(&"mat_scrap"), "material map loads mat_scrap")
@@ -166,7 +184,8 @@ func _test_base_data_catalog_and_placement_rules() -> void:
 	assert_near(cfg.build_radius_m, 26.0, 0.001, "base config build_radius_m is 26.0m")
 	assert_eq(cfg.max_structure_count, 350, "base config technical max_structure_count is 350")
 	assert_near(cfg.repair_cost_ratio, 0.35, 0.001, "base config repair_cost_ratio is 0.35")
-	assert_near(cfg.demolish_refund_ratio, 0.30, 0.001, "base config demolish_refund_ratio is 0.30")
+	assert_near(cfg.demolish_refund_ratio, 0.0, 0.001, "base config demolish_refund_ratio is 0.0 (no demolish refund)")
+	assert_near(cfg.debris_refund_ratio, 0.0, 0.001, "base config debris_refund_ratio is 0.0 (no debris refund)")
 	assert_eq(cfg.advanced_material_item_id, &"mat_alloy", "base config advanced material is mat_alloy")
 
 	var pieces: Dictionary = GameDataCatalog.load_base_piece_map()
@@ -320,21 +339,21 @@ func _test_base_grid_crud_damage_repair_demolish_and_save() -> void:
 	assert_true(grid.get_edge_structure_at(Vector2i(1, -2), 1, 0).is_empty(), "destroyed wall frees canonical edge")
 	assert_true(bool(grid.can_place(&"base_wall", Vector2i(1, -2), 0, [], 1)["ok"]), "edge can be rebuilt after destruction")
 
-	# Demolición y reembolso del 30% escalado por HP
+	# Demolición sin devolución de materiales (demolish_refund_ratio = 0.0)
 	var fence_rec: Dictionary = grid.place_structure(&"base_fence", Vector2i(3, -2), 0, 0)
 	var fence_id: StringName = fence_rec["id"] as StringName
-	var expected_refund: int = grid.compute_demolish_refund(fence_id)
-	assert_eq(expected_refund, 1, "undamaged base_fence (cost 5) refunds 30% floored = 1 scrap")
+	assert_eq(grid.compute_demolish_refund(fence_id), 0, "undamaged base_fence refunds 0 scrap when demolish refund is disabled")
 	grid.apply_damage(fence_id, float(fence_rec["max_hp"]) * 0.6)
-	assert_eq(grid.compute_demolish_refund(fence_id), 0, "heavily damaged base_fence drops demolish refund to 0")
+	assert_eq(grid.compute_demolish_refund(fence_id), 0, "damaged base_fence also refunds 0 scrap")
 	var rem_res: Dictionary = grid.remove_structure(fence_id)
-	assert_true(bool(rem_res["valid"]), "remove_structure succeeds even when damaged refund is 0")
-	assert_eq(int(rem_res["refund"]), 0, "remove_structure returns scaled scrap refund")
+	assert_true(bool(rem_res["valid"]), "remove_structure succeeds cleanly with 0 refund")
+	assert_eq(int(rem_res["refund"]), 0, "remove_structure returns 0 scrap refund")
 	assert_true(grid.get_structure(fence_id).is_empty(), "removed structure is erased")
 
 	var high_rec: Dictionary = grid.place_structure(&"base_high_wall", Vector2i(4, -2), 0, 0)
 	var high_id: StringName = high_rec["id"] as StringName
-	assert_eq(grid.compute_demolish_refund(high_id), 3, "undamaged base_high_wall (cost 10) refunds exact 30% = 3 scrap")
+	assert_eq(grid.compute_demolish_refund(high_id), 0, "undamaged base_high_wall refunds 0 scrap and 0 alloy")
+	assert_eq(int(grid.compute_demolish_refunds(high_id)["alloy"]), 0, "undamaged base_high_wall refunds 0 alloy")
 	grid.remove_structure(high_id)
 
 	# Puesto inicial y roundtrip de guardado
@@ -422,11 +441,12 @@ func _test_base_service_build_door_repair_demolish_and_save() -> void:
 	var overlap_res: Dictionary = base_svc.build_structure(&"base_wall", Vector2i.ZERO, 0, 0, c1, player_actors)
 	assert_false(bool(overlap_res["ok"]), "BaseService blocks building edge wall directly on top of player")
 
-	# Muro en borde (0, 3) rot 1 consume 6 chatarra
+	# Muro en borde (0, 3) rot 1 consume scrap_cost actual del .tres
+	var wall_cost: int = base_svc.grid.get_piece(&"base_wall").scrap_cost
 	var build_res: Dictionary = base_svc.build_structure(&"base_wall", Vector2i(0, 3), 0, 1, c1, player_actors)
 	assert_true(bool(build_res["ok"]), "BaseService builds edge wall consuming scrap")
 	var built_id: StringName = (build_res["record"] as Dictionary)["id"] as StringName
-	assert_eq(comm.base_stash.grid.get_total_count(&"mat_scrap"), 94, "building base_wall consumes 6 scrap from stash")
+	assert_eq(comm.base_stash.grid.get_total_count(&"mat_scrap"), 100 - wall_cost, "building base_wall consumes scrap_cost from stash")
 	assert_true(base_svc.structures_3d.has(built_id), "built wall has BaseStructure3D node")
 
 	var built_node: BaseStructure3D = base_svc.structures_3d[built_id] as BaseStructure3D
@@ -475,16 +495,16 @@ func _test_base_service_build_door_repair_demolish_and_save() -> void:
 	var rep_res: Dictionary = base_svc.repair_structure(built_id, c1)
 	assert_true(bool(rep_res["ok"]), "repair_structure succeeds with scrap")
 	assert_near(float(base_svc.grid.get_structure(built_id)["hp"]), 260.0, 0.01, "repair_structure restores full HP")
-	assert_eq(comm.base_stash.grid.get_total_count(&"mat_scrap"), 94 - expected_rep, "repair consumes proportional scrap")
+	assert_eq(comm.base_stash.grid.get_total_count(&"mat_scrap"), 100 - wall_cost - expected_rep, "repair consumes proportional scrap")
 
-	# Demolición devuelve reembolso a mochila (incluso si actor_id viene vacío y se resuelve vía _player_node)
+	# Demolición destruye la estructura sin devolver materiales a mochila
 	var inv1: CharacterInventoryLogic = comm.get_inventory(c1)
 	var bp_before: int = inv1.backpack.get_total_count(&"mat_scrap")
 	var dem_res: Dictionary = base_svc.demolish_structure(built_id, &"", true)
-	assert_true(bool(dem_res["ok"]), "demolish_structure succeeds resolving active player ID")
-	assert_eq(int(dem_res["refund"]), 1, "demolishing undamaged base_wall (cost 6) refunds 30% floored = 1 scrap")
+	assert_true(bool(dem_res["ok"]), "demolish_structure succeeds cleanly")
+	assert_eq(int(dem_res["refund"]), 0, "demolishing undamaged base_wall returns 0 scrap")
 	assert_false(base_svc.structures_3d.has(built_id), "demolished structure is removed from scene map")
-	assert_eq(inv1.backpack.get_total_count(&"mat_scrap"), bp_before + int(dem_res["refund"]), "demolish refund drops into player backpack")
+	assert_eq(inv1.backpack.get_total_count(&"mat_scrap"), bp_before, "demolishing leaves player backpack materials unchanged")
 
 	# Ghost preview visibilidad
 	base_svc.ghost_preview.update_preview(true, base_svc.grid.get_piece(&"base_fence"), base_svc.grid.config, Vector3(2.0, 0.0, 0.0), 1, true)
@@ -869,12 +889,10 @@ func _test_sandbox_arena_has_no_perimeter_barricade_ring() -> void:
 
 
 func _test_phase3_interact_targeting_and_blueprint_wiring() -> void:
-	var root := Node3D.new()
-	root.name = "TestBasePhase3Root"
-	root.process_mode = Node.PROCESS_MODE_DISABLED
-	var tree: SceneTree = Engine.get_main_loop() as SceneTree
-	if tree != null and tree.root != null:
-		tree.root.add_child(root)
+	var base_loot_conns: int = EventBus.get_signal_connection_list(&"loot_pickup_requested").size()
+	var base_rst_conns: int = EventBus.get_signal_connection_list(&"world_state_reset").size()
+	var base_dmg_conns: int = EventBus.get_signal_connection_list(&"damage_requested").size()
+	var root: Node3D = _mount_root("TestBasePhase3Root")
 
 	var comm := CommunityService.new()
 	var player := PlayerCombatController.new()
@@ -893,75 +911,83 @@ func _test_phase3_interact_targeting_and_blueprint_wiring() -> void:
 
 	var stats: Dictionary = StatUpgradeLogic.roll_all_stats()
 	var c1: StringName = comm.recruit_survivor("Sofia", &"survivor_01", stats, Color.WHITE)
-	comm.base_stash.grid.add_stackable(&"mat_scrap", 120, comm.get_item_templates(), comm.id_gen)
+	var hw_piece: BasePieceData = base_svc.grid.get_piece(&"base_high_wall")
+	var need_scrap: int = maxi(120, hw_piece.scrap_cost * 4 if hw_piece != null else 120)
+	var need_alloy: int = maxi(10, hw_piece.advanced_cost * 2 if hw_piece != null else 10)
+	comm.base_stash.grid.add_stackable(&"mat_scrap", need_scrap, comm.get_item_templates(), comm.id_gen)
+	comm.base_stash.grid.add_stackable(&"mat_alloy", need_alloy, comm.get_item_templates(), comm.id_gen)
 
 	# Puerta en (0, -1) rot=0 -> borde norte en z = -3.0
 	var door_res: Dictionary = base_svc.build_structure(&"base_door", Vector2i(0, -1), 0, 0, c1, [], false)
-	assert_true(bool(door_res["ok"]), "places door for Phase 3 look-target test")
-	var door_id: StringName = (door_res["record"] as Dictionary)["id"] as StringName
-	var door_node: BaseStructure3D = base_svc.structures_3d[door_id] as BaseStructure3D
-	var door_frame: StaticBody3D = door_node.get_node("DoorFrameBody") as StaticBody3D
+	var door_ok: bool = bool(door_res.get("ok", false))
+	assert_true(door_ok, "places door for Phase 3 look-target test")
+	if door_ok:
+		var door_id: StringName = (door_res["record"] as Dictionary)["id"] as StringName
+		var door_node: BaseStructure3D = base_svc.structures_3d[door_id] as BaseStructure3D
+		var door_frame: StaticBody3D = door_node.get_node("DoorFrameBody") as StaticBody3D
 
-	# Jugador cerca de la puerta pero mirando en sentido opuesto -> no debe activar la puerta por proximidad ciega
-	var near_door_pos := Vector3(0.0, 0.0, -2.0)
-	var look_away: Dictionary = base_svc.resolve_interact_target(
-		near_door_pos, near_door_pos + Vector3(0.0, 1.4, 0.0), Vector3.BACK, null
-	)
-	assert_eq(look_away["id"], &"", "looking away from nearby door does not select door interact target")
+		# Jugador cerca de la puerta pero mirando en sentido opuesto -> no debe activar la puerta por proximidad ciega
+		var near_door_pos := Vector3(0.0, 0.0, -2.0)
+		var look_away: Dictionary = base_svc.resolve_interact_target(
+			near_door_pos, near_door_pos + Vector3(0.0, 1.4, 0.0), Vector3.BACK, null
+		)
+		assert_eq(look_away["id"], &"", "looking away from nearby door does not select door interact target")
 
-	# Mirando hacia la puerta (cono de mirada y/o colision directa con DoorFrameBody) -> selecciona puerta
-	var look_cone: Dictionary = base_svc.resolve_interact_target(
-		near_door_pos, near_door_pos + Vector3(0.0, 1.4, 0.0), Vector3.FORWARD, null
-	)
-	assert_eq(look_cone["id"], door_id, "looking toward nearby door selects door interact target")
-	assert_eq(look_cone["kind"], &"door", "door interact target reports kind=door")
+		# Mirando hacia la puerta (cono de mirada y/o colision directa con DoorFrameBody) -> selecciona puerta
+		var look_cone: Dictionary = base_svc.resolve_interact_target(
+			near_door_pos, near_door_pos + Vector3(0.0, 1.4, 0.0), Vector3.FORWARD, null
+		)
+		assert_eq(look_cone["id"], door_id, "looking toward nearby door selects door interact target")
+		assert_eq(look_cone["kind"], &"door", "door interact target reports kind=door")
 
-	var look_direct: Dictionary = base_svc.resolve_interact_target(
-		near_door_pos, near_door_pos + Vector3(0.0, 1.4, 0.0), Vector3.FORWARD, door_frame
-	)
-	assert_eq(look_direct["id"], door_id, "direct collider hit on DoorFrameBody selects door interact target")
+		var look_direct: Dictionary = base_svc.resolve_interact_target(
+			near_door_pos, near_door_pos + Vector3(0.0, 1.4, 0.0), Vector3.FORWARD, door_frame
+		)
+		assert_eq(look_direct["id"], door_id, "direct collider hit on DoorFrameBody selects door interact target")
 
-	# Si el raycast apunta directamente a un collider interactivo externo (ej. BaseStashChest3D con is_player_in_range), cede el foco
-	var chest_mock := Node3D.new()
-	var chest_script := GDScript.new()
-	chest_script.source_code = "extends Node3D\nfunc is_player_in_range() -> bool:\n\treturn true\n"
-	chest_script.reload()
-	chest_mock.set_script(chest_script)
-	root.add_child(chest_mock)
-	var yield_to_chest: Dictionary = base_svc.resolve_interact_target(
-		near_door_pos, near_door_pos + Vector3(0.0, 1.4, 0.0), Vector3.FORWARD, chest_mock
-	)
-	assert_eq(yield_to_chest["id"], &"", "BaseService yields [E] interact focus when aiming directly at chest collider")
+		# Si el raycast apunta directamente a un collider interactivo externo (ej. BaseStashChest3D con is_player_in_range), cede el foco
+		var chest_mock := Node3D.new()
+		var chest_script := GDScript.new()
+		chest_script.source_code = "extends Node3D\nfunc is_player_in_range() -> bool:\n\treturn true\n"
+		chest_script.reload()
+		chest_mock.set_script(chest_script)
+		root.add_child(chest_mock)
+		var yield_to_chest: Dictionary = base_svc.resolve_interact_target(
+			near_door_pos, near_door_pos + Vector3(0.0, 1.4, 0.0), Vector3.FORWARD, chest_mock
+		)
+		assert_eq(yield_to_chest["id"], &"", "BaseService yields [E] interact focus when aiming directly at chest collider")
 
-	# Muro alto en (2, -1) rot=0 -> borde en (4.0, 0.0, -3.0), escalera trasera en z = -1.55
-	var high_res: Dictionary = base_svc.build_structure(&"base_high_wall", Vector2i(2, -1), 0, 0, c1, [], false)
-	assert_true(bool(high_res["ok"]), "places high wall for scaffold interact test")
-	var high_id: StringName = (high_res["record"] as Dictionary)["id"] as StringName
-	var ladder_near_pos := Vector3(4.0, 0.0, -1.2)
-	var look_ladder: Dictionary = base_svc.resolve_interact_target(
-		ladder_near_pos, ladder_near_pos + Vector3(0.0, 1.4, 0.0), Vector3.FORWARD, null
-	)
-	assert_eq(look_ladder["id"], high_id, "looking at rear scaffold ladder selects scaffold_up target")
-	assert_eq(look_ladder["kind"], &"scaffold_up", "scaffold interact target reports kind=scaffold_up")
+		# Muro alto en (2, -1) rot=0 -> borde en (4.0, 0.0, -3.0), escalera trasera en z = -1.55
+		var high_res: Dictionary = base_svc.build_structure(&"base_high_wall", Vector2i(2, -1), 0, 0, c1, [], false)
+		var high_ok: bool = bool(high_res.get("ok", false))
+		assert_true(high_ok, "places high wall for scaffold interact test")
+		if high_ok:
+			var high_id: StringName = (high_res["record"] as Dictionary)["id"] as StringName
+			var ladder_near_pos := Vector3(4.0, 0.0, -1.2)
+			var look_ladder: Dictionary = base_svc.resolve_interact_target(
+				ladder_near_pos, ladder_near_pos + Vector3(0.0, 1.4, 0.0), Vector3.FORWARD, null
+			)
+			assert_eq(look_ladder["id"], high_id, "looking at rear scaffold ladder selects scaffold_up target")
+			assert_eq(look_ladder["kind"], &"scaffold_up", "scaffold interact target reports kind=scaffold_up")
 
-	# Usar el andamio cancela cualquier canal de reparacion activo del actor
-	player.global_position = near_door_pos
-	base_svc.damage_structure(door_id, 50.0)
-	var rep_start: Dictionary = base_svc.start_repair_channel(c1, door_id, false)
-	assert_true(bool(rep_start["ok"]), "starts repair channel on damaged door")
-	assert_true(bool(base_svc.get_channel_snapshot(c1)["active"]), "repair channel is active before scaffold toggle")
-	player.global_position = ladder_near_pos
-	var scaf_up: Dictionary = base_svc.toggle_scaffold(high_id, c1)
-	assert_true(bool(scaf_up["ok"]) and bool(scaf_up["on_scaffold"]), "player teleports onto scaffold deck")
-	assert_false(bool(base_svc.get_channel_snapshot(c1)["active"]), "using scaffold cancels active repair channel")
+			# Usar el andamio cancela cualquier canal de reparacion activo del actor
+			player.global_position = near_door_pos
+			base_svc.damage_structure(door_id, 50.0)
+			var rep_start: Dictionary = base_svc.start_repair_channel(c1, door_id, false)
+			assert_true(bool(rep_start.get("ok", false)), "starts repair channel on damaged door")
+			assert_true(bool(base_svc.get_channel_snapshot(c1)["active"]), "repair channel is active before scaffold toggle")
+			player.global_position = ladder_near_pos
+			var scaf_up: Dictionary = base_svc.toggle_scaffold(high_id, c1)
+			assert_true(bool(scaf_up.get("ok", false)) and bool(scaf_up.get("on_scaffold", false)), "player teleports onto scaffold deck")
+			assert_false(bool(base_svc.get_channel_snapshot(c1)["active"]), "using scaffold cancels active repair channel")
 
-	# Estando sobre el andamio, siempre prioriza scaffold_down aunque mire hacia otro lado
-	var on_deck_pos: Vector3 = player.global_position
-	var look_down: Dictionary = base_svc.resolve_interact_target(
-		on_deck_pos, on_deck_pos + Vector3(0.0, 1.4, 0.0), Vector3.BACK, null
-	)
-	assert_eq(look_down["id"], high_id, "standing on scaffold always keeps scaffold_down interact target")
-	assert_eq(look_down["kind"], &"scaffold_down", "standing on scaffold reports kind=scaffold_down")
+			# Estando sobre el andamio, siempre prioriza scaffold_down aunque mire hacia otro lado
+			var on_deck_pos: Vector3 = player.global_position
+			var look_down: Dictionary = base_svc.resolve_interact_target(
+				on_deck_pos, on_deck_pos + Vector3(0.0, 1.4, 0.0), Vector3.BACK, null
+			)
+			assert_eq(look_down["id"], high_id, "standing on scaffold always keeps scaffold_down interact target")
+			assert_eq(look_down["kind"], &"scaffold_down", "standing on scaffold reports kind=scaffold_down")
 
 	# Bloqueo y desbloqueo de planos en BaseBuildController (set_unlocked_blueprints)
 	var gated_piece := BasePieceData.new()
@@ -990,9 +1016,10 @@ func _test_phase3_interact_targeting_and_blueprint_wiring() -> void:
 	)
 	assert_true(bool(unlocked_aim["can_build"]), "evaluate_aim_hit allows piece after set_unlocked_blueprints")
 
-	if root.get_parent() != null:
-		root.get_parent().remove_child(root)
-	root.free()
+	_unmount_root(root)
+	assert_eq(EventBus.get_signal_connection_list(&"loot_pickup_requested").size(), base_loot_conns, "zero leaked loot_pickup_requested connections after phase 3 test")
+	assert_eq(EventBus.get_signal_connection_list(&"world_state_reset").size(), base_rst_conns, "zero leaked world_state_reset connections after phase 3 test")
+	assert_eq(EventBus.get_signal_connection_list(&"damage_requested").size(), base_dmg_conns, "zero leaked damage_requested connections after phase 3 test")
 
 
 func _test_phase_b_movable_base_stash_chest() -> void:
@@ -1005,12 +1032,9 @@ func _test_phase_b_movable_base_stash_chest() -> void:
 	assert_eq(chest_piece.advanced_cost, 0, "chest piece costs 0 alloy")
 	assert_eq(chest_piece.requires_inventory_item_id, GameDataCatalog.BASE_STASH_CHEST_ITEM_ID, "chest piece requires base_stash_chest item in backpack")
 
-	var root := Node3D.new()
-	root.name = "TestPhaseBChestRoot"
-	root.process_mode = Node.PROCESS_MODE_DISABLED
-	var tree: SceneTree = Engine.get_main_loop() as SceneTree
-	if tree != null and tree.root != null:
-		tree.root.add_child(root)
+	var base_loot_conns: int = EventBus.get_signal_connection_list(&"loot_pickup_requested").size()
+	var base_rst_conns: int = EventBus.get_signal_connection_list(&"world_state_reset").size()
+	var root: Node3D = _mount_root("TestPhaseBChestRoot")
 
 	var comm := CommunityService.new()
 	var base_svc := BaseService.new()
@@ -1133,21 +1157,18 @@ func _test_phase_b_movable_base_stash_chest() -> void:
 	assert_near(comm.base_position.x, second_pos.x, 0.05, "updated base_position X to second cell")
 	assert_near(comm.base_position.z, second_pos.z, 0.05, "updated base_position Z to second cell")
 
-	if root.get_parent() != null:
-		root.get_parent().remove_child(root)
-	root.free()
+	_unmount_root(root)
+	assert_eq(EventBus.get_signal_connection_list(&"loot_pickup_requested").size(), base_loot_conns, "zero leaked loot_pickup_requested connections after phase B chest test")
+	assert_eq(EventBus.get_signal_connection_list(&"world_state_reset").size(), base_rst_conns, "zero leaked world_state_reset connections after phase B chest test")
 
 
 func _test_phase_b_hud_ownership_rollback_and_save_roundtrip() -> void:
 	var base_switch_conns: int = EventBus.get_signal_connection_list(&"character_switched").size()
 	var base_sup_conns: int = EventBus.get_signal_connection_list(&"supply_counts_changed").size()
+	var base_loot_conns: int = EventBus.get_signal_connection_list(&"loot_pickup_requested").size()
+	var base_rst_conns: int = EventBus.get_signal_connection_list(&"world_state_reset").size()
 
-	var root := Node3D.new()
-	root.name = "TestPhaseBHudSaveRoot"
-	root.process_mode = Node.PROCESS_MODE_DISABLED
-	var tree: SceneTree = Engine.get_main_loop() as SceneTree
-	if tree != null and tree.root != null:
-		tree.root.add_child(root)
+	var root: Node3D = _mount_root("TestPhaseBHudSaveRoot")
 
 	var prog := ProgressionService.new()
 	var comm := CommunityService.new()
@@ -1275,92 +1296,97 @@ func _test_phase_b_hud_ownership_rollback_and_save_roundtrip() -> void:
 	zombies.sim.safe_zone_radius = 0.0
 	assert_true(save_svc.save_game("chest_roundtrip"), "saves game with unplaced chest in backpack")
 	assert_true(save_svc.load_game("chest_roundtrip"), "loads game with unplaced chest")
+	assert_false(build_ctrl.active, "load_game closes build mode on world_state_reset")
 	assert_false(comm.base_placed, "loaded unplaced save keeps base_placed = false")
 	assert_near(zombies.sim.safe_zone_radius, 0.0, 0.001, "loaded unplaced save keeps zombie safe_zone_radius = 0")
 	assert_true(comm.has_stash_chest_in_inventory(c_lead), "loaded unplaced save keeps chest item in leader backpack")
 
 	# 4) Colocar cofre -> sin malla duplicada en BaseStructure3D, bloquea celda, activa COLOCADO + colisión + safe_zone_radius
+	build_ctrl.set_enabled(true)
 	build_ctrl._last_aim_result = BaseBuildController.evaluate_aim_hit(
 		true, Vector3(8.0, 0.0, -6.0), Vector3.UP, null,
 		Vector3(8.0, 2.0, -3.0), Vector3(0.0, -0.5, -1.0).normalized(),
 		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, true
 	)
 	var place_ok: Dictionary = build_ctrl.try_place_current()
-	assert_true(bool(place_ok["ok"]), "places chest at (4, -3)")
-	var chest_sid: StringName = (place_ok["record"] as Dictionary)["id"] as StringName
-	var chest_struct_node: BaseStructure3D = base_svc.structures_3d[chest_sid] as BaseStructure3D
-	assert_eq(chest_struct_node.get_child_count(), 0, "BaseStructure3D omits duplicate mesh/collider for chest")
-	assert_false(bool(base_svc.grid.can_place(&"base_spikes", Vector2i(4, -3), 0)["ok"]), "chest occupies ground cell preventing overlapping trap")
-	assert_false(chest_3d._col_shape.disabled, "BaseStashChest3D enables collision after placement")
-	assert_near(zombies.sim.safe_zone_radius, CommunityService.BASE_ZONE_RADIUS, 0.01, "placing chest activates zombie safe_zone_radius")
-	assert_near(zombies.sim.safe_zone_center.x, 8.0, 0.05, "placing chest syncs zombie safe_zone_center X")
-	assert_eq((build_hud._card_nodes[8]["cost"] as Label).text, "COLOCADO", "BaseBuildHud updates slot 9 to COLOCADO once placed")
+	var placed_ok: bool = bool(place_ok.get("ok", false))
+	assert_true(placed_ok, "places chest at (4, -3)")
+	if placed_ok:
+		var chest_sid: StringName = (place_ok["record"] as Dictionary)["id"] as StringName
+		var chest_struct_node: BaseStructure3D = base_svc.structures_3d[chest_sid] as BaseStructure3D
+		assert_eq(chest_struct_node.get_child_count(), 0, "BaseStructure3D omits duplicate mesh/collider for chest")
+		assert_false(bool(base_svc.grid.can_place(&"base_spikes", Vector2i(4, -3), 0)["ok"]), "chest occupies ground cell preventing overlapping trap")
+		assert_false(chest_3d._col_shape.disabled, "BaseStashChest3D enables collision after placement")
+		assert_near(zombies.sim.safe_zone_radius, CommunityService.BASE_ZONE_RADIUS, 0.01, "placing chest activates zombie safe_zone_radius")
+		assert_near(zombies.sim.safe_zone_center.x, 8.0, 0.05, "placing chest syncs zombie safe_zone_center X")
+		assert_eq((build_hud._card_nodes[8]["cost"] as Label).text, "COLOCADO", "BaseBuildHud updates slot 9 to COLOCADO once placed")
 
-	# 5) Prompts del HUD al apuntar y recoger + bloqueo por falta de espacio 2x3 con baúl vacío
-	build_ctrl._last_aim_result = {
-		"has_target": true,
-		"can_build": false,
-		"reason": "Solo se puede colocar 1",
-		"cell": Vector2i(4, -3),
-		"level": 0,
-		"rot_steps": 0,
-		"world_pos": Vector3(8.0, 0.0, -6.0),
-		"target_structure_id": chest_sid,
-		"target_record": base_svc.grid.get_structure(chest_sid),
-		"target_debris_id": &"",
-		"target_debris_record": {},
-	}
-	var aim_snap: Dictionary = build_ctrl.build_hud_snapshot()
-	var tgt_info: Dictionary = aim_snap["target_structure"] as Dictionary
-	assert_true(bool(tgt_info.get("pickup_on_demolish", false)) and bool(tgt_info.get("indestructible", false)), "HUD target snapshot exposes pickup_on_demolish & indestructible")
-	build_hud.apply_snapshot(aim_snap)
-	assert_true(build_hud._status_label.text.contains("Mantener [X] Recoger"), "status strip prompts Mantener [X] Recoger on placed chest")
+		# 5) Prompts del HUD al apuntar y recoger + bloqueo por falta de espacio 2x3 con baúl vacío
+		build_ctrl._last_aim_result = {
+			"has_target": true,
+			"can_build": false,
+			"reason": "Solo se puede colocar 1",
+			"cell": Vector2i(4, -3),
+			"level": 0,
+			"rot_steps": 0,
+			"world_pos": Vector3(8.0, 0.0, -6.0),
+			"target_structure_id": chest_sid,
+			"target_record": base_svc.grid.get_structure(chest_sid),
+			"target_debris_id": &"",
+			"target_debris_record": {},
+		}
+		var aim_snap: Dictionary = build_ctrl.build_hud_snapshot()
+		var tgt_info: Dictionary = aim_snap["target_structure"] as Dictionary
+		assert_true(bool(tgt_info.get("pickup_on_demolish", false)) and bool(tgt_info.get("indestructible", false)), "HUD target snapshot exposes pickup_on_demolish & indestructible")
+		build_hud.apply_snapshot(aim_snap)
+		assert_true(build_hud._status_label.text.contains("Mantener [X] Recoger"), "status strip prompts Mantener [X] Recoger on placed chest")
 
-	# Llenar mochila de c_lead para impedir 2x3 aun con base_stash vacío
-	var lead_inv: CharacterInventoryLogic = comm.get_inventory(c_lead)
-	var tmpls: Dictionary = comm.get_item_templates()
-	var filler_ids: Array[StringName] = []
-	for ry: int in lead_inv.backpack.unlocked_rows:
-		for rx: int in lead_inv.backpack.columns:
-			if lead_inv.backpack.can_place_at(Vector2i(rx, ry), Vector2i.ONE):
-				var fi := ItemInstanceLogic.new(comm.id_gen.next_id(&"blk"), &"med_bandage", 1)
-				if lead_inv.backpack.add_item(fi, tmpls, Vector2i(rx, ry)):
-					filler_ids.append(fi.instance_id)
-	var no_space_pick: Dictionary = build_ctrl.try_repair_or_demolish(false, true)
-	assert_false(bool(no_space_pick.get("ok", true)) or bool(no_space_pick.get("holding", false)), "blocks [X] pickup when backpack lacks 2x3 space even if stash is empty")
-	for fid: StringName in filler_ids:
-		lead_inv.backpack.remove_item(fid, tmpls)
+		# Llenar mochila de c_lead para impedir 2x3 aun con base_stash vacío
+		var lead_inv: CharacterInventoryLogic = comm.get_inventory(c_lead)
+		var tmpls: Dictionary = comm.get_item_templates()
+		var filler_ids: Array[StringName] = []
+		for ry: int in lead_inv.backpack.unlocked_rows:
+			for rx: int in lead_inv.backpack.columns:
+				if lead_inv.backpack.can_place_at(Vector2i(rx, ry), Vector2i.ONE):
+					var fi := ItemInstanceLogic.new(comm.id_gen.next_id(&"blk"), &"med_bandage", 1)
+					if lead_inv.backpack.add_item(fi, tmpls, Vector2i(rx, ry)):
+						filler_ids.append(fi.instance_id)
+		var no_space_pick: Dictionary = build_ctrl.try_repair_or_demolish(false, true)
+		assert_false(bool(no_space_pick.get("ok", true)) or bool(no_space_pick.get("holding", false)), "blocks [X] pickup when backpack lacks 2x3 space even if stash is empty")
+		for fid: StringName in filler_ids:
+			lead_inv.backpack.remove_item(fid, tmpls)
 
-	# Iniciar hold de recogida -> status strip muestra Recogiendo...
-	var pick_hold: Dictionary = build_ctrl.try_repair_or_demolish(false, true)
-	assert_true(bool(pick_hold.get("holding", false)), "starts chest pickup hold once backpack has 2x3 space")
-	assert_true(build_hud._status_label.text.contains("Recogiendo..."), "status strip shows Recogiendo... during chest pickup hold")
-	build_ctrl.step_demolish_hold(0.1, false)
+		# Iniciar hold de recogida -> status strip muestra Recogiendo...
+		var pick_hold: Dictionary = build_ctrl.try_repair_or_demolish(false, true)
+		assert_true(bool(pick_hold.get("holding", false)), "starts chest pickup hold once backpack has 2x3 space")
+		assert_true(build_hud._status_label.text.contains("Recogiendo..."), "status strip shows Recogiendo... during chest pickup hold")
+		build_ctrl.step_demolish_hold(0.1, false)
 
-	# 6) SaveService roundtrip con cofre colocado y reconciliación de guardado legado sin estructura de cofre
-	assert_true(save_svc.save_game("chest_roundtrip"), "saves game with placed chest")
-	assert_true(save_svc.load_game("chest_roundtrip"), "loads game with placed chest")
-	assert_true(comm.base_placed, "loaded placed save restores base_placed = true")
-	assert_eq(base_svc.grid.count_structures_by_piece(&"base_stash_chest"), 1, "loaded placed save preserves chest structure in BaseService")
-	assert_near(zombies.sim.safe_zone_radius, CommunityService.BASE_ZONE_RADIUS, 0.01, "loaded placed save preserves zombie safe_zone_radius")
+		# 6) SaveService roundtrip con cofre colocado y reconciliación de guardado legado sin estructura de cofre
+		assert_true(save_svc.save_game("chest_roundtrip"), "saves game with placed chest")
+		assert_true(save_svc.load_game("chest_roundtrip"), "loads game with placed chest")
+		assert_true(comm.base_placed, "loaded placed save restores base_placed = true")
+		assert_eq(base_svc.grid.count_structures_by_piece(&"base_stash_chest"), 1, "loaded placed save preserves chest structure in BaseService")
+		assert_near(zombies.sim.safe_zone_radius, CommunityService.BASE_ZONE_RADIUS, 0.01, "loaded placed save preserves zombie safe_zone_radius")
 
-	# Simular guardado legado: base_placed=true en Vector3.ZERO sin registro base_stash_chest en BaseGridLogic
-	var loaded_chest_ids: Array[StringName] = base_svc.grid.find_structure_ids_by_piece(GameDataCatalog.BASE_STASH_CHEST_ITEM_ID)
-	base_svc.demolish_structure(loaded_chest_ids[0], c_lead, false)
-	comm.set_base_zone(true, Vector3.ZERO, false)
-	assert_eq(base_svc.grid.count_structures_by_piece(&"base_stash_chest"), 0, "legacy setup starts with base_placed=true and 0 chest records")
-	var legacy_res: Dictionary = base_svc.build_structure(GameDataCatalog.BASE_STASH_CHEST_ITEM_ID, Vector2i.ZERO, 0, 0, &"", [], true)
-	assert_true(bool(legacy_res["ok"]), "legacy reconciliation places missing chest structure freely")
-	assert_eq(base_svc.grid.count_structures_by_piece(&"base_stash_chest"), 1, "legacy save holds exactly 1 chest after reconciliation")
+		# Simular guardado legado: base_placed=true en Vector3.ZERO sin registro base_stash_chest en BaseGridLogic
+		var loaded_chest_ids: Array[StringName] = base_svc.grid.find_structure_ids_by_piece(GameDataCatalog.BASE_STASH_CHEST_ITEM_ID)
+		if not loaded_chest_ids.is_empty():
+			base_svc.demolish_structure(loaded_chest_ids[0], c_lead, false)
+		comm.set_base_zone(true, Vector3.ZERO, false)
+		assert_eq(base_svc.grid.count_structures_by_piece(&"base_stash_chest"), 0, "legacy setup starts with base_placed=true and 0 chest records")
+		var legacy_res: Dictionary = base_svc.build_structure(GameDataCatalog.BASE_STASH_CHEST_ITEM_ID, Vector2i.ZERO, 0, 0, &"", [], true)
+		assert_true(bool(legacy_res.get("ok", false)), "legacy reconciliation places missing chest structure freely")
+		assert_eq(base_svc.grid.count_structures_by_piece(&"base_stash_chest"), 1, "legacy save holds exactly 1 chest after reconciliation")
 
 	save_svc.repository.delete_slot("chest_roundtrip")
 	DirAccess.remove_absolute(TEST_BASE_SAVE_DIR)
 
-	if root.get_parent() != null:
-		root.get_parent().remove_child(root)
-	root.free()
+	_unmount_root(root)
 
 	assert_eq(EventBus.get_signal_connection_list(&"character_switched").size(), base_switch_conns, "zero leaked character_switched connections")
 	assert_eq(EventBus.get_signal_connection_list(&"supply_counts_changed").size(), base_sup_conns, "zero leaked supply_counts_changed connections")
+	assert_eq(EventBus.get_signal_connection_list(&"loot_pickup_requested").size(), base_loot_conns, "zero leaked loot_pickup_requested connections")
+	assert_eq(EventBus.get_signal_connection_list(&"world_state_reset").size(), base_rst_conns, "zero leaked world_state_reset connections")
 
 
