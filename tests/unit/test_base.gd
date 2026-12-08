@@ -963,6 +963,19 @@ func _test_phase3_interact_targeting_and_blueprint_wiring() -> void:
 		assert_true(high_ok, "places high wall for scaffold interact test")
 		if high_ok:
 			var high_id: StringName = (high_res["record"] as Dictionary)["id"] as StringName
+			var high_node: BaseStructure3D = base_svc.structures_3d[high_id] as BaseStructure3D
+			var high_body: StaticBody3D = high_node.get_node("HighWallBody") as StaticBody3D
+			var front_near_pos := Vector3(4.0, 0.0, -3.8)
+			var look_front_cone: Dictionary = base_svc.resolve_interact_target(
+				front_near_pos, front_near_pos + Vector3(0.0, 1.4, 0.0), Vector3.BACK, null
+			)
+			assert_eq(look_front_cone["id"], &"", "standing in front of high wall (cone) does not allow scaffold_up")
+			var look_front_direct: Dictionary = base_svc.resolve_interact_target(
+				front_near_pos, front_near_pos + Vector3(0.0, 1.4, 0.0), Vector3.BACK, high_body
+			)
+			assert_eq(look_front_direct["id"], &"", "standing in front of high wall (direct collider) does not allow scaffold_up")
+			assert_eq(base_svc.find_nearest_scaffold_id(front_near_pos), &"", "find_nearest_scaffold_id ignores front face of high wall")
+
 			var ladder_near_pos := Vector3(4.0, 0.0, -1.2)
 			var look_ladder: Dictionary = base_svc.resolve_interact_target(
 				ladder_near_pos, ladder_near_pos + Vector3(0.0, 1.4, 0.0), Vector3.FORWARD, null

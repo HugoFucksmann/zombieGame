@@ -261,12 +261,14 @@ func resolve_interact_target(
 				var scaf_node: BaseStructure3D = structures_3d.get(col_sid, null) as BaseStructure3D
 				if scaf_node != null:
 					var base_pos: Vector3 = scaf_node.global_position if scaf_node.is_inside_tree() else scaf_node.position
-					var ladder_pos: Vector3 = base_pos + Vector3(0.0, 0.0, 1.45).rotated(Vector3.UP, scaf_node.rotation.y)
-					if absf(player_pos.y - base_pos.y) <= 1.8 and (
-						SimLod.flat_distance(player_pos, ladder_pos) <= DOOR_INTERACT_RADIUS + 0.6
-						or SimLod.flat_distance(player_pos, base_pos) <= DOOR_INTERACT_RADIUS + 0.6
-					):
-						return {"id": col_sid, "kind": &"scaffold_up"}
+					var rel: Vector3 = (player_pos - base_pos).rotated(Vector3.UP, -scaf_node.rotation.y)
+					if rel.z >= 0.0:
+						var ladder_pos: Vector3 = base_pos + Vector3(0.0, 0.0, 1.45).rotated(Vector3.UP, scaf_node.rotation.y)
+						if absf(player_pos.y - base_pos.y) <= 1.8 and (
+							SimLod.flat_distance(player_pos, ladder_pos) <= DOOR_INTERACT_RADIUS + 0.6
+							or SimLod.flat_distance(player_pos, base_pos) <= DOOR_INTERACT_RADIUS + 0.6
+						):
+							return {"id": col_sid, "kind": &"scaffold_up"}
 			return {"id": &"", "kind": &""}
 		if col_node.has_method("is_player_in_range"):
 			return {"id": &"", "kind": &""}
@@ -301,6 +303,9 @@ func resolve_interact_target(
 			continue
 		var base_pos: Vector3 = snode.global_position if snode.is_inside_tree() else snode.position
 		if absf(player_pos.y - base_pos.y) > 1.8:
+			continue
+		var rel: Vector3 = (player_pos - base_pos).rotated(Vector3.UP, -snode.rotation.y)
+		if rel.z < 0.0:
 			continue
 		var ladder_pos: Vector3 = base_pos + Vector3(0.0, 0.0, 1.45).rotated(Vector3.UP, snode.rotation.y)
 		if SimLod.flat_distance_sq(player_pos, ladder_pos) > DOOR_INTERACT_RADIUS * DOOR_INTERACT_RADIUS:

@@ -11,6 +11,8 @@ func run() -> void:
 	_test_horde_proximity_intensity_and_hud()
 	_test_alloy_rollback_base_center_and_structure_pooling()
 	_test_modular_helpers_and_pit_exhaustion_same_tick()
+	_test_scaffold_adjacent_transfer_and_front_block()
+	_test_controller_concurrency_reset_and_atomic_chest_edge_cases()
 
 
 func _mount_root(root_name: String) -> Node3D:
@@ -598,3 +600,215 @@ func _test_modular_helpers_and_pit_exhaustion_same_tick() -> void:
 	assert_near(player.health_component.logic.current_hp, p_hp0, 0.001, "ally standing on pit is not damaged after pit exhausts in same tick")
 
 	_unmount_root(root)
+
+
+func _test_scaffold_adjacent_transfer_and_front_block() -> void:
+	var base_loot_conns: int = EventBus.get_signal_connection_list(&"loot_pickup_requested").size()
+	var base_rst_conns: int = EventBus.get_signal_connection_list(&"world_state_reset").size()
+	var base_dmg_conns: int = EventBus.get_signal_connection_list(&"damage_requested").size()
+
+	var root: Node3D = _mount_root("TestScaffoldAdjacentRoot")
+	var base_svc := BaseService.new()
+	var player := PlayerCombatController.new()
+	root.add_child(player)
+	root.add_child(base_svc)
+	base_svc.bind_player_node(player)
+
+	var res_a: Dictionary = base_svc.build_structure(&"base_high_wall", Vector2i(0, -2), 0, 0, &"", [], true)
+	var res_b: Dictionary = base_svc.build_structure(&"base_high_wall", Vector2i(1, -2), 0, 0, &"", [], true)
+	assert_true(bool(res_a.get("ok", false)) and bool(res_b.get("ok", false)), "builds two adjacent high walls")
+	var hw_a_id: StringName = (res_a["record"] as Dictionary)["id"] as StringName
+	var hw_b_id: StringName = (res_b["record"] as Dictionary)["id"] as StringName
+	var hw_b_node: BaseStructure3D = base_svc.structures_3d[hw_b_id] as BaseStructure3D
+
+	var up_res: Dictionary = base_svc.toggle_scaffold(hw_a_id, player.entity_id)
+	assert_true(bool(up_res.get("ok", false)) and bool(up_res.get("on_scaffold", false)), "climbs onto high wall A")
+	player.health_component.logic.current_hp = 100.0
+
+	# Simular cruce lateral hacia el andamio B antes del tick de sincronización (0.2s)
+	player.global_position = hw_b_node.get_scaffold_deck_world_pos()
+	base_svc.damage_structure(hw_a_id, 5000.0, &"z_breaker")
+	assert_true(player.global_position.y > 2.5, "destroying old scaffold A does not eject player who already moved onto B")
+	assert_near(player.health_component.logic.current_hp, 100.0, 0.01, "destroying old scaffold A deals zero collapse damage while standing on B")
+
+	# Destruir ahora el andamio B donde sí está parado físicamente (aunque siga sin sincronizar)
+	base_svc.damage_structure(hw_b_id, 5000.0, &"z_breaker")
+	assert_near(player.global_position.y, 0.05, 0.1, "destroying actual scaffold B ejects player to ground")
+	assert_near(player.health_component.logic.current_hp, 50.0, 0.1, "destroying actual scaffold B applies collapse fall damage")
+
+	_unmount_root(root)
+	assert_eq(EventBus.get_signal_connection_list(&"loot_pickup_requested").size(), base_loot_conns, "zero leaked loot_pickup_requested after scaffold adjacent test")
+	assert_eq(EventBus.get_signal_connection_list(&"world_state_reset").size(), base_rst_conns, "zero leaked world_state_reset after scaffold adjacent test")
+	assert_eq(EventBus.get_signal_connection_list(&"damage_requested").size(), base_dmg_conns, "zero leaked damage_requested after scaffold adjacent test")
+
+
+func _test_controller_concurrency_reset_and_atomic_chest_edge_cases() -> void:
+	var grid_reset := BaseGridLogic.new()
+	grid_reset.base_center = Vector3(12.0, 0.0, -8.0)
+	grid_reset.clear()
+	assert_true(grid_reset.base_center.is_equal_approx(Vector3.ZERO), "BaseGridLogic.clear resets base_center to Vector3.ZERO")
+
+	var base_loot_conns: int = EventBus.get_signal_connection_list(&"loot_pickup_requested").size()
+	var base_rst_conns: int = EventBus.get_signal_connection_list(&"world_state_reset").size()
+	var base_dmg_conns: int = EventBus.get_signal_connection_list(&"damage_requested").size()
+	var base_sup_conns: int = EventBus.get_signal_connection_list(&"supply_counts_changed").size()
+	var base_sw_conns: int = EventBus.get_signal_connection_list(&"character_switched").size()
+
+	var root: Node3D = _mount_root("TestControllerHardeningRoot")
+	var comm := CommunityService.new()
+	var base_svc := BaseService.new()
+	var player := PlayerCombatController.new()
+	var build_ctrl := BaseBuildController.new()
+	root.add_child(comm)
+	root.add_child(base_svc)
+	root.add_child(player)
+	root.add_child(build_ctrl)
+	comm.bind_player_node(player)
+	base_svc.bind_player_node(player)
+	build_ctrl.bind_services(base_svc, player)
+
+	var stats: Dictionary = StatUpgradeLogic.roll_all_stats()
+	var cid: StringName = comm.recruit_survivor("Ing", &"survivor_01", stats, Color.WHITE)
+	comm.set_base_zone(false, Vector3.ZERO)
+	comm.grant_stash_chest_to_character(cid)
+	var tmpls: Dictionary = comm.get_item_templates()
+	comm.get_inventory(cid).add_item_to_backpack(&"mat_scrap", 40)
+
+	build_ctrl.active_actor_id_provider = func() -> StringName: return comm.roster.active_char_id
+	build_ctrl.scrap_count_provider = func() -> int: return comm.get_available_supply(&"mat_scrap", comm.roster.active_char_id, true)
+	build_ctrl.alloy_count_provider = func() -> int: return comm.get_available_supply(&"mat_alloy", comm.roster.active_char_id, true)
+	build_ctrl.item_owned_provider = func(item_id: StringName) -> bool:
+		return comm.has_stash_chest_in_inventory(comm.roster.active_char_id) if item_id == GameDataCatalog.BASE_STASH_CHEST_ITEM_ID else true
+
+	var reject_place := {"value": false}
+	build_ctrl.custom_place_commit_handler = func(piece_id: StringName, world_pos: Vector3, _sid: StringName) -> bool:
+		if bool(reject_place["value"]):
+			return false
+		return piece_id == GameDataCatalog.BASE_STASH_CHEST_ITEM_ID and comm.consume_stash_chest_from_inventory(comm.roster.active_char_id, world_pos)
+	build_ctrl.custom_demolish_validator = func(_sid: StringName, piece_id: StringName) -> Dictionary:
+		if piece_id != GameDataCatalog.BASE_STASH_CHEST_ITEM_ID:
+			return {"ok": false, "reason": "No disponible"}
+		var chk: Dictionary = comm.can_pickup_stash_chest(comm.roster.active_char_id)
+		return {"ok": bool(chk.get("allowed", false)), "reason": str(chk.get("reason", ""))}
+	build_ctrl.custom_demolish_commit_handler = func(_sid: StringName, piece_id: StringName) -> Dictionary:
+		if piece_id != GameDataCatalog.BASE_STASH_CHEST_ITEM_ID:
+			return {"ok": false, "reason": "No disponible"}
+		return comm.pickup_stash_chest_to_inventory(comm.roster.active_char_id, false)
+
+	var error_msgs: Array[String] = []
+	build_ctrl.action_feedback.connect(func(msg: String, is_err: bool) -> void:
+		if is_err:
+			error_msgs.append(msg)
+	)
+
+	# 1) Bloqueo de solapamiento entre canal de reparación y hold de demolición
+	var w1_id: StringName = (base_svc.build_structure(&"base_wall", Vector2i(0, 0), 0, 0, cid, [], true)["record"] as Dictionary)["id"] as StringName
+	var w2_id: StringName = (base_svc.build_structure(&"base_wall", Vector2i(1, 0), 0, 0, cid, [], true)["record"] as Dictionary)["id"] as StringName
+	base_svc.damage_structure(w1_id, 60.0, &"z1")
+
+	build_ctrl.set_enabled(true)
+	build_ctrl._last_aim_result = {
+		"has_target": true, "can_build": false, "reason": "", "cell": Vector2i(0, 0), "level": 0, "rot_steps": 0,
+		"world_pos": Vector3.ZERO, "target_structure_id": w1_id, "target_record": base_svc.grid.get_structure(w1_id),
+		"target_debris_id": &"", "target_debris_record": {},
+	}
+	var rep_start: Dictionary = build_ctrl.try_repair_or_demolish(false, true)
+	assert_true(bool(rep_start.get("ok", false)), "starts repair channel on damaged wall w1")
+	var dem_while_rep: Dictionary = build_ctrl.try_repair_or_demolish(true, true)
+	assert_false(bool(dem_while_rep.get("ok", true)) or bool(dem_while_rep.get("holding", false)), "blocks demolish hold while repair channel is active")
+	assert_true(bool(base_svc.get_channel_snapshot(cid)["active"]), "repair channel stays active after blocked demolish")
+	assert_false(build_ctrl._demolish_hold_active, "demolish hold stays inactive while repairing")
+	base_svc.cancel_repair_channel(cid, "test")
+
+	# 2) Demolición concurrente sobre otra estructura + refresh_aim sin cámara limpia preview
+	build_ctrl._last_aim_result = {
+		"has_target": true, "can_build": false, "reason": "", "cell": Vector2i(1, 0), "level": 0, "rot_steps": 0,
+		"world_pos": Vector3(2.0, 0.0, 0.0), "target_structure_id": w2_id, "target_record": base_svc.grid.get_structure(w2_id),
+		"target_debris_id": &"", "target_debris_record": {},
+	}
+	var dem_hold_w2: Dictionary = build_ctrl.try_repair_or_demolish(false, true)
+	assert_true(bool(dem_hold_w2.get("holding", false)), "starts demolish hold on w2")
+	build_ctrl._last_aim_result["target_structure_id"] = w1_id
+	var dem_other: Dictionary = build_ctrl.try_repair_or_demolish(false, true)
+	assert_false(bool(dem_other.get("ok", true)), "blocks starting another demolish hold on w1 while holding w2")
+	assert_eq(build_ctrl._demolish_hold_sid, w2_id, "keeps original demolish hold target w2 intact")
+	build_ctrl.step_demolish_hold(0.1, false)
+
+	build_ctrl._last_aim_result = {"has_target": true, "can_build": true, "cell": Vector2i.ZERO, "level": 0, "rot_steps": 0, "world_pos": Vector3.ZERO, "target_structure_id": &"", "target_record": {}, "target_debris_id": &"", "target_debris_record": {}}
+	var no_cam_res: Dictionary = build_ctrl.refresh_aim()
+	assert_true(no_cam_res.is_empty() and build_ctrl._last_aim_result.is_empty(), "refresh_aim clears stale aim result when no camera is active")
+	assert_false(base_svc.ghost_preview.visible, "refresh_aim hides ghost preview when no camera is active")
+
+	# 3) Rollback atómico de cofre restaura escombro previo en la celda + revalidación al completar hold
+	var spikes_id: StringName = (base_svc.build_structure(&"base_spikes", Vector2i(4, -3), 0, 0, cid, [], true)["record"] as Dictionary)["id"] as StringName
+	base_svc.damage_structure(spikes_id, 5000.0, &"z1")
+	assert_eq(base_svc.grid.debris.size(), 1, "destroyed cell trap creates debris record on slot")
+	var prev_debris_id: StringName = base_svc.grid.debris.keys()[0] as StringName
+
+	build_ctrl.select_slot(8)
+	reject_place["value"] = true
+	player.global_position = Vector3.ZERO
+	build_ctrl._last_aim_result = BaseBuildController.evaluate_aim_hit(
+		true, Vector3(8.0, 0.0, -6.0), Vector3.UP, null,
+		Vector3(8.0, 2.0, -3.0), Vector3(0.0, -0.5, -1.0).normalized(),
+		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, true
+	)
+	var fail_chest: Dictionary = build_ctrl.try_place_current()
+	assert_false(bool(fail_chest.get("ok", true)), "chest placement rejects when custom_place_commit_handler returns false")
+	assert_true(base_svc.grid.debris.has(prev_debris_id), "failed chest commit restores cleared debris record in slot")
+	assert_true(base_svc.debris_nodes.has(prev_debris_id), "failed chest commit restores debris 3D node in slot")
+
+	reject_place["value"] = false
+	build_ctrl._last_aim_result = BaseBuildController.evaluate_aim_hit(
+		true, Vector3(8.0, 0.0, -6.0), Vector3.UP, null,
+		Vector3(8.0, 2.0, -3.0), Vector3(0.0, -0.5, -1.0).normalized(),
+		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, true
+	)
+	var ok_chest: Dictionary = build_ctrl.try_place_current()
+	assert_true(bool(ok_chest.get("ok", false)), "places chest cleanly once commit handler allows")
+	var chest_sid: StringName = (ok_chest["record"] as Dictionary)["id"] as StringName
+	build_ctrl._last_aim_result = {
+		"has_target": true, "can_build": false, "reason": "", "cell": Vector2i(4, -3), "level": 0, "rot_steps": 0,
+		"world_pos": Vector3(8.0, 0.0, -6.0), "target_structure_id": chest_sid, "target_record": base_svc.grid.get_structure(chest_sid),
+		"target_debris_id": &"", "target_debris_record": {},
+	}
+	var start_pick: Dictionary = build_ctrl.try_repair_or_demolish(false, true)
+	assert_true(bool(start_pick.get("holding", false)), "starts chest pickup hold while space is available")
+
+	# Llenar mochila DURANTE el hold para verificar revalidación final antes de _execute_demolish
+	var inv: CharacterInventoryLogic = comm.get_inventory(cid)
+	for ry: int in inv.backpack.unlocked_rows:
+		for rx: int in inv.backpack.columns:
+			if inv.backpack.can_place_at(Vector2i(rx, ry), Vector2i.ONE):
+				var filler := ItemInstanceLogic.new(comm.id_gen.next_id(&"fil"), &"med_bandage", 1)
+				inv.backpack.add_item(filler, tmpls, Vector2i(rx, ry))
+
+	var end_pick: Dictionary = build_ctrl.step_demolish_hold(BaseBuildController.DEMOLISH_HOLD_DURATION + 0.05, true)
+	assert_true(bool(end_pick.get("completed", false)), "hold timer completes after full duration")
+	var end_res: Dictionary = end_pick.get("result", {}) as Dictionary
+	assert_false(bool(end_res.get("ok", true)), "re-validation rejects chest pickup if backpack became full during hold")
+	assert_true(base_svc.grid.structures.has(chest_sid), "chest remains in world after post-hold validation failure")
+	assert_true(comm.base_placed, "base_placed remains true after post-hold validation failure")
+
+	# 4) world_state_reset cierra modo construcción en silencio sin toast de error ni caché vieja
+	build_ctrl._last_aim_result = {
+		"has_target": true, "can_build": false, "reason": "", "cell": Vector2i(0, 0), "level": 0, "rot_steps": 0,
+		"world_pos": Vector3.ZERO, "target_structure_id": w1_id, "target_record": base_svc.grid.get_structure(w1_id),
+		"target_debris_id": &"", "target_debris_record": {},
+	}
+	var rep_before_reset: Dictionary = build_ctrl.try_repair_or_demolish(false, true)
+	assert_true(bool(rep_before_reset.get("ok", false)), "starts repair channel before world_state_reset")
+	error_msgs.clear()
+	EventBus.world_state_reset.emit()
+	assert_false(build_ctrl.active, "world_state_reset closes active build mode")
+	assert_eq(error_msgs.size(), 0, "world_state_reset emits zero spurious error feedback messages")
+	assert_eq(build_ctrl._cached_scrap, 0, "world_state_reset clears cached scrap")
+	assert_eq(build_ctrl._cached_alloy, 0, "world_state_reset clears cached alloy")
+	assert_true(build_ctrl._last_aim_result.is_empty(), "world_state_reset clears last aim result")
+
+	_unmount_root(root)
+	assert_eq(EventBus.get_signal_connection_list(&"loot_pickup_requested").size(), base_loot_conns, "zero leaked loot_pickup_requested after hardening test")
+	assert_eq(EventBus.get_signal_connection_list(&"world_state_reset").size(), base_rst_conns, "zero leaked world_state_reset after hardening test")
+	assert_eq(EventBus.get_signal_connection_list(&"damage_requested").size(), base_dmg_conns, "zero leaked damage_requested after hardening test")
+	assert_eq(EventBus.get_signal_connection_list(&"supply_counts_changed").size(), base_sup_conns, "zero leaked supply_counts_changed after hardening test")
+	assert_eq(EventBus.get_signal_connection_list(&"character_switched").size(), base_sw_conns, "zero leaked character_switched after hardening test")

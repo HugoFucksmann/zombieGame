@@ -23,6 +23,9 @@ func find_nearest_scaffold_id(
 		if node3d.is_world_pos_on_scaffold(world_pos):
 			return sid_var as StringName
 		var base_pos: Vector3 = node3d.global_position if node3d.is_inside_tree() else node3d.position
+		var rel: Vector3 = (world_pos - base_pos).rotated(Vector3.UP, -node3d.rotation.y)
+		if rel.z < 0.0:
+			continue
 		var rear_ladder_pos: Vector3 = base_pos + Vector3(0.0, 0.0, 1.45).rotated(Vector3.UP, node3d.rotation.y)
 		if absf(world_pos.y - base_pos.y) > 1.8:
 			continue
