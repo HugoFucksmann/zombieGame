@@ -523,10 +523,10 @@ func _is_threat_valid(node: Node3D) -> bool:
 	return node != null and is_instance_valid(node) and node.is_inside_tree() and node.visible and node.is_in_group(EntityTags.GROUP_ZOMBIE)
 
 
-func _on_damage_requested(target_id: StringName, amount: float, _source_id: StringName, hit_pos: Vector3, is_melee: bool, _weapon_id: StringName = &"") -> void:
+func _on_damage_requested(target_id: StringName, amount: float, source_id: StringName, hit_pos: Vector3, is_melee: bool, _weapon_id: StringName = &"") -> void:
 	if target_id != char_id or is_dead or amount <= 0.0:
 		return
-	var mitigated: float = _combat.stats.compute_mitigated_damage(amount, _is_sprinting_now, is_melee)
+	var mitigated: float = amount if source_id == EntityTags.SOURCE_HIGH_WALL_COLLAPSE else _combat.stats.compute_mitigated_damage(amount, _is_sprinting_now, is_melee)
 	current_hp = maxf(0.0, current_hp - mitigated)
 	var stagger_scale: float = _combat.stats.get_stagger_scale()
 	if stagger_scale > 0.01:

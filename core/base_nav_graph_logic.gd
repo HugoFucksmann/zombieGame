@@ -16,6 +16,7 @@ var grid_width: int = 33
 
 var edges_by_key: Dictionary = {} # "cx,cz,axis" -> Dictionary
 var edges_by_id: Dictionary = {} # StringName -> Dictionary
+var pit_cells_by_key: Dictionary = {} # "cx,cz" -> Dictionary
 var _dirty_edges: bool = true
 
 ## Campos precalculados por objetivo: target_id (StringName) -> {"target_pos": Vector3, "target_cell": Vector2i, "costs": PackedFloat32Array, "next_idx": PackedInt32Array}
@@ -25,6 +26,10 @@ var _last_ref_speed: float = 3.5
 var _last_ref_dps: float = 18.0
 
 
+static func cell_key(cell: Vector2i) -> String:
+	return "%d,%d" % [cell.x, cell.y]
+
+
 static func edge_key(canon_cell: Vector2i, edge_axis: int) -> String:
 	return "%d,%d,%d" % [canon_cell.x, canon_cell.y, edge_axis]
 
@@ -32,6 +37,7 @@ static func edge_key(canon_cell: Vector2i, edge_axis: int) -> String:
 func clear() -> void:
 	edges_by_key.clear()
 	edges_by_id.clear()
+	pit_cells_by_key.clear()
 	_target_fields.clear()
 	_last_targets_sig = ""
 	_dirty_edges = true
@@ -39,6 +45,10 @@ func clear() -> void:
 
 func has_edges() -> bool:
 	return not edges_by_key.is_empty()
+
+
+func has_data() -> bool:
+	return not edges_by_key.is_empty() or not pit_cells_by_key.is_empty()
 
 
 func set_edges(
@@ -87,6 +97,77 @@ func set_edges(
 
 	_dirty_edges = true
 	_target_fields.clear()
+
+
+func set_pit_cells(
+	p_base_center: Vector3,
+	p_cell_size_m: float,
+	p_build_radius_m: float,
+	cells: Array
+) -> void:
+	base_center = p_base_center
+	cell_size_m = maxf(0.5, p_cell_size_m)
+	build_radius_m = maxf(2.0, p_build_radius_m)
+	half_extent_cells = clampi(int(ceilf(build_radius_m / cell_size_m)) + 3, 6, 22)
+	grid_width = half_extent_cells * 2 + 1
+
+	pit_cells_by_key.clear()
+	for raw_var: Variant in cells:
+		if not (raw_var is Dictionary):
+			continue
+		var raw := raw_var as Dictionary
+		if bool(raw.get("exhausted", false)):
+			continue
+		var c_raw: Variant = raw.get("cell", Vector2i.ZERO)
+		if not (c_raw is Vector2i):
+			continue
+		var c: Vector2i = c_raw as Vector2i
+		pit_cells_by_key[cell_key(c)] = {
+			"structure_id": StringName(str(raw.get("structure_id", ""))),
+			"cell": c,
+			"extra_cost": maxf(0.0, float(raw.get("extra_cost", 2.0))),
+		}
+	_dirty_edges = true
+	_target_fields.clear()
+
+
+func is_pit_cell(cell: Vector2i) -> bool:
+	return pit_cells_by_key.has(cell_key(cell))
+
+
+func find_best_pit_exit_pos(pit_center: Vector3, target_pos: Vector3) -> Vector3:
+	var pit_cell: Vector2i = world_to_cell(pit_center)
+	var best_cell: Vector2i = pit_cell
+	var best_dist_sq: float = INF
+	var found: bool = false
+
+	for dir: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var nb: Vector2i = pit_cell + dir
+		var edge: Dictionary = get_edge_between(pit_cell, nb)
+		if not edge.is_empty() and bool(edge.get("blocks_zombies", true)) and not bool(edge.get("is_open", false)):
+			continue
+		if is_pit_cell(nb):
+			continue
+		var nb_pos: Vector3 = cell_to_world(nb, pit_center.y)
+		var d_sq: float = SimLod.flat_distance_sq(nb_pos, target_pos)
+		if d_sq < best_dist_sq:
+			best_dist_sq = d_sq
+			best_cell = nb
+			found = true
+
+	if not found:
+		for dir: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var nb: Vector2i = pit_cell + dir
+			var nb_pos: Vector3 = cell_to_world(nb, pit_center.y)
+			var d_sq: float = SimLod.flat_distance_sq(nb_pos, target_pos)
+			if d_sq < best_dist_sq:
+				best_dist_sq = d_sq
+				best_cell = nb
+				found = true
+
+	if not found:
+		return pit_center
+	return cell_to_world(best_cell, pit_center.y)
 
 
 func get_edge_by_id(structure_id: StringName) -> Dictionary:
@@ -232,7 +313,7 @@ func update_target_fields(
 	ref_speed: float = 3.5,
 	ref_break_dps: float = 18.0
 ) -> void:
-	if edges_by_key.is_empty() or targets.is_empty():
+	if not has_data() or targets.is_empty():
 		if not _target_fields.is_empty():
 			_target_fields.clear()
 		_last_targets_sig = ""
@@ -272,7 +353,7 @@ func update_target_fields(
 
 
 func get_target_route_cost(from_pos: Vector3, target_id: StringName, target_pos: Vector3) -> float:
-	if edges_by_key.is_empty() or not _target_fields.has(target_id):
+	if not has_data() or not _target_fields.has(target_id):
 		return SimLod.flat_distance(from_pos, target_pos) / maxf(0.5, _last_ref_speed)
 
 	var field: Dictionary = _target_fields[target_id] as Dictionary
@@ -294,7 +375,7 @@ func query_navigation(
 	target_id: StringName,
 	target_pos: Vector3
 ) -> Dictionary:
-	if edges_by_key.is_empty():
+	if not has_data():
 		return {
 			"has_path": false,
 			"waypoint": target_pos,
@@ -463,6 +544,8 @@ func _build_field_for_point(goal_pos: Vector3, ref_speed: float, ref_break_dps: 
 				continue
 			if not _is_edge_free(c_hx, v_cell) or not _is_edge_free(c_vz, v_cell):
 				continue
+			if is_pit_cell(u_cell) or is_pit_cell(c_hx) or is_pit_cell(c_vz) or is_pit_cell(v_cell):
+				continue
 			var diag_cand: float = u_cost + step_cost * SQRT2
 			if diag_cand < costs[v_idx]:
 				costs[v_idx] = diag_cand
@@ -491,16 +574,20 @@ func _edge_traversal_cost(
 	half_wall_extra: float,
 	ref_break_dps: float
 ) -> float:
+	var pit_extra: float = 0.0
+	var to_pk: String = cell_key(to_cell)
+	if pit_cells_by_key.has(to_pk):
+		pit_extra = float((pit_cells_by_key[to_pk] as Dictionary).get("extra_cost", 2.0))
 	var e: Dictionary = get_edge_between(from_cell, to_cell)
 	if e.is_empty():
-		return step_cost
+		return step_cost + pit_extra
 	if bool(e["is_open"]):
-		return step_cost
+		return step_cost + pit_extra
 	if bool(e["is_half_wall"]):
-		return step_cost + half_wall_extra
+		return step_cost + half_wall_extra + pit_extra
 	if bool(e["blocks_zombies"]):
-		return step_cost + maxf(0.4, float(e["hp"]) / ref_break_dps)
-	return step_cost
+		return step_cost + maxf(0.4, float(e["hp"]) / ref_break_dps) + pit_extra
+	return step_cost + pit_extra
 
 
 func _clamp_cell(cell: Vector2i) -> Vector2i:

@@ -2,8 +2,8 @@ class_name BaseBuildHud
 extends CanvasLayer
 
 ## HUD táctico del modo construcción (`[B]`):
-## - Muestra las 5 piezas `[1-5]` con costo en chatarra/aleación, recursos totales disponibles,
-##   rotación/nivel y aviso contextual de reparación o demolición (`[X]` / `Shift+X`).
+## - Muestra las 8 piezas `[1-8]` con costo en chatarra/aleación, recursos totales disponibles,
+##   progreso de reparación canalizada, escombros y aviso contextual (`[X]` / `Shift+X`).
 
 const CARD_BG_IDLE := Color(0.048, 0.054, 0.064, 0.88)
 const CARD_BG_SELECTED := Color(0.11, 0.14, 0.17, 0.95)
@@ -96,7 +96,15 @@ func set_gameplay_visible(in_live_play: bool, menu_open: bool, controller_active
 func _update_status_strip(snapshot: Dictionary) -> void:
 	if _status_label == null:
 		return
+	var channel: Dictionary = snapshot.get("channel", {}) as Dictionary
+	if bool(channel.get("active", false)):
+		var pct: int = clampi(int(roundf(float(channel.get("progress", 0.0)) * 100.0)), 0, 100)
+		_status_label.text = "Reparando estructura... %d%% (no te muevas)" % pct
+		_status_label.modulate = UiPalette.STATUS_OK
+		return
+
 	var target: Dictionary = snapshot.get("target_structure", {}) as Dictionary
+	var debris: Dictionary = snapshot.get("target_debris", {}) as Dictionary
 	var reason: String = str(snapshot.get("reason", ""))
 	var can_build: bool = bool(snapshot.get("can_build", false))
 
@@ -105,16 +113,21 @@ func _update_status_strip(snapshot: Dictionary) -> void:
 		var t_name: String = str(target.get("name", "Estructura"))
 		var rep_cost: int = int(target.get("repair_cost", 0))
 		var refund: int = int(target.get("refund", 0))
+		var pit_max: int = int(target.get("pit_max_falls", 0))
+		var pit_txt: String = " [%d/%d caídas]" % [int(target.get("pit_falls", 0)), pit_max] if pit_max > 0 else ""
 		if rep_cost > 0:
-			target_txt = "%s (%d/%d) · [X] Reparar (%d) · [Shift+X] Demoler (+%d)" % [
+			target_txt = "%s%s (%d/%d) · [X] Reparar (%d) · [Shift+X] Demoler (+%d)" % [
 				t_name,
+				pit_txt,
 				int(roundf(float(target.get("hp", 0.0)))),
 				int(roundf(float(target.get("max_hp", 1.0)))),
 				rep_cost,
 				refund,
 			]
 		else:
-			target_txt = "%s · [X] Demoler (+%d ch.)" % [t_name, refund]
+			target_txt = "%s%s · [X] Demoler (+%d ch.)" % [t_name, pit_txt, refund]
+	elif not debris.is_empty():
+		target_txt = "Escombros · [X] Recoger (+%d ch.)" % int(debris.get("refund", 0))
 
 	if not can_build and not reason.is_empty():
 		_status_label.text = reason if target_txt.is_empty() else "%s  |  %s" % [reason, target_txt]
@@ -123,7 +136,7 @@ func _update_status_strip(snapshot: Dictionary) -> void:
 		_status_label.text = target_txt
 		_status_label.modulate = UiPalette.TEXT_TITLE
 	else:
-		_status_label.text = "[Click] Colocar · [R] Rotar · [X] Demoler · [B] Salir"
+		_status_label.text = "[Click] Colocar · [R] Rotar · [X] Reparar/Demoler · [B] Salir"
 		_status_label.modulate = UiPalette.TEXT_SECONDARY
 
 
@@ -131,9 +144,9 @@ func _build_ui() -> void:
 	_root = VBoxContainer.new()
 	_root.theme = DarkThemeFactory.get_survival_theme()
 	_root.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_root.offset_left = -335
+	_root.offset_left = -450
 	_root.offset_top = -126
-	_root.offset_right = 335
+	_root.offset_right = 450
 	_root.offset_bottom = -16
 	_root.alignment = BoxContainer.ALIGNMENT_END
 	_root.add_theme_constant_override("separation", 6)
@@ -181,13 +194,13 @@ func _build_ui() -> void:
 	_hotbar_panel.add_child(hbox)
 
 	_cards_row = HBoxContainer.new()
-	_cards_row.add_theme_constant_override("separation", 6)
+	_cards_row.add_theme_constant_override("separation", 4)
 	_cards_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hbox.add_child(_cards_row)
 
 	for i: int in BaseBuildController.PIECE_ORDER.size():
 		var card := PanelContainer.new()
-		card.custom_minimum_size = Vector2(96.0, 44.0)
+		card.custom_minimum_size = Vector2(84.0, 44.0)
 		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_cards_row.add_child(card)
 

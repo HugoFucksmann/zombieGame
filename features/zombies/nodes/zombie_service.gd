@@ -32,6 +32,7 @@ var _env_phase_id: StringName = &"day"
 var _env_weather_id: StringName = &"clear_haze"
 var _env_visibility_factor: float = 1.0
 var _bound_events: Array[Array] = []
+var _last_horde_intensity: float = -1.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -69,6 +70,8 @@ func _ready() -> void:
 		[EventBus.world_chunk_unloaded, _on_world_chunk_unloaded],
 		[EventBus.world_state_reset, _on_world_state_reset],
 		[EventBus.base_nav_edges_synced, _on_base_nav_edges_synced],
+		[EventBus.base_nav_cells_synced, _on_base_nav_cells_synced],
+		[EventBus.pit_trap_triggered, _on_pit_trap_triggered],
 	])
 
 
@@ -188,6 +191,10 @@ func _physics_process(delta: float) -> void:
 	_near_pool.sync_with_sim(delta, sim, _all_variants)
 	_multimesh_renderer.update_batches(sim.records, _all_variants)
 	_near_pool.cleanup_dead_records(sim)
+	var h_int: float = sim.compute_horde_proximity_intensity(observer_pos) if not targets.is_empty() else 0.0
+	if absf(h_int - _last_horde_intensity) > 0.02:
+		_last_horde_intensity = h_int
+		EventBus.horde_proximity_updated.emit(h_int)
 
 
 func _collect_targets() -> Array[Dictionary]:
@@ -426,6 +433,7 @@ func _clear_all_zombies() -> void:
 	sim.barrier_events.clear()
 	sim.barrier_pressure.clear()
 	sim.records.clear()
+	_last_horde_intensity = -1.0
 	if _multimesh_renderer != null:
 		_multimesh_renderer.update_batches(sim.records, _all_variants)
 
@@ -538,6 +546,26 @@ func _on_base_nav_edges_synced(
 	edges: Array
 ) -> void:
 	sim.sync_base_nav_edges(p_base_center, p_cell_size_m, p_build_radius_m, edges)
+
+
+func _on_base_nav_cells_synced(
+	p_base_center: Vector3,
+	p_cell_size_m: float,
+	p_build_radius_m: float,
+	cells: Array
+) -> void:
+	sim.sync_base_nav_cells(p_base_center, p_cell_size_m, p_build_radius_m, cells)
+
+
+func _on_pit_trap_triggered(
+	pit_id: StringName,
+	actor_id: StringName,
+	pit_center: Vector3,
+	trap_sec: float,
+	tank_trap_sec: float,
+	_player_damage: float
+) -> void:
+	sim.trap_zombie_in_pit(actor_id, pit_id, pit_center, trap_sec, tank_trap_sec)
 
 
 func _on_world_state_reset() -> void:

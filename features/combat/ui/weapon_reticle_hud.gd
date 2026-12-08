@@ -204,6 +204,7 @@ func _get_event_bindings() -> Array[Array]:
 		[EventBus.character_died_permanently, _on_character_died_permanently],
 		[EventBus.world_time_updated, _on_world_time_updated],
 		[EventBus.weather_changed, _on_weather_changed],
+		[EventBus.horde_proximity_updated, _on_horde_proximity_updated],
 		[EventBus.world_state_reset, _on_world_state_reset],
 	]
 
@@ -231,6 +232,7 @@ func _sync_vignette_shader() -> void:
 	if vig_mat != null:
 		vig_mat.set_shader_parameter("hit_intensity", _feedback.hit_vignette_alpha)
 		vig_mat.set_shader_parameter("low_hp_intensity", _feedback.low_hp_intensity)
+		vig_mat.set_shader_parameter("horde_intensity", _feedback.horde_intensity)
 
 
 func _sync_reticle_feedback() -> void:
@@ -251,6 +253,10 @@ func _on_world_time_updated(time_of_day_hours: float, phase_id: StringName, day_
 func _on_weather_changed(weather_id: StringName, _visibility_factor: float) -> void:
 	if _world_clock != null:
 		_world_clock.update_weather(weather_id)
+
+
+func _on_horde_proximity_updated(intensity: float) -> void:
+	_feedback.record_horde_proximity(intensity)
 
 
 func _on_character_recruited(char_id: StringName, _community_id: StringName, skin_id: StringName) -> void:

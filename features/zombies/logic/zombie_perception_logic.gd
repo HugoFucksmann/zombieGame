@@ -239,6 +239,8 @@ static func live_target_pos_in_reach(
 		if t["id"] != rec.target_id:
 			continue
 		var pos: Vector3 = t["pos"]
+		if absf(pos.y - rec.position.y) > 1.85:
+			return null
 		var flat := Vector3(pos.x - rec.position.x, 0.0, pos.z - rec.position.z)
 		if flat.length() > arch.attack_range + 0.45:
 			return null
@@ -258,7 +260,7 @@ static func _find_detected_target(
 ) -> Dictionary:
 	var best: Dictionary = {}
 	var best_score: float = INF
-	var use_nav_cost: bool = (nav_graph != null and nav_graph.has_edges())
+	var use_nav_cost: bool = (nav_graph != null and nav_graph.has_data())
 	var fwd := Vector3(-sin(rec.yaw), 0.0, -cos(rec.yaw))
 
 	for t: Dictionary in targets:

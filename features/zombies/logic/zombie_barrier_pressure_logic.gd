@@ -309,7 +309,8 @@ static func _pick_crossing_candidate(
 			var arch: ZombieArchetypeData = (archetypes[rec.archetype_id] as ZombieArchetypeData) if archetypes.has(rec.archetype_id) else fallback_arch
 			if not ZombieVaultLogic.can_cross(arch):
 				continue
-			if height_m <= arch.max_climb_height + 0.05:
+			var eff_climb_max: float = maxf(arch.max_climb_height, 4.0) if arch.can_vault else arch.max_climb_height
+			if height_m <= eff_climb_max + 0.05:
 				return zid
 	return &""
 

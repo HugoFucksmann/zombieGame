@@ -68,3 +68,6 @@ signal base_structure_placed(structure_id: StringName, piece_id: StringName, cel
 signal base_structure_damaged(structure_id: StringName, current_hp: float, max_hp: float)
 signal base_structure_destroyed(structure_id: StringName, piece_id: StringName, cell: Vector2i, level: int)
 signal base_nav_edges_synced(base_center: Vector3, cell_size_m: float, build_radius_m: float, edges: Array)
+signal base_nav_cells_synced(base_center: Vector3, cell_size_m: float, build_radius_m: float, cells: Array)
+signal pit_trap_triggered(pit_id: StringName, actor_id: StringName, pit_center: Vector3, trap_sec: float, tank_trap_sec: float, player_damage: float)
+signal horde_proximity_updated(intensity: float)

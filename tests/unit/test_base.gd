@@ -152,7 +152,9 @@ func _test_base_data_catalog_and_placement_rules() -> void:
 	assert_eq(cfg.advanced_material_item_id, &"mat_alloy", "base config advanced material is mat_alloy")
 
 	var pieces: Dictionary = GameDataCatalog.load_base_piece_map()
-	for req_id: StringName in [&"base_half_wall", &"base_wall", &"base_door", &"base_fence", &"base_spikes", &"base_ramp"]:
+	assert_eq(pieces.size(), 8, "catalog loads all 8 base pieces without ramp")
+	assert_false(pieces.has(&"base_ramp"), "catalog removes base_ramp completely")
+	for req_id: StringName in [&"base_half_wall", &"base_wall", &"base_door", &"base_fence", &"base_spikes", &"base_pit", &"base_high_wall", &"base_fire_trap"]:
 		assert_true(pieces.has(req_id), "catalog loads %s" % String(req_id))
 
 	var half_wall := pieces[&"base_half_wall"] as BasePieceData

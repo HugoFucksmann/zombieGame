@@ -75,11 +75,14 @@ var vault_cooldown_timer: float = 0.0
 var barrier_pressure_timer: float = 0.0
 var crossing_knockdown_sec: float = 2.0
 
-# Ralentización y ataque a estructuras bloqueantes de base
+# Ralentización, foso y ataque a estructuras bloqueantes de base
 var slow_factor: float = 1.0
 var slow_timer: float = 0.0
 var barrier_target_id: StringName = &""
 var barrier_attack_pos: Vector3 = Vector3.ZERO
+var pit_exit_pos: Vector3 = Vector3.ZERO
+var pit_id: StringName = &""
+var pit_cooldown_timer: float = 0.0
 
 # Lecturas efímeras del tick (no requieren persistencia)
 var last_sensor: Dictionary = {}
@@ -161,6 +164,9 @@ func to_dict() -> Dictionary:
 		"crossing_knockdown_sec": crossing_knockdown_sec,
 		"slow_factor": slow_factor,
 		"slow_timer": slow_timer,
+		"pit_exit_pos": _vec3_to_array(pit_exit_pos),
+		"pit_id": String(pit_id),
+		"pit_cooldown_timer": pit_cooldown_timer,
 		"mid_accum": mid_accum,
 		"far_accum": far_accum,
 		"dead_cleanup_timer": dead_cleanup_timer,
@@ -192,7 +198,7 @@ static func from_dict(data: Dictionary) -> ZombieRecord:
 	var state_int: int = clampi(
 		int(data.get("ai_state", int(ZombieStateMachine.AiState.WANDER))),
 		int(ZombieStateMachine.AiState.IDLE),
-		int(ZombieStateMachine.AiState.CROSSING)
+		int(ZombieStateMachine.AiState.PIT_TRAPPED)
 	)
 	rec.ai_state = ZombieStateMachine.AiState.DEAD if rec.is_dead else (state_int as ZombieStateMachine.AiState)
 
@@ -243,14 +249,19 @@ static func from_dict(data: Dictionary) -> ZombieRecord:
 		rec.slow_factor = 1.0
 	rec.barrier_target_id = &""
 	rec.barrier_attack_pos = Vector3.ZERO
+	rec.pit_exit_pos = _array_to_vec3(data.get("pit_exit_pos", []))
+	rec.pit_id = StringName(str(data.get("pit_id", "")))
+	rec.pit_cooldown_timer = maxf(0.0, float(data.get("pit_cooldown_timer", 0.0)))
 
-	# Recuperación segura si se cargó un guardado en medio de VAULTING/CROSSING sin trayectoria válida
+	# Recuperación segura si se cargó un guardado en medio de VAULTING/CROSSING/PIT_TRAPPED sin estado válido
 	if ZombieStateMachine.is_in_air_crossing(rec.ai_state):
 		if rec.vault_duration <= 0.05 or rec.vault_start.distance_squared_to(rec.vault_end) < 0.04:
 			rec.ai_state = ZombieStateMachine.AiState.CHASE if rec.target_id != &"" else ZombieStateMachine.AiState.WANDER
 			rec.vault_progress = 0.0
 			rec.vault_duration = 0.0
 			rec.position.y = maxf(0.05, rec.position.y)
+	elif rec.ai_state == ZombieStateMachine.AiState.PIT_TRAPPED and rec.pit_id == &"":
+		rec.ai_state = ZombieStateMachine.AiState.CHASE if rec.target_id != &"" else ZombieStateMachine.AiState.WANDER
 
 	rec.mid_accum = maxf(0.0, float(data.get("mid_accum", 0.0)))
 	rec.far_accum = maxf(0.0, float(data.get("far_accum", 0.0)))

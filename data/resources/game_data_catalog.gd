@@ -15,7 +15,9 @@ const BASE_PIECE_PATHS: Array[String] = [
 	"res://data/base/base_door.tres",
 	"res://data/base/base_fence.tres",
 	"res://data/base/base_spikes.tres",
-	"res://data/base/base_ramp.tres",
+	"res://data/base/base_pit.tres",
+	"res://data/base/base_high_wall.tres",
+	"res://data/base/base_fire_trap.tres",
 ]
 
 const RANGED_WEAPON_PATHS: Array[String] = [

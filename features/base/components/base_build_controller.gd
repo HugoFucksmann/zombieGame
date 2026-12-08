@@ -2,8 +2,8 @@ class_name BaseBuildController
 extends Node
 
 ## Controlador interactivo de modo construcción en 3D:
-## - Gestiona estado activo (`[B]`), selección de pieza (`1..5`), rotación/borde (`[R]`),
-##   colocación (`Click izq.`) y reparación/demolición (`[X]` / `Shift+X`).
+## - Gestiona estado activo (`[B]`), selección de pieza (`1..8`), rotación/borde (`[R]`),
+##   colocación (`Click izq.`) y reparación canalizada / rescate de escombros / demolición (`[X]` / `Shift+X`).
 ## - Proyecta raycast desde la cámara sobre capas sólidas y Rejas (`1 | 16`), valida
 ##   solapamiento y materiales duales (`mat_scrap` + `mat_alloy`), y actualiza `BaseGhostPreview3D`.
 
@@ -17,6 +17,9 @@ const PIECE_ORDER: Array[StringName] = [
 	&"base_door",
 	&"base_fence",
 	&"base_spikes",
+	&"base_pit",
+	&"base_high_wall",
+	&"base_fire_trap",
 ]
 const MAX_AIM_DISTANCE: float = 12.0
 const MIN_AIM_DISTANCE: float = 1.2
@@ -48,13 +51,17 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_unbind_base_service()
 	SignalBinder.unbind(_bound_events)
 	_bound_events.clear()
 
 
 func bind_services(p_base_service: BaseService, p_player_node: Node3D = null) -> void:
+	_unbind_base_service()
 	_base_service = p_base_service
 	_player_node = p_player_node
+	if _base_service != null and not _base_service.repair_channel_completed.is_connected(_on_repair_channel_completed):
+		_base_service.repair_channel_completed.connect(_on_repair_channel_completed)
 	_refresh_material_cache()
 	_sync_ghost_preview()
 
@@ -65,6 +72,8 @@ func set_enabled(enabled: bool) -> void:
 	active = enabled
 	_last_snapshot_sig = ""
 	if not active:
+		if _base_service != null:
+			_base_service.cancel_repair_channel(_resolve_actor_id(), "Modo construcción cerrado")
 		_last_aim_result = {}
 		if _base_service != null and _base_service.ghost_preview != null:
 			_base_service.ghost_preview.update_preview(false, null, _base_service.grid.config, Vector3.ZERO, 0, false)
@@ -134,8 +143,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		InputActions.WEAPON_SLOT_3,
 		InputActions.WEAPON_SLOT_4,
 		InputActions.WEAPON_SLOT_5,
+		InputActions.WEAPON_SLOT_6,
+		InputActions.WEAPON_SLOT_7,
+		InputActions.WEAPON_SLOT_8,
 	]
-	for i: int in slot_actions.size():
+	for i: int in mini(slot_actions.size(), PIECE_ORDER.size()):
 		if event.is_action_pressed(slot_actions[i], false):
 			select_slot(i)
 			_mark_input_handled()
@@ -146,7 +158,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(InputActions.BUILD_DEMOLISH, false):
 		var force_demolish: bool = Input.is_key_pressed(KEY_SHIFT)
-		try_repair_or_demolish(force_demolish)
+		try_repair_or_demolish(force_demolish, true)
 		_mark_input_handled()
 		return
 	if event.is_action_pressed(InputActions.PRIMARY_ATTACK, false):
@@ -253,10 +265,18 @@ static func evaluate_aim_hit(
 			"world_pos": Vector3.ZERO,
 			"target_structure_id": &"",
 			"target_record": {},
+			"target_debris_id": &"",
+			"target_debris_record": {},
 		}
 
 	var target_sid: StringName = _resolve_target_structure_id(collider, hit_pos, grid)
 	var target_rec: Dictionary = grid.get_structure(target_sid) if target_sid != &"" else {}
+	var target_deb_id: StringName = &""
+	var target_deb_rec: Dictionary = {}
+	if target_sid == &"":
+		var probe_lvl: int = BasePlacementRulesLogic.world_y_to_level(hit_pos.y + 0.05, grid.base_center, grid.config)
+		target_deb_rec = grid.find_nearest_debris(hit_pos, probe_lvl, 1.15)
+		target_deb_id = target_deb_rec.get("id", &"") as StringName
 
 	var piece: BasePieceData = grid.get_piece(piece_id)
 	var is_edge: bool = piece != null and piece.is_edge_piece()
@@ -313,6 +333,8 @@ static func evaluate_aim_hit(
 		"world_pos": world_pos,
 		"target_structure_id": target_sid,
 		"target_record": target_rec,
+		"target_debris_id": target_deb_id,
+		"target_debris_record": target_deb_rec,
 	}
 
 
@@ -377,21 +399,42 @@ func try_place_current() -> Dictionary:
 	return res
 
 
-func try_repair_or_demolish(force_demolish: bool = false) -> Dictionary:
+func try_repair_or_demolish(force_demolish: bool = false, channeled: bool = false) -> Dictionary:
 	if not active or _base_service == null:
 		return {"ok": false, "reason": "Modo construcción inactivo"}
 	if _last_aim_result.is_empty():
 		refresh_aim()
+	var actor_id: StringName = _resolve_actor_id()
 	var sid: StringName = _last_aim_result.get("target_structure_id", &"") as StringName
+	var did: StringName = _last_aim_result.get("target_debris_id", &"") as StringName
+
 	if sid == &"" or not _base_service.grid.structures.has(sid):
-		var msg: String = "Apunta a una estructura para reparar o demoler"
+		if did != &"" and _base_service.grid.debris.has(did):
+			var deb_res: Dictionary = _base_service.salvage_debris(did, actor_id)
+			_refresh_material_cache()
+			if bool(deb_res.get("ok", false)):
+				var refund: int = int(deb_res.get("refund", 0))
+				action_feedback.emit("Escombros recogidos (+%d chatarra)" % refund, false)
+			else:
+				action_feedback.emit("No se pudo recoger escombro", true)
+			refresh_aim()
+			return deb_res
+		var msg: String = "Apunta a una estructura o escombro para reparar, recoger o demoler"
 		action_feedback.emit(msg, true)
 		return {"ok": false, "reason": msg}
 
-	var actor_id: StringName = _resolve_actor_id()
 	var repair_costs: Dictionary = _base_service.grid.compute_repair_costs(sid)
 	var need_rep: bool = int(repair_costs["scrap"]) > 0 or int(repair_costs["alloy"]) > 0
 	if need_rep and not force_demolish:
+		if channeled:
+			var ch_res: Dictionary = _base_service.start_repair_channel(actor_id, sid, false)
+			if bool(ch_res.get("ok", false)):
+				action_feedback.emit("Reparando estructura...", false)
+			else:
+				action_feedback.emit(str(ch_res.get("reason", "No se pudo iniciar reparación")), true)
+			_emit_state_snapshot(true)
+			return ch_res
+
 		var rep_res: Dictionary = _base_service.repair_structure(sid, actor_id, false)
 		_refresh_material_cache()
 		if bool(rep_res["ok"]):
@@ -446,7 +489,25 @@ func build_hud_snapshot() -> Dictionary:
 			"max_hp": float(rec.get("max_hp", 1.0)),
 			"repair_cost": grid.compute_repair_cost(target_sid),
 			"refund": grid.compute_demolish_refund(target_sid),
+			"pit_falls": int(rec.get("pit_falls", 0)),
+			"pit_max_falls": int(rec.get("pit_max_falls", 0)),
 		}
+
+	var debris_info: Dictionary = {}
+	var target_did: StringName = _last_aim_result.get("target_debris_id", &"") as StringName
+	if grid != null and target_did != &"" and grid.debris.has(target_did):
+		var drec: Dictionary = grid.get_debris(target_did)
+		debris_info = {
+			"id": target_did,
+			"refund": int(drec.get("refund_scrap", 0)),
+			"alloy_refund": int(drec.get("refund_alloy", 0)),
+		}
+
+	var channel_info: Dictionary = (
+		_base_service.get_channel_snapshot(_resolve_actor_id())
+		if _base_service != null
+		else {"active": false, "structure_id": &"", "progress": 0.0}
+	)
 
 	return {
 		"active": active,
@@ -460,6 +521,8 @@ func build_hud_snapshot() -> Dictionary:
 		"reason": str(_last_aim_result.get("reason", "")),
 		"level": int(_last_aim_result.get("level", 0)),
 		"target_structure": target_info,
+		"target_debris": debris_info,
+		"channel": channel_info,
 	}
 
 
@@ -483,7 +546,9 @@ func _sync_ghost_preview() -> void:
 func _emit_state_snapshot(force: bool) -> void:
 	var snap: Dictionary = build_hud_snapshot()
 	var t_info: Dictionary = snap["target_structure"] as Dictionary
-	var sig: String = "%s|%d|%d|%d|%d|%s|%s|%d|%s|%d|%d" % [
+	var d_info: Dictionary = snap["target_debris"] as Dictionary
+	var ch_info: Dictionary = snap["channel"] as Dictionary
+	var sig: String = "%s|%d|%d|%d|%d|%s|%s|%d|%s|%d|%d|%d|%s|%s|%.2f" % [
 		str(snap["active"]),
 		int(snap["selected_index"]),
 		int(snap["rot_steps"]),
@@ -495,6 +560,10 @@ func _emit_state_snapshot(force: bool) -> void:
 		str(snap["reason"]),
 		int(t_info.get("repair_cost", -1)),
 		int(t_info.get("refund", -1)),
+		int(t_info.get("pit_falls", -1)),
+		str(d_info.get("id", "")),
+		str(ch_info.get("active", false)),
+		snappedf(float(ch_info.get("progress", 0.0)), 0.05),
 	]
 	if force or sig != _last_snapshot_sig:
 		_last_snapshot_sig = sig
@@ -532,6 +601,23 @@ func _collect_actor_positions() -> Array[Vector3]:
 				continue
 			out.append(n3.global_position)
 	return out
+
+
+func _unbind_base_service() -> void:
+	if _base_service != null and is_instance_valid(_base_service):
+		if _base_service.repair_channel_completed.is_connected(_on_repair_channel_completed):
+			_base_service.repair_channel_completed.disconnect(_on_repair_channel_completed)
+
+
+func _on_repair_channel_completed(actor_id: StringName, _structure_id: StringName, ok: bool, message: String) -> void:
+	if actor_id != _resolve_actor_id() and actor_id != &"":
+		return
+	_refresh_material_cache()
+	action_feedback.emit(message, not ok)
+	if active:
+		refresh_aim()
+	else:
+		_emit_state_snapshot(true)
 
 
 func _on_supply_counts_changed(_char_id: StringName, item_id: StringName, bp_count: int, stash_count: int) -> void:

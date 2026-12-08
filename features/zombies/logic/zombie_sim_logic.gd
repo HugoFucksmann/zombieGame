@@ -103,6 +103,62 @@ func sync_base_nav_edges(
 	nav_graph.set_edges(p_base_center, p_cell_size_m, p_build_radius_m, edges)
 
 
+func sync_base_nav_cells(
+	p_base_center: Vector3,
+	p_cell_size_m: float,
+	p_build_radius_m: float,
+	cells: Array
+) -> void:
+	nav_graph.set_pit_cells(p_base_center, p_cell_size_m, p_build_radius_m, cells)
+
+
+func trap_zombie_in_pit(
+	zombie_id: StringName,
+	pit_id: StringName,
+	pit_center: Vector3,
+	trap_sec: float,
+	tank_trap_sec: float
+) -> bool:
+	var rec: ZombieRecord = records.get(zombie_id, null) as ZombieRecord
+	if rec == null or rec.is_dead:
+		return false
+	if ZombieStateMachine.is_in_air_crossing(rec.ai_state):
+		return false
+	if rec.ai_state == ZombieStateMachine.AiState.PIT_TRAPPED or rec.pit_cooldown_timer > 0.0:
+		return false
+	var dur: float = tank_trap_sec if rec.archetype_id == &"tank" else trap_sec
+	var goal: Vector3 = rec.target_pos if rec.target_id != &"" else pit_center
+	rec.pit_exit_pos = nav_graph.find_best_pit_exit_pos(pit_center, goal)
+	rec.position = Vector3(pit_center.x, rec.position.y, pit_center.z)
+	rec.ai_state = ZombieStateMachine.AiState.PIT_TRAPPED
+	rec.state_timer = maxf(0.5, dur)
+	rec.pit_id = pit_id
+	rec.barrier_target_id = &""
+	rec.attack_pending = false
+	rec.desired_velocity = Vector3.ZERO
+	return true
+
+
+func compute_horde_proximity_intensity(
+	observer_pos: Vector3,
+	radius: float = 14.0,
+	min_count: int = 5,
+	max_count: int = 16
+) -> float:
+	var r_sq: float = radius * radius
+	var nearby: int = 0
+	for rec_var: Variant in records.values():
+		var rec := rec_var as ZombieRecord
+		if rec == null or rec.is_dead:
+			continue
+		if SimLod.flat_distance_sq(rec.position, observer_pos) <= r_sq:
+			nearby += 1
+	if nearby < min_count:
+		return 0.0
+	var span: int = maxi(1, max_count - min_count + 1)
+	return clampf(float(nearby - min_count + 1) / float(span), 0.22, 1.0)
+
+
 func _refresh_environment_perception() -> void:
 	_env_perception = ZombiePerceptionLogic.compute_environment_modifiers(
 		env_phase_id,
@@ -260,11 +316,11 @@ func step_all(
 		if rec.lod_tier == SimLod.Tier.NEAR and sensor_map.has(rec.zombie_id):
 			rec.last_sensor = sensor_map[rec.zombie_id] as Dictionary
 
-	if nav_graph.has_edges():
+	if nav_graph.has_data():
 		var common_arch: ZombieArchetypeData = get_archetype(&"common")
 		var ref_spd: float = common_arch.chase_speed if common_arch != null else 3.85
 		nav_graph.update_target_fields(targets, ref_spd, config.ref_barrier_break_dps)
-		if hostility_enabled:
+		if hostility_enabled and nav_graph.has_edges():
 			var p_crossings: Array[Dictionary] = barrier_pressure.step_barriers(
 				delta, records, nav_graph, archetypes, config
 			)

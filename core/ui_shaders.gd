@@ -210,16 +210,21 @@ shader_type canvas_item;
 
 uniform float hit_intensity = 0.0;
 uniform float low_hp_intensity = 0.0;
+uniform float horde_intensity = 0.0;
 
 void fragment() {
 	vec2 centered = (UV - vec2(0.5)) * vec2(1.18, 1.05);
 	float dist = length(centered);
 	float edge = smoothstep(0.36, 0.86, dist);
 	float pulse = 0.72 + 0.28 * sin(TIME * 4.8);
+	float horde_pulse = 0.50 + 0.50 * sin(TIME * 7.2);
 	float low_part = clamp(low_hp_intensity, 0.0, 1.0) * 0.42 * pulse;
 	float hit_part = clamp(hit_intensity, 0.0, 1.0) * 0.68;
-	float alpha = clamp(edge * (hit_part + low_part), 0.0, 0.78);
-	vec3 col = mix(vec3(0.42, 0.03, 0.03), vec3(0.66, 0.05, 0.04), clamp(hit_intensity, 0.0, 1.0));
+	float horde_part = clamp(horde_intensity, 0.0, 1.0) * 0.44 * horde_pulse;
+	float alpha = clamp(edge * (hit_part + low_part + horde_part), 0.0, 0.82);
+	vec3 base_col = mix(vec3(0.42, 0.03, 0.03), vec3(0.66, 0.05, 0.04), clamp(hit_intensity, 0.0, 1.0));
+	float horde_blend = clamp(horde_part / max(0.001, hit_part + low_part + horde_part), 0.0, 1.0);
+	vec3 col = mix(base_col, vec3(0.74, 0.24, 0.05), horde_blend * 0.65);
 	COLOR = vec4(col, alpha);
 }
 """
@@ -227,6 +232,7 @@ void fragment() {
 	mat.shader = _damage_vignette_shader
 	mat.set_shader_parameter("hit_intensity", 0.0)
 	mat.set_shader_parameter("low_hp_intensity", 0.0)
+	mat.set_shader_parameter("horde_intensity", 0.0)
 	return mat
 
 

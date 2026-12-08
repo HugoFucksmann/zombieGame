@@ -61,6 +61,7 @@ const TYPE_TARGET_DUMMY: StringName = &"target_dummy"
 const TYPE_ZOMBIE_COMMON: StringName = &"zombie_common"
 const TYPE_ZOMBIE_TANK: StringName = &"zombie_tank"
 const TYPE_BASE_STRUCTURE: StringName = &"base_structure"
+const SOURCE_HIGH_WALL_COLLAPSE: StringName = &"high_wall_collapse"
 
 ## Tipos de entidad aliada o neutral: su muerte no otorga XP.
 const NON_XP_TYPES: Array[StringName] = [TYPE_PLAYER, TYPE_SURVIVOR, TYPE_COMPANION, TYPE_TARGET_DUMMY, TYPE_BASE_STRUCTURE]
@@ -162,3 +163,25 @@ static func get_actor_aim_forward(node: Node3D) -> Vector3:
 		return dir_val as Vector3
 	var basis_ref: Basis = node.global_basis if node.is_inside_tree() else node.basis
 	return -basis_ref.z
+
+
+static func get_actor_current_hp(node: Node) -> float:
+	if node == null:
+		return 0.0
+	var hc: Variant = node.get(&"health_component")
+	if hc is Object:
+		var logic_val: Variant = (hc as Object).get(&"logic")
+		if logic_val is Object:
+			var cur_val: Variant = (logic_val as Object).get(&"current_hp")
+			if cur_val is float or cur_val is int:
+				return maxf(0.0, float(cur_val))
+	var direct_hp: Variant = node.get(&"current_hp")
+	if direct_hp is float or direct_hp is int:
+		return maxf(0.0, float(direct_hp))
+	return 0.0
+
+
+static func reset_actor_velocity(node: Node) -> void:
+	if node is CharacterBody3D:
+		(node as CharacterBody3D).velocity = Vector3.ZERO
+

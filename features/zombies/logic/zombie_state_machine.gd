@@ -14,6 +14,7 @@ enum AiState {
 	DEAD = 7,
 	VAULTING = 8,
 	CROSSING = 9,
+	PIT_TRAPPED = 10,
 }
 
 
@@ -28,6 +29,7 @@ static func can_detect(state: AiState) -> bool:
 		and state != AiState.GETTING_UP
 		and state != AiState.VAULTING
 		and state != AiState.CROSSING
+		and state != AiState.PIT_TRAPPED
 	)
 
 
@@ -57,4 +59,6 @@ static func state_name(state: AiState) -> String:
 			return "Saltando"
 		AiState.CROSSING:
 			return "Cruzando"
+		AiState.PIT_TRAPPED:
+			return "En foso"
 	return "?"

@@ -52,8 +52,10 @@ func update_preview(
 
 
 func _resolve_shape_key(piece: BasePieceData) -> StringName:
-	if piece.is_ramp:
-		return &"ramp"
+	if piece.is_pit:
+		return &"pit"
+	if piece.is_fire_trap:
+		return &"fire_trap"
 	if piece.is_trap:
 		return &"trap"
 	if piece.is_door:
@@ -62,6 +64,8 @@ func _resolve_shape_key(piece: BasePieceData) -> StringName:
 		return &"fence"
 	if piece.is_half_wall:
 		return &"half_wall"
+	if piece.scaffold_enabled or piece.height_m >= 3.2:
+		return &"high_wall"
 	return &"wall"
 
 
@@ -76,24 +80,19 @@ func _ensure_shape_mesh(shape_key: StringName, piece: BasePieceData, config: Bas
 	mi.material_override = _mat
 
 	match shape_key:
-		&"ramp":
-			var hw: float = cs * 0.5
-			var hd: float = cs * 0.5
-			var v_bsl := Vector3(-hw, 0.0, hd)
-			var v_bsr := Vector3(hw, 0.0, hd)
-			var v_bnl := Vector3(-hw, 0.0, -hd)
-			var v_bnr := Vector3(hw, 0.0, -hd)
-			var v_tnl := Vector3(-hw, lh, -hd)
-			var v_tnr := Vector3(hw, lh, -hd)
-			var st := SurfaceTool.new()
-			st.begin(Mesh.PRIMITIVE_TRIANGLES)
-			BaseStructure3D._add_quad(st, v_bsl, v_bsr, v_tnr, v_tnl)
-			BaseStructure3D._add_quad(st, v_bnr, v_bnl, v_tnl, v_tnr)
-			BaseStructure3D._add_quad(st, v_bnl, v_bnr, v_bsr, v_bsl)
-			BaseStructure3D._add_tri(st, v_bsl, v_tnl, v_bnl)
-			BaseStructure3D._add_tri(st, v_bsr, v_bnr, v_tnr)
-			st.generate_normals()
-			mi.mesh = st.commit()
+		&"pit":
+			var pm := BoxMesh.new()
+			pm.size = Vector3(cs * 0.94, 0.24, cs * 0.94)
+			mi.mesh = pm
+			mi.position = Vector3(0.0, 0.04, 0.0)
+		&"fire_trap":
+			var ftm := CylinderMesh.new()
+			ftm.top_radius = cs * 0.38
+			ftm.bottom_radius = cs * 0.44
+			ftm.height = 0.26
+			ftm.radial_segments = 12
+			mi.mesh = ftm
+			mi.position = Vector3(0.0, 0.13, 0.0)
 		&"trap":
 			var tm := BoxMesh.new()
 			tm.size = Vector3(cs * 0.90, 0.34, cs * 0.90)
@@ -114,6 +113,20 @@ func _ensure_shape_mesh(shape_key: StringName, piece: BasePieceData, config: Bas
 			dm.size = Vector3(cs, h, edge_t)
 			mi.mesh = dm
 			mi.position = Vector3(0.0, h * 0.5, 0.0)
+		&"high_wall":
+			var wm_high := BoxMesh.new()
+			wm_high.size = Vector3(cs, h, edge_t)
+			mi.mesh = wm_high
+			mi.position = Vector3(0.0, h * 0.5, 0.0)
+
+			var deck_m := MeshInstance3D.new()
+			var dbm := BoxMesh.new()
+			dbm.size = Vector3(cs, 0.14, 1.30)
+			deck_m.mesh = dbm
+			var deck_y: float = piece.scaffold_deck_y if piece != null else 2.75
+			deck_m.position = Vector3(0.0, deck_y - h * 0.5 - 0.07, 0.85)
+			deck_m.material_override = _mat
+			mi.add_child(deck_m)
 		_:
 			var wm := BoxMesh.new()
 			wm.size = Vector3(cs, h, edge_t)
@@ -122,3 +135,4 @@ func _ensure_shape_mesh(shape_key: StringName, piece: BasePieceData, config: Bas
 
 	add_child(mi)
 	_meshes[shape_key] = mi
+

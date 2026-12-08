@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="BasePieceData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/base_piece_data.gd" id="1_bp"]
+
+[resource]
+script = ExtResource("1_bp")
+piece_id = &"base_fire_trap"
+display_name = "Trampa fuego"
+description = "Brasero en celda (Tier 3). Daño en área periódico sin propagar fuego."
+category = &"trap"
+tier = 3
+placement_slot = 0
+height_m = 0.25
+max_hp = 160.0
+scrap_cost = 10
+advanced_cost = 2
+blocks_movement = false
+blocks_zombies = false
+allows_vision_and_shot = true
+is_door = false
+is_fence = false
+is_half_wall = false
+is_trap = true
+is_pit = false
+is_fire_trap = true
+scaffold_enabled = false
+scaffold_deck_y = 2.75
+scaffold_capacity = 2
+pit_max_falls = 8
+pit_trap_sec = 4.0
+pit_tank_trap_sec = 1.8
+pit_player_damage = 8.0
+fire_aoe_radius = 1.65
+trap_damage = 22.0
+trap_slow_factor = 1.0
+trap_slow_duration_sec = 0.0
+trap_tick_interval_sec = 0.65
+trap_wear_per_hit = 5.0
+climb_wear_per_cross = 0.0
+required_blueprint_id = &""

@@ -18,6 +18,8 @@ var active_entity_id: StringName = &""
 var last_hp: float = -1.0
 var hit_vignette_alpha: float = 0.0
 var low_hp_intensity: float = 0.0
+var horde_intensity_target: float = 0.0
+var horde_intensity: float = 0.0
 
 var hit_flash: float = 0.0
 var hit_killed: bool = false
@@ -34,6 +36,8 @@ func reset() -> void:
 	last_hp = -1.0
 	hit_vignette_alpha = 0.0
 	low_hp_intensity = 0.0
+	horde_intensity_target = 0.0
+	horde_intensity = 0.0
 	hit_flash = 0.0
 	hit_killed = false
 	shot_bloom = 0.0
@@ -41,6 +45,10 @@ func reset() -> void:
 	_last_hit_target = &""
 	_last_hit_ms = -10000
 	_last_shot_ms = -10000
+
+
+func record_horde_proximity(intensity: float) -> void:
+	horde_intensity_target = clampf(intensity, 0.0, 1.0)
 
 
 func is_player_entity(entity_id: StringName, fallback_active_id: StringName = &"") -> bool:
@@ -110,6 +118,7 @@ func step(delta: float, is_reloading: bool) -> bool:
 	var dt: float = maxf(0.0, delta)
 	if hit_vignette_alpha > 0.0:
 		hit_vignette_alpha = maxf(0.0, hit_vignette_alpha - dt * HIT_VIGNETTE_DECAY)
+	horde_intensity = MathUtils.damp_float(horde_intensity, horde_intensity_target, 5.5, dt)
 
 	var reticle_dirty: bool = false
 	if hit_flash > 0.0:

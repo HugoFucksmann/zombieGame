@@ -39,6 +39,8 @@ static func step_zombie(
 		rec.attack_cooldown_timer = maxf(0.0, rec.attack_cooldown_timer - dt)
 	if rec.vault_cooldown_timer > 0.0:
 		rec.vault_cooldown_timer = maxf(0.0, rec.vault_cooldown_timer - dt)
+	if rec.pit_cooldown_timer > 0.0:
+		rec.pit_cooldown_timer = maxf(0.0, rec.pit_cooldown_timer - dt)
 	if rec.slow_timer > 0.0:
 		rec.slow_timer = maxf(0.0, rec.slow_timer - dt)
 		if rec.slow_timer <= 0.0:
@@ -71,6 +73,22 @@ static func step_zombie(
 		rec.desired_velocity = Vector3.ZERO
 		rec.state_timer -= dt
 		if rec.state_timer <= 0.0:
+			if hostility_enabled and rec.target_id != &"":
+				rec.ai_state = ZombieStateMachine.AiState.CHASE
+				rec.alert_timer = 6.0
+			else:
+				rec.ai_state = ZombieStateMachine.AiState.WANDER
+		return {}
+
+	if rec.ai_state == ZombieStateMachine.AiState.PIT_TRAPPED:
+		rec.barrier_target_id = &""
+		rec.attack_pending = false
+		rec.desired_velocity = Vector3.ZERO
+		rec.state_timer -= dt
+		if rec.state_timer <= 0.0:
+			rec.position = rec.pit_exit_pos
+			rec.pit_id = &""
+			rec.pit_cooldown_timer = 1.2
 			if hostility_enabled and rec.target_id != &"":
 				rec.ai_state = ZombieStateMachine.AiState.CHASE
 				rec.alert_timer = 6.0
@@ -228,9 +246,10 @@ static func _step_chase(
 	nav_graph: BaseNavGraphLogic = null
 ) -> Dictionary:
 	var to_target: Vector3 = rec.target_pos - rec.position
+	var vertical_dy: float = absf(to_target.y)
 	to_target.y = 0.0
 	var dist: float = to_target.length()
-	if dist <= arch.attack_range and rec.attack_cooldown_timer <= 0.0 and rec.lod_tier == SimLod.Tier.NEAR:
+	if dist <= arch.attack_range and vertical_dy <= 1.85 and rec.attack_cooldown_timer <= 0.0 and rec.lod_tier == SimLod.Tier.NEAR:
 		rec.barrier_target_id = &""
 		rec.desired_velocity = Vector3.ZERO
 		rec.ai_state = ZombieStateMachine.AiState.ATTACK
@@ -239,10 +258,11 @@ static func _step_chase(
 		rec.attack_cooldown_timer = arch.attack_cooldown
 		return {}
 
-	var has_nav: bool = (nav_graph != null and nav_graph.has_edges())
+	var has_nav: bool = (nav_graph != null and nav_graph.has_data())
+	var has_nav_edges: bool = (nav_graph != null and nav_graph.has_edges())
 
 	# Cupo de ataque asignado por ZombieBarrierPressureLogic (máx. 2 atacantes por celda de contacto)
-	if has_nav and rec.barrier_role == ZombieRecord.BarrierRole.ATTACKER and rec.attack_cooldown_timer <= 0.0 and rec.barrier_queue_structure_id != &"":
+	if has_nav_edges and rec.barrier_role == ZombieRecord.BarrierRole.ATTACKER and rec.attack_cooldown_timer <= 0.0 and rec.barrier_queue_structure_id != &"":
 		var edge_dist: float = SimLod.flat_distance(rec.position, rec.barrier_queue_face_pos)
 		var sensor_hit_match: bool = (
 			not is_light_lod
@@ -262,7 +282,7 @@ static func _step_chase(
 			return {}
 
 	# Zombi en cola de presión detrás de los 2 atacantes: espera empujando hacia la barrera sin entrar en ATTACK
-	if has_nav and rec.barrier_role == ZombieRecord.BarrierRole.QUEUED:
+	if has_nav_edges and rec.barrier_role == ZombieRecord.BarrierRole.QUEUED:
 		rec.barrier_target_id = &""
 		rec.barrier_pressure_timer = 0.25
 		var to_face: Vector3 = MathUtils.flat_direction(rec.barrier_queue_face_pos - rec.position)
@@ -315,7 +335,7 @@ static func _step_chase(
 		goal_dir = to_target / dist
 
 	# Cruce inmediato por encima de Medio muro (1.0 m) con caída de 2 s y desgaste al muro
-	if has_nav and not rec.is_dismembered and rec.vault_cooldown_timer <= 0.0:
+	if has_nav_edges and not rec.is_dismembered and rec.vault_cooldown_timer <= 0.0:
 		var hw_edge: Dictionary = _detect_half_wall_to_cross(rec, sensor, is_light_lod, goal_dir, nav_graph)
 		if not hw_edge.is_empty():
 			var hw_landing: Vector3 = nav_graph.compute_crossing_landing(rec.position, hw_edge)

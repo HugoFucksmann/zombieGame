@@ -39,6 +39,7 @@ var _current_record: ZombieRecord
 var _current_arch: ZombieArchetypeData
 var _current_variant: ZombieVariantData
 var _was_vaulting: bool = false
+var _was_pit_trapped: bool = false
 var _locomotion_vel: Vector2 = Vector2.ZERO
 var _applied_dismembered: bool = false
 
@@ -147,6 +148,7 @@ func activate(rec: ZombieRecord, arch: ZombieArchetypeData, variant: ZombieVaria
 	_anim_phase = randf() * TAU
 	_head_tilt = randf_range(-0.22, 0.22)
 	_was_vaulting = ZombieStateMachine.is_in_air_crossing(rec.ai_state)
+	_was_pit_trapped = (rec.ai_state == ZombieStateMachine.AiState.PIT_TRAPPED)
 
 	_visual_pivot.position = Vector3.ZERO
 	_visual_pivot.rotation = Vector3(0.0, rec.yaw, 0.0)
@@ -211,7 +213,8 @@ static func _collect_meshes(n: Node, out: Array[MeshInstance3D]) -> void:
 func _update_skeletal_pose(delta: float) -> void:
 	_visual_pivot.rotation.y = MathUtils.damp_angle(_visual_pivot.rotation.y, _current_record.yaw, 10.0, delta)
 	_visual_pivot.rotation.x = MathUtils.damp_float(_visual_pivot.rotation.x, 0.0, 12.0, delta)
-	_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, 0.0, 12.0, delta)
+	var target_pivot_y: float = -0.78 if _current_record.ai_state == ZombieStateMachine.AiState.PIT_TRAPPED else 0.0
+	_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, target_pivot_y, 12.0, delta)
 	(_skel["clips"] as ZombieClipDriver).update(_current_record, Vector2(velocity.x, velocity.z).length(), _desync)
 
 
@@ -222,6 +225,7 @@ func deactivate() -> void:
 	_current_arch = null
 	_current_variant = null
 	_was_vaulting = false
+	_was_pit_trapped = false
 	_locomotion_vel = Vector2.ZERO
 	_applied_dismembered = false
 	for entry: Dictionary in _skel_models.values():
@@ -285,8 +289,9 @@ func step_physics(delta: float) -> void:
 	set_meta(EntityTags.META_ATTACKING, _current_record.is_attacking())
 
 	if _current_record.is_dead:
-		if _was_vaulting:
+		if _was_vaulting or _was_pit_trapped:
 			_was_vaulting = false
+			_was_pit_trapped = false
 			_locomotion_vel = Vector2.ZERO
 			global_position = _current_record.position
 		velocity = Vector3.ZERO
@@ -314,8 +319,19 @@ func step_physics(delta: float) -> void:
 		_update_visual_pose(delta)
 		return
 
-	if _was_vaulting:
+	if _current_record.ai_state == ZombieStateMachine.AiState.PIT_TRAPPED:
+		_was_pit_trapped = true
+		_locomotion_vel = Vector2.ZERO
+		collision_layer = 4
+		collision_mask = 0
+		velocity = Vector3.ZERO
+		global_position = _current_record.position
+		_update_visual_pose(delta)
+		return
+
+	if _was_vaulting or _was_pit_trapped:
 		_was_vaulting = false
+		_was_pit_trapped = false
 		_locomotion_vel = Vector2.ZERO
 		global_position = _current_record.position
 		velocity = Vector3.ZERO
@@ -399,6 +415,15 @@ func _update_visual_pose(delta: float) -> void:
 	elif state == ZombieStateMachine.AiState.GETTING_UP:
 		_visual_pivot.rotation.x = MathUtils.damp_float(_visual_pivot.rotation.x, -0.35, 6.0, delta)
 		_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, 0.12, 6.0, delta)
+		return
+	elif state == ZombieStateMachine.AiState.PIT_TRAPPED:
+		_anim_phase += delta * 9.0
+		_visual_pivot.rotation.x = MathUtils.damp_float(_visual_pivot.rotation.x, 0.18, 12.0, delta)
+		_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, -0.78, 12.0, delta)
+		_left_arm.rotation.x = -2.1 + sin(_anim_phase) * 0.42
+		_right_arm.rotation.x = -2.1 - sin(_anim_phase) * 0.42
+		_left_leg.rotation.x = 0.0
+		_right_leg.rotation.x = 0.0
 		return
 
 	# Presionando contra un obstáculo que va a superar: se abalanza con los brazos arriba arañando

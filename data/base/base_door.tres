@@ -20,7 +20,6 @@ allows_vision_and_shot = false
 is_door = true
 is_fence = false
 is_half_wall = false
-is_ramp = false
 is_trap = false
 scaffold_enabled = false
 trap_damage = 0.0
