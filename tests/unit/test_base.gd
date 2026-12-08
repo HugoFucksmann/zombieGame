@@ -1157,7 +1157,11 @@ func _test_phase_b_movable_base_stash_chest() -> void:
 	)
 	assert_true(bool(build_ctrl._last_aim_result["can_build"]), "allows chest placement while item is in backpack")
 	var placed_res: Dictionary = build_ctrl.try_place_current()
-	assert_true(bool(placed_res["ok"]), "try_place_current places base_stash_chest")
+	var placed_ok: bool = bool(placed_res.get("ok", false))
+	assert_true(placed_ok, "try_place_current places base_stash_chest")
+	if not placed_ok:
+		_unmount_root(root)
+		return
 	var chest_sid: StringName = (placed_res["record"] as Dictionary)["id"] as StringName
 	assert_false(comm.has_stash_chest_in_inventory(cid), "placing chest consumes item from backpack")
 	assert_true(comm.base_placed, "placing chest activates base_placed")
@@ -1271,7 +1275,7 @@ func _test_phase_b_hud_ownership_rollback_and_save_roundtrip() -> void:
 	var c_comp: StringName = comm.recruit_survivor("Elena", &"survivor_06", stats, Color.WHITE, &"crowbar")
 	prog.register_character(c_lead, stats)
 	prog.register_character(c_comp, stats)
-	comm.toggle_companion(c_comp)
+	comm.toggle_companion(c_comp, true)
 	comm.set_base_zone(false, Vector3.ZERO)
 	comm.grant_stash_chest_to_character(c_lead)
 	chest_3d.set_chest_active(false, Vector3.ZERO)

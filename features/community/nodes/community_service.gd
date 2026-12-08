@@ -257,8 +257,8 @@ func can_switch_to(target_char_id: StringName) -> Dictionary:
 	return _squad.can_switch_to(roster, target_char_id, _player_node, is_player_in_base(), MAX_SWITCH_DISTANCE)
 
 
-func toggle_companion(char_id: StringName) -> bool:
-	if not roster.companion_ids.has(char_id) and not is_player_in_base():
+func toggle_companion(char_id: StringName, bypass_base_check: bool = false) -> bool:
+	if not bypass_base_check and not roster.companion_ids.has(char_id) and not is_player_in_base():
 		EventBus.system_notification.emit("Debés estar en la base para sumar acompañantes")
 		return false
 	if not roster.toggle_companion(char_id):

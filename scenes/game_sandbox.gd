@@ -35,6 +35,7 @@ func _ready() -> void:
 	_player = PlayerCombatController.new()
 	_player.name = "Player"
 	_player.position = Vector3(0.0, 0.1, 0.0)
+	_player.set_physics_process(false)
 	add_child(_player)
 
 	_world_atmosphere = WorldAtmosphereService.new()
@@ -192,14 +193,17 @@ func _on_main_character_confirmed(display_name: String, skin_id: StringName, rol
 		comp_tint,
 		GameDataCatalog.COMPANION_STARTER_MELEE_ID
 	)
+	var spawn_pos := Vector3(0.0, 0.1, 0.0)
+	if _player != null:
+		_player.global_position = spawn_pos
+		_player.velocity = Vector3.ZERO
 	_progression.register_character(comp_id, comp_stats)
-	_community.toggle_companion(comp_id)
+	_community.toggle_companion(comp_id, true)
 
 	_community.set_base_zone(false, Vector3.ZERO)
 	_community.grant_stash_chest_to_character(main_id)
 	_sync_base_chest_and_zone()
 	_sync_build_blueprints(main_id)
-	var spawn_pos: Vector3 = _player.global_position if _player != null else Vector3.ZERO
 	if _world_terrain != null:
 		_world_terrain.set_initial_spawn_clear_zone(spawn_pos, 16.0)
 	if _zombies != null:
@@ -208,6 +212,8 @@ func _on_main_character_confirmed(display_name: String, skin_id: StringName, rol
 	if _world_chunks != null:
 		_world_chunks.streaming_enabled = true
 		_world_chunks.step_streaming_now(true)
+	if _player != null:
+		_player.set_physics_process(true)
 	_ui.on_game_started()
 
 
@@ -290,6 +296,11 @@ func _on_load_game_completed(_slot_name: String, success: bool, _message: String
 	if _world_chunks != null:
 		_world_chunks.streaming_enabled = true
 		_world_chunks.step_streaming_now(true)
+	if _player != null:
+		_player.velocity = Vector3.ZERO
+		if _player.global_position.y < -1.0:
+			_player.global_position.y = 0.1
+		_player.set_physics_process(true)
 	if _ui != null:
 		_ui.refresh_all()
 
