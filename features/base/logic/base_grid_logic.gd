@@ -68,15 +68,44 @@ func is_within_build_radius(world_pos: Vector3) -> bool:
 	return SimLod.flat_distance_sq(world_pos, base_center) <= radius * radius + 0.001
 
 
-func compute_nav_sync_radius() -> float:
+func compute_nav_sync_anchor_cell() -> Vector2i:
+	if structures.is_empty():
+		return Vector2i.ZERO
+	var min_cx: int = 2147483647
+	var max_cx: int = -2147483648
+	var min_cz: int = 2147483647
+	var max_cz: int = -2147483648
+	for sid_var: Variant in structures.keys():
+		var rec: Dictionary = structures[sid_var] as Dictionary
+		var c: Vector2i = rec.get("cell", Vector2i.ZERO) as Vector2i
+		min_cx = mini(min_cx, c.x)
+		max_cx = maxi(max_cx, c.x)
+		min_cz = mini(min_cz, c.y)
+		max_cz = maxi(max_cz, c.y)
+	if absi(min_cx) <= 18 and absi(max_cx) <= 18 and absi(min_cz) <= 18 and absi(max_cz) <= 18:
+		return Vector2i.ZERO
+	return Vector2i(int(roundf(float(min_cx + max_cx) * 0.5)), int(roundf(float(min_cz + max_cz) * 0.5)))
+
+
+func compute_nav_sync_bounds() -> Dictionary:
+	var anchor_cell: Vector2i = compute_nav_sync_anchor_cell()
+	var sync_center: Vector3 = cell_to_world(anchor_cell, 0)
 	var max_dist: float = config.build_radius_m if config != null else 26.0
 	for sid_var: Variant in structures.keys():
 		var rec: Dictionary = structures[sid_var] as Dictionary
 		var pos: Vector3 = get_structure_world_pos(rec)
-		var dist: float = sqrt(SimLod.flat_distance_sq(pos, base_center)) + 4.0
+		var dist: float = sqrt(SimLod.flat_distance_sq(pos, sync_center)) + 4.0
 		if dist > max_dist:
 			max_dist = dist
-	return max_dist
+	return {
+		"anchor_cell": anchor_cell,
+		"center": sync_center,
+		"radius": max_dist,
+	}
+
+
+func compute_nav_sync_radius() -> float:
+	return float(compute_nav_sync_bounds()["radius"])
 
 
 func count_structures_by_piece(piece_id: StringName) -> int:
@@ -593,7 +622,7 @@ func seed_starter_outpost(force: bool = false) -> Array[Dictionary]:
 	return created
 
 
-func export_nav_edges(level: int = 0) -> Array[Dictionary]:
+func export_nav_edges(level: int = 0, anchor_cell: Vector2i = Vector2i.ZERO) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for sid_var: Variant in structures.keys():
 		var rec: Dictionary = structures[sid_var] as Dictionary
@@ -607,7 +636,7 @@ func export_nav_edges(level: int = 0) -> Array[Dictionary]:
 		out.append({
 			"structure_id": rec["id"],
 			"piece_id": rec["piece_id"],
-			"canon_cell": rec["cell"],
+			"canon_cell": (rec["cell"] as Vector2i) - anchor_cell,
 			"edge_axis": int(rec["edge_axis"]),
 			"level": level,
 			"height_m": piece.height_m if piece != null else 2.0,
@@ -624,7 +653,7 @@ func export_nav_edges(level: int = 0) -> Array[Dictionary]:
 	return out
 
 
-func export_nav_cells(level: int = 0) -> Array[Dictionary]:
+func export_nav_cells(level: int = 0, anchor_cell: Vector2i = Vector2i.ZERO) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for sid_var: Variant in structures.keys():
 		var rec: Dictionary = structures[sid_var] as Dictionary
@@ -636,7 +665,7 @@ func export_nav_cells(level: int = 0) -> Array[Dictionary]:
 		var exhausted: bool = is_pit_exhausted(rec)
 		out.append({
 			"structure_id": rec["id"],
-			"cell": rec["cell"],
+			"cell": (rec["cell"] as Vector2i) - anchor_cell,
 			"level": level,
 			"exhausted": exhausted,
 			"extra_cost": (piece.pit_trap_sec * 0.5) if not exhausted else 0.0,

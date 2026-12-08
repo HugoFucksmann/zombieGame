@@ -18,6 +18,7 @@ func run() -> void:
 	_test_sandbox_arena_has_no_perimeter_barricade_ring()
 	_test_phase_b_movable_base_stash_chest()
 	_test_phase_b_hud_ownership_rollback_and_save_roundtrip()
+	_test_chest_area_inspection_and_far_portable_nav()
 
 
 func _mount_root(root_name: String) -> Node3D:
@@ -918,6 +919,23 @@ func _test_sandbox_arena_has_no_perimeter_barricade_ring() -> void:
 		root.get_parent().remove_child(root)
 	root.free()
 
+	var env_root := Node3D.new()
+	env_root.name = "TestArenaEnvOnlyRoot"
+	env_root.process_mode = Node.PROCESS_MODE_DISABLED
+	if tree != null and tree.root != null:
+		tree.root.add_child(env_root)
+	SandboxArenaBuilder.setup_environment(env_root)
+	assert_true(env_root.get_node_or_null("SunLight") is DirectionalLight3D, "setup_environment creates SunLight")
+	assert_true(env_root.get_node_or_null("WorldEnvironment") is WorldEnvironment, "setup_environment creates WorldEnvironment")
+	var static_count: int = 0
+	for c: Node in env_root.get_children():
+		if c is StaticBody3D or c is CombatTargetDummy:
+			static_count += 1
+	assert_eq(static_count, 0, "setup_environment spawns zero test cover props or target dummies")
+	if env_root.get_parent() != null:
+		env_root.get_parent().remove_child(env_root)
+	env_root.free()
+
 
 func _test_phase3_interact_targeting_and_blueprint_wiring() -> void:
 	var base_loot_conns: int = EventBus.get_signal_connection_list(&"loot_pickup_requested").size()
@@ -1430,5 +1448,93 @@ func _test_phase_b_hud_ownership_rollback_and_save_roundtrip() -> void:
 	assert_eq(EventBus.get_signal_connection_list(&"supply_counts_changed").size(), base_sup_conns, "zero leaked supply_counts_changed connections")
 	assert_eq(EventBus.get_signal_connection_list(&"loot_pickup_requested").size(), base_loot_conns, "zero leaked loot_pickup_requested connections")
 	assert_eq(EventBus.get_signal_connection_list(&"world_state_reset").size(), base_rst_conns, "zero leaked world_state_reset connections")
+
+
+func _test_chest_area_inspection_and_far_portable_nav() -> void:
+	var root: Node3D = _mount_root("TestChestInspectFarNavRoot")
+	var comm := CommunityService.new()
+	var zombies := ZombieService.new()
+	var player := PlayerCombatController.new()
+	var base_svc := BaseService.new()
+	var build_ctrl := BaseBuildController.new()
+
+	root.add_child(comm)
+	root.add_child(zombies)
+	root.add_child(player)
+	root.add_child(base_svc)
+	root.add_child(build_ctrl)
+	comm.bind_player_node(player)
+	base_svc.bind_player_node(player)
+	build_ctrl.bind_services(base_svc, player)
+
+	var stats: Dictionary = StatUpgradeLogic.roll_all_stats()
+	var cid: StringName = comm.recruit_survivor("Explorador", &"survivor_01", stats, Color.WHITE)
+	comm.set_base_zone(false, Vector3.ZERO)
+	comm.grant_stash_chest_to_character(cid)
+	build_ctrl.active_actor_id_provider = func() -> StringName: return comm.roster.active_char_id
+	build_ctrl.item_owned_provider = func(item_id: StringName) -> bool:
+		return comm.has_stash_chest_in_inventory(comm.roster.active_char_id) if item_id == GameDataCatalog.BASE_STASH_CHEST_ITEM_ID else true
+	build_ctrl.custom_place_commit_handler = func(piece_id: StringName, world_pos: Vector3, _sid: StringName) -> bool:
+		return piece_id == GameDataCatalog.BASE_STASH_CHEST_ITEM_ID and comm.consume_stash_chest_from_inventory(comm.roster.active_char_id, world_pos)
+
+	build_ctrl.set_enabled(true)
+	build_ctrl.select_slot(8)
+	player.global_position = Vector3(294.0, 0.05, -200.0)
+
+	# 1) Rechaza impacto lateral (pared/obstáculo) o elevado (sobre caja/camión) al colocar el cofre
+	var wall_side_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
+		true, Vector3(300.0, 0.6, -200.0), Vector3.FORWARD, null,
+		Vector3(300.0, 1.5, -197.0), Vector3(0.0, -0.3, -1.0).normalized(),
+		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, true
+	)
+	assert_false(bool(wall_side_aim["can_build"]), "chest aim rejects vertical obstacle face")
+	assert_false(bool(wall_side_aim["area_valid"]), "chest aim marks area_valid=false on vertical face")
+
+	build_ctrl._last_aim_result = wall_side_aim
+	var side_place: Dictionary = build_ctrl.try_place_current()
+	assert_false(bool(side_place["ok"]), "try_place_current blocks chest placement when area_valid is false")
+	assert_eq(base_svc.grid.count_structures_by_piece(&"base_stash_chest"), 0, "rejected area leaves chest unplaced")
+
+	var elevated_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
+		true, Vector3(300.0, 0.70, -200.0), Vector3.UP, null,
+		Vector3(300.0, 2.0, -197.0), Vector3(0.0, -0.4, -1.0).normalized(),
+		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, true
+	)
+	assert_false(bool(elevated_aim["can_build"]), "chest aim rejects elevated top surface of obstacle/crate")
+	assert_false(bool(elevated_aim["area_valid"]), "chest aim marks area_valid=false on elevated surface")
+
+	var flat_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
+		true, Vector3(300.0, 0.0, -200.0), Vector3.UP, null,
+		Vector3(300.0, 2.0, -197.0), Vector3(0.0, -0.5, -1.0).normalized(),
+		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, true
+	)
+	assert_true(bool(flat_aim["can_build"]) and bool(flat_aim["area_valid"]), "chest aim accepts clear flat ground at far portable coordinate")
+	build_ctrl._last_aim_result = flat_aim
+	var far_place: Dictionary = build_ctrl.try_place_current()
+	assert_true(bool(far_place["ok"]), "places portable chest cleanly at (300, 0, -200)")
+
+	# 2) BaseService sincroniza nav_graph con ancla dinámica al construir lejos del origen (300, 0, -200)
+	var far_cell := Vector2i(150, -100)
+	base_svc.build_structure(&"base_wall", far_cell, 0, 0, cid, [], true)
+	base_svc.build_structure(&"base_wall", far_cell + Vector2i(-1, 0), 0, 0, cid, [], true)
+	base_svc.build_structure(&"base_wall", far_cell + Vector2i(1, 0), 0, 0, cid, [], true)
+
+	assert_true(zombies.sim.nav_graph.has_edges(), "far portable base syncs edges into ZombieSimLogic nav_graph")
+	assert_true(
+		zombies.sim.nav_graph.base_center.distance_to(Vector3(300.0, 0.0, -200.0)) <= 4.0,
+		"nav_graph centers dynamically near far portable base instead of clamping at world origin"
+	)
+	var z_outside := Vector3(300.0, 0.05, -204.0)
+	var p_inside := Vector3(300.0, 0.05, -198.0)
+	var nav_q: Dictionary = zombies.sim.nav_graph.query_navigation(z_outside, cid, p_inside)
+	assert_true(bool(nav_q["has_path"]), "far portable base nav_graph resolves path around far perimeter walls")
+	var wp: Vector3 = nav_q["waypoint"] as Vector3
+	assert_true(
+		absf(wp.x - 300.0) > 0.5 and wp.z <= -200.5,
+		"far portable base nav_graph detours laterally toward open flank around wall at x=300"
+	)
+
+	_unmount_root(root)
+
 
 

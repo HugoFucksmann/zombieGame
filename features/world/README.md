@@ -12,7 +12,7 @@ Ciclos de día/noche, clima dinámico de niebla nativa por altura, capa suave ra
   - `WorldChunkGridLogic`: conversión 3D <-> chunk `Vector2i`, semilla determinista por chunk, ancla con histéresis espacial y colas acotadas de carga, LOD y descarga.
   - `WorldRegionLogic`: clasificación determinista de zona/bioma (`camp_perimeter`, `suburb`, `industrial`, `wilderness`), nivel de peligro y presupuestos de zombis/botín.
   - `WorldChunkStateLogic`: persistencia dispersa solo por deltas por chunk visitado/modificado (botín recogido, spawners limpiados con enfriamiento, obstáculos destruidos).
-  - `WorldChunkLayoutLogic`: generador puro y determinista de obstáculos y puntos de botín por chunk según zona/peligro, respetando el radio seguro del campamento y exponiendo `sample_ground_y` como punto único para relieve futuro.
+  - `WorldChunkLayoutLogic`: generador puro y determinista de obstáculos y puntos de botín por chunk según zona/peligro, respetando el radio seguro del campamento, la exclusión opcional de spawn inicial y exponiendo `sample_ground_y` como punto único para relieve futuro.
   - `WorldLootSearchLogic`: máquina de estados pura de apertura por retención (cancelación al soltar/salir de rango y recogida instantánea de sobrante si la mochila estaba llena).
 - `components/`:
   - `GroundFogLayer3D`: malla ligera de 2 triángulos con shader FBM en coordenadas XZ del mundo, *depth fade* y seguimiento relativo a la elevación del ancla.
@@ -20,7 +20,7 @@ Ciclos de día/noche, clima dinámico de niebla nativa por altura, capa suave ra
 - `nodes/`:
   - `WorldAtmosphereService` (`export_state`/`import_state`, actualiza `WorldEnvironment`, `DirectionalLight3D` y `GroundFogLayer3D`).
   - `WorldChunkService` (`export_state`/`import_state`, orquesta `WorldChunkGridLogic`, `WorldRegionLogic` y `WorldChunkStateLogic`, emitiendo el ciclo de vida de chunks por `EventBus`).
-  - `WorldChunkTerrainService`: construye/destruye el suelo, obstáculos (`GROUP_HIGH_OBSTACLE` / `GROUP_CLIMBABLE_OBSTACLE`) y cajas `WorldLootCrate3D` al cargarse/descargarse chunks, persistiendo sus deltas en `WorldChunkService`.
+  - `WorldChunkTerrainService`: construye/destruye el suelo, obstáculos (`GROUP_HIGH_OBSTACLE` / `GROUP_CLIMBABLE_OBSTACLE`) y cajas `WorldLootCrate3D` al cargarse/descargarse chunks (con despeje inicial opcional alrededor del punto de aparición), persistiendo sus deltas en `WorldChunkService`.
 
 ## Eventos (`EventBus`)
 

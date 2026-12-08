@@ -142,6 +142,14 @@ func set_hostility_enabled(enabled: bool) -> void:
 	sim.hostility_enabled = enabled
 
 
+func set_initial_spawn_exclusion(center: Vector3, radius_m: float) -> void:
+	chunk_director.set_spawn_exclusion(center, radius_m)
+
+
+func clear_initial_spawn_exclusion() -> void:
+	chunk_director.clear_spawn_exclusion()
+
+
 func spawn_zombie(archetype_id: StringName, pos: Vector3, spawn_chunk_key: String = "") -> StringName:
 	var z_id: StringName = id_gen.next_id(&"zombie")
 	var var_idx: int = _all_variants.size() - 1

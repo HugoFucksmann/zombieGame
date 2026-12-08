@@ -18,7 +18,7 @@ Simulación de zombis y hordas en 3 niveles (`SimLod.Tier`) para 200+ entidades 
   - `ZombieClipLogic`: mapeo puro del estado del zombi a claves de clip de animación.
   - `ZombieSimLogic`: coordinador LOD (`NEAR`/`MID`/`FAR`), registro de arquetipos, grilla espacial, grafo compartido (`nav_graph` con bordes y fosos), presión en barreras, cálculo de cercanía de horda, colas de eventos y serialización (`to_dict`/`from_dict`).
   - `ZombieBallisticsTracker`: estado puro de stats/categorías de tiradores, multiplicadores de headshot (incluyendo objetivo a vida llena) y daño contra enemigos sin alertar, además del registro acotado de zombis `MID` perforados.
-  - `ZombieChunkDirectorLogic`: población determinista por chunk/peligro, cuotas persistentes con enfriamiento de repoblación y reciclaje seguro de zombis no alertados al descargarse un chunk.
+  - `ZombieChunkDirectorLogic`: población determinista por chunk/peligro, exclusión temporal de spawn inicial independiente de `safe_zone_radius`, cuotas persistentes con enfriamiento de repoblación y reciclaje seguro de zombis no alertados al descargarse un chunk.
 - `components/`:
   - `ZombieObstacleSensor`: sondas físicas escalonadas en `NEAR`.
   - `ZombieLightMoveBlocker`: corrector de movimiento `MID`/`FAR` contra muros sin colisión física.

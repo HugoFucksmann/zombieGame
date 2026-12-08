@@ -13,6 +13,7 @@ func run() -> void:
 	_test_chunk_layout_determinism_and_safe_zone()
 	_test_loot_search_hold_cancel_and_remainder()
 	_test_chunk_terrain_service_and_crate_integration()
+	_test_initial_spawn_clear_without_active_base()
 
 
 func _make_test_config() -> WorldStreamConfigData:
@@ -567,4 +568,79 @@ func _test_chunk_terrain_service_and_crate_integration() -> void:
 	assert_eq(EventBus.get_signal_connection_list(&"base_zone_changed").size(), base_zone_conns, "zero leaked base_zone_changed connections")
 	assert_eq(EventBus.get_signal_connection_list(&"loot_pickup_requested").size(), base_loot_req_conns, "zero leaked loot_pickup_requested connections")
 	assert_eq(EventBus.get_signal_connection_list(&"loot_pickup_resolved").size(), base_loot_res_conns, "zero leaked loot_pickup_resolved connections")
+
+
+func _test_initial_spawn_clear_without_active_base() -> void:
+	# 1) WorldChunkLayoutLogic despeja radio inicial sin falsificar base colocada (safe_camp_radius_m == 0)
+	var spawn_pt := Vector3(16.0, 0.0, 16.0)
+	var layout: Dictionary = WorldChunkLayoutLogic.build_chunk_layout(
+		Vector2i(0, 0), Vector3.ZERO, 64.0, WorldRegionLogic.ZONE_SUBURB, 1, 555,
+		Vector3.ZERO, 0.0, spawn_pt, 16.0
+	)
+	var obs_list: Array = layout["obstacles"] as Array
+	var loot_list: Array = layout["loot_spots"] as Array
+	assert_true(obs_list.size() > 0 or loot_list.size() > 0, "origin chunk still generates content outside initial spawn clear zone")
+	for obs_var: Variant in obs_list:
+		var obs := obs_var as Dictionary
+		assert_true(
+			SimLod.flat_distance(obs["pos"] as Vector3, spawn_pt) >= 16.0,
+			"chunk obstacles respect initial spawn clear radius without active base"
+		)
+	for spot_var: Variant in loot_list:
+		var spot := spot_var as Dictionary
+		assert_true(
+			SimLod.flat_distance(spot["pos"] as Vector3, spawn_pt) >= 16.0,
+			"chunk loot crates respect initial spawn clear radius without active base"
+		)
+
+	# 2) ZombieChunkDirectorLogic respeta exclusión inicial con safe_zone_radius == 0
+	var hcfg: ZombieHordeConfigData = _make_horde_config()
+	var sim := ZombieSimLogic.new(505)
+	sim.register_archetype(_make_common_arch())
+	sim.safe_zone_radius = 0.0
+
+	var director := ZombieChunkDirectorLogic.new()
+	director.set_spawn_exclusion(Vector3(32.0, 0.0, 32.0), 18.0)
+	var spawns: Array[Dictionary] = director.on_chunk_loaded(
+		Vector2i(0, 0), Vector3.ZERO, 64.0, WorldRegionLogic.ZONE_SUBURB, 2, 777, 1.0, hcfg, sim
+	)
+	assert_true(spawns.size() > 0, "chunk still populates zombies outside initial spawn exclusion")
+	assert_near(sim.safe_zone_radius, 0.0, 0.001, "initial spawn exclusion keeps safe_zone_radius at 0.0")
+	for sp: Dictionary in spawns:
+		assert_true(
+			SimLod.flat_distance(sp["pos"] as Vector3, Vector3(32.0, 0.0, 32.0)) >= 18.0,
+			"chunk zombies avoid initial spawn exclusion perimeter"
+		)
+
+	# 3) WorldChunkService con streaming_enabled = false no carga chunks hasta activarlo explícitamente
+	var root := Node3D.new()
+	root.name = "TestDeferredChunkStreamRoot"
+	root.process_mode = Node.PROCESS_MODE_DISABLED
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		tree.root.add_child(root)
+
+	var terrain := WorldChunkTerrainService.new()
+	var chunks := WorldChunkService.new(_make_test_config())
+	chunks.streaming_enabled = false
+	terrain.bind_chunk_service(chunks)
+	terrain.set_initial_spawn_clear_zone(Vector3.ZERO, 16.0)
+	root.add_child(terrain)
+	root.add_child(chunks)
+
+	assert_eq(chunks.grid_logic.get_loaded_count(), 0, "streaming_enabled=false loads zero chunks during _ready")
+	assert_eq(terrain.get_loaded_chunk_node_count(), 0, "streaming_enabled=false spawns zero terrain nodes during _ready")
+
+	chunks.streaming_enabled = true
+	chunks.step_streaming_now(true)
+	assert_eq(chunks.grid_logic.get_loaded_count(), 25, "explicit step_streaming_now loads chunks once game starts")
+	assert_eq(terrain.get_loaded_chunk_node_count(), 25, "terrain builds chunks once streaming starts")
+
+	EventBus.world_state_reset.emit()
+	assert_near(terrain._initial_spawn_clear_radius_m, 0.0, 0.001, "world_state_reset clears initial spawn clear radius")
+
+	if root.get_parent() != null:
+		root.get_parent().remove_child(root)
+	root.free()
+
 

@@ -36,6 +36,12 @@ const SLOT_ACTIONS: Array[StringName] = [
 const MAX_AIM_DISTANCE: float = 12.0
 const MIN_AIM_DISTANCE: float = 1.2
 const DEMOLISH_HOLD_DURATION: float = 1.0
+const CHEST_INSPECT_HALF_X: float = 0.68
+const CHEST_INSPECT_HALF_Z: float = 0.44
+const CHEST_INSPECT_BOX_SIZE: Vector3 = Vector3(1.38, 0.80, 0.90)
+const CHEST_GROUND_NORMAL_MIN_Y: float = 0.88
+const CHEST_GROUND_HEIGHT_TOL_M: float = 0.18
+const CHEST_SURFACE_HEIGHT_TOL_M: float = 0.25
 
 var active: bool = false
 var selected_index: int = 0
@@ -243,23 +249,22 @@ func refresh_aim() -> Dictionary:
 	var hit_collider: Object = null
 
 	var world_3d: World3D = cam.get_world_3d()
-	if world_3d != null:
-		var space_state: PhysicsDirectSpaceState3D = world_3d.direct_space_state
-		if space_state != null:
-			var query := PhysicsRayQueryParameters3D.create(
-				ray_origin,
-				ray_origin + ray_dir * MAX_AIM_DISTANCE,
-				EntityTags.MASK_ACTOR_MOVE_ENV
-			)
-			query.collide_with_areas = true
-			var res: Dictionary = space_state.intersect_ray(query)
-			if not res.is_empty():
-				var raw_pos: Vector3 = res["position"] as Vector3
-				if ray_origin.distance_to(raw_pos) >= MIN_AIM_DISTANCE:
-					has_hit = true
-					hit_pos = raw_pos
-					hit_normal = res.get("normal", Vector3.UP) as Vector3
-					hit_collider = res.get("collider", null)
+	var space_state_ref: PhysicsDirectSpaceState3D = world_3d.direct_space_state if world_3d != null else null
+	if space_state_ref != null:
+		var query := PhysicsRayQueryParameters3D.create(
+			ray_origin,
+			ray_origin + ray_dir * MAX_AIM_DISTANCE,
+			EntityTags.MASK_ACTOR_MOVE_ENV
+		)
+		query.collide_with_areas = true
+		var res: Dictionary = space_state_ref.intersect_ray(query)
+		if not res.is_empty():
+			var raw_pos: Vector3 = res["position"] as Vector3
+			if ray_origin.distance_to(raw_pos) >= MIN_AIM_DISTANCE:
+				has_hit = true
+				hit_pos = raw_pos
+				hit_normal = res.get("normal", Vector3.UP) as Vector3
+				hit_collider = res.get("collider", null)
 
 	var selected_id: StringName = get_selected_piece_id()
 	var sel_piece: BasePieceData = _base_service.grid.get_piece(selected_id)
@@ -285,6 +290,27 @@ func refresh_aim() -> Dictionary:
 		manual_rot_locked,
 		has_req_item
 	)
+	if (
+		bool(_last_aim_result.get("has_target", false))
+		and sel_piece != null
+		and sel_piece.is_chest
+		and space_state_ref != null
+	):
+		if bool(_last_aim_result.get("can_build", false)):
+			var area_chk: Dictionary = inspect_placement_area(
+				space_state_ref,
+				_last_aim_result["world_pos"] as Vector3,
+				int(_last_aim_result.get("rot_steps", rot_steps)),
+				sel_piece,
+				_base_service.grid,
+				_collect_chest_inspect_exclude_rids()
+			)
+			_last_aim_result["area_valid"] = bool(area_chk.get("ok", false))
+			if not bool(area_chk.get("ok", false)):
+				_last_aim_result["can_build"] = false
+				_last_aim_result["reason"] = str(area_chk.get("reason", "Zona no válida para el cofre"))
+		else:
+			_last_aim_result["area_valid"] = false
 	if not manual_rot_locked and bool(_last_aim_result.get("has_target", false)):
 		rot_steps = int(_last_aim_result.get("rot_steps", rot_steps))
 	_sync_ghost_preview()
@@ -387,10 +413,22 @@ static func evaluate_aim_hit(
 	var check: Dictionary = grid.can_place(piece_id, cell, level, p_unlocked_blueprints, eff_rot)
 	var can_build: bool = bool(check["ok"])
 	var reason: String = str(check["reason"])
+	var surface_valid: bool = true
+	var surface_reason: String = ""
+	if piece != null and piece.is_chest:
+		if hit_normal.y < 0.85:
+			surface_valid = false
+			surface_reason = "Apunta al suelo plano para colocar el cofre"
+		elif absf(hit_pos.y - world_pos.y) > CHEST_SURFACE_HEIGHT_TOL_M:
+			surface_valid = false
+			surface_reason = "Superficie elevada o bloqueada para el cofre"
 
 	if can_build and piece != null and piece.requires_inventory_item_id != &"" and not p_has_required_item:
 		can_build = false
 		reason = "Necesitás llevar %s en la mochila" % piece.display_name
+	if can_build and not surface_valid:
+		can_build = false
+		reason = surface_reason
 	if can_build and BasePlacementRulesLogic.would_overlap_actor(cell, level, piece, actor_positions, grid.base_center, grid.config, 0.45, eff_rot):
 		can_build = false
 		reason = "Bloqueado por un personaje o zombi"
@@ -404,6 +442,7 @@ static func evaluate_aim_hit(
 	return {
 		"has_target": true,
 		"can_build": can_build,
+		"area_valid": surface_valid,
 		"reason": reason,
 		"cell": cell,
 		"level": level,
@@ -414,6 +453,62 @@ static func evaluate_aim_hit(
 		"target_debris_id": target_deb_id,
 		"target_debris_record": target_deb_rec,
 	}
+
+
+static func inspect_placement_area(
+	space_state: PhysicsDirectSpaceState3D,
+	world_pos: Vector3,
+	p_rot_steps: int,
+	piece: BasePieceData,
+	_grid: BaseGridLogic,
+	exclude_rids: Array[RID] = []
+) -> Dictionary:
+	if space_state == null or piece == null or not piece.is_chest:
+		return {"ok": true, "reason": ""}
+
+	var yaw: float = BasePlacementRulesLogic.rot_steps_to_yaw(p_rot_steps)
+	var basis_rot := Basis(Vector3.UP, yaw)
+	var sample_offsets: Array[Vector3] = [
+		Vector3.ZERO,
+		Vector3(-CHEST_INSPECT_HALF_X, 0.0, -CHEST_INSPECT_HALF_Z),
+		Vector3(CHEST_INSPECT_HALF_X, 0.0, -CHEST_INSPECT_HALF_Z),
+		Vector3(-CHEST_INSPECT_HALF_X, 0.0, CHEST_INSPECT_HALF_Z),
+		Vector3(CHEST_INSPECT_HALF_X, 0.0, CHEST_INSPECT_HALF_Z),
+	]
+	var floor_rids: Array[RID] = exclude_rids.duplicate()
+	for offset: Vector3 in sample_offsets:
+		var wp: Vector3 = world_pos + basis_rot * offset
+		var ray_q := PhysicsRayQueryParameters3D.create(
+			wp + Vector3(0.0, 0.65, 0.0),
+			wp + Vector3(0.0, -0.45, 0.0),
+			EntityTags.MASK_ACTOR_MOVE_ENV
+		)
+		ray_q.exclude = exclude_rids
+		var g_res: Dictionary = space_state.intersect_ray(ray_q)
+		if g_res.is_empty():
+			return {"ok": false, "reason": "El terreno no tiene soporte para el cofre"}
+		var g_pos: Vector3 = g_res.get("position", Vector3.ZERO) as Vector3
+		var g_norm: Vector3 = g_res.get("normal", Vector3.UP) as Vector3
+		if g_norm.y < CHEST_GROUND_NORMAL_MIN_Y or absf(g_pos.y - world_pos.y) > CHEST_GROUND_HEIGHT_TOL_M:
+			return {"ok": false, "reason": "El terreno no es plano o está obstruido"}
+		var g_rid_var: Variant = g_res.get("rid", RID())
+		if g_rid_var is RID:
+			var g_rid: RID = g_rid_var as RID
+			if g_rid.is_valid() and not floor_rids.has(g_rid):
+				floor_rids.append(g_rid)
+
+	var box := BoxShape3D.new()
+	box.size = CHEST_INSPECT_BOX_SIZE
+	var shape_q := PhysicsShapeQueryParameters3D.new()
+	shape_q.shape = box
+	shape_q.transform = Transform3D(basis_rot, world_pos + Vector3(0.0, 0.52, 0.0))
+	shape_q.collision_mask = EntityTags.MASK_ACTOR_MOVE_ENV
+	shape_q.collide_with_areas = false
+	shape_q.exclude = floor_rids
+	var hits: Array[Dictionary] = space_state.intersect_shape(shape_q, 4)
+	if not hits.is_empty():
+		return {"ok": false, "reason": "Zona obstruida para colocar el cofre"}
+	return {"ok": true, "reason": ""}
 
 
 static func _resolve_target_structure_id(collider: Object, hit_pos: Vector3, grid: BaseGridLogic) -> StringName:
@@ -465,6 +560,32 @@ func try_place_current() -> Dictionary:
 		action_feedback.emit(missing_msg, true)
 		refresh_aim()
 		return {"ok": false, "reason": missing_msg}
+	if piece != null and piece.is_chest:
+		if not bool(_last_aim_result.get("area_valid", true)):
+			var area_msg: String = str(_last_aim_result.get("reason", "Zona no válida para el cofre"))
+			action_feedback.emit(area_msg, true)
+			refresh_aim()
+			return {"ok": false, "reason": area_msg}
+		var vp: Viewport = get_viewport()
+		var cam: Camera3D = vp.get_camera_3d() if vp != null else null
+		if cam != null:
+			var world_3d: World3D = cam.get_world_3d()
+			var space_state_ref: PhysicsDirectSpaceState3D = world_3d.direct_space_state if world_3d != null else null
+			if space_state_ref != null:
+				var world_target: Vector3 = _last_aim_result.get("world_pos", _base_service.grid.cell_to_world(cell, level)) as Vector3
+				var live_area: Dictionary = inspect_placement_area(
+					space_state_ref,
+					world_target,
+					eff_rot,
+					piece,
+					_base_service.grid,
+					_collect_chest_inspect_exclude_rids()
+				)
+				if not bool(live_area.get("ok", false)):
+					var live_msg: String = str(live_area.get("reason", "Zona no válida para el cofre"))
+					action_feedback.emit(live_msg, true)
+					refresh_aim()
+					return {"ok": false, "reason": live_msg}
 	var actor_positions: Array[Vector3] = _collect_blocking_actor_positions(piece_id)
 	var actor_id: StringName = _resolve_actor_id()
 	var needs_custom_commit: bool = (
@@ -817,6 +938,15 @@ func _collect_blocking_actor_positions(piece_id: StringName) -> Array[Vector3]:
 	if piece_data != null and piece_data.blocks_movement:
 		return _collect_actor_positions()
 	return []
+
+
+func _collect_chest_inspect_exclude_rids() -> Array[RID]:
+	var out: Array[RID] = []
+	if _player_node is CollisionObject3D:
+		var prid: RID = (_player_node as CollisionObject3D).get_rid()
+		if prid.is_valid():
+			out.append(prid)
+	return out
 
 
 func _collect_actor_positions() -> Array[Vector3]:

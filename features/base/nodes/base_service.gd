@@ -753,18 +753,21 @@ func _on_world_state_reset() -> void:
 
 
 func _sync_nav_graph() -> void:
-	var sync_radius: float = grid.compute_nav_sync_radius()
+	var bounds: Dictionary = grid.compute_nav_sync_bounds()
+	var anchor_cell: Vector2i = bounds["anchor_cell"] as Vector2i
+	var sync_center: Vector3 = bounds["center"] as Vector3
+	var sync_radius: float = float(bounds["radius"])
 	EventBus.base_nav_edges_synced.emit(
-		grid.base_center,
+		sync_center,
 		grid.config.cell_size_m,
 		sync_radius,
-		grid.export_nav_edges(0)
+		grid.export_nav_edges(0, anchor_cell)
 	)
 	EventBus.base_nav_cells_synced.emit(
-		grid.base_center,
+		sync_center,
 		grid.config.cell_size_m,
 		sync_radius,
-		grid.export_nav_cells(0)
+		grid.export_nav_cells(0, anchor_cell)
 	)
 
 
