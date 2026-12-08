@@ -103,9 +103,12 @@ func execute_command(
 
 	if action == &"toggle_scaffold":
 		var sid := StringName(str(cmd.get("structure_id", "")))
-		return _scaffolds.execute_toggle(
+		var scaf_res: Dictionary = _scaffolds.execute_toggle(
 			sid, actor_id, grid, _scaffold_ids, structures_3d, Callable(self, "_find_actor_node"), _player_node
 		)
+		if bool(scaf_res.get("ok", false)) and actor_id != &"":
+			cancel_repair_channel(actor_id, "Reparación cancelada al usar andamio")
+		return scaf_res
 
 	var validation: Dictionary = grid.validate_command(cmd, actor_positions, unlocked_blueprints)
 	if not bool(validation["ok"]):
@@ -219,6 +222,98 @@ func find_nearest_door_id(world_pos: Vector3, max_dist: float = DOOR_INTERACT_RA
 
 func find_nearest_scaffold_id(world_pos: Vector3, max_dist: float = DOOR_INTERACT_RADIUS) -> StringName:
 	return _scaffolds.find_nearest_scaffold_id(world_pos, _scaffold_ids, structures_3d, max_dist)
+
+
+func has_active_interact_target() -> bool:
+	return _highlighted_interact_id != &""
+
+
+func get_highlighted_interact() -> Dictionary:
+	return {
+		"id": _highlighted_interact_id,
+		"kind": _highlighted_interact_kind,
+	}
+
+
+func resolve_interact_target(
+	player_pos: Vector3,
+	look_origin: Vector3 = Vector3.ZERO,
+	look_dir: Vector3 = Vector3.ZERO,
+	aim_collider: Object = null
+) -> Dictionary:
+	for sid_var: Variant in _scaffold_ids.keys():
+		var node3d: BaseStructure3D = structures_3d.get(sid_var, null) as BaseStructure3D
+		if node3d != null and node3d.is_world_pos_on_scaffold(player_pos):
+			return {"id": sid_var as StringName, "kind": &"scaffold_down"}
+
+	if aim_collider is Node:
+		var col_node := aim_collider as Node
+		var col_sid: StringName = col_node.get_meta(EntityTags.META_ENTITY_ID, &"") as StringName
+		if col_sid == &"":
+			col_sid = col_node.get_meta(EntityTags.META_STRUCTURE_REF, &"") as StringName
+		if col_sid != &"":
+			if _door_ids.has(col_sid) and grid.structures.has(col_sid):
+				var door_rec: Dictionary = grid.structures[col_sid] as Dictionary
+				var door_pos: Vector3 = grid.get_structure_world_pos(door_rec) + Vector3(0.0, 1.0, 0.0)
+				if absf(player_pos.y - float(door_rec["level"]) * grid.config.level_height_m) <= 1.8 and SimLod.flat_distance(player_pos, door_pos) <= DOOR_INTERACT_RADIUS + 0.6:
+					return {"id": col_sid, "kind": &"door"}
+			if _scaffold_ids.has(col_sid) and grid.structures.has(col_sid):
+				var scaf_node: BaseStructure3D = structures_3d.get(col_sid, null) as BaseStructure3D
+				if scaf_node != null:
+					var base_pos: Vector3 = scaf_node.global_position if scaf_node.is_inside_tree() else scaf_node.position
+					var ladder_pos: Vector3 = base_pos + Vector3(0.0, 0.0, 1.45).rotated(Vector3.UP, scaf_node.rotation.y)
+					if absf(player_pos.y - base_pos.y) <= 1.8 and (
+						SimLod.flat_distance(player_pos, ladder_pos) <= DOOR_INTERACT_RADIUS + 0.6
+						or SimLod.flat_distance(player_pos, base_pos) <= DOOR_INTERACT_RADIUS + 0.6
+					):
+						return {"id": col_sid, "kind": &"scaffold_up"}
+			return {"id": &"", "kind": &""}
+		if col_node.has_method("is_player_in_range"):
+			return {"id": &"", "kind": &""}
+
+	var dir_norm: Vector3 = look_dir.normalized() if look_dir.length_squared() > 0.0001 else Vector3.ZERO
+	if dir_norm == Vector3.ZERO:
+		return {"id": &"", "kind": &""}
+
+	var best_id: StringName = &""
+	var best_kind: StringName = &""
+	var best_score: float = 0.68
+
+	for sid_var: Variant in _door_ids.keys():
+		if not grid.structures.has(sid_var):
+			continue
+		var rec: Dictionary = grid.structures[sid_var] as Dictionary
+		if absf(player_pos.y - float(rec["level"]) * grid.config.level_height_m) > 1.8:
+			continue
+		var door_pos: Vector3 = grid.get_structure_world_pos(rec) + Vector3(0.0, 1.0, 0.0)
+		if SimLod.flat_distance_sq(player_pos, door_pos) > DOOR_INTERACT_RADIUS * DOOR_INTERACT_RADIUS:
+			continue
+		var to_door: Vector3 = (door_pos - look_origin).normalized()
+		var score: float = dir_norm.dot(to_door)
+		if score > best_score:
+			best_score = score
+			best_id = sid_var as StringName
+			best_kind = &"door"
+
+	for sid_var: Variant in _scaffold_ids.keys():
+		var snode: BaseStructure3D = structures_3d.get(sid_var, null) as BaseStructure3D
+		if snode == null or snode.piece_data == null or not snode.piece_data.scaffold_enabled:
+			continue
+		var base_pos: Vector3 = snode.global_position if snode.is_inside_tree() else snode.position
+		if absf(player_pos.y - base_pos.y) > 1.8:
+			continue
+		var ladder_pos: Vector3 = base_pos + Vector3(0.0, 0.0, 1.45).rotated(Vector3.UP, snode.rotation.y)
+		if SimLod.flat_distance_sq(player_pos, ladder_pos) > DOOR_INTERACT_RADIUS * DOOR_INTERACT_RADIUS:
+			continue
+		var ladder_mid: Vector3 = ladder_pos + Vector3(0.0, 0.95, 0.0)
+		var to_ladder: Vector3 = (ladder_mid - look_origin).normalized()
+		var score: float = dir_norm.dot(to_ladder)
+		if score > best_score:
+			best_score = score
+			best_id = sid_var as StringName
+			best_kind = &"scaffold_up"
+
+	return {"id": best_id, "kind": best_kind}
 
 
 func damage_structure(
@@ -480,29 +575,41 @@ func _update_interaction() -> void:
 	var player_pos: Vector3 = _player_node.global_position
 	var player_id: StringName = _player_node.get_meta(EntityTags.META_ENTITY_ID, &"player") as StringName
 
-	for sid_var: Variant in _scaffold_ids.keys():
-		var node3d: BaseStructure3D = structures_3d.get(sid_var, null) as BaseStructure3D
-		if node3d != null and node3d.is_world_pos_on_scaffold(player_pos):
-			_set_highlighted_interact(sid_var as StringName, &"scaffold_down")
-			if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_action_just_pressed(InputActions.INTERACT):
-				toggle_scaffold(sid_var as StringName, player_id)
-			return
+	var look_origin: Vector3 = player_pos + Vector3(0.0, 1.35, 0.0)
+	var look_dir: Vector3 = EntityTags.get_actor_aim_forward(_player_node)
+	var aim_collider: Object = null
 
-	var near_door: StringName = find_nearest_door_id(player_pos, DOOR_INTERACT_RADIUS)
-	if near_door != &"":
-		_set_highlighted_interact(near_door, &"door")
-		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_action_just_pressed(InputActions.INTERACT):
-			toggle_door(near_door)
-		return
+	var vp: Viewport = get_viewport()
+	var cam: Camera3D = vp.get_camera_3d() if vp != null else null
+	if cam != null:
+		var center: Vector2 = vp.get_visible_rect().size * 0.5
+		look_origin = cam.project_ray_origin(center)
+		look_dir = cam.project_ray_normal(center)
+		var world_3d: World3D = cam.get_world_3d()
+		if world_3d != null:
+			var space_state: PhysicsDirectSpaceState3D = world_3d.direct_space_state
+			if space_state != null:
+				var query := PhysicsRayQueryParameters3D.create(
+					look_origin,
+					look_origin + look_dir * 4.2,
+					EntityTags.MASK_ACTOR_MOVE_ENV
+				)
+				query.collide_with_areas = true
+				var ray_res: Dictionary = space_state.intersect_ray(query)
+				if not ray_res.is_empty():
+					aim_collider = ray_res.get("collider", null)
 
-	var near_scaffold: StringName = find_nearest_scaffold_id(player_pos, DOOR_INTERACT_RADIUS)
-	if near_scaffold != &"":
-		_set_highlighted_interact(near_scaffold, &"scaffold_up")
-		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_action_just_pressed(InputActions.INTERACT):
-			toggle_scaffold(near_scaffold, player_id)
-		return
+	var target: Dictionary = resolve_interact_target(player_pos, look_origin, look_dir, aim_collider)
+	var target_id: StringName = target.get("id", &"") as StringName
+	var target_kind: StringName = target.get("kind", &"") as StringName
+	_set_highlighted_interact(target_id, target_kind)
 
-	_set_highlighted_interact(&"", &"")
+	if target_id != &"" and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_action_just_pressed(InputActions.INTERACT):
+		match target_kind:
+			&"door":
+				toggle_door(target_id)
+			&"scaffold_down", &"scaffold_up":
+				toggle_scaffold(target_id, player_id)
 
 
 func _set_highlighted_interact(struct_id: StringName, kind: StringName) -> void:

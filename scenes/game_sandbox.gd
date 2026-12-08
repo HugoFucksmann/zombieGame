@@ -15,6 +15,7 @@ var _base: BaseService
 var _build_controller: BaseBuildController
 var _base_stash_chest: BaseStashChest3D
 var _ui: SandboxUiCoordinator
+var _bound_events: Array[Array] = []
 
 
 func _ready() -> void:
@@ -142,6 +143,16 @@ func _ready() -> void:
 		_build_controller
 	)
 	_ui.main_character_confirmed.connect(_on_main_character_confirmed)
+	_bound_events = SignalBinder.bind([
+		[EventBus.character_effective_stats_updated, _on_character_effective_stats_updated],
+		[EventBus.character_switched, _on_character_switched],
+		[EventBus.world_state_reset, _on_world_state_reset],
+	])
+
+
+func _exit_tree() -> void:
+	SignalBinder.unbind(_bound_events)
+	_bound_events.clear()
 
 
 func _on_main_character_confirmed(display_name: String, skin_id: StringName, rolled_stats: Dictionary) -> void:
@@ -174,6 +185,7 @@ func _on_main_character_confirmed(display_name: String, skin_id: StringName, rol
 	_seed_starter_base_stash()
 	if _base != null:
 		_base.initialize_starter_outpost()
+	_sync_build_blueprints(main_id)
 	_zombies.set_hostility_enabled(true)
 	_ui.on_game_started()
 
@@ -221,3 +233,30 @@ func _build_save_summary() -> Dictionary:
 		"level": active_prog.level if active_prog != null else 1,
 		"day": day_num,
 	}
+
+
+func _sync_build_blueprints(char_id: StringName) -> void:
+	if _build_controller == null:
+		return
+	if char_id == &"" or _progression == null:
+		_build_controller.set_unlocked_blueprints([])
+		return
+	var eff: Dictionary = _progression.get_effective_stats(char_id)
+	_build_controller.set_unlocked_blueprints(eff.get("unlocked_blueprints", []) as Array)
+
+
+func _on_character_effective_stats_updated(char_id: StringName, eff_stats: Dictionary) -> void:
+	if _build_controller == null or _community == null:
+		return
+	if char_id != _community.roster.active_char_id:
+		return
+	_build_controller.set_unlocked_blueprints(eff_stats.get("unlocked_blueprints", []) as Array)
+
+
+func _on_character_switched(new_active_id: StringName, _previous_active_id: StringName) -> void:
+	_sync_build_blueprints(new_active_id)
+
+
+func _on_world_state_reset() -> void:
+	if _build_controller != null:
+		_build_controller.set_unlocked_blueprints([])

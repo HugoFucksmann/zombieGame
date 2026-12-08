@@ -140,6 +140,19 @@ func reset_auto_rotation() -> void:
 	_emit_state_snapshot(true)
 
 
+func set_unlocked_blueprints(p_blueprints: Array) -> void:
+	var next_list: Array[StringName] = []
+	for bp_var: Variant in p_blueprints:
+		var bp_id := StringName(str(bp_var))
+		if bp_id != &"" and not next_list.has(bp_id):
+			next_list.append(bp_id)
+	unlocked_blueprints = next_list
+	if active:
+		refresh_aim()
+	else:
+		_emit_state_snapshot(true)
+
+
 func get_selected_piece_id() -> StringName:
 	var idx: int = clampi(selected_index, 0, PIECE_ORDER.size() - 1)
 	return PIECE_ORDER[idx]

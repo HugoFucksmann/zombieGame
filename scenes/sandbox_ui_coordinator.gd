@@ -27,6 +27,7 @@ var _system_menus: SandboxSystemMenus
 var _menu_router: MenuRouter
 
 var _stash_in_range: bool = false
+var _stash_focused: bool = false
 var _game_started: bool = false
 
 var _inventory_panel: InventoryOverlayPanel
@@ -82,6 +83,18 @@ func is_game_over_visible() -> bool:
 	return _system_menus != null and _system_menus.is_game_over_visible()
 
 
+func _process(_delta: float) -> void:
+	if not _game_started or (_menu_router != null and _menu_router.has_open_window()) or (_reticle_hud != null and _reticle_hud.is_radial_open()):
+		if _stash_focused:
+			_stash_focused = false
+			_sync_hud_visibility()
+		return
+	var next_focus: bool = _is_looking_at_stash()
+	if next_focus != _stash_focused:
+		_stash_focused = next_focus
+		_sync_hud_visibility()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if _system_menus != null and _system_menus.is_blocking_input():
 		return
@@ -134,7 +147,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_menu_router.close_active()
 			get_viewport().set_input_as_handled()
 			return
-		if not _menu_router.has_open_window() and _base_stash_chest != null and _base_stash_chest.is_player_in_range():
+		if not _menu_router.has_open_window() and (_stash_focused or _is_looking_at_stash()):
 			_inventory_panel.set_container_mode(true)
 			_menu_router.open_window(&"inventory")
 			get_viewport().set_input_as_handled()
@@ -273,6 +286,8 @@ func _wire_signals() -> void:
 	if _base_stash_chest != null:
 		_base_stash_chest.player_proximity_changed.connect(func(in_range: bool) -> void:
 			_stash_in_range = in_range
+			if not in_range:
+				_stash_focused = false
 			_sync_hud_visibility()
 			if _hud_overlay != null and _community != null:
 				_hud_overlay.set_radial_context(
@@ -382,8 +397,9 @@ func _sync_hud_visibility() -> void:
 	var in_live_play: bool = _game_started and (_system_menus == null or not _system_menus.is_game_over_visible())
 	var menu_open: bool = _menu_router != null and _menu_router.has_open_window()
 	var build_active: bool = _build_controller != null and _build_controller.active
+	var show_stash_prompt: bool = _stash_focused and (_base == null or not _base.has_active_interact_target())
 	if _hud_overlay != null:
-		_hud_overlay.sync_visibility(in_live_play, menu_open, _stash_in_range, build_active)
+		_hud_overlay.sync_visibility(in_live_play, menu_open, show_stash_prompt, build_active)
 	if _build_hud != null:
 		_build_hud.set_gameplay_visible(in_live_play, menu_open, build_active)
 	_sync_base_interact_suppression()
@@ -394,7 +410,43 @@ func _sync_base_interact_suppression() -> void:
 		return
 	var menu_open: bool = _menu_router != null and _menu_router.has_open_window()
 	var radial_open: bool = _reticle_hud != null and _reticle_hud.is_radial_open()
-	_base.interact_suppressed = not _game_started or menu_open or radial_open or _stash_in_range
+	_base.interact_suppressed = not _game_started or menu_open or radial_open
+
+
+func _is_looking_at_stash() -> bool:
+	if not _game_started or _base_stash_chest == null or not _base_stash_chest.is_player_in_range():
+		return false
+	var vp: Viewport = get_viewport()
+	var cam: Camera3D = vp.get_camera_3d() if vp != null else null
+	if cam == null:
+		return _base == null or not _base.has_active_interact_target()
+	var center: Vector2 = vp.get_visible_rect().size * 0.5
+	var origin: Vector3 = cam.project_ray_origin(center)
+	var dir: Vector3 = cam.project_ray_normal(center)
+	var world_3d: World3D = cam.get_world_3d()
+	if world_3d != null:
+		var space_state: PhysicsDirectSpaceState3D = world_3d.direct_space_state
+		if space_state != null:
+			var query := PhysicsRayQueryParameters3D.create(
+				origin,
+				origin + dir * 4.2,
+				EntityTags.MASK_ACTOR_MOVE_ENV
+			)
+			query.collide_with_areas = true
+			var res: Dictionary = space_state.intersect_ray(query)
+			if not res.is_empty():
+				var collider: Variant = res.get("collider", null)
+				if collider == _base_stash_chest:
+					return true
+				if collider is Node and _base != null and _base.has_active_interact_target():
+					var cnode := collider as Node
+					if cnode.has_meta(EntityTags.META_ENTITY_ID) or cnode.has_meta(EntityTags.META_STRUCTURE_REF):
+						return false
+	if _base != null and _base.has_active_interact_target():
+		return false
+	var chest_center: Vector3 = _base_stash_chest.global_position + Vector3(0.0, 0.35, 0.0)
+	var to_chest: Vector3 = (chest_center - origin).normalized()
+	return dir.normalized().dot(to_chest) >= 0.72
 
 
 func _on_build_mode_changed(_is_active: bool) -> void:

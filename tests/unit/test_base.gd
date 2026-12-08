@@ -14,6 +14,7 @@ func run() -> void:
 	_test_spikes_trap_slow_and_zombie_barrier_attack()
 	_test_base_friendly_fire_and_trap_damage_to_survivors()
 	_test_build_controller_aim_combat_suppression_and_hud()
+	_test_phase3_interact_targeting_and_blueprint_wiring()
 	_test_sandbox_arena_has_no_perimeter_barricade_ring()
 
 
@@ -863,3 +864,131 @@ func _test_sandbox_arena_has_no_perimeter_barricade_ring() -> void:
 	if root.get_parent() != null:
 		root.get_parent().remove_child(root)
 	root.free()
+
+
+func _test_phase3_interact_targeting_and_blueprint_wiring() -> void:
+	var root := Node3D.new()
+	root.name = "TestBasePhase3Root"
+	root.process_mode = Node.PROCESS_MODE_DISABLED
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		tree.root.add_child(root)
+
+	var comm := CommunityService.new()
+	var player := PlayerCombatController.new()
+	var base_svc := BaseService.new()
+	var build_ctrl := BaseBuildController.new()
+
+	root.add_child(comm)
+	root.add_child(player)
+	root.add_child(base_svc)
+	root.add_child(build_ctrl)
+
+	comm.bind_player_node(player)
+	base_svc.bind_player_node(player)
+	build_ctrl.bind_services(base_svc, player)
+	build_ctrl.active_actor_id_provider = func() -> StringName: return comm.roster.active_char_id
+
+	var stats: Dictionary = StatUpgradeLogic.roll_all_stats()
+	var c1: StringName = comm.recruit_survivor("Sofia", &"survivor_01", stats, Color.WHITE)
+	comm.base_stash.grid.add_stackable(&"mat_scrap", 120, comm.get_item_templates(), comm.id_gen)
+
+	# Puerta en (0, -1) rot=0 -> borde norte en z = -3.0
+	var door_res: Dictionary = base_svc.build_structure(&"base_door", Vector2i(0, -1), 0, 0, c1, [], false)
+	assert_true(bool(door_res["ok"]), "places door for Phase 3 look-target test")
+	var door_id: StringName = (door_res["record"] as Dictionary)["id"] as StringName
+	var door_node: BaseStructure3D = base_svc.structures_3d[door_id] as BaseStructure3D
+	var door_frame: StaticBody3D = door_node.get_node("DoorFrameBody") as StaticBody3D
+
+	# Jugador cerca de la puerta pero mirando en sentido opuesto -> no debe activar la puerta por proximidad ciega
+	var near_door_pos := Vector3(0.0, 0.0, -2.0)
+	var look_away: Dictionary = base_svc.resolve_interact_target(
+		near_door_pos, near_door_pos + Vector3(0.0, 1.4, 0.0), Vector3.BACK, null
+	)
+	assert_eq(look_away["id"], &"", "looking away from nearby door does not select door interact target")
+
+	# Mirando hacia la puerta (cono de mirada y/o colision directa con DoorFrameBody) -> selecciona puerta
+	var look_cone: Dictionary = base_svc.resolve_interact_target(
+		near_door_pos, near_door_pos + Vector3(0.0, 1.4, 0.0), Vector3.FORWARD, null
+	)
+	assert_eq(look_cone["id"], door_id, "looking toward nearby door selects door interact target")
+	assert_eq(look_cone["kind"], &"door", "door interact target reports kind=door")
+
+	var look_direct: Dictionary = base_svc.resolve_interact_target(
+		near_door_pos, near_door_pos + Vector3(0.0, 1.4, 0.0), Vector3.FORWARD, door_frame
+	)
+	assert_eq(look_direct["id"], door_id, "direct collider hit on DoorFrameBody selects door interact target")
+
+	# Si el raycast apunta directamente a un collider interactivo externo (ej. BaseStashChest3D con is_player_in_range), cede el foco
+	var chest_mock := Node3D.new()
+	var chest_script := GDScript.new()
+	chest_script.source_code = "extends Node3D\nfunc is_player_in_range() -> bool:\n\treturn true\n"
+	chest_script.reload()
+	chest_mock.set_script(chest_script)
+	root.add_child(chest_mock)
+	var yield_to_chest: Dictionary = base_svc.resolve_interact_target(
+		near_door_pos, near_door_pos + Vector3(0.0, 1.4, 0.0), Vector3.FORWARD, chest_mock
+	)
+	assert_eq(yield_to_chest["id"], &"", "BaseService yields [E] interact focus when aiming directly at chest collider")
+
+	# Muro alto en (2, -1) rot=0 -> borde en (4.0, 0.0, -3.0), escalera trasera en z = -1.55
+	var high_res: Dictionary = base_svc.build_structure(&"base_high_wall", Vector2i(2, -1), 0, 0, c1, [], false)
+	assert_true(bool(high_res["ok"]), "places high wall for scaffold interact test")
+	var high_id: StringName = (high_res["record"] as Dictionary)["id"] as StringName
+	var ladder_near_pos := Vector3(4.0, 0.0, -1.2)
+	var look_ladder: Dictionary = base_svc.resolve_interact_target(
+		ladder_near_pos, ladder_near_pos + Vector3(0.0, 1.4, 0.0), Vector3.FORWARD, null
+	)
+	assert_eq(look_ladder["id"], high_id, "looking at rear scaffold ladder selects scaffold_up target")
+	assert_eq(look_ladder["kind"], &"scaffold_up", "scaffold interact target reports kind=scaffold_up")
+
+	# Usar el andamio cancela cualquier canal de reparacion activo del actor
+	player.global_position = near_door_pos
+	base_svc.damage_structure(door_id, 50.0)
+	var rep_start: Dictionary = base_svc.start_repair_channel(c1, door_id, false)
+	assert_true(bool(rep_start["ok"]), "starts repair channel on damaged door")
+	assert_true(bool(base_svc.get_channel_snapshot(c1)["active"]), "repair channel is active before scaffold toggle")
+	player.global_position = ladder_near_pos
+	var scaf_up: Dictionary = base_svc.toggle_scaffold(high_id, c1)
+	assert_true(bool(scaf_up["ok"]) and bool(scaf_up["on_scaffold"]), "player teleports onto scaffold deck")
+	assert_false(bool(base_svc.get_channel_snapshot(c1)["active"]), "using scaffold cancels active repair channel")
+
+	# Estando sobre el andamio, siempre prioriza scaffold_down aunque mire hacia otro lado
+	var on_deck_pos: Vector3 = player.global_position
+	var look_down: Dictionary = base_svc.resolve_interact_target(
+		on_deck_pos, on_deck_pos + Vector3(0.0, 1.4, 0.0), Vector3.BACK, null
+	)
+	assert_eq(look_down["id"], high_id, "standing on scaffold always keeps scaffold_down interact target")
+	assert_eq(look_down["kind"], &"scaffold_down", "standing on scaffold reports kind=scaffold_down")
+
+	# Bloqueo y desbloqueo de planos en BaseBuildController (set_unlocked_blueprints)
+	var gated_piece := BasePieceData.new()
+	gated_piece.id = &"test_gated_wall"
+	gated_piece.display_name = "Muro reforzado"
+	gated_piece.slot_type = BasePieceData.SlotType.EDGE
+	gated_piece.scrap_cost = 4
+	gated_piece.max_hp = 300.0
+	gated_piece.required_blueprint_id = &"reinforced_wall"
+	base_svc.grid.piece_catalog[&"test_gated_wall"] = gated_piece
+
+	build_ctrl.set_unlocked_blueprints([])
+	var locked_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
+		true, Vector3(0.0, 0.0, 5.0), Vector3.UP, null,
+		Vector3(0.0, 2.0, 7.0), Vector3(0.0, -0.5, -1.0).normalized(),
+		base_svc.grid, &"test_gated_wall", [], 100, build_ctrl.unlocked_blueprints
+	)
+	assert_false(bool(locked_aim["can_build"]), "evaluate_aim_hit blocks piece when required blueprint is locked")
+
+	build_ctrl.set_unlocked_blueprints([&"reinforced_wall"])
+	assert_true(build_ctrl.unlocked_blueprints.has(&"reinforced_wall"), "set_unlocked_blueprints stores unlocked blueprint IDs")
+	var unlocked_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
+		true, Vector3(0.0, 0.0, 5.0), Vector3.UP, null,
+		Vector3(0.0, 2.0, 7.0), Vector3(0.0, -0.5, -1.0).normalized(),
+		base_svc.grid, &"test_gated_wall", [], 100, build_ctrl.unlocked_blueprints
+	)
+	assert_true(bool(unlocked_aim["can_build"]), "evaluate_aim_hit allows piece after set_unlocked_blueprints")
+
+	if root.get_parent() != null:
+		root.get_parent().remove_child(root)
+	root.free()
+
