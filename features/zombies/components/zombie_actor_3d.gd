@@ -146,7 +146,7 @@ func activate(rec: ZombieRecord, arch: ZombieArchetypeData, variant: ZombieVaria
 	_locomotion_vel = Vector2.ZERO
 	_anim_phase = randf() * TAU
 	_head_tilt = randf_range(-0.22, 0.22)
-	_was_vaulting = (rec.ai_state == ZombieStateMachine.AiState.VAULTING)
+	_was_vaulting = ZombieStateMachine.is_in_air_crossing(rec.ai_state)
 
 	_visual_pivot.position = Vector3.ZERO
 	_visual_pivot.rotation = Vector3(0.0, rec.yaw, 0.0)
@@ -305,7 +305,7 @@ func step_physics(delta: float) -> void:
 		_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, 0.22, 14.0, delta)
 		return
 
-	if _current_record.ai_state == ZombieStateMachine.AiState.VAULTING:
+	if ZombieStateMachine.is_in_air_crossing(_current_record.ai_state):
 		_was_vaulting = true
 		_locomotion_vel = Vector2.ZERO
 		collision_mask = 0
@@ -357,7 +357,7 @@ func _update_visual_pose(delta: float) -> void:
 	_visual_pivot.rotation.y = MathUtils.damp_angle(_visual_pivot.rotation.y, _current_record.yaw, 10.0, delta)
 
 	var state: ZombieStateMachine.AiState = _current_record.ai_state
-	if state == ZombieStateMachine.AiState.VAULTING:
+	if ZombieStateMachine.is_in_air_crossing(state):
 		if _current_record.vault_graceful:
 			# Pesado: pasa por encima a zancadas, erguido y sin caerse
 			var sp: float = _current_record.vault_progress

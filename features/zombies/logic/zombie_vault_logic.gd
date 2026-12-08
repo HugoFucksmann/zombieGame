@@ -213,6 +213,67 @@ static func step_vault(
 	return true
 
 
+static func start_crossing(
+	rec: ZombieRecord,
+	arch: ZombieArchetypeData,
+	landing_pos: Vector3,
+	barrier_top_y: float,
+	config: ZombieHordeConfigData,
+	duration_scale: float = 1.0
+) -> void:
+	var immune_kd: bool = (arch != null and arch.immune_to_fall_knockdown)
+	var step_over: bool = (arch != null and arch.steps_over_obstacles)
+	rec.ai_state = ZombieStateMachine.AiState.CROSSING
+	rec.vault_graceful = immune_kd or step_over
+	rec.crossing_knockdown_sec = 0.0 if immune_kd else config.crossing_knockdown_sec
+	rec.vault_start = rec.position
+	rec.vault_end = landing_pos
+	rec.vault_peak_y = barrier_top_y
+	rec.vault_progress = 0.0
+	rec.vault_duration = maxf(0.25, config.vault_duration * maxf(0.5, duration_scale))
+	rec.barrier_pressure_timer = 0.0
+	rec.barrier_target_id = &""
+	rec.desired_velocity = Vector3.ZERO
+	rec.attack_pending = false
+	var dir: Vector3 = MathUtils.flat_direction(landing_pos - rec.position)
+	if dir.length_squared() > 0.001:
+		rec.yaw = atan2(-dir.x, -dir.z)
+
+
+static func step_crossing(
+	rec: ZombieRecord,
+	dt: float,
+	config: ZombieHordeConfigData
+) -> bool:
+	var dur: float = maxf(0.20, rec.vault_duration)
+	rec.vault_progress = minf(1.0, rec.vault_progress + dt / dur)
+	if rec.vault_graceful:
+		rec.position = SteeringNavUtils.compute_step_over_position(rec.vault_start, rec.vault_end, rec.vault_peak_y, rec.vault_progress)
+	else:
+		rec.position = SteeringNavUtils.compute_tumble_position(rec.vault_start, rec.vault_end, rec.vault_peak_y, rec.vault_progress)
+	rec.desired_velocity = Vector3.ZERO
+
+	if rec.vault_progress < 1.0:
+		return false
+
+	rec.position = rec.vault_end
+	rec.vault_progress = 0.0
+	rec.vault_duration = 0.0
+	rec.vault_cooldown_timer = config.vault_cooldown_sec
+	rec.vault_graceful = false
+
+	if rec.crossing_knockdown_sec > 0.0:
+		rec.ai_state = ZombieStateMachine.AiState.KNOCKED_DOWN
+		rec.state_timer = rec.crossing_knockdown_sec
+	elif rec.target_id != &"":
+		rec.ai_state = ZombieStateMachine.AiState.CHASE
+		rec.alert_timer = maxf(rec.alert_timer, 5.0)
+	else:
+		rec.ai_state = ZombieStateMachine.AiState.WANDER
+
+	return true
+
+
 ## Daño de una caída desde `fall_height` metros: solo cuenta lo que excede `hard_fall_height`.
 static func fall_damage(fall_height: float, config: ZombieHordeConfigData) -> float:
 	return maxf(0.0, fall_height - config.hard_fall_height) * config.fall_damage_per_meter

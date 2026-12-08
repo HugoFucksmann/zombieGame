@@ -41,6 +41,10 @@ extends Resource
 @export var steps_over_obstacles: bool = false
 ## Distancia (m) a la que la sonda ve los obstáculos de frente. Los pesados miran más lejos para empezar a esquivar a tiempo.
 @export var obstacle_lookahead: float = 1.55
+## Peso de presión al apilarse contra barreras (el tanque pesa 3).
+@export var pressure_weight: float = 1.0
+## True si es inmune al derribo de 2 s al aterrizar tras cruzar un obstáculo/medio muro.
+@export var immune_to_fall_knockdown: bool = false
 
 @export_group("Física y Recompensa")
 @export var body_radius: float = 0.36

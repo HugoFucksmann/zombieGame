@@ -15,7 +15,7 @@ static func clip_key(rec: ZombieRecord, speed: float) -> String:
 		return "down"
 	if st == ZombieStateMachine.AiState.GETTING_UP:
 		return "getup"
-	if st == ZombieStateMachine.AiState.VAULTING:
+	if ZombieStateMachine.is_in_air_crossing(st):
 		return "run" if rec.vault_graceful else "tumble"
 	if rec.is_dismembered:
 		return "crawl"

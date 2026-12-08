@@ -32,7 +32,8 @@ static func step_zombie(
 	safe_zone_center: Vector3,
 	safe_zone_radius: float,
 	move_blocker: Callable,
-	env_perception: Dictionary = {}
+	env_perception: Dictionary = {},
+	nav_graph: BaseNavGraphLogic = null
 ) -> Dictionary:
 	if rec.attack_cooldown_timer > 0.0:
 		rec.attack_cooldown_timer = maxf(0.0, rec.attack_cooldown_timer - dt)
@@ -43,11 +44,16 @@ static func step_zombie(
 		if rec.slow_timer <= 0.0:
 			rec.slow_factor = 1.0
 
-	# Salto cinemático por presión sobre barricada baja
+	# Salto cinemático por presión sobre barricada baja del mundo
 	if rec.ai_state == ZombieStateMachine.AiState.VAULTING:
 		if ZombieVaultLogic.step_vault(rec, dt, rng, config) and rec.hp <= 0.0:
 			ZombieDamageLogic.mark_dead(rec)
 			return {"event": EVENT_FALL_DEATH, "zombie_id": rec.zombie_id, "position": rec.position}
+		return {}
+
+	# Estado CRUZANDO sobre medio muro o pila de barrera (sin colisión con jugadores/piezas, cae 2 s al aterrizar)
+	if rec.ai_state == ZombieStateMachine.AiState.CROSSING:
+		ZombieVaultLogic.step_crossing(rec, dt, config)
 		return {}
 
 	# Estados incapacitados: derribo y levantarse
@@ -72,7 +78,7 @@ static func step_zombie(
 				rec.ai_state = ZombieStateMachine.AiState.WANDER
 		return {}
 
-	if rec.barrier_target_id != &"":
+	if rec.barrier_target_id != &"" or rec.barrier_role != ZombieRecord.BarrierRole.NONE:
 		rec.alert_timer = maxf(rec.alert_timer, 2.5)
 
 	ZombiePerceptionLogic.step_perception(
@@ -84,7 +90,8 @@ static func step_zombie(
 		hostility_enabled,
 		los_checker,
 		config,
-		env_perception
+		env_perception,
+		nav_graph
 	)
 	if not hostility_enabled:
 		rec.barrier_target_id = &""
@@ -113,11 +120,12 @@ static func step_zombie(
 				is_light_lod,
 				spatial_grid,
 				aim_focuses,
-				config
+				config,
+				nav_graph
 			)
 			if not vault_event.is_empty():
 				return vault_event
-			if rec.ai_state == ZombieStateMachine.AiState.VAULTING:
+			if ZombieStateMachine.is_in_air_crossing(rec.ai_state):
 				return {}
 
 		ZombieStateMachine.AiState.INVESTIGATE:
@@ -216,7 +224,8 @@ static func _step_chase(
 	is_light_lod: bool,
 	spatial_grid: ZombieSpatialGridLogic,
 	aim_focuses: Dictionary,
-	config: ZombieHordeConfigData
+	config: ZombieHordeConfigData,
+	nav_graph: BaseNavGraphLogic = null
 ) -> Dictionary:
 	var to_target: Vector3 = rec.target_pos - rec.position
 	to_target.y = 0.0
@@ -230,7 +239,45 @@ static func _step_chase(
 		rec.attack_cooldown_timer = arch.attack_cooldown
 		return {}
 
-	if not is_light_lod and rec.lod_tier == SimLod.Tier.NEAR and rec.attack_cooldown_timer <= 0.0:
+	var has_nav: bool = (nav_graph != null and nav_graph.has_edges())
+
+	# Cupo de ataque asignado por ZombieBarrierPressureLogic (máx. 2 atacantes por celda de contacto)
+	if has_nav and rec.barrier_role == ZombieRecord.BarrierRole.ATTACKER and rec.attack_cooldown_timer <= 0.0 and rec.barrier_queue_structure_id != &"":
+		var edge_dist: float = SimLod.flat_distance(rec.position, rec.barrier_queue_face_pos)
+		var sensor_hit_match: bool = (
+			not is_light_lod
+			and bool(sensor.get("is_base_structure", false))
+			and sensor.get("structure_id", &"") == rec.barrier_queue_structure_id
+			and float(sensor.get("hit_distance", 99.0)) <= maxf(arch.attack_range + 0.35, 1.65)
+		)
+		if edge_dist <= maxf(arch.attack_range + 0.35, 1.65) or sensor_hit_match:
+			rec.barrier_target_id = rec.barrier_queue_structure_id
+			rec.barrier_attack_pos = rec.barrier_queue_face_pos
+			rec.desired_velocity = Vector3.ZERO
+			rec.ai_state = ZombieStateMachine.AiState.ATTACK
+			rec.attack_pending = true
+			rec.attack_windup_timer = clampf(arch.attack_cooldown * 0.42, 0.48, 0.72)
+			rec.attack_cooldown_timer = arch.attack_cooldown
+			rec.alert_timer = maxf(rec.alert_timer, 3.0)
+			return {}
+
+	# Zombi en cola de presión detrás de los 2 atacantes: espera empujando hacia la barrera sin entrar en ATTACK
+	if has_nav and rec.barrier_role == ZombieRecord.BarrierRole.QUEUED:
+		rec.barrier_target_id = &""
+		rec.barrier_pressure_timer = 0.25
+		var to_face: Vector3 = MathUtils.flat_direction(rec.barrier_queue_face_pos - rec.position)
+		if to_face.length_squared() > 0.001:
+			rec.yaw = atan2(-to_face.x, -to_face.z)
+		var to_hold := Vector3(rec.barrier_queue_hold_pos.x - rec.position.x, 0.0, rec.barrier_queue_hold_pos.z - rec.position.z)
+		var hold_dist: float = to_hold.length()
+		if hold_dist > 0.35:
+			rec.desired_velocity = (to_hold / hold_dist) * (arch.chase_speed * speed_mult * 0.55)
+		else:
+			rec.desired_velocity = to_face * (arch.chase_speed * speed_mult * 0.18)
+		return {}
+
+	# Compatibilidad sin nav_graph (ej. pruebas unitarias aisladas que llaman step_zombie sin grafo)
+	if not has_nav and not is_light_lod and rec.lod_tier == SimLod.Tier.NEAR and rec.attack_cooldown_timer <= 0.0:
 		if bool(sensor.get("is_base_structure", false)) and (sensor.get("structure_id", &"") as StringName) != &"":
 			var hit_dist: float = float(sensor.get("hit_distance", 99.0))
 			var both_sides_blocked: bool = bool(sensor.get("left_blocked", false)) and bool(sensor.get("right_blocked", false))
@@ -251,11 +298,40 @@ static func _step_chase(
 		rec.desired_velocity = Vector3.ZERO
 		return {}
 
-	var approach_pt: Vector3 = ZombieTacticsLogic.compute_approach_point(rec, arch, rec.target_pos, config)
+	var nav_res: Dictionary = {}
+	var approach_pt: Vector3
+	if has_nav:
+		nav_res = nav_graph.query_navigation(rec.position, rec.target_id, rec.target_pos)
+		if bool(nav_res.get("has_path", false)) and not bool(nav_res.get("direct_to_target", false)):
+			approach_pt = nav_res["waypoint"] as Vector3
+		else:
+			approach_pt = ZombieTacticsLogic.compute_approach_point(rec, arch, rec.target_pos, config)
+	else:
+		approach_pt = ZombieTacticsLogic.compute_approach_point(rec, arch, rec.target_pos, config)
+
 	var to_goal := Vector3(approach_pt.x - rec.position.x, 0.0, approach_pt.z - rec.position.z)
 	var goal_dir: Vector3 = MathUtils.flat_direction(to_goal)
 	if goal_dir.length_squared() < 0.001:
 		goal_dir = to_target / dist
+
+	# Cruce inmediato por encima de Medio muro (1.0 m) con caída de 2 s y desgaste al muro
+	if has_nav and not rec.is_dismembered and rec.vault_cooldown_timer <= 0.0:
+		var hw_edge: Dictionary = _detect_half_wall_to_cross(rec, sensor, is_light_lod, goal_dir, nav_graph)
+		if not hw_edge.is_empty():
+			var hw_landing: Vector3 = nav_graph.compute_crossing_landing(rec.position, hw_edge)
+			var hw_top_y: float = nav_graph.base_center.y + float(hw_edge["height_m"])
+			var hw_dur_scale: float = config.step_over_duration_scale if arch.steps_over_obstacles else 0.85
+			ZombieVaultLogic.start_crossing(rec, arch, hw_landing, hw_top_y, config, hw_dur_scale)
+			var wear: float = maxf(0.0, float(hw_edge.get("climb_wear_per_cross", 0.0)))
+			if wear > 0.0:
+				return {
+					"event": EVENT_ATTACK,
+					"zombie_id": rec.zombie_id,
+					"target_id": hw_edge["structure_id"],
+					"damage": wear,
+					"position": nav_graph.edge_to_world(hw_edge, rec.position.y + 0.45),
+				}
+			return {}
 
 	var nbr: Dictionary = _query_grid_if_active(rec, goal_dir, spatial_grid, config)
 	var sep_vec: Vector3 = nbr["separation"]
@@ -291,7 +367,8 @@ static func _step_chase(
 	rec.desired_velocity = steer_res["velocity"]
 	rec.yaw = float(steer_res["yaw"])
 
-	if not is_light_lod:
+	# Obstáculos escalables del mundo (no estructuras de base, que usan el modelo de presión/cruce)
+	if not is_light_lod and not bool(sensor.get("is_base_structure", false)):
 		var pressing: bool = bool(steer_res["pressing_vaultable"])
 		if ZombieVaultLogic.should_trigger_vault(rec, arch, sensor, crowd_behind, pressing, dt, config):
 			var landing_pos: Vector3 = sensor.get("landing_pos", rec.position + goal_dir * 1.45)
@@ -304,6 +381,23 @@ static func _step_chase(
 					"kind": StringName(str(sensor.get("obstacle_kind", ""))),
 				}
 	return {}
+
+
+static func _detect_half_wall_to_cross(
+	rec: ZombieRecord,
+	sensor: Dictionary,
+	is_light_lod: bool,
+	goal_dir: Vector3,
+	nav_graph: BaseNavGraphLogic
+) -> Dictionary:
+	if not is_light_lod and bool(sensor.get("is_base_structure", false)):
+		var sid: StringName = sensor.get("structure_id", &"") as StringName
+		var hit_dist: float = float(sensor.get("hit_distance", 99.0))
+		if sid != &"" and hit_dist <= 1.75:
+			var s_edge: Dictionary = nav_graph.get_edge_by_id(sid)
+			if not s_edge.is_empty() and bool(s_edge.get("is_half_wall", false)):
+				return s_edge
+	return nav_graph.find_half_wall_ahead(rec.position, goal_dir, 1.15)
 
 
 static func _step_investigate(

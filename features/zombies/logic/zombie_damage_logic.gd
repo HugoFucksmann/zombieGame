@@ -157,7 +157,7 @@ static func apply_melee_outcome(
 
 	if knocked_down:
 		if arch.knockdown_resistance <= 0.0 or rng.randf() >= arch.knockdown_resistance:
-			var was_vaulting: bool = (rec.ai_state == ZombieStateMachine.AiState.VAULTING)
+			var was_vaulting: bool = ZombieStateMachine.is_in_air_crossing(rec.ai_state)
 			ZombieVaultLogic.cancel_vault(rec)
 			if was_vaulting:
 				rec.position.y = minf(rec.position.y, maxf(rec.vault_start.y, rec.vault_end.y))
@@ -234,7 +234,7 @@ static func find_mid_ray_hit(
 
 
 static func mark_dead(rec: ZombieRecord) -> void:
-	var was_vaulting: bool = (rec.ai_state == ZombieStateMachine.AiState.VAULTING)
+	var was_vaulting: bool = ZombieStateMachine.is_in_air_crossing(rec.ai_state)
 	ZombieVaultLogic.cancel_vault(rec)
 	if was_vaulting and rec.lod_tier != SimLod.Tier.NEAR:
 		rec.position.y = minf(rec.position.y, maxf(rec.vault_start.y, rec.vault_end.y))

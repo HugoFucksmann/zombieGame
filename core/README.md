@@ -21,7 +21,7 @@ Zombis y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esce
 
 ## Archivos
 
-- `event_bus.gd` (Autoload `EventBus`): bus global de señales entre módulos.
+- `event_bus.gd` (Autoload `EventBus`): bus global de señales entre módulos (incluye `base_nav_edges_synced` para el grafo compartido de rutas).
 - `signal_binder.gd` (`SignalBinder`): utilidad compartida para conectar/desconectar lotes de señales (`[Signal, Callable]`) de forma segura.
 - `entity_tags.gd` (`EntityTags`): capas/máscaras compartidas (`LAYER_WORLD_SOLID`, `LAYER_BALLISTIC_TRANSPARENT`, `MASK_ACTOR_MOVE_ENV`), grupos de escena (`GROUP_TRANSIENT_FX`, `GROUP_HAZARD_TRAP`, obstáculos, actores), metadatos (`entity_id`, `structure_id_ref`, `alerted`, `attacking`, `threat_id`, `obstacle_kind`, `hazard_radius`, `hazard_half_extent`), lectores tipados del contrato de actores, tipos en `entity_died`, órdenes de acompañantes y métricas compartidas de postura/sigilo/pasos.
 - `id_generator.gd` (`IdGenerator`): generador de IDs únicos por prefijo con serialización para guardado.
@@ -30,6 +30,7 @@ Zombis y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esce
 - `input_actions.gd` (`InputActions`): acciones de entrada (combate, inventario `[I]`, interacción `[E]`, mando `[C]`, pausa `[ESC]`), registro en `InputMap` y lectura a `PlayerInputFrame`.
 - `math_utils.gd` (`MathUtils`): suavizado independiente de FPS, utilidades vectoriales planas y serialización `Vector3` <-> `Array`.
 - `steering_nav_utils.gd` (`SteeringNavUtils`): rodeo de muros, evasión de trampas (`compute_hazard_avoid_steer`), desempate determinista por ID (`hash_turn_dir`), detección de atasco, separación y trayectorias de vuelco/zancada.
+- `base_nav_graph_logic.gd` (`BaseNavGraphLogic`): grafo de navegación 2D compartido sobre celdas de `2.0 m` y bordes/aristas con costo (Dijkstra inverso por objetivo vivo, mapeo de actores elevados a celda inferior y consultas de cruce/cola).
 - `obstacle_probe_utils.gd` (`ObstacleProbeUtils`): sondas físicas calibradas (`DEFAULT_WAIST_Y = 0.30`), obstáculos escalables (`is_climbable_collider`), línea de visión (`has_line_of_sight`) y raycasts unificados (`cast_ray` / `cast_env_ray`).
 - `ui_palette.gd` (`UiPalette`): paleta centralizada oscura mate (carbón/obsidiana/acero), tokens ahumados horror y ranuras transparentes.
 - `ui_fonts.gd` (`UiFonts`): jerarquía tipográfica PC (`Display`, `Header`, `Body`, `Numeric`) con `SystemFont` condensado y `FontVariation`.

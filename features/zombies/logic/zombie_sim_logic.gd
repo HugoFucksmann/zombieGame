@@ -38,6 +38,8 @@ var _env_perception: Dictionary = {
 
 var config: ZombieHordeConfigData = ZombieHordeConfigData.new()
 var spatial_grid: ZombieSpatialGridLogic = ZombieSpatialGridLogic.new()
+var nav_graph: BaseNavGraphLogic = BaseNavGraphLogic.new()
+var barrier_pressure: ZombieBarrierPressureLogic = ZombieBarrierPressureLogic.new()
 var aim_focuses: Dictionary = {} # shooter_id -> {"origin": Vector3, "dir": Vector3}
 var last_step_ai_usec: int = 0
 ## Choques contra obstáculos pendientes de emitir como ruido: {"origin": Vector3, "radius": float, "kind": StringName}.
@@ -90,6 +92,15 @@ func set_environment_perception(phase_id: StringName, weather_id: StringName, vi
 
 func get_environment_perception() -> Dictionary:
 	return _env_perception.duplicate()
+
+
+func sync_base_nav_edges(
+	p_base_center: Vector3,
+	p_cell_size_m: float,
+	p_build_radius_m: float,
+	edges: Array
+) -> void:
+	nav_graph.set_edges(p_base_center, p_cell_size_m, p_build_radius_m, edges)
 
 
 func _refresh_environment_perception() -> void:
@@ -242,18 +253,38 @@ func step_all(
 
 	spatial_grid.rebuild(records, config.grid_cell_size)
 
+	# Sincronizar sensores NEAR antes de calcular cupos y presión por celda de contacto
+	for rec: ZombieRecord in records.values():
+		if rec.is_dead:
+			continue
+		if rec.lod_tier == SimLod.Tier.NEAR and sensor_map.has(rec.zombie_id):
+			rec.last_sensor = sensor_map[rec.zombie_id] as Dictionary
+
+	if nav_graph.has_edges():
+		var common_arch: ZombieArchetypeData = get_archetype(&"common")
+		var ref_spd: float = common_arch.chase_speed if common_arch != null else 3.85
+		nav_graph.update_target_fields(targets, ref_spd, config.ref_barrier_break_dps)
+		if hostility_enabled:
+			var p_crossings: Array[Dictionary] = barrier_pressure.step_barriers(
+				delta, records, nav_graph, archetypes, config
+			)
+			for pcross: Dictionary in p_crossings:
+				_queue_barrier_impact(pcross["position"] as Vector3, EntityTags.OBSTACLE_KIND_FENCE)
+		else:
+			barrier_pressure.clear()
+	else:
+		barrier_pressure.clear()
+
 	for rec: ZombieRecord in records.values():
 		if rec.is_dead:
 			continue
 		var arch: ZombieArchetypeData = get_archetype(rec.archetype_id)
 		match rec.lod_tier:
 			SimLod.Tier.NEAR:
-				if sensor_map.has(rec.zombie_id):
-					rec.last_sensor = sensor_map[rec.zombie_id] as Dictionary
 				var ev: Dictionary = ZombieAiLogic.step_zombie(
 					rec, arch, delta, targets, false, los_checker,
 					records, spatial_grid, aim_focuses, config, _rng,
-					hostility_enabled, safe_zone_center, safe_zone_radius, move_blocker, _env_perception
+					hostility_enabled, safe_zone_center, safe_zone_radius, move_blocker, _env_perception, nav_graph
 				)
 				if not ev.is_empty():
 					_dispatch_step_event(ev, completed_attacks)
@@ -265,7 +296,7 @@ func step_all(
 					var ev_mid: Dictionary = ZombieAiLogic.step_zombie(
 						rec, arch, step_dt, targets, true, los_checker,
 						records, spatial_grid, aim_focuses, config, _rng,
-						hostility_enabled, safe_zone_center, safe_zone_radius, move_blocker, _env_perception
+						hostility_enabled, safe_zone_center, safe_zone_radius, move_blocker, _env_perception, nav_graph
 					)
 					if not ev_mid.is_empty():
 						_dispatch_step_event(ev_mid, completed_attacks)
@@ -277,7 +308,7 @@ func step_all(
 					var ev_far: Dictionary = ZombieAiLogic.step_zombie(
 						rec, arch, far_dt, targets, true, los_checker,
 						records, spatial_grid, aim_focuses, config, _rng,
-						hostility_enabled, safe_zone_center, safe_zone_radius, move_blocker, _env_perception
+						hostility_enabled, safe_zone_center, safe_zone_radius, move_blocker, _env_perception, nav_graph
 					)
 					if not ev_far.is_empty():
 						_dispatch_step_event(ev_far, completed_attacks)

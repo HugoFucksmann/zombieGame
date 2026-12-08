@@ -68,6 +68,7 @@ func _ready() -> void:
 		[EventBus.world_chunk_lod_changed, _on_world_chunk_lod_changed],
 		[EventBus.world_chunk_unloaded, _on_world_chunk_unloaded],
 		[EventBus.world_state_reset, _on_world_state_reset],
+		[EventBus.base_nav_edges_synced, _on_base_nav_edges_synced],
 	])
 
 
@@ -423,6 +424,7 @@ func _clear_all_zombies() -> void:
 	sim.aim_focuses.clear()
 	sim.fall_deaths.clear()
 	sim.barrier_events.clear()
+	sim.barrier_pressure.clear()
 	sim.records.clear()
 	if _multimesh_renderer != null:
 		_multimesh_renderer.update_batches(sim.records, _all_variants)
@@ -527,6 +529,15 @@ func _on_world_chunk_unloaded(chunk_coord: Vector2i) -> void:
 		sim.remove_zombie(z_id)
 	if not recycled_ids.is_empty() and _multimesh_renderer != null:
 		_multimesh_renderer.update_batches(sim.records, _all_variants)
+
+
+func _on_base_nav_edges_synced(
+	p_base_center: Vector3,
+	p_cell_size_m: float,
+	p_build_radius_m: float,
+	edges: Array
+) -> void:
+	sim.sync_base_nav_edges(p_base_center, p_cell_size_m, p_build_radius_m, edges)
 
 
 func _on_world_state_reset() -> void:

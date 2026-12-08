@@ -381,6 +381,37 @@ func seed_starter_outpost(force: bool = false) -> Array[Dictionary]:
 	return created
 
 
+func export_nav_edges(level: int = 0) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for sid_var: Variant in structures.keys():
+		var rec: Dictionary = structures[sid_var] as Dictionary
+		if int(rec.get("level", 0)) != level or int(rec.get("edge_axis", -1)) < 0:
+			continue
+		var piece: BasePieceData = get_piece(rec.get("piece_id", &"") as StringName)
+		var is_door: bool = piece.is_door if piece != null else false
+		var is_open: bool = bool(rec.get("is_open", false)) if is_door else false
+		var is_half: bool = piece.is_half_wall if piece != null else false
+		var blocks_z: bool = (piece.blocks_zombies and not is_open) if piece != null else true
+		out.append({
+			"structure_id": rec["id"],
+			"piece_id": rec["piece_id"],
+			"canon_cell": rec["cell"],
+			"edge_axis": int(rec["edge_axis"]),
+			"level": level,
+			"height_m": piece.height_m if piece != null else 2.0,
+			"hp": float(rec["hp"]),
+			"max_hp": float(rec["max_hp"]),
+			"allows_vision_and_shot": piece.allows_vision_and_shot if piece != null else false,
+			"is_door": is_door,
+			"is_open": is_open,
+			"is_half_wall": is_half,
+			"blocks_zombies": blocks_z,
+			"allow_stacking": blocks_z and not is_door and not is_half,
+			"climb_wear_per_cross": piece.climb_wear_per_cross if piece != null else 0.0,
+		})
+	return out
+
+
 func clear() -> void:
 	structures.clear()
 	occupied_cells.clear()

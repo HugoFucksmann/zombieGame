@@ -73,6 +73,18 @@ extends Resource
 @export_range(0.0, 1.0, 0.05) var vault_stumble_knockdown_chance: float = 0.85
 @export var vault_stumble_duration: float = 1.15
 @export var vault_cooldown_sec: float = 1.60
+## Máximo de zombis atacando simultáneamente por cada celda de contacto de una barrera.
+@export_range(1, 8, 1) var max_attackers_per_barrier_cell: int = 2
+## Umbral base de presión (U_reja a altura 2.0 m). Para altura h: U(h) = U_reja * (h / 2)^2.
+@export var pressure_threshold_fence_2m: float = 3.0
+## Intervalo (s) entre cada zombi que logra cruzar cuando la pila está activa.
+@export var pressure_cross_interval_sec: float = 2.0
+## Histéresis: la pila se deshace si la presión cae por debajo de esta fracción de U(h).
+@export_range(0.1, 0.9, 0.05) var pressure_collapse_ratio: float = 0.5
+## Tiempo (s) que queda caído en el suelo un zombi tras completar el estado CROSSING.
+@export var crossing_knockdown_sec: float = 2.0
+## DPS de referencia usado para estimar el tiempo de rotura de cada arista en el mapa de rutas.
+@export var ref_barrier_break_dps: float = 18.0
 
 @export_group("Presupuesto de Rendimiento")
 @export_range(1, 72, 1) var max_sensor_probes_per_frame: int = 18

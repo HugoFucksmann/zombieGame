@@ -142,7 +142,8 @@ static func step_perception(
 	hostility_enabled: bool,
 	los_checker: Callable,
 	config: ZombieHordeConfigData,
-	env_modifiers: Dictionary = {}
+	env_modifiers: Dictionary = {},
+	nav_graph: BaseNavGraphLogic = null
 ) -> void:
 	if not hostility_enabled:
 		rec.target_id = &""
@@ -161,7 +162,7 @@ static func step_perception(
 
 	var best_target: Dictionary = {}
 	if not targets.is_empty():
-		best_target = _find_detected_target(rec, arch, targets, los_checker, env_modifiers)
+		best_target = _find_detected_target(rec, arch, targets, los_checker, env_modifiers, nav_graph)
 	var engaged: bool = (
 		rec.ai_state == ZombieStateMachine.AiState.CHASE
 		or rec.ai_state == ZombieStateMachine.AiState.ATTACK
@@ -252,10 +253,12 @@ static func _find_detected_target(
 	arch: ZombieArchetypeData,
 	targets: Array[Dictionary],
 	los_checker: Callable,
-	env_modifiers: Dictionary = {}
+	env_modifiers: Dictionary = {},
+	nav_graph: BaseNavGraphLogic = null
 ) -> Dictionary:
 	var best: Dictionary = {}
-	var best_dist_sq: float = INF
+	var best_score: float = INF
+	var use_nav_cost: bool = (nav_graph != null and nav_graph.has_edges())
 	var fwd := Vector3(-sin(rec.yaw), 0.0, -cos(rec.yaw))
 
 	for t: Dictionary in targets:
@@ -282,9 +285,15 @@ static func _find_detected_target(
 			if not bool(los_checker.call(rec.position, t_pos)):
 				detected = false
 
-		if detected and d_sq < best_dist_sq:
-			best_dist_sq = d_sq
-			best = t
+		if detected:
+			var score: float = (
+				nav_graph.get_target_route_cost(rec.position, t["id"] as StringName, t_pos) + sqrt(d_sq) * 0.005
+				if use_nav_cost
+				else d_sq
+			)
+			if score < best_score:
+				best_score = score
+				best = t
 	return best
 
 

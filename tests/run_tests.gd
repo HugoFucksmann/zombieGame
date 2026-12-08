@@ -24,6 +24,7 @@ func _run_all() -> void:
 		"res://tests/unit/test_world_cycle.gd",
 		"res://tests/unit/test_world_chunks.gd",
 		"res://tests/unit/test_base.gd",
+		"res://tests/unit/test_base_nav_and_pressure.gd",
 		"res://tests/unit/test_services_integration.gd",
 	]
 

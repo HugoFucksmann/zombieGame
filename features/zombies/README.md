@@ -5,17 +5,18 @@ Simulación de zombis y hordas en 3 niveles (`SimLod.Tier`) para 200+ entidades 
 ## Capas
 
 - `logic/`:
-  - `ZombieStateMachine`: estados `IDLE`, `WANDER`, `INVESTIGATE`, `CHASE`, `ATTACK`, `KNOCKED_DOWN`, `GETTING_UP`, `DEAD`, `VAULTING`.
-  - `ZombieRecord`: estado puro persistible (posición, vida, desmembramiento, LOD, rol táctico, agilidad y trayectoria).
+  - `ZombieStateMachine`: estados `IDLE`, `WANDER`, `INVESTIGATE`, `CHASE`, `ATTACK`, `KNOCKED_DOWN`, `GETTING_UP`, `DEAD`, `VAULTING`, `CROSSING`.
+  - `ZombieRecord`: estado puro persistible (posición, vida, desmembramiento, LOD, rol táctico, agilidad, rol en barrera y trayectoria).
   - `ZombieSpatialGridLogic`: grilla hash 2D `O(N)` para separación (`NEAR`/`MID`) y presión grupal detrás de obstáculos.
+  - `ZombieBarrierPressureLogic`: asigna máx. `2` atacantes por celda de contacto, encola extras, calcula presión ponderada (`common=1`, `tank=3`), umbral cuadrático `U(h) = U_reja × (h/2)²`, histéresis (`< 50%`) y cruce periódico a `CROSSING`.
   - `ZombieTacticsLogic`: reparto de objetivos por roles (frente, flancos, retaguardia) y quiebres de flanqueo.
   - `ZombieSteeringLogic`: navegación táctica, rodeo de muros, detector de atasco y respeto de zona segura en `WANDER`.
-  - `ZombieVaultLogic`: superación de `GROUP_CLIMBABLE_OBSTACLE` según altura medida (salto directo, trepada por agilidad o presión de multitud, con ruido `barrier_impact`, posible derribo y daño por caída sobre `hard_fall_height`); los pesados (`steps_over_obstacles`) rodean obstáculos cortos o pasan a zancadas sin derribo ni ruido.
+  - `ZombieVaultLogic`: superación de `GROUP_CLIMBABLE_OBSTACLE` del mundo (`VAULTING`) y trayectoria de cruce sobre barreras de base/medio muro (`CROSSING` sin colisión y caída de `2.0 s` al aterrizar salvo inmunes).
   - `ZombieDamageLogic`: daño zonal (`HitZone`: cabeza/cuerpo/piernas), bonificaciones a enemigos sin alertar o con salud máxima, resultados cuerpo a cuerpo (desmembramiento, derribo, muerte instantánea), retroceso, raycast en `MID` y transición a muerte.
-  - `ZombiePerceptionLogic`: detección visual y por proximidad modulada por clima (`visibility_factor`), fase día/noche y estado de linterna, confirmación gradual (`awareness`), grito de horda (`SHOUT_RADIUS = 14 m`), ruido, foco de apuntado y alcance real de ataque.
-  - `ZombieAiLogic`: paso individual por estado (`VAULTING`, `KNOCKED_DOWN`, `GETTING_UP`, `ATTACK`, `CHASE`, `INVESTIGATE`, `WANDER`) y movimiento ligero `MID`/`FAR` con rodeo de muros (`resolve_light_move`).
+  - `ZombiePerceptionLogic`: detección visual y por proximidad modulada por clima (`visibility_factor`), fase día/noche y estado de linterna, selección de objetivo por menor costo de ruta (`BaseNavGraphLogic`), confirmación gradual (`awareness`), grito de horda (`SHOUT_RADIUS = 14 m`), ruido, foco de apuntado y alcance real de ataque.
+  - `ZombieAiLogic`: paso individual por estado (`VAULTING`, `CROSSING`, `KNOCKED_DOWN`, `GETTING_UP`, `ATTACK`, `CHASE`, `INVESTIGATE`, `WANDER`), cruce inmediato por `Medio muro` con desgaste, rutas del grafo compartido y movimiento ligero `MID`/`FAR` con rodeo de muros (`resolve_light_move`).
   - `ZombieClipLogic`: mapeo puro del estado del zombi a claves de clip de animación.
-  - `ZombieSimLogic`: coordinador LOD (`NEAR`/`MID`/`FAR`), registro de arquetipos, grilla espacial, colas de eventos y serialización (`to_dict`/`from_dict`).
+  - `ZombieSimLogic`: coordinador LOD (`NEAR`/`MID`/`FAR`), registro de arquetipos, grilla espacial, grafo compartido (`nav_graph`), presión en barreras, colas de eventos y serialización (`to_dict`/`from_dict`).
   - `ZombieBallisticsTracker`: estado puro de stats/categorías de tiradores, multiplicadores de headshot (incluyendo objetivo a vida llena) y daño contra enemigos sin alertar, además del registro acotado de zombis `MID` perforados.
   - `ZombieChunkDirectorLogic`: población determinista por chunk/peligro, cuotas persistentes con enfriamiento de repoblación y reciclaje seguro de zombis no alertados al descargarse un chunk.
 - `components/`:
@@ -29,8 +30,8 @@ Simulación de zombis y hordas en 3 niveles (`SimLod.Tier`) para 200+ entidades 
 
 ## Eventos (`EventBus`)
 
-- **Escucha**: `noise_emitted`, `melee_attack_performed`, `melee_outcome_triggered`, `damage_requested`, `shot_fired`, `projectile_segment_stepped`, `aim_state_changed`, `world_time_updated`, `weather_changed`, `world_chunk_loaded`, `world_chunk_lod_changed`, `world_chunk_unloaded`, `world_state_reset`.
-- **Emite**: `damage_requested` (ataques melee de zombis), `hit_confirmed`, `melee_outcome_confirmed`, `mid_shot_hit`, `projectile_mid_hit`, `entity_died`, `kill_confirmed`, `zombie_state_changed`, `noise_emitted` (`barrier_impact`).
+- **Escucha**: `noise_emitted`, `melee_attack_performed`, `melee_outcome_triggered`, `damage_requested`, `shot_fired`, `projectile_segment_stepped`, `aim_state_changed`, `world_time_updated`, `weather_changed`, `world_chunk_loaded`, `world_chunk_lod_changed`, `world_chunk_unloaded`, `base_nav_edges_synced`, `world_state_reset`.
+- **Emite**: `damage_requested` (ataques melee y desgaste sobre estructuras de base), `hit_confirmed`, `melee_outcome_confirmed`, `mid_shot_hit`, `projectile_mid_hit`, `entity_died`, `kill_confirmed`, `zombie_state_changed`, `noise_emitted` (`barrier_impact`).
 
 ## Modelos esqueléticos (NEAR)
 - `ZombieVariantData.model_path` apunta a un `.glb` rigueado (`assets/models_v3/zombies/simple_zombie_*_rigged.glb`, generado con `tools/blender/rig_auto.py`).

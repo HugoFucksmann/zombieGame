@@ -10,6 +10,12 @@ enum TacticalRole {
 	ENCIRCLE = 3,
 }
 
+enum BarrierRole {
+	NONE = 0,
+	ATTACKER = 1,
+	QUEUED = 2,
+}
+
 var zombie_id: StringName = &""
 var archetype_id: StringName = &"common"
 var variant_index: int = 0
@@ -67,6 +73,7 @@ var vault_progress: float = 0.0
 var vault_duration: float = 0.0
 var vault_cooldown_timer: float = 0.0
 var barrier_pressure_timer: float = 0.0
+var crossing_knockdown_sec: float = 2.0
 
 # Ralentización y ataque a estructuras bloqueantes de base
 var slow_factor: float = 1.0
@@ -77,6 +84,10 @@ var barrier_attack_pos: Vector3 = Vector3.ZERO
 # Lecturas efímeras del tick (no requieren persistencia)
 var last_sensor: Dictionary = {}
 var last_crowd_behind: int = 0
+var barrier_role: int = BarrierRole.NONE
+var barrier_queue_structure_id: StringName = &""
+var barrier_queue_face_pos: Vector3 = Vector3.ZERO
+var barrier_queue_hold_pos: Vector3 = Vector3.ZERO
 
 var mid_accum: float = 0.0
 var far_accum: float = 0.0
@@ -147,6 +158,7 @@ func to_dict() -> Dictionary:
 		"vault_duration": vault_duration,
 		"vault_cooldown_timer": vault_cooldown_timer,
 		"barrier_pressure_timer": barrier_pressure_timer,
+		"crossing_knockdown_sec": crossing_knockdown_sec,
 		"slow_factor": slow_factor,
 		"slow_timer": slow_timer,
 		"mid_accum": mid_accum,
@@ -180,7 +192,7 @@ static func from_dict(data: Dictionary) -> ZombieRecord:
 	var state_int: int = clampi(
 		int(data.get("ai_state", int(ZombieStateMachine.AiState.WANDER))),
 		int(ZombieStateMachine.AiState.IDLE),
-		int(ZombieStateMachine.AiState.VAULTING)
+		int(ZombieStateMachine.AiState.CROSSING)
 	)
 	rec.ai_state = ZombieStateMachine.AiState.DEAD if rec.is_dead else (state_int as ZombieStateMachine.AiState)
 
@@ -224,6 +236,7 @@ static func from_dict(data: Dictionary) -> ZombieRecord:
 	rec.vault_duration = maxf(0.0, float(data.get("vault_duration", 0.0)))
 	rec.vault_cooldown_timer = maxf(0.0, float(data.get("vault_cooldown_timer", 0.0)))
 	rec.barrier_pressure_timer = maxf(0.0, float(data.get("barrier_pressure_timer", 0.0)))
+	rec.crossing_knockdown_sec = maxf(0.0, float(data.get("crossing_knockdown_sec", 2.0)))
 	rec.slow_factor = clampf(float(data.get("slow_factor", 1.0)), 0.15, 1.0)
 	rec.slow_timer = maxf(0.0, float(data.get("slow_timer", 0.0)))
 	if rec.slow_timer <= 0.0:
@@ -231,8 +244,8 @@ static func from_dict(data: Dictionary) -> ZombieRecord:
 	rec.barrier_target_id = &""
 	rec.barrier_attack_pos = Vector3.ZERO
 
-	# Recuperación segura si se cargó un guardado en medio de VAULTING sin trayectoria válida
-	if rec.ai_state == ZombieStateMachine.AiState.VAULTING:
+	# Recuperación segura si se cargó un guardado en medio de VAULTING/CROSSING sin trayectoria válida
+	if ZombieStateMachine.is_in_air_crossing(rec.ai_state):
 		if rec.vault_duration <= 0.05 or rec.vault_start.distance_squared_to(rec.vault_end) < 0.04:
 			rec.ai_state = ZombieStateMachine.AiState.CHASE if rec.target_id != &"" else ZombieStateMachine.AiState.WANDER
 			rec.vault_progress = 0.0

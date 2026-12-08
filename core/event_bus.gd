@@ -67,3 +67,4 @@ signal entity_slow_requested(entity_id: StringName, slow_factor: float, duration
 signal base_structure_placed(structure_id: StringName, piece_id: StringName, cell: Vector2i, level: int)
 signal base_structure_damaged(structure_id: StringName, current_hp: float, max_hp: float)
 signal base_structure_destroyed(structure_id: StringName, piece_id: StringName, cell: Vector2i, level: int)
+signal base_nav_edges_synced(base_center: Vector3, cell_size_m: float, build_radius_m: float, edges: Array)

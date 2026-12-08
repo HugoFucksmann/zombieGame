@@ -34,6 +34,7 @@ func _ready() -> void:
 		[EventBus.supply_consume_resolved, _on_supply_consume_resolved],
 		[EventBus.world_state_reset, _on_world_state_reset],
 	])
+	call_deferred("_sync_nav_graph")
 
 
 func _exit_tree() -> void:
@@ -54,6 +55,7 @@ func initialize_starter_outpost() -> Array[Dictionary]:
 	var seeded: Array[Dictionary] = grid.seed_starter_outpost()
 	for rec: Dictionary in seeded:
 		_spawn_structure_node(rec)
+	_sync_nav_graph()
 	return seeded
 
 
@@ -87,6 +89,7 @@ func execute_command(
 			_spawn_structure_node(rec)
 			var sid: StringName = rec["id"] as StringName
 			EventBus.base_structure_placed.emit(sid, piece_id, rec["cell"] as Vector2i, level)
+			_sync_nav_graph()
 			return {"ok": true, "reason": "", "record": rec}
 
 		&"repair":
@@ -104,6 +107,7 @@ func execute_command(
 			var node3d: BaseStructure3D = structures_3d.get(sid, null) as BaseStructure3D
 			if node3d != null:
 				node3d.set_hp_ratio(1.0)
+			_sync_nav_graph()
 			return {"ok": true, "reason": "", "cost": scrap_cost, "costs": costs, "record": res["record"]}
 
 		&"demolish":
@@ -116,6 +120,7 @@ func execute_command(
 			var rec: Dictionary = res["record"] as Dictionary
 			var refunds: Dictionary = res.get("refunds", {"scrap": int(res["refund"]), "alloy": 0}) as Dictionary
 			EventBus.base_structure_destroyed.emit(sid, rec["piece_id"] as StringName, rec["cell"] as Vector2i, int(rec["level"]))
+			_sync_nav_graph()
 			if grant_refund and actor_id != &"":
 				_grant_material_refund(actor_id, grid.config.material_item_id, int(refunds.get("scrap", 0)))
 				_grant_material_refund(actor_id, grid.config.advanced_material_item_id, int(refunds.get("alloy", 0)))
@@ -132,6 +137,7 @@ func execute_command(
 				node3d.set_door_open(is_open)
 				if sid == _highlighted_door_id:
 					node3d.set_prompt_visible(true, "[E] Cerrar puerta" if is_open else "[E] Abrir puerta")
+			_sync_nav_graph()
 			return {"ok": true, "is_open": is_open, "record": res["record"]}
 
 	return {"ok": false, "reason": "Comando no soportado"}
@@ -216,6 +222,7 @@ func damage_structure(
 			var max_hp: float = maxf(1.0, float(res["max_hp"]))
 			node3d.set_hp_ratio(float(res["hp"]) / max_hp)
 		EventBus.base_structure_damaged.emit(structure_id, float(res["hp"]), float(res["max_hp"]))
+	_sync_nav_graph()
 	return res
 
 
@@ -280,6 +287,7 @@ func import_state(data: Dictionary) -> void:
 	grid.from_dict(data)
 	for sid_var: Variant in grid.structures.keys():
 		_spawn_structure_node(grid.structures[sid_var] as Dictionary)
+	_sync_nav_graph()
 
 
 func _update_door_interaction() -> void:
@@ -355,6 +363,16 @@ func _on_damage_requested(
 func _on_world_state_reset() -> void:
 	_clear_all_nodes()
 	grid.clear()
+	_sync_nav_graph()
+
+
+func _sync_nav_graph() -> void:
+	EventBus.base_nav_edges_synced.emit(
+		grid.base_center,
+		grid.config.cell_size_m,
+		grid.config.build_radius_m,
+		grid.export_nav_edges(0)
+	)
 
 
 func _spawn_structure_node(rec: Dictionary) -> void:
