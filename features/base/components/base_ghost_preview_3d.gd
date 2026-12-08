@@ -7,6 +7,7 @@ extends Node3D
 var _mat: StandardMaterial3D
 var _meshes: Dictionary = {} # StringName -> MeshInstance3D
 var _active_key: StringName = &""
+var _valid_tint_state: int = -1
 
 
 func _ready() -> void:
@@ -37,12 +38,15 @@ func update_preview(
 	rotation.y = BasePlacementRulesLogic.rot_steps_to_yaw(rot_steps)
 
 	var shape_key: StringName = _resolve_shape_key(piece)
-	_ensure_shape_mesh(shape_key, piece, config)
-	for k: Variant in _meshes.keys():
-		(_meshes[k] as MeshInstance3D).visible = (k == shape_key)
-	_active_key = shape_key
+	if _active_key != shape_key:
+		_ensure_shape_mesh(shape_key, piece, config)
+		for k: Variant in _meshes.keys():
+			(_meshes[k] as MeshInstance3D).visible = (k == shape_key)
+		_active_key = shape_key
 
-	if _mat != null:
+	var next_valid_state: int = 1 if is_valid else 0
+	if _mat != null and _valid_tint_state != next_valid_state:
+		_valid_tint_state = next_valid_state
 		if is_valid:
 			_mat.albedo_color = Color(0.24, 0.85, 0.56, 0.36)
 			_mat.emission = Color(0.14, 0.65, 0.42, 1.0)

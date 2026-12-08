@@ -20,6 +20,9 @@ var _scrap_value_lbl: Label
 var _alloy_value_lbl: Label
 var _orient_lbl: Label
 var _card_nodes: Array[Dictionary] = []
+var _sb_card_idle: StyleBoxFlat
+var _sb_card_unaffordable: StyleBoxFlat
+var _sb_card_selected: StyleBoxFlat
 
 
 func _init() -> void:
@@ -69,22 +72,14 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 		name_lbl.text = str(pinfo.get("name", ""))
 		var scrap_c: int = int(pinfo.get("cost", 0))
 		var alloy_c: int = int(pinfo.get("alloy_cost", 0))
-		cost_lbl.text = "%d ch. + %d al." % [scrap_c, alloy_c] if alloy_c > 0 else "%d ch." % scrap_c
+		cost_lbl.text = BaseGridLogic.format_material_pair(scrap_c, alloy_c)
 		cost_lbl.modulate = UiPalette.STATUS_OK if affordable else UiPalette.STATUS_DANGER
 
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = CARD_BG_SELECTED if selected else CARD_BG_IDLE
-		sb.border_color = CARD_BORDER_SELECTED if selected else (CARD_BORDER_IDLE if affordable else CARD_BORDER_NO_SCRAP)
-		sb.border_width_left = 2 if selected else 1
-		sb.border_width_top = 2 if selected else 1
-		sb.border_width_right = 2 if selected else 1
-		sb.border_width_bottom = 2 if selected else 1
-		sb.set_corner_radius_all(2)
-		sb.content_margin_left = 8.0
-		sb.content_margin_top = 5.0
-		sb.content_margin_right = 8.0
-		sb.content_margin_bottom = 5.0
-		panel.add_theme_stylebox_override("panel", sb)
+		var next_state: int = 2 if selected else (0 if affordable else 1)
+		if int(card_meta.get("style_state", -1)) != next_state:
+			card_meta["style_state"] = next_state
+			var sb: StyleBoxFlat = _sb_card_selected if next_state == 2 else (_sb_card_idle if next_state == 0 else _sb_card_unaffordable)
+			panel.add_theme_stylebox_override("panel", sb)
 
 	_update_status_strip(snapshot)
 
@@ -111,23 +106,31 @@ func _update_status_strip(snapshot: Dictionary) -> void:
 	var target_txt: String = ""
 	if not target.is_empty():
 		var t_name: String = str(target.get("name", "Estructura"))
-		var rep_cost: int = int(target.get("repair_cost", 0))
-		var refund: int = int(target.get("refund", 0))
+		var rep_costs: Dictionary = target.get("repair_costs", {}) as Dictionary
+		var rep_scrap: int = int(rep_costs.get("scrap", target.get("repair_cost", 0)))
+		var rep_alloy: int = int(rep_costs.get("alloy", 0))
+		var dem_refs: Dictionary = target.get("refunds", {}) as Dictionary
+		var dem_scrap: int = int(dem_refs.get("scrap", target.get("refund", 0)))
+		var dem_alloy: int = int(dem_refs.get("alloy", 0))
 		var pit_max: int = int(target.get("pit_max_falls", 0))
 		var pit_txt: String = " [%d/%d caídas]" % [int(target.get("pit_falls", 0)), pit_max] if pit_max > 0 else ""
-		if rep_cost > 0:
-			target_txt = "%s%s (%d/%d) · [X] Reparar (%d) · [Shift+X] Demoler (+%d)" % [
+		var rep_txt: String = BaseGridLogic.format_material_pair(rep_scrap, rep_alloy)
+		var dem_txt: String = BaseGridLogic.format_material_pair(dem_scrap, dem_alloy)
+		if rep_scrap > 0 or rep_alloy > 0:
+			target_txt = "%s%s (%d/%d) · [X] Reparar (%s) · [Shift+X] Demoler (+%s)" % [
 				t_name,
 				pit_txt,
 				int(roundf(float(target.get("hp", 0.0)))),
 				int(roundf(float(target.get("max_hp", 1.0)))),
-				rep_cost,
-				refund,
+				rep_txt,
+				dem_txt,
 			]
 		else:
-			target_txt = "%s%s · [X] Demoler (+%d ch.)" % [t_name, pit_txt, refund]
+			target_txt = "%s%s · [X] Demoler (+%s)" % [t_name, pit_txt, dem_txt]
 	elif not debris.is_empty():
-		target_txt = "Escombros · [X] Recoger (+%d ch.)" % int(debris.get("refund", 0))
+		var deb_scrap: int = int(debris.get("refund", 0))
+		var deb_alloy: int = int(debris.get("alloy_refund", 0))
+		target_txt = "Escombros · [X] Recoger (+%s)" % BaseGridLogic.format_material_pair(deb_scrap, deb_alloy)
 
 	if not can_build and not reason.is_empty():
 		_status_label.text = reason if target_txt.is_empty() else "%s  |  %s" % [reason, target_txt]
@@ -198,6 +201,10 @@ func _build_ui() -> void:
 	_cards_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hbox.add_child(_cards_row)
 
+	_sb_card_idle = _make_card_stylebox(CARD_BG_IDLE, CARD_BORDER_IDLE, 1)
+	_sb_card_unaffordable = _make_card_stylebox(CARD_BG_IDLE, CARD_BORDER_NO_SCRAP, 1)
+	_sb_card_selected = _make_card_stylebox(CARD_BG_SELECTED, CARD_BORDER_SELECTED, 2)
+
 	for i: int in BaseBuildController.PIECE_ORDER.size():
 		var card := PanelContainer.new()
 		card.custom_minimum_size = Vector2(84.0, 44.0)
@@ -232,6 +239,7 @@ func _build_ui() -> void:
 			"panel": card,
 			"name": name_lbl,
 			"cost": cost_lbl,
+			"style_state": -1,
 		})
 
 	var div := ColorRect.new()
@@ -287,3 +295,16 @@ func _build_ui() -> void:
 	UiFonts.apply_numeric(_orient_lbl, 10)
 	_orient_lbl.modulate = UiPalette.TEXT_PRIMARY
 	info_col.add_child(_orient_lbl)
+
+
+static func _make_card_stylebox(bg: Color, border: Color, border_w: int) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(border_w)
+	sb.set_corner_radius_all(2)
+	sb.content_margin_left = 8.0
+	sb.content_margin_top = 5.0
+	sb.content_margin_right = 8.0
+	sb.content_margin_bottom = 5.0
+	return sb

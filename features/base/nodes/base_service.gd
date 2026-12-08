@@ -19,6 +19,9 @@ var structures_3d: Dictionary = {} # StringName (structure_id) -> BaseStructure3
 var debris_nodes: Dictionary = {} # StringName (debris_id) -> Node3D
 var ghost_preview: BaseGhostPreview3D
 
+static var _debris_mat: StandardMaterial3D
+static var _debris_meshes: Array[BoxMesh] = []
+
 var _structures_root: Node3D
 var _debris_root: Node3D
 var _player_node: Node3D
@@ -31,6 +34,10 @@ var _pit_cooldowns: Dictionary = {} # "pit_id|actor_id" -> remaining_sec
 var _repair_channels: Dictionary = {} # actor_id -> Dictionary
 var _scaffold_sync_accum: float = 0.0
 var _bound_events: Array[Array] = []
+var _trap_ids: Dictionary = {} # StringName -> true
+var _pit_ids: Dictionary = {} # StringName -> true
+var _door_ids: Dictionary = {} # StringName -> true
+var _scaffold_ids: Dictionary = {} # StringName -> true
 
 
 func _ready() -> void:
@@ -67,10 +74,13 @@ func _physics_process(delta: float) -> void:
 	step_traps(delta)
 	_step_pits(delta)
 	_step_repair_channels(delta)
-	_scaffold_sync_accum += delta
-	if _scaffold_sync_accum >= 0.2:
+	if not _scaffold_ids.is_empty():
+		_scaffold_sync_accum += delta
+		if _scaffold_sync_accum >= 0.2:
+			_scaffold_sync_accum = 0.0
+			_sync_live_scaffold_occupants()
+	else:
 		_scaffold_sync_accum = 0.0
-		_sync_live_scaffold_occupants()
 	_update_interaction()
 
 
@@ -106,12 +116,17 @@ func execute_command(
 			var level: int = int(cmd.get("level", 0))
 			var rot_steps: int = int(cmd.get("rot_steps", 0))
 			var costs: Dictionary = validation.get("costs", {}) as Dictionary
+			var scrap_cost: int = int(costs.get("scrap", 0))
+			var alloy_cost: int = int(costs.get("alloy", 0))
 			if not free_cost:
-				var pay_res: Dictionary = _request_consume_materials(actor_id, int(costs.get("scrap", 0)), int(costs.get("alloy", 0)))
+				var pay_res: Dictionary = _request_consume_materials(actor_id, scrap_cost, alloy_cost)
 				if not bool(pay_res["ok"]):
 					return {"ok": false, "reason": str(pay_res["reason"]), "record": {}}
 			var rec: Dictionary = grid.place_structure(piece_id, cell, level, rot_steps, &"", unlocked_blueprints)
 			if rec.is_empty():
+				if not free_cost and actor_id != &"":
+					_grant_material_refund(actor_id, grid.config.material_item_id, scrap_cost)
+					_grant_material_refund(actor_id, grid.config.advanced_material_item_id, alloy_cost)
 				return {"ok": false, "reason": "No se pudo colocar la estructura", "record": {}}
 			_sync_debris_nodes()
 			_spawn_structure_node(rec)
@@ -131,6 +146,9 @@ func execute_command(
 					return {"ok": false, "reason": str(pay_res["reason"]), "cost": scrap_cost, "costs": costs}
 			var res: Dictionary = grid.repair_structure(sid)
 			if not bool(res["repaired"]):
+				if not free_cost and actor_id != &"":
+					_grant_material_refund(actor_id, grid.config.material_item_id, scrap_cost)
+					_grant_material_refund(actor_id, grid.config.advanced_material_item_id, alloy_cost)
 				return {"ok": false, "reason": "No se pudo reparar", "cost": scrap_cost, "costs": costs}
 			var node3d: BaseStructure3D = structures_3d.get(sid, null) as BaseStructure3D
 			if node3d != null:
@@ -277,13 +295,14 @@ func get_channel_snapshot(actor_id: StringName) -> Dictionary:
 
 
 func find_nearest_door_id(world_pos: Vector3, max_dist: float = DOOR_INTERACT_RADIUS) -> StringName:
+	if _door_ids.is_empty():
+		return &""
 	var best_id: StringName = &""
 	var best_sq: float = max_dist * max_dist
-	for sid_var: Variant in grid.structures.keys():
-		var rec: Dictionary = grid.structures[sid_var] as Dictionary
-		var piece: BasePieceData = grid.get_piece(rec["piece_id"] as StringName)
-		if piece == null or not piece.is_door:
+	for sid_var: Variant in _door_ids.keys():
+		if not grid.structures.has(sid_var):
 			continue
+		var rec: Dictionary = grid.structures[sid_var] as Dictionary
 		var door_pos: Vector3 = grid.get_structure_world_pos(rec) + Vector3(0.0, 1.0, 0.0)
 		if absf(world_pos.y - float(rec["level"]) * grid.config.level_height_m) > 1.8:
 			continue
@@ -295,16 +314,19 @@ func find_nearest_door_id(world_pos: Vector3, max_dist: float = DOOR_INTERACT_RA
 
 
 func find_nearest_scaffold_id(world_pos: Vector3, max_dist: float = DOOR_INTERACT_RADIUS) -> StringName:
+	if _scaffold_ids.is_empty():
+		return &""
 	var best_id: StringName = &""
 	var best_sq: float = max_dist * max_dist
-	for sid_var: Variant in structures_3d.keys():
-		var node3d: BaseStructure3D = structures_3d[sid_var] as BaseStructure3D
+	for sid_var: Variant in _scaffold_ids.keys():
+		var node3d: BaseStructure3D = structures_3d.get(sid_var, null) as BaseStructure3D
 		if node3d == null or node3d.piece_data == null or not node3d.piece_data.scaffold_enabled:
 			continue
 		if node3d.is_world_pos_on_scaffold(world_pos):
 			return sid_var as StringName
-		var rear_ladder_pos: Vector3 = node3d.position + Vector3(0.0, 0.0, 1.45).rotated(Vector3.UP, node3d.rotation.y)
-		if absf(world_pos.y - node3d.position.y) > 1.8:
+		var base_pos: Vector3 = node3d.global_position if node3d.is_inside_tree() else node3d.position
+		var rear_ladder_pos: Vector3 = base_pos + Vector3(0.0, 0.0, 1.45).rotated(Vector3.UP, node3d.rotation.y)
+		if absf(world_pos.y - base_pos.y) > 1.8:
 			continue
 		var d_sq: float = SimLod.flat_distance_sq(world_pos, rear_ladder_pos)
 		if d_sq <= best_sq:
@@ -387,21 +409,23 @@ func demolish_structure(
 
 
 func step_traps(delta: float) -> void:
+	if _trap_ids.is_empty():
+		return
 	var tree: SceneTree = get_tree()
 	if tree == null:
 		return
 	var target_nodes: Array[Node] = []
 	for group_name: StringName in [EntityTags.GROUP_ZOMBIE, EntityTags.GROUP_PLAYER, EntityTags.GROUP_COMPANION]:
 		for node: Node in tree.get_nodes_in_group(group_name):
-			if node != null and is_instance_valid(node):
-				target_nodes.append(node)
-	var trap_ids: Array[StringName] = []
-	for sid_var: Variant in structures_3d.keys():
-		var node3d: BaseStructure3D = structures_3d[sid_var] as BaseStructure3D
-		if node3d != null and node3d.piece_data != null and node3d.piece_data.is_trap:
-			trap_ids.append(sid_var as StringName)
+			var n3 := node as Node3D
+			if n3 == null or not is_instance_valid(n3) or not n3.visible:
+				continue
+			if EntityTags.is_actor_dead(n3) or EntityTags.is_actor_invulnerable(n3):
+				continue
+			target_nodes.append(n3)
 
-	for sid: StringName in trap_ids:
+	for sid_var: Variant in _trap_ids.keys().duplicate():
+		var sid := sid_var as StringName
 		var trap_node: BaseStructure3D = structures_3d.get(sid, null) as BaseStructure3D
 		if trap_node == null:
 			continue
@@ -416,7 +440,7 @@ func export_state() -> Dictionary:
 
 
 func import_state(data: Dictionary) -> void:
-	_clear_all_nodes()
+	_reset_runtime_state()
 	grid.from_dict(data)
 	for sid_var: Variant in grid.structures.keys():
 		_spawn_structure_node(grid.structures[sid_var] as Dictionary)
@@ -426,25 +450,29 @@ func import_state(data: Dictionary) -> void:
 
 
 func _step_pits(delta: float) -> void:
-	var expired: Array[String] = []
-	for k_var: Variant in _pit_cooldowns.keys():
-		var rem: float = float(_pit_cooldowns[k_var]) - delta
-		if rem <= 0.0:
-			expired.append(str(k_var))
-		else:
-			_pit_cooldowns[k_var] = rem
-	for ek: String in expired:
-		_pit_cooldowns.erase(ek)
+	if not _pit_cooldowns.is_empty():
+		var expired: Array[String] = []
+		for k_var: Variant in _pit_cooldowns.keys():
+			var rem: float = float(_pit_cooldowns[k_var]) - delta
+			if rem <= 0.0:
+				expired.append(str(k_var))
+			else:
+				_pit_cooldowns[k_var] = rem
+		for ek: String in expired:
+			_pit_cooldowns.erase(ek)
 
+	if _pit_ids.is_empty():
+		return
 	var tree: SceneTree = get_tree()
 	if tree == null:
 		return
 
 	var pit_ids: Array[StringName] = []
-	for sid_var: Variant in grid.structures.keys():
+	for sid_var: Variant in _pit_ids.keys():
+		if not grid.structures.has(sid_var):
+			continue
 		var rec: Dictionary = grid.structures[sid_var] as Dictionary
-		var piece: BasePieceData = grid.get_piece(rec.get("piece_id", &"") as StringName)
-		if piece != null and piece.is_pit and not grid.is_pit_exhausted(rec):
+		if not grid.is_pit_exhausted(rec):
 			pit_ids.append(sid_var as StringName)
 	if pit_ids.is_empty():
 		return
@@ -475,7 +503,7 @@ func _step_pits(delta: float) -> void:
 		var pit_node: BaseStructure3D = structures_3d.get(pid, null) as BaseStructure3D
 
 		for zn: Node3D in zombies:
-			if grid.is_pit_exhausted(grid.structures[pid] as Dictionary):
+			if not grid.structures.has(pid) or grid.is_pit_exhausted(grid.structures[pid] as Dictionary):
 				break
 			var zid: StringName = zn.get_meta(EntityTags.META_ENTITY_ID, &"") as StringName
 			if zid == &"":
@@ -554,7 +582,11 @@ func _step_repair_channels(delta: float) -> void:
 				bool(ch.get("free_cost", false))
 			)
 			var ok: bool = bool(res.get("ok", false))
-			var msg: String = "Reparado (-%d ch.)" % int(res.get("cost", 0)) if ok else str(res.get("reason", "No se pudo reparar"))
+			var rep_costs: Dictionary = res.get("costs", {}) as Dictionary
+			var rep_scrap: int = int(rep_costs.get("scrap", res.get("cost", 0)))
+			var rep_alloy: int = int(rep_costs.get("alloy", 0))
+			var cost_txt: String = BaseGridLogic.format_material_pair(rep_scrap, rep_alloy)
+			var msg: String = "Reparado (-%s)" % cost_txt if ok else str(res.get("reason", "No se pudo reparar"))
 			repair_channel_completed.emit(actor_id, sid, ok, msg)
 
 
@@ -574,7 +606,7 @@ func _execute_toggle_scaffold(sid: StringName, p_actor_id: StringName) -> Dictio
 		actor_id = &"player"
 
 	var on_scaffold: bool = false
-	for occ_sid_var: Variant in grid.structures.keys():
+	for occ_sid_var: Variant in _scaffold_ids.keys():
 		if grid.get_scaffold_occupants(occ_sid_var as StringName).has(actor_id):
 			on_scaffold = true
 			break
@@ -582,7 +614,7 @@ func _execute_toggle_scaffold(sid: StringName, p_actor_id: StringName) -> Dictio
 		on_scaffold = true
 
 	if on_scaffold:
-		for occ_sid_var: Variant in grid.structures.keys():
+		for occ_sid_var: Variant in _scaffold_ids.keys():
 			grid.remove_scaffold_occupant(occ_sid_var as StringName, actor_id)
 		if actor_node != null:
 			actor_node.global_position = node3d.get_scaffold_ground_exit_world_pos()
@@ -599,6 +631,8 @@ func _execute_toggle_scaffold(sid: StringName, p_actor_id: StringName) -> Dictio
 
 
 func _sync_live_scaffold_occupants() -> void:
+	if _scaffold_ids.is_empty():
+		return
 	var tree: SceneTree = get_tree()
 	if tree == null:
 		return
@@ -613,12 +647,12 @@ func _sync_live_scaffold_occupants() -> void:
 		if aid == &"":
 			continue
 		var matched_sid: StringName = &""
-		for sid_var: Variant in structures_3d.keys():
-			var node3d: BaseStructure3D = structures_3d[sid_var] as BaseStructure3D
+		for sid_var: Variant in _scaffold_ids.keys():
+			var node3d: BaseStructure3D = structures_3d.get(sid_var, null) as BaseStructure3D
 			if node3d != null and node3d.is_world_pos_on_scaffold(an.global_position):
 				matched_sid = sid_var as StringName
 				break
-		for sid_var: Variant in grid.structures.keys():
+		for sid_var: Variant in _scaffold_ids.keys():
 			var sid := sid_var as StringName
 			if sid == matched_sid:
 				grid.add_scaffold_occupant(sid, aid)
@@ -694,8 +728,8 @@ func _update_interaction() -> void:
 	var player_id: StringName = _player_node.get_meta(EntityTags.META_ENTITY_ID, &"player") as StringName
 
 	# Prioridad 1: si ya está sobre un andamio, permitir bajar con [E]
-	for sid_var: Variant in structures_3d.keys():
-		var node3d: BaseStructure3D = structures_3d[sid_var] as BaseStructure3D
+	for sid_var: Variant in _scaffold_ids.keys():
+		var node3d: BaseStructure3D = structures_3d.get(sid_var, null) as BaseStructure3D
 		if node3d != null and node3d.is_world_pos_on_scaffold(player_pos):
 			_set_highlighted_interact(sid_var as StringName, &"scaffold_down")
 			if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_action_just_pressed(InputActions.INTERACT):
@@ -720,6 +754,8 @@ func _update_interaction() -> void:
 
 
 func _set_highlighted_interact(struct_id: StringName, kind: StringName) -> void:
+	if _highlighted_interact_id == struct_id and _highlighted_interact_kind == kind:
+		return
 	if _highlighted_interact_id != &"" and _highlighted_interact_id != struct_id:
 		var prev_node: BaseStructure3D = structures_3d.get(_highlighted_interact_id, null) as BaseStructure3D
 		if prev_node != null:
@@ -811,10 +847,16 @@ func _on_damage_requested(
 		cancel_repair_channel(target_id, "Reparación interrumpida por golpe")
 
 
-func _on_world_state_reset() -> void:
+func _reset_runtime_state() -> void:
 	_clear_all_nodes()
 	_repair_channels.clear()
 	_pit_cooldowns.clear()
+	_pending_supply_results.clear()
+	_scaffold_sync_accum = 0.0
+
+
+func _on_world_state_reset() -> void:
+	_reset_runtime_state()
 	grid.clear()
 	_sync_nav_graph()
 
@@ -844,21 +886,45 @@ func _spawn_structure_node(rec: Dictionary) -> void:
 	if structures_3d.has(sid):
 		_despawn_structure_node(sid)
 	var node3d := BaseStructure3D.new()
-	node3d.configure(rec, piece, grid.config)
+	node3d.configure(rec, piece, grid.config, grid.base_center)
 	_structures_root.add_child(node3d)
 	structures_3d[sid] = node3d
+	if piece.is_trap:
+		_trap_ids[sid] = true
+	if piece.is_pit:
+		_pit_ids[sid] = true
+	if piece.is_door:
+		_door_ids[sid] = true
+	if piece.scaffold_enabled:
+		_scaffold_ids[sid] = true
 
 
 func _despawn_structure_node(structure_id: StringName) -> void:
 	if _highlighted_interact_id == structure_id:
 		_highlighted_interact_id = &""
 		_highlighted_interact_kind = &""
+	_trap_ids.erase(structure_id)
+	_pit_ids.erase(structure_id)
+	_door_ids.erase(structure_id)
+	_scaffold_ids.erase(structure_id)
 	var node3d: BaseStructure3D = structures_3d.get(structure_id, null) as BaseStructure3D
 	structures_3d.erase(structure_id)
 	if node3d != null and is_instance_valid(node3d):
 		if node3d.get_parent() != null:
 			node3d.get_parent().remove_child(node3d)
 		node3d.queue_free()
+
+
+static func _ensure_debris_resources() -> void:
+	if _debris_mat == null:
+		_debris_mat = StandardMaterial3D.new()
+		_debris_mat.albedo_color = Color(0.28, 0.25, 0.22, 1.0)
+		_debris_mat.roughness = 0.94
+	if _debris_meshes.is_empty():
+		for i: int in range(3):
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.42 - float(i) * 0.05, 0.14, 0.26)
+			_debris_meshes.append(bm)
 
 
 func _spawn_debris_node(drec: Dictionary) -> void:
@@ -870,28 +936,24 @@ func _spawn_debris_node(drec: Dictionary) -> void:
 	if debris_nodes.has(did):
 		_despawn_debris_node(did)
 
+	_ensure_debris_resources()
+
 	var deb := Node3D.new()
 	deb.name = String(did)
 	deb.position = grid.get_structure_world_pos(drec)
 	deb.rotation.y = BasePlacementRulesLogic.rot_steps_to_yaw(int(drec.get("rot_steps", 0)))
 	deb.set_meta(EntityTags.META_ENTITY_ID, did)
 
-	var rub_mat := StandardMaterial3D.new()
-	rub_mat.albedo_color = Color(0.28, 0.25, 0.22, 1.0)
-	rub_mat.roughness = 0.94
-
 	var is_edge: bool = int(drec.get("edge_axis", -1)) >= 0
-	var count: int = 3
+	var count: int = _debris_meshes.size()
 	for i: int in range(count):
 		var chunk := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.42 - float(i) * 0.05, 0.14, 0.26)
-		chunk.mesh = bm
+		chunk.mesh = _debris_meshes[i]
 		var ox: float = (-0.52 + float(i) * 0.52) if is_edge else (-0.35 + float(i) * 0.35)
 		var oz: float = 0.08 * float((i % 2) * 2 - 1) if is_edge else (-0.28 + float(i) * 0.26)
 		chunk.position = Vector3(ox, 0.07, oz)
 		chunk.rotation_degrees = Vector3(0.0, 18.0 * float(i - 1), 6.0 * float((i % 2) * 2 - 1))
-		chunk.material_override = rub_mat
+		chunk.material_override = _debris_mat
 		deb.add_child(chunk)
 
 	_debris_root.add_child(deb)
@@ -919,6 +981,10 @@ func _sync_debris_nodes() -> void:
 func _clear_all_nodes() -> void:
 	_highlighted_interact_id = &""
 	_highlighted_interact_kind = &""
+	_trap_ids.clear()
+	_pit_ids.clear()
+	_door_ids.clear()
+	_scaffold_ids.clear()
 	for sid_var: Variant in structures_3d.keys().duplicate():
 		_despawn_structure_node(sid_var as StringName)
 	structures_3d.clear()

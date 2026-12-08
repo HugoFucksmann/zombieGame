@@ -9,6 +9,7 @@ func run() -> void:
 	_test_fire_trap_aoe_no_propagation()
 	_test_channeled_repair_cancel_and_debris_salvage()
 	_test_horde_proximity_intensity_and_hud()
+	_test_alloy_rollback_base_center_and_structure_pooling()
 
 
 func _mount_root(root_name: String) -> Node3D:
@@ -392,3 +393,126 @@ func _test_horde_proximity_intensity_and_hud() -> void:
 	assert_true(fb.horde_intensity > 0.5, "HudFeedbackLogic smoothly ramps horde_intensity")
 	fb.reset()
 	assert_near(fb.horde_intensity, 0.0, 0.001, "HudFeedbackLogic reset clears horde_intensity")
+
+
+func _test_alloy_rollback_base_center_and_structure_pooling() -> void:
+	assert_eq(BaseGridLogic.format_material_pair(6, 0), "6 ch.", "format_material_pair formats scrap only")
+	assert_eq(BaseGridLogic.format_material_pair(0, 3), "3 al.", "format_material_pair formats alloy only")
+	assert_eq(BaseGridLogic.format_material_pair(10, 2), "10 ch. + 2 al.", "format_material_pair formats dual cost")
+
+	# from_dict restaura escombros incluso si `structures` no es un Array válido
+	var g_deb := BaseGridLogic.new()
+	g_deb.from_dict({
+		"structures": "corrupt_entry",
+		"debris": [{
+			"id": "bdeb_9",
+			"piece_id": "base_high_wall",
+			"slot_type": 1,
+			"cx": 1,
+			"cz": -2,
+			"edge_axis": 0,
+			"level": 0,
+			"rot_steps": 0,
+			"refund_scrap": 3,
+			"refund_alloy": 1,
+		}],
+	})
+	assert_eq(g_deb.debris.size(), 1, "from_dict restores debris even when structures is non-array")
+	var deb_refunds: Dictionary = g_deb.compute_debris_refunds(&"bdeb_9")
+	assert_eq(int(deb_refunds["scrap"]), 3, "restored debris keeps scrap refund")
+	assert_eq(int(deb_refunds["alloy"]), 1, "restored debris keeps alloy refund")
+
+	var root: Node3D = _mount_root("TestAlloyAndPoolingRoot")
+	var prog := ProgressionService.new()
+	var comm := CommunityService.new()
+	var player := PlayerCombatController.new()
+	var base_svc := BaseService.new()
+	root.add_child(prog)
+	root.add_child(comm)
+	root.add_child(player)
+	root.add_child(base_svc)
+	comm.bind_player_node(player)
+	base_svc.bind_player_node(player)
+	base_svc.grid.base_center = Vector3(12.0, 0.0, -8.0)
+	player.global_position = Vector3(12.0, 0.0, -8.0)
+
+	var stats: Dictionary = StatUpgradeLogic.roll_all_stats()
+	var c1: StringName = comm.recruit_survivor("Mateo", &"survivor_01", stats, Color.WHITE)
+	prog.register_character(c1, stats)
+
+	var hw_piece: BasePieceData = base_svc.grid.get_piece(&"base_high_wall")
+	assert_true(hw_piece != null and hw_piece.advanced_cost > 0, "base_high_wall requires alloy")
+
+	# 1. Pago parcial fallido (aleación disponible, chatarra insuficiente) reembolsa aleación sin pérdida
+	comm.base_stash.grid.add_stackable(&"mat_alloy", hw_piece.advanced_cost, comm.get_item_templates(), comm.id_gen)
+	var fail_build: Dictionary = base_svc.build_structure(&"base_high_wall", Vector2i(1, 0), 0, 0, c1, [], false)
+	assert_false(bool(fail_build.get("ok", false)), "fails to build alloy piece when scrap is insufficient")
+	var total_alloy_after_fail: int = comm.get_available_supply(&"mat_alloy", c1, true)
+	assert_eq(total_alloy_after_fail, hw_piece.advanced_cost, "rolls back alloy payment when scrap check fails")
+
+	# 2. Construcción con scrap + alloy, base_center aplicado al nodo 3D y snapshot dual en HUD
+	comm.base_stash.grid.add_stackable(&"mat_scrap", 40, comm.get_item_templates(), comm.id_gen)
+	var ok_hw: Dictionary = base_svc.build_structure(&"base_high_wall", Vector2i(1, 0), 0, 0, c1, [], false)
+	assert_true(bool(ok_hw.get("ok", false)), "builds base_high_wall consuming scrap and alloy")
+	var hw_id: StringName = (ok_hw["record"] as Dictionary)["id"] as StringName
+	var hw_node: BaseStructure3D = base_svc.structures_3d[hw_id] as BaseStructure3D
+	var expected_pos: Vector3 = base_svc.grid.get_structure_world_pos(ok_hw["record"] as Dictionary)
+	assert_true(hw_node.position.is_equal_approx(expected_pos), "BaseStructure3D uses grid.base_center offset")
+	assert_true(expected_pos.x > 10.0, "base_center shifts placed world position away from origin")
+
+	# 3. _process gating y copy-on-write de materiales entre estructuras sanas/dañadas
+	var w1_id: StringName = (base_svc.build_structure(&"base_wall", Vector2i(2, 0), 0, 0, c1, [], true)["record"] as Dictionary)["id"] as StringName
+	var w2_id: StringName = (base_svc.build_structure(&"base_wall", Vector2i(3, 0), 0, 0, c1, [], true)["record"] as Dictionary)["id"] as StringName
+	var w1_node: BaseStructure3D = base_svc.structures_3d[w1_id] as BaseStructure3D
+	var w2_node: BaseStructure3D = base_svc.structures_3d[w2_id] as BaseStructure3D
+	assert_false(w1_node.is_processing(), "static wall disables _process when idle")
+
+	var w1_mesh: MeshInstance3D = w1_node.get_child(1) as MeshInstance3D
+	var w2_mesh: MeshInstance3D = w2_node.get_child(1) as MeshInstance3D
+	assert_eq(w1_mesh.mesh, w2_mesh.mesh, "healthy walls share BoxMesh instance")
+	assert_eq(w1_mesh.material_override, w2_mesh.material_override, "healthy walls share StandardMaterial3D")
+
+	base_svc.damage_structure(w1_id, 130.0, &"z1")
+	assert_true(w1_mesh.material_override != w2_mesh.material_override, "damaged wall copies material without tinting sibling")
+	base_svc.repair_structure(w1_id, c1, true)
+	assert_eq(w1_mesh.material_override, w2_mesh.material_override, "repaired wall restores shared healthy material")
+
+	var door_id: StringName = (base_svc.build_structure(&"base_door", Vector2i(4, 0), 0, 0, c1, [], true)["record"] as Dictionary)["id"] as StringName
+	var door_node: BaseStructure3D = base_svc.structures_3d[door_id] as BaseStructure3D
+	assert_false(door_node.is_processing(), "closed idle door disables _process")
+	base_svc.toggle_door(door_id)
+	assert_true(door_node.is_processing(), "opening door enables _process for smooth hinge rotation")
+
+	var fire_id: StringName = (base_svc.build_structure(&"base_fire_trap", Vector2i(2, 0), 0, 0, c1, [], true)["record"] as Dictionary)["id"] as StringName
+	var fire_node: BaseStructure3D = base_svc.structures_3d[fire_id] as BaseStructure3D
+	assert_true(fire_node.is_processing(), "fire trap keeps _process active for flame animation")
+
+	# 4. Snapshot HUD expone repair_costs y refunds duales
+	var build_ctrl := BaseBuildController.new()
+	root.add_child(build_ctrl)
+	build_ctrl.bind_services(base_svc, player)
+	build_ctrl.active_actor_id_provider = func() -> StringName: return c1
+	build_ctrl.scrap_count_provider = func() -> int: return comm.get_available_supply(&"mat_scrap", c1, true)
+	build_ctrl.alloy_count_provider = func() -> int: return comm.get_available_supply(&"mat_alloy", c1, true)
+	base_svc.damage_structure(hw_id, hw_piece.max_hp * 0.5, &"z1")
+	build_ctrl._last_aim_result = {
+		"has_target": true,
+		"can_build": false,
+		"reason": "",
+		"cell": Vector2i(1, 0),
+		"level": 0,
+		"rot_steps": 0,
+		"world_pos": expected_pos,
+		"target_structure_id": hw_id,
+		"target_record": base_svc.grid.get_structure(hw_id),
+		"target_debris_id": &"",
+		"target_debris_record": {},
+	}
+	var snap: Dictionary = build_ctrl.build_hud_snapshot()
+	var t_struct: Dictionary = snap.get("target_structure", {}) as Dictionary
+	var rep_costs: Dictionary = t_struct.get("repair_costs", {}) as Dictionary
+	var dem_refs: Dictionary = t_struct.get("refunds", {}) as Dictionary
+	assert_true(int(rep_costs.get("scrap", 0)) > 0 and int(rep_costs.get("alloy", 0)) > 0, "HUD snapshot exposes dual repair_costs")
+	assert_true(int(dem_refs.get("scrap", 0)) > 0, "HUD snapshot exposes dual demolish refunds")
+
+	_unmount_root(root)

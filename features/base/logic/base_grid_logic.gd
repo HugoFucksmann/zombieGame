@@ -34,6 +34,14 @@ static func edge_key(canon_cell: Vector2i, edge_axis: int, level: int) -> String
 	return "%d,%d,%d,%d" % [canon_cell.x, canon_cell.y, edge_axis, level]
 
 
+static func format_material_pair(scrap: int, alloy: int) -> String:
+	if alloy > 0 and scrap > 0:
+		return "%d ch. + %d al." % [scrap, alloy]
+	if alloy > 0:
+		return "%d al." % alloy
+	return "%d ch." % scrap
+
+
 func get_piece(piece_id: StringName) -> BasePieceData:
 	return pieces.get(piece_id, null) as BasePieceData
 
@@ -669,54 +677,53 @@ func from_dict(data: Dictionary) -> void:
 	has_seeded_starter = bool(data.get("has_seeded_starter", false))
 
 	var rows: Variant = data.get("structures", [])
-	if not (rows is Array):
-		return
-	for row_var: Variant in rows as Array:
-		if not (row_var is Dictionary):
-			continue
-		var row := row_var as Dictionary
-		var sid := StringName(str(row.get("id", "")))
-		var piece_id := StringName(str(row.get("piece_id", "")))
-		var piece: BasePieceData = get_piece(piece_id)
-		if sid == &"" or piece == null:
-			continue
-		var raw_cell := Vector2i(int(row.get("cx", 0)), int(row.get("cz", 0)))
-		var raw_rot: int = BasePlacementRulesLogic.normalize_rot_steps(int(row.get("rot_steps", 0)))
-		var level: int = clampi(int(row.get("level", 0)), 0, config.max_level)
-		var max_hp: float = maxf(1.0, float(row.get("max_hp", piece.max_hp)))
-		var hp: float = clampf(float(row.get("hp", max_hp)), 0.0, max_hp)
-		if hp <= 0.0:
-			continue
+	if rows is Array:
+		for row_var: Variant in rows as Array:
+			if not (row_var is Dictionary):
+				continue
+			var row := row_var as Dictionary
+			var sid := StringName(str(row.get("id", "")))
+			var piece_id := StringName(str(row.get("piece_id", "")))
+			var piece: BasePieceData = get_piece(piece_id)
+			if sid == &"" or piece == null:
+				continue
+			var raw_cell := Vector2i(int(row.get("cx", 0)), int(row.get("cz", 0)))
+			var raw_rot: int = BasePlacementRulesLogic.normalize_rot_steps(int(row.get("rot_steps", 0)))
+			var level: int = clampi(int(row.get("level", 0)), 0, config.max_level)
+			var max_hp: float = maxf(1.0, float(row.get("max_hp", piece.max_hp)))
+			var hp: float = clampf(float(row.get("hp", max_hp)), 0.0, max_hp)
+			if hp <= 0.0:
+				continue
 
-		var edge_axis: int = int(row.get("edge_axis", -1))
-		var cell: Vector2i = raw_cell
-		var rot_steps: int = raw_rot
-		if piece.is_edge_piece() and edge_axis < 0:
-			var norm: Dictionary = BasePlacementRulesLogic.normalize_edge(raw_cell, raw_rot)
-			cell = norm["canon_cell"] as Vector2i
-			edge_axis = int(norm["edge_axis"])
-			rot_steps = int(norm["rot_steps"])
+			var edge_axis: int = int(row.get("edge_axis", -1))
+			var cell: Vector2i = raw_cell
+			var rot_steps: int = raw_rot
+			if piece.is_edge_piece() and edge_axis < 0:
+				var norm: Dictionary = BasePlacementRulesLogic.normalize_edge(raw_cell, raw_rot)
+				cell = norm["canon_cell"] as Vector2i
+				edge_axis = int(norm["edge_axis"])
+				rot_steps = int(norm["rot_steps"])
 
-		var rec: Dictionary = {
-			"id": sid,
-			"piece_id": piece_id,
-			"slot_type": int(row.get("slot_type", piece.placement_slot)),
-			"cell": cell,
-			"edge_axis": edge_axis,
-			"level": level,
-			"rot_steps": rot_steps,
-			"hp": hp,
-			"max_hp": max_hp,
-			"is_open": bool(row.get("is_open", false)) if piece.is_door else false,
-			"pit_falls": clampi(int(row.get("pit_falls", 0)), 0, piece.pit_max_falls) if piece.is_pit else 0,
-			"pit_max_falls": int(row.get("pit_max_falls", piece.pit_max_falls)) if piece.is_pit else 0,
-			"scaffold_occupants": [],
-		}
-		structures[sid] = rec
-		if edge_axis >= 0:
-			occupied_edges[edge_key(cell, edge_axis, level)] = sid
-		else:
-			occupied_cells[cell_key(cell, level)] = sid
+			var rec: Dictionary = {
+				"id": sid,
+				"piece_id": piece_id,
+				"slot_type": int(row.get("slot_type", piece.placement_slot)),
+				"cell": cell,
+				"edge_axis": edge_axis,
+				"level": level,
+				"rot_steps": rot_steps,
+				"hp": hp,
+				"max_hp": max_hp,
+				"is_open": bool(row.get("is_open", false)) if piece.is_door else false,
+				"pit_falls": clampi(int(row.get("pit_falls", 0)), 0, piece.pit_max_falls) if piece.is_pit else 0,
+				"pit_max_falls": int(row.get("pit_max_falls", piece.pit_max_falls)) if piece.is_pit else 0,
+				"scaffold_occupants": [],
+			}
+			structures[sid] = rec
+			if edge_axis >= 0:
+				occupied_edges[edge_key(cell, edge_axis, level)] = sid
+			else:
+				occupied_cells[cell_key(cell, level)] = sid
 
 	var deb_rows: Variant = data.get("debris", [])
 	if deb_rows is Array:

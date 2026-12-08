@@ -2,7 +2,7 @@ class_name BaseStructure3D
 extends Node3D
 
 ## Representación 3D física y visual de una estructura de base sobre grilla de 2.0 m:
-## - Borde (EDGE): Muro (2.0m), Medio muro (1.0m, escalable), Reja (2.0m, capa 16 pasante a tiros/LOS), Puerta [E], Muro alto (4.0m + andamio).
+## - Borde (EDGE): Muro (2.0m), Medio muro (0.95m, escalable), Reja (2.0m, capa 16 pasante a tiros/LOS), Puerta [E], Muro alto (4.0m + andamio).
 ## - Celda (CELL): Pinchos, Foso (-2m visual), Trampa de fuego (AoE).
 
 var structure_id: StringName = &""
@@ -12,6 +12,10 @@ var is_open: bool = false
 var pit_exhausted: bool = false
 var hp_ratio: float = 1.0
 
+static var _shared_box_meshes: Dictionary = {} # Vector3i -> BoxMesh
+static var _shared_cyl_meshes: Dictionary = {} # Vector4i -> CylinderMesh
+static var _shared_materials: Dictionary = {} # String -> StandardMaterial3D
+
 var _primary_body: StaticBody3D
 var _door_pivot: Node3D
 var _door_leaf_body: StaticBody3D
@@ -20,8 +24,7 @@ var _pit_exhausted_mesh: Node3D
 var _fire_flames: Array[MeshInstance3D] = []
 var _fire_anim_time: float = 0.0
 var _prompt_label: Label3D
-var _tint_materials: Array[StandardMaterial3D] = []
-var _base_colors: Array[Color] = []
+var _tint_entries: Array[Dictionary] = [] # {"mesh": MeshInstance3D, "shared_mat": StandardMaterial3D, "unique_mat": StandardMaterial3D, "base_color": Color}
 var _target_door_angle: float = 0.0
 var _trap_cooldowns: Dictionary = {} # actor_id -> float remaining_sec
 
@@ -29,7 +32,8 @@ var _trap_cooldowns: Dictionary = {} # actor_id -> float remaining_sec
 func configure(
 	p_record: Dictionary,
 	p_piece: BasePieceData,
-	p_config: BaseConfigData
+	p_config: BaseConfigData,
+	p_base_center: Vector3 = Vector3.ZERO
 ) -> void:
 	structure_id = p_record.get("id", &"") as StringName
 	piece_data = p_piece
@@ -49,20 +53,22 @@ func configure(
 	var edge_axis: int = int(p_record.get("edge_axis", -1))
 
 	if edge_axis >= 0:
-		position = BasePlacementRulesLogic.edge_to_world(cell, edge_axis, level, Vector3.ZERO, config_data)
+		position = BasePlacementRulesLogic.edge_to_world(cell, edge_axis, level, p_base_center, config_data)
 	elif p_piece != null and p_piece.is_edge_piece():
 		var norm: Dictionary = BasePlacementRulesLogic.normalize_edge(cell, rot_steps)
 		position = BasePlacementRulesLogic.edge_to_world(
-			norm["canon_cell"] as Vector2i, int(norm["edge_axis"]), level, Vector3.ZERO, config_data
+			norm["canon_cell"] as Vector2i, int(norm["edge_axis"]), level, p_base_center, config_data
 		)
 	else:
-		position = BasePlacementRulesLogic.cell_to_world(cell, level, Vector3.ZERO, config_data)
+		position = BasePlacementRulesLogic.cell_to_world(cell, level, p_base_center, config_data)
 	rotation.y = BasePlacementRulesLogic.rot_steps_to_yaw(rot_steps)
 
-	if is_inside_tree() or _tint_materials.size() > 0:
+	if is_inside_tree() or not _tint_entries.is_empty():
 		_apply_door_state(true)
 		_apply_pit_state()
 		_apply_damage_tint()
+		if is_inside_tree():
+			_sync_process_state()
 
 
 func _ready() -> void:
@@ -73,11 +79,18 @@ func _ready() -> void:
 	_apply_door_state(true)
 	_apply_pit_state()
 	_apply_damage_tint()
+	_sync_process_state()
 
 
 func _process(delta: float) -> void:
 	if _door_pivot != null:
-		_door_pivot.rotation.y = MathUtils.damp_angle(_door_pivot.rotation.y, _target_door_angle, 12.0, delta)
+		var diff: float = wrapf(_target_door_angle - _door_pivot.rotation.y, -PI, PI)
+		if absf(diff) <= 0.002:
+			_door_pivot.rotation.y = _target_door_angle
+		else:
+			_door_pivot.rotation.y = MathUtils.damp_angle(_door_pivot.rotation.y, _target_door_angle, 12.0, delta)
+			if absf(wrapf(_target_door_angle - _door_pivot.rotation.y, -PI, PI)) <= 0.002:
+				_door_pivot.rotation.y = _target_door_angle
 	if not _fire_flames.is_empty():
 		_fire_anim_time += delta * 6.5
 		for i: int in _fire_flames.size():
@@ -85,6 +98,8 @@ func _process(delta: float) -> void:
 			if fl != null and is_instance_valid(fl):
 				var pulse: float = 0.86 + 0.22 * sin(_fire_anim_time + float(i) * 1.4)
 				fl.scale = Vector3(1.0, pulse, 1.0)
+	if not _needs_process():
+		set_process(false)
 
 
 func set_door_open(open_state: bool, instant: bool = false) -> void:
@@ -114,12 +129,14 @@ func set_prompt_visible(show_prompt: bool, prompt_text: String = "") -> void:
 func get_scaffold_deck_world_pos() -> Vector3:
 	var deck_y: float = piece_data.scaffold_deck_y if piece_data != null else 2.75
 	var local_pt := Vector3(0.0, deck_y + 0.06, 0.85)
-	return position + local_pt.rotated(Vector3.UP, rotation.y)
+	var base_pos: Vector3 = global_position if is_inside_tree() else position
+	return base_pos + local_pt.rotated(Vector3.UP, rotation.y)
 
 
 func get_scaffold_ground_exit_world_pos() -> Vector3:
 	var local_pt := Vector3(0.0, 0.05, 1.85)
-	return position + local_pt.rotated(Vector3.UP, rotation.y)
+	var base_pos: Vector3 = global_position if is_inside_tree() else position
+	return base_pos + local_pt.rotated(Vector3.UP, rotation.y)
 
 
 func is_world_pos_on_scaffold(world_pos: Vector3) -> bool:
@@ -127,7 +144,8 @@ func is_world_pos_on_scaffold(world_pos: Vector3) -> bool:
 		return false
 	var cs: float = config_data.cell_size_m if config_data != null else 2.0
 	var deck_y: float = piece_data.scaffold_deck_y
-	var rel: Vector3 = (world_pos - position).rotated(Vector3.UP, -rotation.y)
+	var base_pos: Vector3 = global_position if is_inside_tree() else position
+	var rel: Vector3 = (world_pos - base_pos).rotated(Vector3.UP, -rotation.y)
 	return (
 		absf(rel.x) <= cs * 0.54
 		and rel.z >= 0.05
@@ -197,6 +215,18 @@ func step_trap(delta: float, target_nodes: Array[Node]) -> Dictionary:
 	return {"hits": hits, "total_wear": total_wear}
 
 
+func _needs_process() -> bool:
+	if not _fire_flames.is_empty():
+		return true
+	if _door_pivot != null and absf(wrapf(_target_door_angle - _door_pivot.rotation.y, -PI, PI)) > 0.002:
+		return true
+	return false
+
+
+func _sync_process_state() -> void:
+	set_process(_needs_process())
+
+
 func _apply_door_state(instant: bool) -> void:
 	if _door_pivot != null and instant:
 		_door_pivot.rotation.y = _target_door_angle
@@ -209,6 +239,8 @@ func _apply_door_state(instant: bool) -> void:
 		else:
 			if not _door_leaf_body.is_in_group(EntityTags.GROUP_BASE_STRUCTURE):
 				_door_leaf_body.add_to_group(EntityTags.GROUP_BASE_STRUCTURE)
+	if is_inside_tree():
+		_sync_process_state()
 
 
 func _apply_pit_state() -> void:
@@ -224,17 +256,59 @@ func _apply_pit_state() -> void:
 
 
 func _apply_damage_tint() -> void:
+	var healthy: bool = hp_ratio >= 0.999
 	var dmg_t: float = 1.0 - hp_ratio
-	for i: int in _tint_materials.size():
-		var mat: StandardMaterial3D = _tint_materials[i]
-		var base_col: Color = _base_colors[i]
-		mat.albedo_color = base_col.lerp(Color(0.26, 0.12, 0.10, 1.0), dmg_t * 0.62)
+	for entry: Dictionary in _tint_entries:
+		var mesh_inst: MeshInstance3D = entry["mesh"] as MeshInstance3D
+		if mesh_inst == null or not is_instance_valid(mesh_inst):
+			continue
+		var shared_mat: StandardMaterial3D = entry["shared_mat"] as StandardMaterial3D
+		if healthy:
+			if mesh_inst.material_override != shared_mat:
+				mesh_inst.material_override = shared_mat
+			entry["unique_mat"] = null
+		else:
+			var unique_mat: StandardMaterial3D = entry["unique_mat"] as StandardMaterial3D
+			if unique_mat == null:
+				unique_mat = shared_mat.duplicate() as StandardMaterial3D
+				entry["unique_mat"] = unique_mat
+			var base_col: Color = entry["base_color"] as Color
+			unique_mat.albedo_color = base_col.lerp(Color(0.26, 0.12, 0.10, 1.0), dmg_t * 0.62)
+			if mesh_inst.material_override != unique_mat:
+				mesh_inst.material_override = unique_mat
 
 
-func _register_mat(mat: StandardMaterial3D) -> StandardMaterial3D:
-	_tint_materials.append(mat)
-	_base_colors.append(mat.albedo_color)
-	return mat
+func _assign_tinted_mesh_material(mesh_inst: MeshInstance3D, shared_mat: StandardMaterial3D) -> void:
+	mesh_inst.material_override = shared_mat
+	_tint_entries.append({
+		"mesh": mesh_inst,
+		"shared_mat": shared_mat,
+		"unique_mat": null,
+		"base_color": shared_mat.albedo_color,
+	})
+
+
+static func _get_box_mesh(size: Vector3) -> BoxMesh:
+	var key := Vector3i(roundi(size.x * 1000.0), roundi(size.y * 1000.0), roundi(size.z * 1000.0))
+	if _shared_box_meshes.has(key):
+		return _shared_box_meshes[key] as BoxMesh
+	var bm := BoxMesh.new()
+	bm.size = size
+	_shared_box_meshes[key] = bm
+	return bm
+
+
+static func _get_cylinder_mesh(top_r: float, bot_r: float, height: float, segs: int) -> CylinderMesh:
+	var key := Vector4i(roundi(top_r * 1000.0), roundi(bot_r * 1000.0), roundi(height * 1000.0), segs)
+	if _shared_cyl_meshes.has(key):
+		return _shared_cyl_meshes[key] as CylinderMesh
+	var cm := CylinderMesh.new()
+	cm.top_radius = top_r
+	cm.bottom_radius = bot_r
+	cm.height = height
+	cm.radial_segments = segs
+	_shared_cyl_meshes[key] = cm
+	return cm
 
 
 func _tag_structure_body(
@@ -280,21 +354,65 @@ func _build_piece_geometry() -> void:
 		_build_wall(cs, h)
 
 
-func _make_wood_mat(tint: Color) -> StandardMaterial3D:
+static func _make_wood_mat(tint: Color) -> StandardMaterial3D:
+	var key: String = "wood|%d" % tint.to_rgba32()
+	if _shared_materials.has(key):
+		return _shared_materials[key] as StandardMaterial3D
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_ENV_CRATE_WOOD)
 	m.albedo_color = tint
 	m.roughness = 0.88
-	return _register_mat(m)
+	_shared_materials[key] = m
+	return m
 
 
-func _make_metal_mat(tint: Color, metallic: float = 0.65, roughness: float = 0.48) -> StandardMaterial3D:
+static func _make_metal_mat(tint: Color, metallic: float = 0.65, roughness: float = 0.48) -> StandardMaterial3D:
+	var key: String = "metal|%d|%d|%d" % [tint.to_rgba32(), roundi(metallic * 100.0), roundi(roughness * 100.0)]
+	if _shared_materials.has(key):
+		return _shared_materials[key] as StandardMaterial3D
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_ENV_RUST_METAL)
 	m.albedo_color = tint
 	m.metallic = metallic
 	m.roughness = roughness
-	return _register_mat(m)
+	_shared_materials[key] = m
+	return m
+
+
+static func _get_pit_void_mat() -> StandardMaterial3D:
+	if _shared_materials.has("pit_void"):
+		return _shared_materials["pit_void"] as StandardMaterial3D
+	var void_mat := StandardMaterial3D.new()
+	void_mat.albedo_color = Color(0.03, 0.03, 0.035, 1.0)
+	void_mat.roughness = 1.0
+	void_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_shared_materials["pit_void"] = void_mat
+	return void_mat
+
+
+static func _get_fire_ember_mat() -> StandardMaterial3D:
+	if _shared_materials.has("fire_ember"):
+		return _shared_materials["fire_ember"] as StandardMaterial3D
+	var ember_mat := StandardMaterial3D.new()
+	ember_mat.albedo_color = Color(0.95, 0.34, 0.08, 1.0)
+	ember_mat.emission_enabled = true
+	ember_mat.emission = Color(1.0, 0.38, 0.08, 1.0)
+	ember_mat.emission_energy_multiplier = 2.0
+	_shared_materials["fire_ember"] = ember_mat
+	return ember_mat
+
+
+static func _get_fire_flame_mat() -> StandardMaterial3D:
+	if _shared_materials.has("fire_flame"):
+		return _shared_materials["fire_flame"] as StandardMaterial3D
+	var flame_mat := StandardMaterial3D.new()
+	flame_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	flame_mat.albedo_color = Color(1.0, 0.56, 0.12, 0.78)
+	flame_mat.emission_enabled = true
+	flame_mat.emission = Color(1.0, 0.48, 0.10, 1.0)
+	flame_mat.emission_energy_multiplier = 2.4
+	_shared_materials["fire_flame"] = flame_mat
+	return flame_mat
 
 
 func _build_wall(cs: float, h: float) -> void:
@@ -315,28 +433,23 @@ func _build_wall(cs: float, h: float) -> void:
 	var trim_mat: StandardMaterial3D = _make_metal_mat(Color(0.32, 0.35, 0.38, 1.0), 0.55, 0.55)
 
 	var body_mesh := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(cs - 0.04, h - 0.06, thickness - 0.04)
-	body_mesh.mesh = bm
+	body_mesh.mesh = _get_box_mesh(Vector3(cs - 0.04, h - 0.06, thickness - 0.04))
 	body_mesh.position = Vector3(0.0, h * 0.5, 0.0)
-	body_mesh.material_override = core_mat
+	_assign_tinted_mesh_material(body_mesh, core_mat)
 	add_child(body_mesh)
 
 	var cap_mesh := MeshInstance3D.new()
-	var cm := BoxMesh.new()
-	cm.size = Vector3(cs, 0.08, thickness + 0.04)
-	cap_mesh.mesh = cm
+	cap_mesh.mesh = _get_box_mesh(Vector3(cs, 0.08, thickness + 0.04))
 	cap_mesh.position = Vector3(0.0, h - 0.04, 0.0)
-	cap_mesh.material_override = trim_mat
+	_assign_tinted_mesh_material(cap_mesh, trim_mat)
 	add_child(cap_mesh)
 
+	var post_bm: BoxMesh = _get_box_mesh(Vector3(0.16, h, thickness + 0.04))
 	for sx: float in [-1.0, 1.0]:
 		var post := MeshInstance3D.new()
-		var pm := BoxMesh.new()
-		pm.size = Vector3(0.16, h, thickness + 0.04)
-		post.mesh = pm
+		post.mesh = post_bm
 		post.position = Vector3(sx * (cs * 0.5 - 0.08), h * 0.5, 0.0)
-		post.material_override = trim_mat
+		_assign_tinted_mesh_material(post, trim_mat)
 		add_child(post)
 
 
@@ -358,19 +471,15 @@ func _build_half_wall(cs: float, h: float) -> void:
 	var brace_mat: StandardMaterial3D = _make_metal_mat(Color(0.30, 0.33, 0.36, 1.0), 0.50, 0.56)
 
 	var body_mesh := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(cs - 0.06, h - 0.06, thickness - 0.04)
-	body_mesh.mesh = bm
+	body_mesh.mesh = _get_box_mesh(Vector3(cs - 0.06, h - 0.06, thickness - 0.04))
 	body_mesh.position = Vector3(0.0, h * 0.5, 0.0)
-	body_mesh.material_override = wood_mat
+	_assign_tinted_mesh_material(body_mesh, wood_mat)
 	add_child(body_mesh)
 
 	var rail_mesh := MeshInstance3D.new()
-	var rm := BoxMesh.new()
-	rm.size = Vector3(cs, 0.07, thickness + 0.04)
-	rail_mesh.mesh = rm
+	rail_mesh.mesh = _get_box_mesh(Vector3(cs, 0.07, thickness + 0.04))
 	rail_mesh.position = Vector3(0.0, h - 0.035, 0.0)
-	rail_mesh.material_override = brace_mat
+	_assign_tinted_mesh_material(rail_mesh, brace_mat)
 	add_child(rail_mesh)
 
 
@@ -398,50 +507,42 @@ func _build_fence(cs: float, h: float) -> void:
 	var curb_mat: StandardMaterial3D = _make_wood_mat(Color(0.32, 0.30, 0.28, 1.0))
 
 	var curb := MeshInstance3D.new()
-	var cm := BoxMesh.new()
-	cm.size = Vector3(cs, 0.14, thickness)
-	curb.mesh = cm
+	curb.mesh = _get_box_mesh(Vector3(cs, 0.14, thickness))
 	curb.position = Vector3(0.0, 0.07, 0.0)
-	curb.material_override = curb_mat
+	_assign_tinted_mesh_material(curb, curb_mat)
 	add_child(curb)
 
 	var top_rail := MeshInstance3D.new()
-	var trm := BoxMesh.new()
-	trm.size = Vector3(cs, 0.09, thickness * 0.75)
-	top_rail.mesh = trm
+	top_rail.mesh = _get_box_mesh(Vector3(cs, 0.09, thickness * 0.75))
 	top_rail.position = Vector3(0.0, h - 0.045, 0.0)
-	top_rail.material_override = metal_mat
+	_assign_tinted_mesh_material(top_rail, metal_mat)
 	add_child(top_rail)
 
 	var mid_rail := MeshInstance3D.new()
-	var mrm := BoxMesh.new()
-	mrm.size = Vector3(cs, 0.06, thickness * 0.55)
-	mid_rail.mesh = mrm
+	mid_rail.mesh = _get_box_mesh(Vector3(cs, 0.06, thickness * 0.55))
 	mid_rail.position = Vector3(0.0, h * 0.5, 0.0)
-	mid_rail.material_override = metal_mat
+	_assign_tinted_mesh_material(mid_rail, metal_mat)
 	add_child(mid_rail)
 
 	var post_x: float = cs * 0.5 - 0.06
+	var post_bm: BoxMesh = _get_box_mesh(Vector3(0.12, h, thickness * 0.85))
 	for sx: float in [-1.0, 1.0]:
 		var side_post := MeshInstance3D.new()
-		var spm := BoxMesh.new()
-		spm.size = Vector3(0.12, h, thickness * 0.85)
-		side_post.mesh = spm
+		side_post.mesh = post_bm
 		side_post.position = Vector3(sx * post_x, h * 0.5, 0.0)
-		side_post.material_override = metal_mat
+		_assign_tinted_mesh_material(side_post, metal_mat)
 		add_child(side_post)
 
 	var bar_count: int = 5
 	var inner_span: float = cs - 0.34
+	var bar_bm: BoxMesh = _get_box_mesh(Vector3(0.055, h - 0.22, 0.055))
 	for bi: int in bar_count:
 		var t: float = float(bi) / float(bar_count - 1) if bar_count > 1 else 0.5
 		var bx: float = lerpf(-inner_span * 0.5, inner_span * 0.5, t)
 		var bar := MeshInstance3D.new()
-		var bmesh := BoxMesh.new()
-		bmesh.size = Vector3(0.055, h - 0.22, 0.055)
-		bar.mesh = bmesh
+		bar.mesh = bar_bm
 		bar.position = Vector3(bx, h * 0.5 + 0.02, 0.0)
-		bar.material_override = metal_mat
+		_assign_tinted_mesh_material(bar, metal_mat)
 		add_child(bar)
 
 
@@ -460,6 +561,7 @@ func _build_door(cs: float, h: float) -> void:
 	var pillar_w: float = 0.20
 	var pillar_d: float = BasePlacementRulesLogic.EDGE_HALF_THICKNESS_M * 2.0
 	var half_x: float = cs * 0.5 - pillar_w * 0.5
+	var pillar_bm: BoxMesh = _get_box_mesh(Vector3(pillar_w, h, pillar_d))
 	for side: float in [-1.0, 1.0]:
 		var p_col := CollisionShape3D.new()
 		var p_box := BoxShape3D.new()
@@ -469,19 +571,15 @@ func _build_door(cs: float, h: float) -> void:
 		frame_body.add_child(p_col)
 
 		var p_mesh := MeshInstance3D.new()
-		var p_bm := BoxMesh.new()
-		p_bm.size = Vector3(pillar_w, h, pillar_d)
-		p_mesh.mesh = p_bm
+		p_mesh.mesh = pillar_bm
 		p_mesh.position = Vector3(side * half_x, h * 0.5, 0.0)
-		p_mesh.material_override = frame_mat
+		_assign_tinted_mesh_material(p_mesh, frame_mat)
 		add_child(p_mesh)
 
 	var lintel_mesh := MeshInstance3D.new()
-	var lintel_bm := BoxMesh.new()
-	lintel_bm.size = Vector3(cs, 0.14, pillar_d)
-	lintel_mesh.mesh = lintel_bm
+	lintel_mesh.mesh = _get_box_mesh(Vector3(cs, 0.14, pillar_d))
 	lintel_mesh.position = Vector3(0.0, h - 0.07, 0.0)
-	lintel_mesh.material_override = frame_mat
+	_assign_tinted_mesh_material(lintel_mesh, frame_mat)
 	add_child(lintel_mesh)
 
 	var opening_w: float = cs - pillar_w * 2.0 - 0.04
@@ -503,11 +601,9 @@ func _build_door(cs: float, h: float) -> void:
 	_door_leaf_body.add_child(_door_leaf_col)
 
 	var leaf_mesh := MeshInstance3D.new()
-	var lbm := BoxMesh.new()
-	lbm.size = Vector3(opening_w, h - 0.16, 0.14)
-	leaf_mesh.mesh = lbm
+	leaf_mesh.mesh = _get_box_mesh(Vector3(opening_w, h - 0.16, 0.14))
 	leaf_mesh.position = Vector3(opening_w * 0.5, (h - 0.16) * 0.5, 0.0)
-	leaf_mesh.material_override = leaf_mat
+	_assign_tinted_mesh_material(leaf_mesh, leaf_mat)
 	_door_pivot.add_child(leaf_mesh)
 
 	_prompt_label = Label3D.new()
@@ -541,28 +637,23 @@ func _build_high_wall(cs: float, h: float) -> void:
 	var trim_mat: StandardMaterial3D = _make_metal_mat(Color(0.24, 0.27, 0.30, 1.0), 0.72, 0.46)
 
 	var wall_mesh := MeshInstance3D.new()
-	var wm := BoxMesh.new()
-	wm.size = Vector3(cs - 0.02, h - 0.06, thickness - 0.02)
-	wall_mesh.mesh = wm
+	wall_mesh.mesh = _get_box_mesh(Vector3(cs - 0.02, h - 0.06, thickness - 0.02))
 	wall_mesh.position = Vector3(0.0, h * 0.5, 0.0)
-	wall_mesh.material_override = stone_mat
+	_assign_tinted_mesh_material(wall_mesh, stone_mat)
 	add_child(wall_mesh)
 
 	var parapet := MeshInstance3D.new()
-	var pm := BoxMesh.new()
-	pm.size = Vector3(cs, 0.12, thickness + 0.08)
-	parapet.mesh = pm
+	parapet.mesh = _get_box_mesh(Vector3(cs, 0.12, thickness + 0.08))
 	parapet.position = Vector3(0.0, h - 0.06, 0.0)
-	parapet.material_override = trim_mat
+	_assign_tinted_mesh_material(parapet, trim_mat)
 	add_child(parapet)
 
+	var post_bm: BoxMesh = _get_box_mesh(Vector3(0.18, h, thickness + 0.08))
 	for sx: float in [-1.0, 1.0]:
 		var post := MeshInstance3D.new()
-		var pbm := BoxMesh.new()
-		pbm.size = Vector3(0.18, h, thickness + 0.08)
-		post.mesh = pbm
+		post.mesh = post_bm
 		post.position = Vector3(sx * (cs * 0.5 - 0.09), h * 0.5, 0.0)
-		post.material_override = trim_mat
+		_assign_tinted_mesh_material(post, trim_mat)
 		add_child(post)
 
 	# Plataforma trasera de andamio (transitable y conectable lateralmente)
@@ -581,48 +672,41 @@ func _build_high_wall(cs: float, h: float) -> void:
 	scaffold_body.add_child(deck_col)
 
 	var deck_mesh := MeshInstance3D.new()
-	var dm := BoxMesh.new()
-	dm.size = Vector3(cs, 0.14, 1.30)
-	deck_mesh.mesh = dm
+	deck_mesh.mesh = _get_box_mesh(Vector3(cs, 0.14, 1.30))
 	deck_mesh.position = Vector3(0.0, deck_y - 0.07, 0.85)
-	deck_mesh.material_override = wood_mat
+	_assign_tinted_mesh_material(deck_mesh, wood_mat)
 	add_child(deck_mesh)
 
 	# Guardapies trasero para evitar caídas accidentales manteniendo abiertos -X/+X
 	var curb_mesh := MeshInstance3D.new()
-	var cbm := BoxMesh.new()
-	cbm.size = Vector3(cs, 0.12, 0.08)
-	curb_mesh.mesh = cbm
+	curb_mesh.mesh = _get_box_mesh(Vector3(cs, 0.12, 0.08))
 	curb_mesh.position = Vector3(0.0, deck_y + 0.06, 1.46)
-	curb_mesh.material_override = trim_mat
+	_assign_tinted_mesh_material(curb_mesh, trim_mat)
 	add_child(curb_mesh)
 
 	# Puntales diagonales y escalera visual trasera
+	var strut_bm: BoxMesh = _get_box_mesh(Vector3(0.10, 1.25, 0.10))
 	for sx: float in [-0.72, 0.72]:
 		var strut := MeshInstance3D.new()
-		var sm := BoxMesh.new()
-		sm.size = Vector3(0.10, 1.25, 0.10)
-		strut.mesh = sm
+		strut.mesh = strut_bm
 		strut.position = Vector3(sx, deck_y - 0.52, 0.65)
 		strut.rotation_degrees = Vector3(-42.0, 0.0, 0.0)
-		strut.material_override = trim_mat
+		_assign_tinted_mesh_material(strut, trim_mat)
 		add_child(strut)
 
+	var rail_bm: BoxMesh = _get_box_mesh(Vector3(0.06, deck_y, 0.06))
 	for sx: float in [-0.24, 0.24]:
 		var rail := MeshInstance3D.new()
-		var rm := BoxMesh.new()
-		rm.size = Vector3(0.06, deck_y, 0.06)
-		rail.mesh = rm
+		rail.mesh = rail_bm
 		rail.position = Vector3(sx, deck_y * 0.5, 1.49)
-		rail.material_override = trim_mat
+		_assign_tinted_mesh_material(rail, trim_mat)
 		add_child(rail)
+	var rung_bm: BoxMesh = _get_box_mesh(Vector3(0.46, 0.045, 0.045))
 	for ri: int in range(6):
 		var rung := MeshInstance3D.new()
-		var rgm := BoxMesh.new()
-		rgm.size = Vector3(0.46, 0.045, 0.045)
-		rung.mesh = rgm
+		rung.mesh = rung_bm
 		rung.position = Vector3(0.0, 0.38 + float(ri) * ((deck_y - 0.55) / 5.0), 1.49)
-		rung.material_override = wood_mat
+		_assign_tinted_mesh_material(rung, wood_mat)
 		add_child(rung)
 
 	_prompt_label = Label3D.new()
@@ -642,50 +726,41 @@ func _build_pit(cs: float) -> void:
 	set_meta(EntityTags.META_HAZARD_RADIUS, cs * 0.65)
 
 	var rim_mat: StandardMaterial3D = _make_wood_mat(Color(0.38, 0.30, 0.22, 1.0))
-	var void_mat := StandardMaterial3D.new()
-	void_mat.albedo_color = Color(0.03, 0.03, 0.035, 1.0)
-	void_mat.roughness = 1.0
-	void_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-
+	var void_mat: StandardMaterial3D = _get_pit_void_mat()
 	var inner_wall_mat: StandardMaterial3D = _make_wood_mat(Color(0.16, 0.13, 0.11, 1.0))
 	var rim_w: float = 0.16
 	var outer: float = cs * 0.94
 	var half_span: float = outer * 0.5 - rim_w * 0.5
 
+	var z_beam_bm: BoxMesh = _get_box_mesh(Vector3(outer, 0.09, rim_w))
 	for side_z: float in [-1.0, 1.0]:
 		var beam := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(outer, 0.09, rim_w)
-		beam.mesh = bm
+		beam.mesh = z_beam_bm
 		beam.position = Vector3(0.0, 0.045, side_z * half_span)
-		beam.material_override = rim_mat
+		_assign_tinted_mesh_material(beam, rim_mat)
 		add_child(beam)
+	var x_beam_bm: BoxMesh = _get_box_mesh(Vector3(rim_w, 0.09, outer - rim_w * 2.0))
 	for side_x: float in [-1.0, 1.0]:
 		var beam := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(rim_w, 0.09, outer - rim_w * 2.0)
-		beam.mesh = bm
+		beam.mesh = x_beam_bm
 		beam.position = Vector3(side_x * half_span, 0.045, 0.0)
-		beam.material_override = rim_mat
+		_assign_tinted_mesh_material(beam, rim_mat)
 		add_child(beam)
 
 	var hole_span: float = outer - rim_w * 2.0
 	var dark_floor := MeshInstance3D.new()
-	var dfm := BoxMesh.new()
-	dfm.size = Vector3(hole_span, 0.02, hole_span)
-	dark_floor.mesh = dfm
+	dark_floor.mesh = _get_box_mesh(Vector3(hole_span, 0.02, hole_span))
 	dark_floor.position = Vector3(0.0, 0.015, 0.0)
 	dark_floor.material_override = void_mat
 	add_child(dark_floor)
 
 	# Paredes internas bajas sobre la ilusión oscura para dar lectura de profundidad -2 m
+	var iw_bm: BoxMesh = _get_box_mesh(Vector3(hole_span, 0.05, 0.06))
 	for side_z: float in [-1.0, 1.0]:
 		var iw := MeshInstance3D.new()
-		var iwm := BoxMesh.new()
-		iwm.size = Vector3(hole_span, 0.05, 0.06)
-		iw.mesh = iwm
+		iw.mesh = iw_bm
 		iw.position = Vector3(0.0, 0.035, side_z * (hole_span * 0.5 - 0.03))
-		iw.material_override = inner_wall_mat
+		_assign_tinted_mesh_material(iw, inner_wall_mat)
 		add_child(iw)
 
 	# Tablones de colmatado visibles cuando el foso alcanza las 8 caídas
@@ -694,14 +769,13 @@ func _build_pit(cs: float) -> void:
 	_pit_exhausted_mesh.visible = pit_exhausted
 	add_child(_pit_exhausted_mesh)
 	var fill_mat: StandardMaterial3D = _make_wood_mat(Color(0.32, 0.28, 0.24, 1.0))
+	var plank_bm: BoxMesh = _get_box_mesh(Vector3(hole_span + 0.08, 0.06, 0.24))
 	for pz: float in [-0.42, 0.0, 0.42]:
 		var plank := MeshInstance3D.new()
-		var pbm := BoxMesh.new()
-		pbm.size = Vector3(hole_span + 0.08, 0.06, 0.24)
-		plank.mesh = pbm
+		plank.mesh = plank_bm
 		plank.position = Vector3(0.0, 0.055, pz)
 		plank.rotation_degrees = Vector3(0.0, pz * 14.0, 0.0)
-		plank.material_override = fill_mat
+		_assign_tinted_mesh_material(plank, fill_mat)
 		_pit_exhausted_mesh.add_child(plank)
 
 
@@ -712,47 +786,22 @@ func _build_fire_trap(cs: float) -> void:
 	set_meta(EntityTags.META_HAZARD_RADIUS, aoe_r)
 
 	var iron_mat: StandardMaterial3D = _make_metal_mat(Color(0.22, 0.20, 0.20, 1.0), 0.78, 0.52)
-	var ember_mat := StandardMaterial3D.new()
-	ember_mat.albedo_color = Color(0.95, 0.34, 0.08, 1.0)
-	ember_mat.emission_enabled = true
-	ember_mat.emission = Color(1.0, 0.38, 0.08, 1.0)
-	ember_mat.emission_energy_multiplier = 2.0
-
-	var flame_mat := StandardMaterial3D.new()
-	flame_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	flame_mat.albedo_color = Color(1.0, 0.56, 0.12, 0.78)
-	flame_mat.emission_enabled = true
-	flame_mat.emission = Color(1.0, 0.48, 0.10, 1.0)
-	flame_mat.emission_energy_multiplier = 2.4
+	var ember_mat: StandardMaterial3D = _get_fire_ember_mat()
+	var flame_mat: StandardMaterial3D = _get_fire_flame_mat()
 
 	var ring := MeshInstance3D.new()
-	var rm := CylinderMesh.new()
-	rm.top_radius = cs * 0.36
-	rm.bottom_radius = cs * 0.42
-	rm.height = 0.14
-	rm.radial_segments = 12
-	ring.mesh = rm
+	ring.mesh = _get_cylinder_mesh(cs * 0.36, cs * 0.42, 0.14, 12)
 	ring.position = Vector3(0.0, 0.07, 0.0)
-	ring.material_override = iron_mat
+	_assign_tinted_mesh_material(ring, iron_mat)
 	add_child(ring)
 
 	var ember_bed := MeshInstance3D.new()
-	var em := CylinderMesh.new()
-	em.top_radius = cs * 0.31
-	em.bottom_radius = cs * 0.31
-	em.height = 0.06
-	em.radial_segments = 12
-	ember_bed.mesh = em
+	ember_bed.mesh = _get_cylinder_mesh(cs * 0.31, cs * 0.31, 0.06, 12)
 	ember_bed.position = Vector3(0.0, 0.13, 0.0)
 	ember_bed.material_override = ember_mat
 	add_child(ember_bed)
 
-	var flame_mesh := CylinderMesh.new()
-	flame_mesh.top_radius = 0.02
-	flame_mesh.bottom_radius = 0.14
-	flame_mesh.height = 0.34
-	flame_mesh.radial_segments = 6
-
+	var flame_mesh: CylinderMesh = _get_cylinder_mesh(0.02, 0.14, 0.34, 6)
 	var offsets: Array[Vector3] = [
 		Vector3(0.0, 0.28, 0.0),
 		Vector3(-0.24, 0.24, -0.18),
@@ -776,19 +825,12 @@ func _build_spikes(cs: float) -> void:
 	var spike_mat: StandardMaterial3D = _make_metal_mat(Color(0.58, 0.60, 0.62, 1.0), 0.80, 0.36)
 
 	var base_plate := MeshInstance3D.new()
-	var pm := BoxMesh.new()
-	pm.size = Vector3(cs * 0.90, 0.08, cs * 0.90)
-	base_plate.mesh = pm
+	base_plate.mesh = _get_box_mesh(Vector3(cs * 0.90, 0.08, cs * 0.90))
 	base_plate.position = Vector3(0.0, 0.04, 0.0)
-	base_plate.material_override = base_mat
+	_assign_tinted_mesh_material(base_plate, base_mat)
 	add_child(base_plate)
 
-	var spike_mesh := CylinderMesh.new()
-	spike_mesh.top_radius = 0.012
-	spike_mesh.bottom_radius = 0.050
-	spike_mesh.height = 0.38
-	spike_mesh.radial_segments = 6
-
+	var spike_mesh: CylinderMesh = _get_cylinder_mesh(0.012, 0.050, 0.38, 6)
 	var span: float = cs * 0.28
 	var offsets: Array[float] = [-span, 0.0, span]
 	for ox: float in offsets:
@@ -797,6 +839,6 @@ func _build_spikes(cs: float) -> void:
 			sp.mesh = spike_mesh
 			sp.position = Vector3(ox, 0.22, oz)
 			sp.rotation_degrees = Vector3(12.0 if oz < 0.0 else -12.0, 0.0, 10.0 if ox > 0.0 else -10.0)
-			sp.material_override = spike_mat
+			_assign_tinted_mesh_material(sp, spike_mat)
 			add_child(sp)
 
