@@ -1132,7 +1132,8 @@ func _test_phase_b_movable_base_stash_chest() -> void:
 	assert_true(base_svc.grid.structures.has(chest_sid), "chest remains placed after blocked pickup")
 
 	# Vaciar baúl y recoger manteniendo [X] 1.0 s
-	comm.base_stash.grid.clear()
+	for iid_var: Variant in comm.base_stash.grid.items.keys().duplicate():
+		comm.base_stash.grid.remove_item(iid_var as StringName, tmpls)
 	var hold_start: Dictionary = build_ctrl.try_repair_or_demolish(false, true)
 	assert_true(bool(hold_start.get("holding", false)), "starts 1.0s [X] hold once stash is empty and space is free")
 	var step_done: Dictionary = build_ctrl.step_demolish_hold(BaseBuildController.DEMOLISH_HOLD_DURATION + 0.05, true)
