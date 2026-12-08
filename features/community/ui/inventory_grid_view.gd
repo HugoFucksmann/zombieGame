@@ -183,13 +183,16 @@ func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
 	elif src == InventoryItemVisuals.SRC_BACKPACK or src == InventoryItemVisuals.SRC_STASH:
 		var item_id: StringName = StringName(str(d.get("item_id", "")))
 		var tmpl: Resource = templates.get(item_id, null) as Resource
-		var max_stack: int = GameDataCatalog.get_item_max_stack(tmpl)
-		if max_stack > 1:
-			var hover_inst: ItemInstanceLogic = grid_logic.get_item_at(_pos_to_cell(at_position))
-			if hover_inst != null and hover_inst.item_id == item_id and hover_inst.stack_count < max_stack:
-				valid = true
-		if not valid:
-			valid = grid_logic.can_place_at(target_cell, item_sz)
+		if source_kind == InventoryItemVisuals.SRC_STASH and not GameDataCatalog.can_store_item_in_stash(tmpl):
+			valid = false
+		else:
+			var max_stack: int = GameDataCatalog.get_item_max_stack(tmpl)
+			if max_stack > 1:
+				var hover_inst: ItemInstanceLogic = grid_logic.get_item_at(_pos_to_cell(at_position))
+				if hover_inst != null and hover_inst.item_id == item_id and hover_inst.stack_count < max_stack:
+					valid = true
+			if not valid:
+				valid = grid_logic.can_place_at(target_cell, item_sz)
 	elif (src == &"armor_slot" or src == &"ranged_slot" or src == &"mod_socket") and source_kind == InventoryItemVisuals.SRC_BACKPACK:
 		valid = grid_logic.can_place_at(target_cell, item_sz)
 
@@ -296,8 +299,8 @@ func _draw() -> void:
 		elif tmpl is RangedWeaponData:
 			draw_string(font, tile_rect.position + Vector2(5.0, 12.0), "%d" % inst.mag_ammo, HORIZONTAL_ALIGNMENT_LEFT, tile_rect.size.x - 10.0, 10, UiPalette.TEXT_SECONDARY)
 
-		# Código corto discreto solo en munición/mods donde ayuda a distinguir calibres al instante
-		if tmpl is AmmoTypeData or tmpl is WeaponModData:
+		# Código corto discreto en munición, mods o desplegables
+		if tmpl is AmmoTypeData or tmpl is WeaponModData or tmpl is DeployableItemData:
 			var code: String = InventoryItemVisuals.get_short_code(inst.item_id, tmpl)
 			draw_string(font, Vector2(tile_rect.position.x + 5.0, tile_rect.end.y - 4.0), code, HORIZONTAL_ALIGNMENT_LEFT, tile_rect.size.x - 10.0, 8, UiPalette.TEXT_MUTED)
 

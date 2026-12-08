@@ -86,6 +86,12 @@ const MATERIAL_PATHS: Array[String] = [
 	"res://data/items/mat_alloy.tres",
 ]
 
+const BASE_STASH_CHEST_ITEM_ID: StringName = &"base_stash_chest"
+
+const DEPLOYABLE_PATHS: Array[String] = [
+	"res://data/items/base_stash_chest.tres",
+]
+
 const WEAPON_DISPLAY_NAMES: Dictionary = {
 	&"shotgun": "Escopeta",
 	&"sniper": "Rifle Francotirador",
@@ -292,6 +298,22 @@ static func load_material_map() -> Dictionary:
 	return result
 
 
+static func load_deployables() -> Array[DeployableItemData]:
+	var result: Array[DeployableItemData] = []
+	for path: String in DEPLOYABLE_PATHS:
+		var dep := load(path) as DeployableItemData
+		if dep != null:
+			result.append(dep)
+	return result
+
+
+static func load_deployable_map() -> Dictionary:
+	var result: Dictionary = {}
+	for dep: DeployableItemData in load_deployables():
+		result[dep.item_id] = dep
+	return result
+
+
 static func load_base_config() -> BaseConfigData:
 	var cfg := load(BASE_CONFIG_PATH) as BaseConfigData
 	return cfg if cfg != null else BaseConfigData.new()
@@ -314,7 +336,7 @@ static func load_base_piece_map() -> Dictionary:
 
 
 static func load_all_item_templates() -> Dictionary:
-	## Devuelve diccionario unificado item_id -> Resource (armas, equipo, mods, medicinas, munición y materiales).
+	## Devuelve diccionario unificado item_id -> Resource (armas, equipo, mods, medicinas, munición, materiales y desplegables).
 	var result: Dictionary = {}
 	for rw: RangedWeaponData in load_ranged_weapons():
 		result[rw.weapon_id] = rw
@@ -330,6 +352,8 @@ static func load_all_item_templates() -> Dictionary:
 		result[am.item_id] = am
 	for mat: MaterialItemData in load_materials():
 		result[mat.item_id] = mat
+	for dep: DeployableItemData in load_deployables():
+		result[dep.item_id] = dep
 	return result
 
 
@@ -350,6 +374,8 @@ static func get_item_grid_size(template: Resource) -> Vector2i:
 		return (template as AmmoTypeData).grid_size
 	if template is MaterialItemData:
 		return (template as MaterialItemData).grid_size
+	if template is DeployableItemData:
+		return (template as DeployableItemData).grid_size
 	return Vector2i.ONE
 
 
@@ -360,7 +386,27 @@ static func get_item_max_stack(template: Resource) -> int:
 		return maxi(1, (template as AmmoTypeData).max_stack)
 	if template is MaterialItemData:
 		return maxi(1, (template as MaterialItemData).max_stack)
+	if template is DeployableItemData:
+		return maxi(1, (template as DeployableItemData).max_stack)
 	return 1
+
+
+static func is_item_droppable(template: Resource) -> bool:
+	if template is DeployableItemData:
+		return (template as DeployableItemData).can_drop
+	return true
+
+
+static func is_item_sellable(template: Resource) -> bool:
+	if template is DeployableItemData:
+		return (template as DeployableItemData).can_sell
+	return true
+
+
+static func can_store_item_in_stash(template: Resource) -> bool:
+	if template is DeployableItemData:
+		return (template as DeployableItemData).can_store_in_stash
+	return true
 
 
 static func get_item_display_name(item_id: StringName, templates: Dictionary = {}) -> String:

@@ -14,7 +14,13 @@ func _init(p_columns: int = STASH_COLUMNS, p_rows: int = STASH_ROWS) -> void:
 	grid = GridInventoryLogic.new(p_columns, p_rows, p_rows)
 
 
+func is_empty() -> bool:
+	return grid == null or grid.items.is_empty()
+
+
 func add_item(inst: ItemInstanceLogic, templates: Dictionary, preferred_pos: Vector2i = Vector2i(-1, -1)) -> bool:
+	if inst != null and not GameDataCatalog.can_store_item_in_stash(inst.get_template(templates)):
+		return false
 	return grid.add_item(inst, templates, preferred_pos)
 
 
@@ -27,6 +33,8 @@ func deposit_from_character(
 		return false
 	var inst: ItemInstanceLogic = char_inv.backpack.items.get(instance_id, null) as ItemInstanceLogic
 	if inst == null:
+		return false
+	if not GameDataCatalog.can_store_item_in_stash(inst.get_template(char_inv.templates)):
 		return false
 	var prev_pos: Vector2i = inst.grid_pos
 	var removed: ItemInstanceLogic = char_inv.backpack.remove_item(instance_id, char_inv.templates)

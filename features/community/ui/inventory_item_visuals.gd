@@ -30,6 +30,8 @@ static func get_category_color(template: Resource) -> Color:
 		return Color(0.82, 0.66, 0.32, 1.0)
 	if template is MaterialItemData:
 		return Color(0.68, 0.56, 0.42, 1.0)
+	if template is DeployableItemData:
+		return Color(0.86, 0.62, 0.28, 1.0)
 	return Color(0.70, 0.70, 0.70, 1.0)
 
 
@@ -77,6 +79,8 @@ static func get_short_code(item_id: StringName, template: Resource) -> String:
 			return "LÁSER"
 		&"mat_scrap":
 			return "CHAT."
+		&"base_stash_chest":
+			return "COFRE"
 	if template is EquipmentData:
 		var eq := template as EquipmentData
 		return EquipmentData.get_slot_label(eq.slot).left(4).to_upper()
@@ -224,6 +228,19 @@ static func draw_item_graphic(canvas: Control, rect: Rect2, item_id: StringName,
 		canvas.draw_rect(plate, accent, false, 1.8)
 		canvas.draw_line(plate.position + Vector2(3.0, 3.0), plate.end - Vector2(3.0, 3.0), accent, 1.6)
 		canvas.draw_circle(c, s * 0.24, accent)
+		return
+
+	# 7. Estructuras portátiles desplegables
+	if template is DeployableItemData:
+		var chest_w: float = rect.size.x * 0.72
+		var chest_h: float = rect.size.y * 0.54
+		var chest_r := Rect2(c - Vector2(chest_w * 0.5, chest_h * 0.5), Vector2(chest_w, chest_h))
+		canvas.draw_rect(chest_r, Color(accent.r, accent.g, accent.b, 0.28), true)
+		canvas.draw_rect(chest_r, accent, false, 2.0)
+		var lid_y: float = chest_r.position.y + chest_h * 0.36
+		canvas.draw_line(Vector2(chest_r.position.x, lid_y), Vector2(chest_r.end.x, lid_y), accent, 1.8)
+		var lock_r := Rect2(Vector2(c.x - 4.0, lid_y - 3.5), Vector2(8.0, 8.0))
+		canvas.draw_rect(lock_r, accent, true)
 
 
 static func build_item_tooltip(inst: ItemInstanceLogic, templates: Dictionary) -> String:
@@ -297,6 +314,12 @@ static func build_item_tooltip(inst: ItemInstanceLogic, templates: Dictionary) -
 	elif tmpl is MaterialItemData:
 		var mat := tmpl as MaterialItemData
 		lines.append("Material (%d/%d) · %s" % [inst.stack_count, mat.max_stack, mat.description])
+	elif tmpl is DeployableItemData:
+		var dep := tmpl as DeployableItemData
+		lines.append("Estructura portátil · Colocar desde [B] -> [9]")
+		lines.append(dep.description)
+		if not dep.can_drop or not dep.can_sell or not dep.can_store_in_stash:
+			lines.append("Protegido: no se puede tirar, vender ni guardar en el baúl")
 
 	return "\n".join(lines)
 

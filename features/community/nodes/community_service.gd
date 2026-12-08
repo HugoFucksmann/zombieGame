@@ -8,6 +8,7 @@ extends Node
 ## - Mantiene la frontera pública por métodos y señales de EventBus.
 
 signal roster_changed()
+signal base_zone_changed(placed: bool, base_pos: Vector3)
 
 const MAX_SWITCH_DISTANCE: float = 25.0
 const BASE_ZONE_RADIUS: float = 22.0
@@ -17,6 +18,7 @@ const BASE_REST_HEAL_AMOUNT: float = 2.0
 var roster: CommunityRosterLogic = CommunityRosterLogic.new()
 var base_stash: BaseStashLogic = BaseStashLogic.new()
 var id_gen: IdGenerator = IdGenerator.new()
+var base_placed: bool = true
 var base_position: Vector3 = Vector3.ZERO
 
 var inventories: Dictionary = {} # char_id -> CharacterInventoryLogic
@@ -138,9 +140,108 @@ func get_available_supply(item_id: StringName, char_id: StringName = &"", includ
 
 
 func is_player_in_base() -> bool:
+	if not base_placed:
+		return false
 	if _player_node == null:
 		return true
 	return SimLod.flat_distance_sq(_player_node.global_position, base_position) <= BASE_ZONE_RADIUS * BASE_ZONE_RADIUS
+
+
+func set_base_zone(placed: bool, pos: Vector3 = Vector3.ZERO, emit_change: bool = true) -> void:
+	var target_pos: Vector3 = pos if placed else Vector3.ZERO
+	var changed: bool = (base_placed != placed) or (placed and base_position.distance_squared_to(target_pos) > 0.0001)
+	base_placed = placed
+	base_position = target_pos
+	if emit_change and changed:
+		base_zone_changed.emit(base_placed, base_position)
+		roster_changed.emit()
+
+
+func has_stash_chest_in_inventory(char_id: StringName = &"") -> bool:
+	var target_cid: StringName = char_id if char_id != &"" else roster.active_char_id
+	var inv: CharacterInventoryLogic = get_inventory(target_cid)
+	if inv == null:
+		return false
+	return inv.backpack.get_total_count(GameDataCatalog.BASE_STASH_CHEST_ITEM_ID) > 0
+
+
+func find_stash_chest_owner_id(preferred_char_id: StringName = &"") -> StringName:
+	var pref: StringName = preferred_char_id if preferred_char_id != &"" else roster.active_char_id
+	if pref != &"" and roster.is_alive(pref) and has_stash_chest_in_inventory(pref):
+		return pref
+	for cid: StringName in roster.get_alive_ids():
+		if has_stash_chest_in_inventory(cid):
+			return cid
+	return &""
+
+
+func grant_stash_chest_to_character(char_id: StringName = &"") -> bool:
+	var target_cid: StringName = char_id if char_id != &"" else roster.active_char_id
+	if target_cid == &"" or not roster.is_alive(target_cid):
+		return false
+	if has_stash_chest_in_inventory(target_cid):
+		return true
+	if base_placed or find_stash_chest_owner_id() != &"":
+		return false
+	var inv: CharacterInventoryLogic = get_inventory(target_cid)
+	if inv == null:
+		return false
+	if inv.add_item_to_backpack(GameDataCatalog.BASE_STASH_CHEST_ITEM_ID, 1) <= 0:
+		return false
+	_publish_inventory(target_cid, inv)
+	return true
+
+
+func can_pickup_stash_chest(char_id: StringName = &"") -> Dictionary:
+	if not base_placed:
+		return {"allowed": false, "reason": "No hay un cofre base colocado"}
+	if base_stash != null and not base_stash.is_empty():
+		return {"allowed": false, "reason": "Vaciá el baúl antes de recoger el cofre"}
+	var target_cid: StringName = char_id if char_id != &"" else roster.active_char_id
+	if target_cid == &"" or not roster.is_alive(target_cid):
+		return {"allowed": false, "reason": "Superviviente no disponible"}
+	var inv: CharacterInventoryLogic = get_inventory(target_cid)
+	if inv == null:
+		return {"allowed": false, "reason": "Superviviente sin inventario"}
+	if find_stash_chest_owner_id() != &"":
+		return {"allowed": false, "reason": "Ya llevás un cofre base en el inventario"}
+	var chest_tmpl: Resource = _item_templates.get(GameDataCatalog.BASE_STASH_CHEST_ITEM_ID, null) as Resource
+	var chest_size: Vector2i = GameDataCatalog.get_item_grid_size(chest_tmpl)
+	if inv.backpack.find_first_fit(chest_size).x < 0:
+		return {"allowed": false, "reason": "Necesitás espacio libre (%d×%d) en la mochila" % [chest_size.x, chest_size.y]}
+	return {"allowed": true, "reason": ""}
+
+
+func pickup_stash_chest_to_inventory(char_id: StringName = &"", notify: bool = true) -> Dictionary:
+	var chk: Dictionary = can_pickup_stash_chest(char_id)
+	if not bool(chk["allowed"]):
+		if notify and str(chk["reason"]) != "":
+			EventBus.system_notification.emit(str(chk["reason"]))
+		return {"ok": false, "reason": str(chk["reason"])}
+
+	var target_cid: StringName = char_id if char_id != &"" else roster.active_char_id
+	var inv: CharacterInventoryLogic = get_inventory(target_cid)
+	if inv == null or inv.add_item_to_backpack(GameDataCatalog.BASE_STASH_CHEST_ITEM_ID, 1) <= 0:
+		return {"ok": false, "reason": "No entró el cofre en la mochila"}
+
+	set_base_zone(false, Vector3.ZERO, true)
+	_publish_inventory(target_cid, inv)
+	return {"ok": true, "reason": ""}
+
+
+func consume_stash_chest_from_inventory(char_id: StringName = &"", world_pos: Vector3 = Vector3.ZERO) -> bool:
+	var target_cid: StringName = char_id if char_id != &"" else roster.active_char_id
+	if target_cid == &"" or not roster.is_alive(target_cid):
+		return false
+	var inv: CharacterInventoryLogic = get_inventory(target_cid)
+	if inv == null or inv.backpack.get_total_count(GameDataCatalog.BASE_STASH_CHEST_ITEM_ID) <= 0:
+		return false
+	var consumed: int = inv.backpack.consume_item_quantity(GameDataCatalog.BASE_STASH_CHEST_ITEM_ID, 1, _item_templates)
+	if consumed <= 0:
+		return false
+	set_base_zone(true, world_pos, true)
+	_publish_inventory(target_cid, inv)
+	return true
 
 
 func can_switch_to(target_char_id: StringName) -> Dictionary:
@@ -340,6 +441,12 @@ func deposit_item_to_stash(char_id: StringName, instance_id: StringName, preferr
 	if not is_player_in_base():
 		EventBus.system_notification.emit("Volvé al campamento base para usar el baúl")
 		return false
+	var pre_inv: CharacterInventoryLogic = get_inventory(char_id)
+	if pre_inv != null:
+		var pre_inst: ItemInstanceLogic = pre_inv.backpack.items.get(instance_id, null) as ItemInstanceLogic
+		if pre_inst != null and not GameDataCatalog.can_store_item_in_stash(pre_inst.get_template(_item_templates)):
+			EventBus.system_notification.emit("Este ítem no se puede guardar dentro del baúl")
+			return false
 	return _run_inventory_action(char_id, func(inv: CharacterInventoryLogic) -> bool:
 		return base_stash.deposit_from_character(inv, instance_id, preferred_pos),
 		"El baúl no tiene espacio libre en esa posición")
@@ -368,17 +475,42 @@ func kill_member_permanently(char_id: StringName) -> void:
 	var res: Dictionary = roster.mark_dead_permanently(char_id)
 	if not res["died"]:
 		return
+
+	var rescued_chest: ItemInstanceLogic = null
+	var dead_inv: CharacterInventoryLogic = get_inventory(char_id)
+	if dead_inv != null:
+		var chest_inst: ItemInstanceLogic = dead_inv.backpack.find_first_instance_by_id(GameDataCatalog.BASE_STASH_CHEST_ITEM_ID)
+		if chest_inst != null:
+			rescued_chest = dead_inv.backpack.remove_item(chest_inst.instance_id, _item_templates)
+
 	inventories.erase(char_id)
 	_stats_cache.erase(char_id)
 	_squad.erase_member(char_id)
 	EventBus.character_died_permanently.emit(char_id, roster.community_id)
 
 	var new_active: StringName = res["new_active"]
+	if rescued_chest != null and roster.get_alive_count() > 0:
+		var transferred_to: StringName = _transfer_rescued_stash_chest(rescued_chest, new_active)
+		if transferred_to != &"":
+			var receiver_name: String = str(roster.members.get(transferred_to, {}).get("name", String(transferred_to)))
+			EventBus.system_notification.emit("Cofre Base transferido a %s" % receiver_name)
+			if transferred_to != new_active:
+				var receiver_inv: CharacterInventoryLogic = get_inventory(transferred_to)
+				var receiver_rec: Dictionary = roster.members.get(transferred_to, {})
+				if receiver_inv != null:
+					EventBus.character_loadout_updated.emit(
+						transferred_to, CommunitySupplyLogic.build_loadout_snapshot(receiver_inv, receiver_rec)
+					)
+		else:
+			var fallback_pos: Vector3 = _player_node.global_position if _player_node != null else base_position
+			set_base_zone(true, fallback_pos, true)
+
 	if new_active != &"" and new_active != char_id:
 		if _player_node != null:
-			_player_node.global_position = _squad.get_node_position(
-				new_active, base_position + Vector3(0.0, 0.1, 0.0)
+			var respawn_fallback: Vector3 = (
+				base_position + Vector3(0.0, 0.1, 0.0) if base_placed else _player_node.global_position
 			)
+			_player_node.global_position = _squad.get_node_position(new_active, respawn_fallback)
 		_emit_active_character_sync(new_active, char_id)
 
 	if roster.get_alive_count() > 0:
@@ -386,6 +518,22 @@ func kill_member_permanently(char_id: StringName) -> void:
 	_sync_companions_3d()
 	EventBus.expedition_squad_changed.emit(roster.community_id, roster.active_char_id, roster.companion_ids)
 	roster_changed.emit()
+
+
+func _transfer_rescued_stash_chest(chest_inst: ItemInstanceLogic, preferred_char_id: StringName) -> StringName:
+	if chest_inst == null:
+		return &""
+	var candidates: Array[StringName] = []
+	if preferred_char_id != &"" and roster.is_alive(preferred_char_id):
+		candidates.append(preferred_char_id)
+	for alive_id: StringName in roster.get_alive_ids():
+		if not candidates.has(alive_id):
+			candidates.append(alive_id)
+	for cand_id: StringName in candidates:
+		var cand_inv: CharacterInventoryLogic = get_inventory(cand_id)
+		if cand_inv != null and cand_inv.backpack.add_item(chest_inst, _item_templates):
+			return cand_id
+	return &""
 
 
 func _sync_companions_3d(swapped_prev_id: StringName = &"", swapped_prev_pos: Vector3 = Vector3.ZERO) -> void:
@@ -492,7 +640,7 @@ func _emit_supply_counts(char_id: StringName, item_id: StringName) -> void:
 
 func export_state() -> Dictionary:
 	var out: Dictionary = CommunitySaveLogic.export_core_state(
-		id_gen, base_position, roster, base_stash, inventories
+		id_gen, base_position, roster, base_stash, inventories, base_placed
 	)
 	out.merge(_squad.export_states(), true)
 	return out
@@ -510,6 +658,9 @@ func _on_world_state_reset() -> void:
 	id_gen.reset()
 	roster = CommunityRosterLogic.new()
 	base_stash = BaseStashLogic.new()
+	base_placed = true
+	base_position = Vector3.ZERO
+	base_zone_changed.emit(base_placed, base_position)
 
 
 func import_state(data: Dictionary) -> void:
@@ -518,6 +669,7 @@ func import_state(data: Dictionary) -> void:
 	var loaded: Dictionary = CommunitySaveLogic.import_core_state(
 		data, id_gen, _item_templates
 	)
+	base_placed = bool(loaded.get("base_placed", true))
 	base_position = loaded["base_position"]
 	roster = loaded["roster"]
 	base_stash = loaded["base_stash"]
@@ -538,6 +690,7 @@ func import_state(data: Dictionary) -> void:
 	_sync_companions_3d()
 	_squad.import_states(data)
 
+	base_zone_changed.emit(base_placed, base_position)
 	EventBus.expedition_squad_changed.emit(roster.community_id, roster.active_char_id, roster.companion_ids)
 	roster_changed.emit()
 

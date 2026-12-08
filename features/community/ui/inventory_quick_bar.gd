@@ -162,7 +162,7 @@ func refresh_instance(
 			medicine_use_requested.emit(char_id, inst.instance_id)
 		)
 
-	if in_base and show_stash_mode:
+	if in_base and show_stash_mode and GameDataCatalog.can_store_item_in_stash(tmpl):
 		_add_quick_icon_btn(&"slot_stash", "Depositar en baúl", false, func() -> void:
 			stash_deposit_requested.emit(char_id, inst.instance_id, InventoryItemVisuals.NO_CELL)
 		)

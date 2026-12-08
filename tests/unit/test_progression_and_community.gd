@@ -18,6 +18,7 @@ func run() -> void:
 	_test_community_supply_and_save_logic()
 	_test_inventory_submodules_armor_weapons_and_serialization()
 	_test_progression_and_community_edge_cases()
+	_test_phase_a_movable_stash_chest_and_base_zone()
 
 
 func _test_stat_roller_excludes_damage_reduction() -> void:
@@ -1261,6 +1262,130 @@ func _test_progression_and_community_edge_cases() -> void:
 	assert_eq(eq_clamp_armor.compute_target_rows(), 7, "InventoryArmorLogic computes 4 + 3 = 7 target rows")
 
 
+func _test_phase_a_movable_stash_chest_and_base_zone() -> void:
+	# 1) Catálogo y reglas de protección del ítem Cofre Base (2x3)
+	var templates: Dictionary = GameDataCatalog.load_all_item_templates()
+	var chest_tmpl: DeployableItemData = templates.get(GameDataCatalog.BASE_STASH_CHEST_ITEM_ID, null) as DeployableItemData
+	assert_true(chest_tmpl != null, "catalog loads base_stash_chest DeployableItemData")
+	assert_eq(GameDataCatalog.get_item_grid_size(chest_tmpl), Vector2i(2, 3), "base_stash_chest occupies 2x3 grid cells")
+	assert_eq(GameDataCatalog.get_item_max_stack(chest_tmpl), 1, "base_stash_chest has max_stack 1")
+	assert_false(GameDataCatalog.is_item_droppable(chest_tmpl), "base_stash_chest cannot be dropped")
+	assert_false(GameDataCatalog.is_item_sellable(chest_tmpl), "base_stash_chest cannot be sold")
+	assert_false(GameDataCatalog.can_store_item_in_stash(chest_tmpl), "base_stash_chest cannot be stored inside stash")
 
+	# 2) BaseStashLogic bloquea guardar el cofre dentro del baúl y expone is_empty()
+	var id_gen := IdGenerator.new()
+	var stash := BaseStashLogic.new()
+	assert_true(stash.is_empty(), "new BaseStashLogic starts empty")
+	var inv := CharacterInventoryLogic.new(&"c_chest_guard", templates, id_gen, false)
+	assert_eq(inv.add_item_to_backpack(GameDataCatalog.BASE_STASH_CHEST_ITEM_ID, 1), 1, "adds chest to backpack")
+	var chest_inst: ItemInstanceLogic = inv.backpack.find_first_instance_by_id(GameDataCatalog.BASE_STASH_CHEST_ITEM_ID)
+	assert_true(chest_inst != null, "finds chest instance in backpack")
+	assert_false(stash.deposit_from_character(inv, chest_inst.instance_id), "blocks depositing chest inside stash")
+	assert_false(stash.add_item(ItemInstanceLogic.new(id_gen.next_id(&"itm"), GameDataCatalog.BASE_STASH_CHEST_ITEM_ID, 1), templates), "blocks direct add_item of chest into stash")
+	assert_true(inv.backpack.items.has(chest_inst.instance_id), "chest stays in backpack after blocked deposit")
+	assert_true(stash.is_empty(), "stash remains empty after blocked deposit")
 
+	# 3) CommunitySaveLogic mantiene compatibilidad hacia atrás (default base_placed = true) y persiste false
+	var roster := CommunityRosterLogic.new()
+	var stats: Dictionary = StatUpgradeLogic.roll_all_stats()
+	roster.recruit_member(&"c_s0", "Mara", &"survivor_01", stats, Color.WHITE)
+	var saved_unplaced: Dictionary = CommunitySaveLogic.export_core_state(
+		id_gen, Vector3.ZERO, roster, stash, {&"c_s0": inv}, false
+	)
+	var restored_unplaced: Dictionary = CommunitySaveLogic.import_core_state(saved_unplaced, IdGenerator.new(), templates)
+	assert_false(bool(restored_unplaced["base_placed"]), "restores base_placed = false when saved unplaced")
 
+	var legacy_dict: Dictionary = saved_unplaced.duplicate()
+	legacy_dict.erase("base_placed")
+	var restored_legacy: Dictionary = CommunitySaveLogic.import_core_state(legacy_dict, IdGenerator.new(), templates)
+	assert_true(bool(restored_legacy["base_placed"]), "defaults base_placed = true on legacy saves missing field")
+
+	# 4) CommunityService: zona dinámica, recoger con validación (vacío + 2x3), colocar y rescate por muerte
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var root := Node3D.new()
+	if tree != null and tree.root != null:
+		tree.root.add_child(root)
+
+	var comm := CommunityService.new()
+	var player := Node3D.new()
+	root.add_child(comm)
+	root.add_child(player)
+	comm.bind_player_node(player)
+
+	assert_true(comm.base_placed, "CommunityService defaults base_placed = true for backward compatibility")
+	var zone_events: Array[Dictionary] = []
+	comm.base_zone_changed.connect(func(placed: bool, bpos: Vector3) -> void:
+		zone_events.append({"placed": placed, "pos": bpos})
+	)
+
+	var c0: StringName = comm.recruit_survivor("Lia", &"survivor_01", stats, Color.WHITE)
+	var c1: StringName = comm.recruit_survivor("Nico", &"survivor_02", stats, Color.WHITE)
+	assert_true(c0 != &"" and c1 != &"", "recruits two survivors for chest tests")
+
+	comm.set_base_zone(false, Vector3.ZERO)
+	assert_false(comm.base_placed, "set_base_zone(false) clears base_placed")
+	assert_false(comm.is_player_in_base(), "is_player_in_base is false when base is not placed")
+	assert_true(comm.grant_stash_chest_to_character(c0), "grants unique chest to active survivor at new game")
+	assert_true(comm.has_stash_chest_in_inventory(c0), "active survivor carries granted chest")
+	assert_false(comm.grant_stash_chest_to_character(c1), "blocks granting duplicate chest to second survivor")
+
+	var chest_pos := Vector3(35.0, 0.0, -18.0)
+	player.global_position = chest_pos + Vector3(1.5, 0.0, 0.0)
+	assert_true(comm.consume_stash_chest_from_inventory(c0, chest_pos), "consumes chest from backpack on placement")
+	assert_false(comm.has_stash_chest_in_inventory(c0), "removes chest item from backpack once placed")
+	assert_true(comm.base_placed, "base_placed becomes true when chest is placed")
+	assert_eq(comm.base_position, chest_pos, "base_position moves to placed chest position")
+	assert_true(comm.is_player_in_base(), "player near new chest position is inside base zone")
+
+	player.global_position = chest_pos + Vector3(30.0, 0.0, 0.0)
+	assert_false(comm.is_player_in_base(), "player > 22m from dynamic base_position is outside base zone")
+	player.global_position = chest_pos
+
+	# Bloqueo si el baúl tiene ítems
+	comm.base_stash.grid.add_stackable(&"mat_scrap", 5, comm.get_item_templates(), comm.id_gen)
+	var chk_non_empty: Dictionary = comm.can_pickup_stash_chest(c0)
+	assert_false(bool(chk_non_empty["allowed"]), "blocks picking up chest while stash contains items")
+	var pickup_non_empty: Dictionary = comm.pickup_stash_chest_to_inventory(c0, false)
+	assert_false(bool(pickup_non_empty["ok"]), "pickup returns ok = false when stash is not empty")
+
+	# Vaciar baúl pero llenar mochila para probar falta de espacio 2x3
+	comm.base_stash.grid.consume_item_quantity(&"mat_scrap", 5, comm.get_item_templates())
+	assert_true(comm.base_stash.is_empty(), "stash is empty after withdrawing scrap")
+	var c0_inv: CharacterInventoryLogic = comm.get_inventory(c0)
+	var filler_ids: Array[StringName] = []
+	for ry: int in c0_inv.backpack.unlocked_rows:
+		for rx: int in c0_inv.backpack.columns:
+			if c0_inv.backpack.can_place_at(Vector2i(rx, ry), Vector2i.ONE):
+				var f_inst := ItemInstanceLogic.new(comm.id_gen.next_id(&"fill"), &"med_bandage", 1)
+				if c0_inv.backpack.add_item(f_inst, comm.get_item_templates(), Vector2i(rx, ry)):
+					filler_ids.append(f_inst.instance_id)
+	var chk_full_bp: Dictionary = comm.can_pickup_stash_chest(c0)
+	assert_false(bool(chk_full_bp["allowed"]), "blocks picking up chest without 2x3 space in backpack")
+
+	# Liberar celdas para que quepa 2x3 y recoger
+	for fid: StringName in filler_ids:
+		c0_inv.backpack.remove_item(fid, comm.get_item_templates())
+	var pickup_ok: Dictionary = comm.pickup_stash_chest_to_inventory(c0, false)
+	assert_true(bool(pickup_ok["ok"]), "picks up empty chest when backpack has 2x3 space")
+	assert_false(comm.base_placed, "deactivates base zone on chest pickup")
+	assert_false(comm.is_player_in_base(), "is_player_in_base is false after chest pickup")
+	assert_true(comm.has_stash_chest_in_inventory(c0), "returns 2x3 chest item to backpack on pickup")
+	assert_true(zone_events.size() >= 3, "emits base_zone_changed transitions cleanly")
+
+	# Roundtrip save/load desde CommunityService manteniendo estado desarmado
+	var exported_comm: Dictionary = comm.export_state()
+	var comm2 := CommunityService.new()
+	root.add_child(comm2)
+	comm2.import_state(exported_comm)
+	assert_false(comm2.base_placed, "CommunityService save/load preserves unplaced base state")
+	assert_true(comm2.has_stash_chest_in_inventory(c0), "CommunityService save/load preserves chest in backpack")
+
+	# Muerte permanente del portador: transfiere el cofre al siguiente superviviente vivo (c1)
+	comm2.kill_member_permanently(c0)
+	assert_eq(comm2.roster.active_char_id, c1, "promotes surviving member on permadeath")
+	assert_true(comm2.has_stash_chest_in_inventory(c1), "rescues unique chest from dead survivor to next active member")
+
+	if tree != null and tree.root != null:
+		tree.root.remove_child(root)
+	root.free()

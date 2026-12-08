@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DeployableItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/deployable_item_data.gd" id="1_dep"]
+
+[resource]
+script = ExtResource("1_dep")
+item_id = &"base_stash_chest"
+display_name = "Cofre Base"
+description = "Contenedor central portátil de la comunidad (2×3). Colocalo desde construcción [B] (ranura 9) para activar la zona de base y el baúl compartido."
+grid_size = Vector2i(2, 3)
+max_stack = 1
+piece_id = &"base_stash_chest"
+can_drop = false
+can_sell = false
+can_store_in_stash = false
