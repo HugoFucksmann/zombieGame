@@ -33,10 +33,11 @@ func _unmount_root(root: Node) -> void:
 
 func _test_catalog_eight_pieces_and_no_ramp() -> void:
 	var pieces: Dictionary = GameDataCatalog.load_base_piece_map()
-	assert_eq(pieces.size(), 8, "Bloque C base catalog has 8 pieces")
+	assert_eq(pieces.size(), 9, "base catalog has 9 pieces including base_stash_chest")
 	assert_false(pieces.has(&"base_ramp"), "base_ramp is completely removed")
-	assert_eq(BaseBuildController.PIECE_ORDER.size(), 8, "BaseBuildController exposes 8 build hotkeys")
+	assert_eq(BaseBuildController.PIECE_ORDER.size(), 9, "BaseBuildController exposes 9 build hotkeys")
 	assert_false(BaseBuildController.PIECE_ORDER.has(&"base_ramp"), "BaseBuildController removes base_ramp")
+	assert_true(BaseBuildController.PIECE_ORDER.has(&"base_stash_chest"), "BaseBuildController includes base_stash_chest in slot 9")
 
 	var high_wall := pieces[&"base_high_wall"] as BasePieceData
 	assert_true(high_wall != null and high_wall.is_edge_piece(), "base_high_wall is an EDGE piece")
@@ -552,7 +553,7 @@ func _test_modular_helpers_and_pit_exhaustion_same_tick() -> void:
 	var hud_snap: Dictionary = BaseBuildHudLogic.build_snapshot(
 		true, 0, 1, 12, 3, BaseBuildController.PIECE_ORDER, grid, {}, {"active": false, "progress": 0.0}
 	)
-	assert_eq((hud_snap["pieces"] as Array).size(), 8, "BaseBuildHudLogic builds all 8 piece entries")
+	assert_eq((hud_snap["pieces"] as Array).size(), 9, "BaseBuildHudLogic builds all 9 piece entries")
 	assert_eq(int(hud_snap["scrap_count"]), 12, "BaseBuildHudLogic preserves scrap count")
 	assert_eq(int(hud_snap["alloy_count"]), 3, "BaseBuildHudLogic preserves alloy count")
 

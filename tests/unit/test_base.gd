@@ -16,6 +16,7 @@ func run() -> void:
 	_test_build_controller_aim_combat_suppression_and_hud()
 	_test_phase3_interact_targeting_and_blueprint_wiring()
 	_test_sandbox_arena_has_no_perimeter_barricade_ring()
+	_test_phase_b_movable_base_stash_chest()
 
 
 func _test_material_and_loot_drops() -> void:
@@ -168,9 +169,9 @@ func _test_base_data_catalog_and_placement_rules() -> void:
 	assert_eq(cfg.advanced_material_item_id, &"mat_alloy", "base config advanced material is mat_alloy")
 
 	var pieces: Dictionary = GameDataCatalog.load_base_piece_map()
-	assert_eq(pieces.size(), 8, "catalog loads all 8 base pieces without ramp")
+	assert_eq(pieces.size(), 9, "catalog loads all 9 base pieces without ramp")
 	assert_false(pieces.has(&"base_ramp"), "catalog removes base_ramp completely")
-	for req_id: StringName in [&"base_half_wall", &"base_wall", &"base_door", &"base_fence", &"base_spikes", &"base_pit", &"base_high_wall", &"base_fire_trap"]:
+	for req_id: StringName in [&"base_half_wall", &"base_wall", &"base_door", &"base_fence", &"base_spikes", &"base_pit", &"base_high_wall", &"base_fire_trap", &"base_stash_chest"]:
 		assert_true(pieces.has(req_id), "catalog loads %s" % String(req_id))
 
 	var half_wall := pieces[&"base_half_wall"] as BasePieceData
@@ -987,6 +988,149 @@ func _test_phase3_interact_targeting_and_blueprint_wiring() -> void:
 		base_svc.grid, &"test_gated_wall", [], 100, build_ctrl.unlocked_blueprints
 	)
 	assert_true(bool(unlocked_aim["can_build"]), "evaluate_aim_hit allows piece after set_unlocked_blueprints")
+
+	if root.get_parent() != null:
+		root.get_parent().remove_child(root)
+	root.free()
+
+
+func _test_phase_b_movable_base_stash_chest() -> void:
+	var pieces: Dictionary = GameDataCatalog.load_base_piece_map()
+	var chest_piece := pieces.get(&"base_stash_chest", null) as BasePieceData
+	assert_true(chest_piece != null, "base_stash_chest BasePieceData loads from catalog")
+	assert_true(chest_piece.is_chest and chest_piece.indestructible and chest_piece.pickup_on_demolish, "chest piece marks chest/indestructible/pickup_on_demolish flags")
+	assert_eq(chest_piece.max_placed_count, 1, "chest piece restricts placement to 1 instance")
+	assert_eq(chest_piece.scrap_cost, 0, "chest piece costs 0 scrap")
+	assert_eq(chest_piece.advanced_cost, 0, "chest piece costs 0 alloy")
+	assert_eq(chest_piece.requires_inventory_item_id, GameDataCatalog.BASE_STASH_CHEST_ITEM_ID, "chest piece requires base_stash_chest item in backpack")
+
+	var root := Node3D.new()
+	root.name = "TestPhaseBChestRoot"
+	root.process_mode = Node.PROCESS_MODE_DISABLED
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		tree.root.add_child(root)
+
+	var comm := CommunityService.new()
+	var base_svc := BaseService.new()
+	var chest_3d := BaseStashChest3D.new()
+	var player := PlayerCombatController.new()
+	var build_ctrl := BaseBuildController.new()
+	root.add_child(comm)
+	root.add_child(base_svc)
+	root.add_child(chest_3d)
+	root.add_child(player)
+	root.add_child(build_ctrl)
+
+	comm.bind_player_node(player)
+	base_svc.bind_player_node(player)
+	build_ctrl.bind_services(base_svc, player)
+
+	var stats: Dictionary = StatUpgradeLogic.roll_all_stats()
+	var cid: StringName = comm.recruit_survivor("Líder", &"survivor_01", stats, Color.WHITE)
+	comm.set_base_zone(false, Vector3.ZERO)
+	chest_3d.set_chest_active(false, Vector3.ZERO)
+
+	build_ctrl.active_actor_id_provider = func() -> StringName: return comm.roster.active_char_id
+	build_ctrl.item_owned_provider = func(item_id: StringName) -> bool:
+		return comm.has_stash_chest_in_inventory(comm.roster.active_char_id) if item_id == GameDataCatalog.BASE_STASH_CHEST_ITEM_ID else true
+	build_ctrl.custom_place_commit_handler = func(piece_id: StringName, world_pos: Vector3, _sid: StringName) -> bool:
+		return piece_id == GameDataCatalog.BASE_STASH_CHEST_ITEM_ID and comm.consume_stash_chest_from_inventory(comm.roster.active_char_id, world_pos)
+	build_ctrl.custom_demolish_validator = func(_sid: StringName, piece_id: StringName) -> Dictionary:
+		if piece_id != GameDataCatalog.BASE_STASH_CHEST_ITEM_ID:
+			return {"ok": false, "reason": "No disponible"}
+		var chk: Dictionary = comm.can_pickup_stash_chest(comm.roster.active_char_id)
+		return {"ok": bool(chk.get("allowed", false)), "reason": str(chk.get("reason", ""))}
+	build_ctrl.custom_demolish_commit_handler = func(_sid: StringName, piece_id: StringName) -> Dictionary:
+		if piece_id != GameDataCatalog.BASE_STASH_CHEST_ITEM_ID:
+			return {"ok": false, "reason": "No disponible"}
+		return comm.pickup_stash_chest_to_inventory(comm.roster.active_char_id, false)
+
+	build_ctrl.set_enabled(true)
+	build_ctrl.select_slot(8)
+	assert_eq(build_ctrl.get_selected_piece_id(), &"base_stash_chest", "slot 9 selects base_stash_chest")
+
+	# Sin el cofre en mochila debe rechazar colocación
+	var aim_missing: Dictionary = BaseBuildController.evaluate_aim_hit(
+		true, Vector3(4.0, 0.0, 4.0), Vector3.UP, null,
+		Vector3(4.0, 2.0, 7.0), Vector3(0.0, -0.5, -1.0).normalized(),
+		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, false
+	)
+	assert_false(bool(aim_missing["can_build"]), "blocks chest placement when player does not carry it")
+
+	# Al otorgar el cofre en mochila, permite colocarlo en una celda libre
+	assert_true(comm.grant_stash_chest_to_character(cid), "grants base_stash_chest to starting character")
+	player.global_position = Vector3(0.0, 0.05, 8.0)
+	var first_pos := Vector3(4.0, 0.0, 4.0)
+	build_ctrl._last_aim_result = BaseBuildController.evaluate_aim_hit(
+		true, first_pos, Vector3.UP, null,
+		Vector3(4.0, 2.0, 7.0), Vector3(0.0, -0.5, -1.0).normalized(),
+		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, true
+	)
+	assert_true(bool(build_ctrl._last_aim_result["can_build"]), "allows chest placement while item is in backpack")
+	var placed_res: Dictionary = build_ctrl.try_place_current()
+	assert_true(bool(placed_res["ok"]), "try_place_current places base_stash_chest")
+	var chest_sid: StringName = (placed_res["record"] as Dictionary)["id"] as StringName
+	assert_false(comm.has_stash_chest_in_inventory(cid), "placing chest consumes item from backpack")
+	assert_true(comm.base_placed, "placing chest activates base_placed")
+	assert_near(comm.base_position.x, first_pos.x, 0.05, "base_position matches placed chest X")
+	assert_near(comm.base_position.z, first_pos.z, 0.05, "base_position matches placed chest Z")
+
+	chest_3d.set_chest_active(true, comm.base_position, chest_sid, 0.0)
+	assert_true(chest_3d.active and chest_3d.visible, "BaseStashChest3D activates on placement")
+	assert_eq(chest_3d.get_meta(EntityTags.META_ENTITY_ID, &""), chest_sid, "BaseStashChest3D links structure_id metadata")
+
+	# Indestructible y límite de 1 instancia
+	var dmg_res: Dictionary = base_svc.damage_structure(chest_sid, 500.0, &"z_att_1")
+	assert_false(bool(dmg_res["valid"]), "chest rejects zombie/combat damage")
+	assert_true(bool(dmg_res.get("indestructible", false)), "chest reports indestructible flag on damage attempt")
+	assert_false(bool(base_svc.grid.can_place(&"base_stash_chest", Vector2i(5, 5), 0)["ok"]), "blocks placing a second chest")
+
+	# Bloqueo al intentar recoger con ítems en el baúl
+	var tmpls: Dictionary = comm.get_item_templates()
+	comm.base_stash.grid.add_stackable(&"mat_scrap", 10, tmpls, comm.id_gen)
+	build_ctrl._last_aim_result = {
+		"has_target": true,
+		"can_build": false,
+		"reason": "",
+		"cell": Vector2i(2, 2),
+		"level": 0,
+		"rot_steps": 0,
+		"world_pos": first_pos,
+		"target_structure_id": chest_sid,
+		"target_record": base_svc.grid.get_structure(chest_sid),
+		"target_debris_id": &"",
+		"target_debris_record": {},
+	}
+	var blocked_pick: Dictionary = build_ctrl.try_repair_or_demolish(false, true)
+	assert_false(bool(blocked_pick.get("ok", true)), "blocks [X] pickup while base_stash is non-empty")
+	assert_true(base_svc.grid.structures.has(chest_sid), "chest remains placed after blocked pickup")
+
+	# Vaciar baúl y recoger manteniendo [X] 1.0 s
+	comm.base_stash.grid.clear()
+	var hold_start: Dictionary = build_ctrl.try_repair_or_demolish(false, true)
+	assert_true(bool(hold_start.get("holding", false)), "starts 1.0s [X] hold once stash is empty and space is free")
+	var step_done: Dictionary = build_ctrl.step_demolish_hold(BaseBuildController.DEMOLISH_HOLD_DURATION + 0.05, true)
+	assert_true(bool(step_done.get("completed", false)), "completes chest pickup hold after 1.0s")
+	assert_true(comm.has_stash_chest_in_inventory(cid), "returns base_stash_chest 2x3 item to backpack")
+	assert_false(base_svc.grid.structures.has(chest_sid), "removes chest structure from BaseGridLogic on pickup")
+	assert_false(comm.base_placed, "deactivates base_placed when chest is picked up")
+
+	chest_3d.set_chest_active(false, Vector3.ZERO)
+	assert_false(chest_3d.active or chest_3d.visible, "BaseStashChest3D hides when chest is picked up")
+
+	# Reubicación en una segunda celda
+	var second_pos := Vector3(-6.0, 0.0, 2.0)
+	build_ctrl._last_aim_result = BaseBuildController.evaluate_aim_hit(
+		true, second_pos, Vector3.UP, null,
+		Vector3(-6.0, 2.0, 5.0), Vector3(0.0, -0.5, -1.0).normalized(),
+		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, true
+	)
+	var relocated_res: Dictionary = build_ctrl.try_place_current()
+	assert_true(bool(relocated_res["ok"]), "places relocated chest in second position")
+	assert_true(comm.base_placed, "reactivated base_placed after relocation")
+	assert_near(comm.base_position.x, second_pos.x, 0.05, "updated base_position X to second cell")
+	assert_near(comm.base_position.z, second_pos.z, 0.05, "updated base_position Z to second cell")
 
 	if root.get_parent() != null:
 		root.get_parent().remove_child(root)

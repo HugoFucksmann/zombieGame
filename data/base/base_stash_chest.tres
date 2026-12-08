@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BasePieceData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/base_piece_data.gd" id="1_bp"]
+
+[resource]
+script = ExtResource("1_bp")
+piece_id = &"base_stash_chest"
+display_name = "Cofre Base"
+description = "Baúl compartido central e indestructible. Define la zona segura del campamento y se recoge en mochila cuando está vacío."
+category = &"utility"
+tier = 1
+placement_slot = 0
+height_m = 0.85
+max_hp = 9999.0
+scrap_cost = 0
+advanced_cost = 0
+blocks_movement = true
+blocks_zombies = true
+allows_vision_and_shot = true
+is_chest = true
+indestructible = true
+max_placed_count = 1
+requires_inventory_item_id = &"base_stash_chest"
+pickup_on_demolish = true

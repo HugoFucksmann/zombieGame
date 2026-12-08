@@ -2,8 +2,8 @@ class_name BaseBuildController
 extends Node
 
 ## Controlador interactivo de modo construcción en 3D:
-## - Gestiona estado activo (`[B]`), selección de pieza (`1..8`), rotación/borde (`[R]`),
-##   colocación (`Click izq.`) y reparación canalizada / rescate de escombros / demolición (`[X]` / `Shift+X`).
+## - Gestiona estado activo (`[B]`), selección de pieza (`1..9`), rotación/borde (`[R]`),
+##   colocación (`Click izq.`) y reparación canalizada / rescate de escombros / demolición o recogida (`[X]` / `Shift+X`).
 ## - Proyecta raycast desde la cámara sobre capas sólidas y Rejas (`1 | 16`), valida
 ##   solapamiento y materiales duales (`mat_scrap` + `mat_alloy`), y actualiza `BaseGhostPreview3D`.
 
@@ -20,6 +20,7 @@ const PIECE_ORDER: Array[StringName] = [
 	&"base_pit",
 	&"base_high_wall",
 	&"base_fire_trap",
+	&"base_stash_chest",
 ]
 const SLOT_ACTIONS: Array[StringName] = [
 	InputActions.WEAPON_SLOT_1,
@@ -30,6 +31,7 @@ const SLOT_ACTIONS: Array[StringName] = [
 	InputActions.WEAPON_SLOT_6,
 	InputActions.WEAPON_SLOT_7,
 	InputActions.WEAPON_SLOT_8,
+	InputActions.WEAPON_SLOT_9,
 ]
 const MAX_AIM_DISTANCE: float = 12.0
 const MIN_AIM_DISTANCE: float = 1.2
@@ -44,6 +46,10 @@ var unlocked_blueprints: Array[StringName] = []
 var active_actor_id_provider: Callable = Callable()
 var scrap_count_provider: Callable = Callable()
 var alloy_count_provider: Callable = Callable()
+var item_owned_provider: Callable = Callable() # func(item_id: StringName) -> bool
+var custom_place_commit_handler: Callable = Callable() # func(piece_id: StringName, world_pos: Vector3, structure_id: StringName) -> bool
+var custom_demolish_validator: Callable = Callable() # func(structure_id: StringName, piece_id: StringName) -> Dictionary
+var custom_demolish_commit_handler: Callable = Callable() # func(structure_id: StringName, piece_id: StringName) -> Dictionary
 
 var _base_service: BaseService
 var _player_node: Node3D
@@ -61,6 +67,7 @@ func _ready() -> void:
 	_bound_events = SignalBinder.bind([
 		[EventBus.supply_counts_changed, _on_supply_counts_changed],
 		[EventBus.character_loadout_updated, _on_character_loadout_updated],
+		[EventBus.character_switched, _on_character_switched],
 		[EventBus.world_state_reset, _on_world_state_reset],
 	])
 
@@ -249,6 +256,8 @@ func refresh_aim() -> Dictionary:
 					hit_collider = res.get("collider", null)
 
 	var selected_id: StringName = get_selected_piece_id()
+	var sel_piece: BasePieceData = _base_service.grid.get_piece(selected_id)
+	var has_req_item: bool = _has_required_item(sel_piece.requires_inventory_item_id if sel_piece != null else &"")
 	var actor_positions: Array[Vector3] = _collect_blocking_actor_positions(selected_id)
 	var hint_rot: int = rot_steps if manual_rot_locked else -1
 
@@ -267,7 +276,8 @@ func refresh_aim() -> Dictionary:
 		MAX_AIM_DISTANCE,
 		hint_rot,
 		get_available_alloy(),
-		manual_rot_locked
+		manual_rot_locked,
+		has_req_item
 	)
 	if not manual_rot_locked and bool(_last_aim_result.get("has_target", false)):
 		rot_steps = int(_last_aim_result.get("rot_steps", rot_steps))
@@ -291,7 +301,8 @@ static func evaluate_aim_hit(
 	max_distance: float = MAX_AIM_DISTANCE,
 	rot_steps_hint: int = -1,
 	available_alloy: int = 0,
-	lock_rotation: bool = false
+	lock_rotation: bool = false,
+	p_has_required_item: bool = true
 ) -> Dictionary:
 	if grid == null:
 		return {"has_target": false}
@@ -371,6 +382,9 @@ static func evaluate_aim_hit(
 	var can_build: bool = bool(check["ok"])
 	var reason: String = str(check["reason"])
 
+	if can_build and piece != null and piece.requires_inventory_item_id != &"" and not p_has_required_item:
+		can_build = false
+		reason = "Necesitás llevar %s en la mochila" % piece.display_name
 	if can_build and BasePlacementRulesLogic.would_overlap_actor(cell, level, piece, actor_positions, grid.base_center, grid.config, 0.45, eff_rot):
 		can_build = false
 		reason = "Bloqueado por un personaje o zombi"
@@ -439,6 +453,12 @@ func try_place_current() -> Dictionary:
 	var level: int = int(_last_aim_result["level"])
 	var eff_rot: int = int(_last_aim_result.get("rot_steps", rot_steps))
 	var piece_id: StringName = get_selected_piece_id()
+	var piece: BasePieceData = _base_service.grid.get_piece(piece_id)
+	if piece != null and piece.requires_inventory_item_id != &"" and not _has_required_item(piece.requires_inventory_item_id):
+		var missing_msg: String = "Necesitás llevar %s en la mochila" % piece.display_name
+		action_feedback.emit(missing_msg, true)
+		refresh_aim()
+		return {"ok": false, "reason": missing_msg}
 	var actor_positions: Array[Vector3] = _collect_blocking_actor_positions(piece_id)
 	var actor_id: StringName = _resolve_actor_id()
 	var res: Dictionary = _base_service.build_structure(
@@ -451,12 +471,23 @@ func try_place_current() -> Dictionary:
 		false,
 		unlocked_blueprints
 	)
-	_refresh_material_cache()
 	if bool(res["ok"]):
-		var piece: BasePieceData = _base_service.grid.get_piece(piece_id)
+		var rec: Dictionary = res.get("record", {}) as Dictionary
+		var sid: StringName = rec.get("id", &"") as StringName
+		if custom_place_commit_handler.is_valid() and piece != null and (piece.requires_inventory_item_id != &"" or piece.is_chest):
+			var world_pos: Vector3 = _base_service.grid.get_structure_world_pos(rec)
+			if not bool(custom_place_commit_handler.call(piece_id, world_pos, sid)):
+				_base_service.demolish_structure(sid, actor_id, false)
+				_refresh_material_cache()
+				var fail_item_msg: String = "No se pudo colocar %s desde la mochila" % piece.display_name
+				action_feedback.emit(fail_item_msg, true)
+				refresh_aim()
+				return {"ok": false, "reason": fail_item_msg}
+		_refresh_material_cache()
 		var pname: String = piece.display_name if piece != null else String(piece_id)
 		action_feedback.emit("%s colocado" % pname, false)
 	else:
+		_refresh_material_cache()
 		action_feedback.emit(str(res.get("reason", "No se pudo construir")), true)
 	refresh_aim()
 	return res
@@ -509,6 +540,15 @@ func try_repair_or_demolish(force_demolish: bool = false, channeled: bool = fals
 		refresh_aim()
 		return rep_res
 
+	var target_rec: Dictionary = _base_service.grid.get_structure(sid)
+	var target_piece: BasePieceData = _base_service.grid.get_piece(target_rec.get("piece_id", &"") as StringName)
+	if target_piece != null and target_piece.pickup_on_demolish and custom_demolish_validator.is_valid():
+		var val_res: Dictionary = custom_demolish_validator.call(sid, target_piece.piece_id) as Dictionary
+		if not bool(val_res.get("ok", val_res.get("allowed", true))):
+			var err_msg: String = str(val_res.get("reason", "No se puede recoger"))
+			action_feedback.emit(err_msg, true)
+			return {"ok": false, "reason": err_msg}
+
 	if channeled:
 		return _start_demolish_hold(sid)
 	return _execute_demolish(sid)
@@ -552,7 +592,8 @@ func build_hud_snapshot() -> Dictionary:
 		_last_aim_result,
 		_get_channel_snapshot(),
 		manual_rot_locked,
-		_get_demolish_hold_snapshot()
+		_get_demolish_hold_snapshot(),
+		_collect_owned_item_states()
 	)
 
 
@@ -579,6 +620,7 @@ func _emit_state_snapshot(force: bool) -> void:
 	var alloy: int = get_available_alloy()
 	var ch_info: Dictionary = _get_channel_snapshot()
 	var dem_hold_info: Dictionary = _get_demolish_hold_snapshot()
+	var owned_items: Dictionary = _collect_owned_item_states()
 	var sig: String = BaseBuildHudLogic.build_signature(
 		active,
 		selected_index,
@@ -589,7 +631,8 @@ func _emit_state_snapshot(force: bool) -> void:
 		_last_aim_result,
 		ch_info,
 		manual_rot_locked,
-		dem_hold_info
+		dem_hold_info,
+		owned_items
 	)
 	if force or sig != _last_snapshot_sig:
 		_last_snapshot_sig = sig
@@ -605,7 +648,8 @@ func _emit_state_snapshot(force: bool) -> void:
 				_last_aim_result,
 				ch_info,
 				manual_rot_locked,
-				dem_hold_info
+				dem_hold_info,
+				owned_items
 			)
 		)
 
@@ -658,6 +702,25 @@ func _reset_demolish_hold_state() -> void:
 
 func _execute_demolish(sid: StringName) -> Dictionary:
 	var actor_id: StringName = _resolve_actor_id()
+	var target_rec: Dictionary = _base_service.grid.get_structure(sid)
+	var target_piece: BasePieceData = _base_service.grid.get_piece(target_rec.get("piece_id", &"") as StringName)
+	if target_piece != null and target_piece.pickup_on_demolish:
+		if custom_demolish_commit_handler.is_valid():
+			var pick_res: Dictionary = custom_demolish_commit_handler.call(sid, target_piece.piece_id) as Dictionary
+			if not bool(pick_res.get("ok", false)):
+				var err_msg: String = str(pick_res.get("reason", "No se pudo recoger"))
+				action_feedback.emit(err_msg, true)
+				refresh_aim()
+				return pick_res
+		var pick_dem_res: Dictionary = _base_service.demolish_structure(sid, actor_id, false)
+		_refresh_material_cache()
+		if bool(pick_dem_res.get("ok", false)):
+			action_feedback.emit("%s recogido en mochila" % target_piece.display_name, false)
+		else:
+			action_feedback.emit("No se pudo recoger", true)
+		refresh_aim()
+		return pick_dem_res
+
 	var dem_res: Dictionary = _base_service.demolish_structure(sid, actor_id, true)
 	_refresh_material_cache()
 	if bool(dem_res["ok"]):
@@ -749,10 +812,37 @@ func _on_supply_counts_changed(_char_id: StringName, item_id: StringName, bp_cou
 		_emit_state_snapshot(true)
 
 
+func _has_required_item(item_id: StringName) -> bool:
+	if item_id == &"" or not item_owned_provider.is_valid():
+		return true
+	return bool(item_owned_provider.call(item_id))
+
+
+func _collect_owned_item_states() -> Dictionary:
+	var out: Dictionary = {}
+	if _base_service == null:
+		return out
+	for pid: StringName in PIECE_ORDER:
+		var piece: BasePieceData = _base_service.grid.get_piece(pid)
+		if piece != null and piece.requires_inventory_item_id != &"":
+			out[piece.requires_inventory_item_id] = _has_required_item(piece.requires_inventory_item_id)
+	return out
+
+
 func _on_character_loadout_updated(_char_id: StringName, _loadout: Dictionary) -> void:
 	_refresh_material_cache()
 	if active:
 		refresh_aim()
+	else:
+		_emit_state_snapshot(true)
+
+
+func _on_character_switched(_new_char_id: StringName, _prev_char_id: StringName) -> void:
+	_refresh_material_cache()
+	if active:
+		refresh_aim()
+	else:
+		_emit_state_snapshot(true)
 
 
 func _on_world_state_reset() -> void:

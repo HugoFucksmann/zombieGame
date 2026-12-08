@@ -33,6 +33,8 @@ static func build_geometry(
 	var lh: float = config_data.level_height_m if config_data != null else 2.0
 	var h: float = piece_data.height_m if piece_data.height_m > 0.0 else lh
 
+	if piece_data.is_chest:
+		return ctx
 	if piece_data.is_door:
 		_build_door(owner_node, structure_id, cs, h, ctx)
 	elif piece_data.is_fence:

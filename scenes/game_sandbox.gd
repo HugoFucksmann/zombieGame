@@ -56,8 +56,8 @@ func _ready() -> void:
 
 	_base_stash_chest = BaseStashChest3D.new()
 	_base_stash_chest.name = "BaseStashChest"
-	_base_stash_chest.position = Vector3(-2.4, 0.0, 2.2)
 	add_child(_base_stash_chest)
+	_base_stash_chest.set_chest_active(false, Vector3.ZERO)
 
 	var vfx_service := CombatVfxService.new()
 	vfx_service.name = "CombatVfxService"
@@ -72,11 +72,13 @@ func _ready() -> void:
 	loot_spawner.name = "SupplyLootSpawner"
 	add_child(loot_spawner)
 
+	_community.set_base_zone(false, Vector3.ZERO, false)
+
 	_zombies = ZombieService.new()
 	_zombies.name = "ZombieService"
 	add_child(_zombies)
-	_zombies.sim.safe_zone_center = _community.base_position
-	_zombies.sim.safe_zone_radius = CommunityService.BASE_ZONE_RADIUS
+	_zombies.sim.safe_zone_center = Vector3.ZERO
+	_zombies.sim.safe_zone_radius = 0.0
 	_zombies.set_hostility_enabled(false)
 	# Zombis visibles al frente para probar rápido común, tanque, ruido y desmembramiento
 	_zombies.spawn_zombie(&"common", Vector3(-2.5, 0.05, -23.5))
@@ -86,7 +88,7 @@ func _ready() -> void:
 
 	_world_chunks = WorldChunkService.new()
 	_world_chunks.name = "WorldChunkService"
-	_world_chunks.base_center = _community.base_position
+	_world_chunks.base_center = Vector3.ZERO
 	_world_chunks.follow_target = _player
 
 	_world_terrain = WorldChunkTerrainService.new()
@@ -110,10 +112,30 @@ func _ready() -> void:
 		return _community.get_available_supply(&"mat_scrap", _community.roster.active_char_id, true) if _community != null else 0
 	_build_controller.alloy_count_provider = func() -> int:
 		return _community.get_available_supply(&"mat_alloy", _community.roster.active_char_id, true) if _community != null else 0
+	_build_controller.item_owned_provider = func(item_id: StringName) -> bool:
+		if _community == null:
+			return false
+		if item_id == GameDataCatalog.BASE_STASH_CHEST_ITEM_ID:
+			return _community.has_stash_chest_in_inventory(_community.roster.active_char_id)
+		return true
+	_build_controller.custom_place_commit_handler = func(piece_id: StringName, world_pos: Vector3, _structure_id: StringName) -> bool:
+		if _community == null or piece_id != GameDataCatalog.BASE_STASH_CHEST_ITEM_ID:
+			return false
+		return _community.consume_stash_chest_from_inventory(_community.roster.active_char_id, world_pos)
+	_build_controller.custom_demolish_validator = func(_structure_id: StringName, piece_id: StringName) -> Dictionary:
+		if _community == null or piece_id != GameDataCatalog.BASE_STASH_CHEST_ITEM_ID:
+			return {"ok": false, "reason": "No disponible"}
+		var chk: Dictionary = _community.can_pickup_stash_chest(_community.roster.active_char_id)
+		return {"ok": bool(chk.get("allowed", false)), "reason": str(chk.get("reason", ""))}
+	_build_controller.custom_demolish_commit_handler = func(_structure_id: StringName, piece_id: StringName) -> Dictionary:
+		if _community == null or piece_id != GameDataCatalog.BASE_STASH_CHEST_ITEM_ID:
+			return {"ok": false, "reason": "No disponible"}
+		return _community.pickup_stash_chest_to_inventory(_community.roster.active_char_id, false)
 	_build_controller.build_mode_changed.connect(func(is_building: bool) -> void:
 		if _player != null:
 			_player.set_build_mode_active(is_building)
 	)
+	_community.base_zone_changed.connect(_on_base_zone_changed)
 
 	_save = SaveService.new()
 	_save.name = "SaveService"
@@ -146,6 +168,7 @@ func _ready() -> void:
 	_bound_events = SignalBinder.bind([
 		[EventBus.character_effective_stats_updated, _on_character_effective_stats_updated],
 		[EventBus.character_switched, _on_character_switched],
+		[EventBus.load_game_completed, _on_load_game_completed],
 		[EventBus.world_state_reset, _on_world_state_reset],
 	])
 
@@ -182,35 +205,12 @@ func _on_main_character_confirmed(display_name: String, skin_id: StringName, rol
 	_progression.register_character(comp_id, comp_stats)
 	_community.toggle_companion(comp_id)
 
-	_seed_starter_base_stash()
-	if _base != null:
-		_base.initialize_starter_outpost()
+	_community.set_base_zone(false, Vector3.ZERO)
+	_community.grant_stash_chest_to_character(main_id)
+	_sync_base_chest_and_zone()
 	_sync_build_blueprints(main_id)
 	_zombies.set_hostility_enabled(true)
 	_ui.on_game_started()
-
-
-func _seed_starter_base_stash() -> void:
-	var tmpls: Dictionary = _community.get_item_templates()
-	var starter_items: Array[StringName] = [
-		&"eq_head_riot",
-		&"eq_body_heavy",
-		&"eq_legs_cargo",
-		&"eq_feet_boots",
-		&"mod_suppressor",
-		&"mod_red_dot",
-		&"mod_mag_extended",
-		&"mod_bipod",
-		&"med_painkiller",
-	]
-	for item_id: StringName in starter_items:
-		if tmpls.has(item_id):
-			var inst := ItemInstanceLogic.new(_community.id_gen.next_id(&"itm"), item_id, 1)
-			_community.base_stash.add_item(inst, tmpls)
-	if tmpls.has(&"mat_scrap"):
-		_community.base_stash.grid.add_stackable(&"mat_scrap", 200, tmpls, _community.id_gen)
-	if tmpls.has(&"mat_alloy"):
-		_community.base_stash.grid.add_stackable(&"mat_alloy", 80, tmpls, _community.id_gen)
 
 
 func _can_autosave() -> bool:
@@ -257,6 +257,69 @@ func _on_character_switched(new_active_id: StringName, _previous_active_id: Stri
 	_sync_build_blueprints(new_active_id)
 
 
+func _on_base_zone_changed(_placed: bool, _base_pos: Vector3) -> void:
+	_sync_base_chest_and_zone()
+	if _ui != null:
+		_ui.refresh_all()
+
+
+func _sync_base_chest_and_zone() -> void:
+	var placed: bool = _community != null and _community.base_placed
+	var bpos: Vector3 = _community.base_position if _community != null else Vector3.ZERO
+	var chest_sid: StringName = &""
+	var chest_yaw: float = 0.0
+	if placed and _base != null:
+		var chest_ids: Array[StringName] = _base.grid.find_structure_ids_by_piece(GameDataCatalog.BASE_STASH_CHEST_ITEM_ID)
+		if not chest_ids.is_empty():
+			chest_sid = chest_ids[0]
+			var rec: Dictionary = _base.grid.get_structure(chest_sid)
+			chest_yaw = BasePlacementRulesLogic.rot_steps_to_yaw(int(rec.get("rot_steps", 0)))
+			bpos = _base.grid.get_structure_world_pos(rec)
+	if _zombies != null:
+		_zombies.sim.safe_zone_center = bpos if placed else Vector3.ZERO
+		_zombies.sim.safe_zone_radius = CommunityService.BASE_ZONE_RADIUS if placed else 0.0
+	if _base_stash_chest != null:
+		_base_stash_chest.set_chest_active(placed, bpos, chest_sid, chest_yaw)
+
+
+func _on_load_game_completed(_slot_name: String, success: bool, _message: String) -> void:
+	if not success:
+		return
+	_reconcile_legacy_base_chest()
+	_sync_base_chest_and_zone()
+	if _ui != null:
+		_ui.refresh_all()
+
+
+func _reconcile_legacy_base_chest() -> void:
+	if _community == null or _base == null or not _community.base_placed:
+		return
+	if not _base.grid.find_structure_ids_by_piece(GameDataCatalog.BASE_STASH_CHEST_ITEM_ID).is_empty():
+		return
+	var origin_cell: Vector2i = BasePlacementRulesLogic.world_to_cell(
+		_community.base_position, _base.grid.base_center, _base.grid.config
+	)
+	var chosen_cell: Vector2i = origin_cell
+	var found_free: bool = false
+	for r: int in range(4):
+		for dx: int in range(-r, r + 1):
+			for dz: int in range(-r, r + 1):
+				var cand := origin_cell + Vector2i(dx, dz)
+				if bool(_base.grid.can_place(GameDataCatalog.BASE_STASH_CHEST_ITEM_ID, cand, 0)["ok"]):
+					chosen_cell = cand
+					found_free = true
+					break
+			if found_free:
+				break
+		if found_free:
+			break
+	if found_free:
+		var res: Dictionary = _base.build_structure(GameDataCatalog.BASE_STASH_CHEST_ITEM_ID, chosen_cell, 0, 0, &"", [], true)
+		if bool(res.get("ok", false)):
+			_community.set_base_zone(true, _base.grid.cell_to_world(chosen_cell, 0), false)
+
+
 func _on_world_state_reset() -> void:
 	if _build_controller != null:
 		_build_controller.set_unlocked_blueprints([])
+	_sync_base_chest_and_zone()

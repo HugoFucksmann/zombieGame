@@ -2,7 +2,7 @@ class_name BaseBuildHud
 extends CanvasLayer
 
 ## HUD táctico del modo construcción (`[B]`):
-## - Muestra las 8 piezas `[1-8]` con costo en chatarra/aleación, recursos totales disponibles,
+## - Muestra las 9 piezas `[1-9]` con costo/estado, recursos totales disponibles,
 ##   progreso de reparación canalizada, escombros y aviso contextual (`[X]` / `Shift+X`).
 
 const CARD_BG_IDLE := Color(0.048, 0.054, 0.064, 0.88)
@@ -70,10 +70,21 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 		var affordable: bool = bool(pinfo.get("affordable", true))
 
 		name_lbl.text = str(pinfo.get("name", ""))
-		var scrap_c: int = int(pinfo.get("cost", 0))
-		var alloy_c: int = int(pinfo.get("alloy_cost", 0))
-		cost_lbl.text = BaseGridLogic.format_material_pair(scrap_c, alloy_c)
-		cost_lbl.modulate = UiPalette.STATUS_OK if affordable else UiPalette.STATUS_DANGER
+		if bool(pinfo.get("requires_item", false)):
+			if bool(pinfo.get("already_placed", false)):
+				cost_lbl.text = "COLOCADO"
+				cost_lbl.modulate = UiPalette.TEXT_SECONDARY
+			elif bool(pinfo.get("has_item", false)):
+				cost_lbl.text = "EN MOCH."
+				cost_lbl.modulate = UiPalette.STATUS_OK
+			else:
+				cost_lbl.text = "SIN COFRE"
+				cost_lbl.modulate = UiPalette.STATUS_DANGER
+		else:
+			var scrap_c: int = int(pinfo.get("cost", 0))
+			var alloy_c: int = int(pinfo.get("alloy_cost", 0))
+			cost_lbl.text = BaseGridLogic.format_material_pair(scrap_c, alloy_c)
+			cost_lbl.modulate = UiPalette.STATUS_OK if affordable else UiPalette.STATUS_DANGER
 
 		var next_state: int = 2 if selected else (0 if affordable else 1)
 		if int(card_meta.get("style_state", -1)) != next_state:
@@ -98,14 +109,19 @@ func _update_status_strip(snapshot: Dictionary) -> void:
 		_status_label.modulate = UiPalette.STATUS_OK
 		return
 
+	var target: Dictionary = snapshot.get("target_structure", {}) as Dictionary
 	var demolish_hold: Dictionary = snapshot.get("demolish_hold", {}) as Dictionary
 	if bool(demolish_hold.get("active", false)):
 		var dem_pct: int = clampi(int(roundf(float(demolish_hold.get("progress", 0.0)) * 100.0)), 0, 100)
-		_status_label.text = "Demoliendo... %d%% (mantené [X])" % dem_pct
-		_status_label.modulate = UiPalette.STATUS_DANGER
+		var is_pickup_hold: bool = bool(target.get("pickup_on_demolish", false))
+		_status_label.text = (
+			"Recogiendo... %d%% (mantené [X])" % dem_pct
+			if is_pickup_hold
+			else "Demoliendo... %d%% (mantené [X])" % dem_pct
+		)
+		_status_label.modulate = UiPalette.STATUS_OK if is_pickup_hold else UiPalette.STATUS_DANGER
 		return
 
-	var target: Dictionary = snapshot.get("target_structure", {}) as Dictionary
 	var debris: Dictionary = snapshot.get("target_debris", {}) as Dictionary
 	var reason: String = str(snapshot.get("reason", ""))
 	var can_build: bool = bool(snapshot.get("can_build", false))
@@ -113,6 +129,7 @@ func _update_status_strip(snapshot: Dictionary) -> void:
 	var target_txt: String = ""
 	if not target.is_empty():
 		var t_name: String = str(target.get("name", "Estructura"))
+		var is_pickup_piece: bool = bool(target.get("pickup_on_demolish", false))
 		var rep_costs: Dictionary = target.get("repair_costs", {}) as Dictionary
 		var rep_scrap: int = int(rep_costs.get("scrap", target.get("repair_cost", 0)))
 		var rep_alloy: int = int(rep_costs.get("alloy", 0))
@@ -123,7 +140,9 @@ func _update_status_strip(snapshot: Dictionary) -> void:
 		var pit_txt: String = " [%d/%d caídas]" % [int(target.get("pit_falls", 0)), pit_max] if pit_max > 0 else ""
 		var rep_txt: String = BaseGridLogic.format_material_pair(rep_scrap, rep_alloy)
 		var dem_txt: String = BaseGridLogic.format_material_pair(dem_scrap, dem_alloy)
-		if rep_scrap > 0 or rep_alloy > 0:
+		if is_pickup_piece:
+			target_txt = "%s · Mantener [X] Recoger" % t_name
+		elif rep_scrap > 0 or rep_alloy > 0:
 			target_txt = "%s%s (%d/%d) · [X] Reparar (%s) · Mantener [Shift+X] Demoler (+%s)" % [
 				t_name,
 				pit_txt,
@@ -154,9 +173,9 @@ func _build_ui() -> void:
 	_root = VBoxContainer.new()
 	_root.theme = DarkThemeFactory.get_survival_theme()
 	_root.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_root.offset_left = -450
+	_root.offset_left = -495
 	_root.offset_top = -126
-	_root.offset_right = 450
+	_root.offset_right = 495
 	_root.offset_bottom = -16
 	_root.alignment = BoxContainer.ALIGNMENT_END
 	_root.add_theme_constant_override("separation", 6)
@@ -214,7 +233,7 @@ func _build_ui() -> void:
 
 	for i: int in BaseBuildController.PIECE_ORDER.size():
 		var card := PanelContainer.new()
-		card.custom_minimum_size = Vector2(84.0, 44.0)
+		card.custom_minimum_size = Vector2(78.0, 44.0)
 		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_cards_row.add_child(card)
 

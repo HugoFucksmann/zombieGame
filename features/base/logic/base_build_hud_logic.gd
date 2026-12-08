@@ -16,7 +16,8 @@ static func build_snapshot(
 	aim_result: Dictionary,
 	channel_info: Dictionary,
 	manual_rot_locked: bool = false,
-	demolish_hold: Dictionary = {}
+	demolish_hold: Dictionary = {},
+	owned_item_ids: Dictionary = {}
 ) -> Dictionary:
 	var pieces_list: Array[Dictionary] = []
 	for i: int in piece_order.size():
@@ -25,6 +26,13 @@ static func build_snapshot(
 		var p_name: String = piece.display_name if piece != null else String(pid)
 		var p_cost: int = piece.scrap_cost if piece != null else 0
 		var p_adv: int = piece.advanced_cost if piece != null else 0
+		var placed_cnt: int = grid.count_structures_by_piece(pid) if grid != null else 0
+		var already_placed: bool = piece != null and piece.max_placed_count > 0 and placed_cnt >= piece.max_placed_count
+		var requires_item: bool = piece != null and piece.requires_inventory_item_id != &""
+		var has_item: bool = true
+		if requires_item:
+			has_item = bool(owned_item_ids.get(piece.requires_inventory_item_id, true))
+		var affordable: bool = (not already_placed) and has_item and scrap >= p_cost and alloy >= p_adv
 		pieces_list.append({
 			"index": i,
 			"key": str(i + 1),
@@ -32,7 +40,10 @@ static func build_snapshot(
 			"name": p_name,
 			"cost": p_cost,
 			"alloy_cost": p_adv,
-			"affordable": scrap >= p_cost and alloy >= p_adv,
+			"already_placed": already_placed,
+			"requires_item": requires_item,
+			"has_item": has_item,
+			"affordable": affordable,
 			"selected": i == selected_index,
 		})
 
@@ -54,6 +65,8 @@ static func build_snapshot(
 			"refunds": dem_refunds,
 			"pit_falls": int(rec.get("pit_falls", 0)),
 			"pit_max_falls": int(rec.get("pit_max_falls", 0)),
+			"pickup_on_demolish": t_piece != null and t_piece.pickup_on_demolish,
+			"indestructible": t_piece != null and t_piece.indestructible,
 		}
 
 	var debris_info: Dictionary = {}
@@ -95,7 +108,8 @@ static func build_signature(
 	aim_result: Dictionary,
 	channel_info: Dictionary,
 	manual_rot_locked: bool = false,
-	demolish_hold: Dictionary = {}
+	demolish_hold: Dictionary = {},
+	owned_item_ids: Dictionary = {}
 ) -> String:
 	var eff_rot: int = int(aim_result.get("rot_steps", rot_steps))
 	var has_target: bool = bool(aim_result.get("has_target", false))
@@ -131,7 +145,16 @@ static func build_signature(
 		var drec: Dictionary = grid.get_debris(target_did)
 		d_alloy = int(drec.get("refund_alloy", 0))
 
-	return "%s|%d|%d|%s|%d|%d|%s|%s|%d|%s|%s|%d|%d|%d|%d|%d|%d|%s|%d|%s|%.2f|%s|%.2f" % [
+	var owned_keys: Array = owned_item_ids.keys()
+	owned_keys.sort_custom(func(a: Variant, b: Variant) -> bool:
+		return str(a) < str(b)
+	)
+	var owned_parts: Array[String] = []
+	for ok_var: Variant in owned_keys:
+		owned_parts.append("%s:%s" % [str(ok_var), str(bool(owned_item_ids[ok_var]))])
+	var chest_placed_cnt: int = grid.count_structures_by_piece(&"base_stash_chest") if grid != null else 0
+
+	return "%s|%d|%d|%s|%d|%d|%s|%s|%d|%s|%s|%d|%d|%d|%d|%d|%d|%s|%d|%s|%.2f|%s|%.2f|%d|%s" % [
 		str(active),
 		selected_index,
 		eff_rot,
@@ -155,4 +178,6 @@ static func build_signature(
 		snappedf(float(channel_info.get("progress", 0.0)), 0.05),
 		str(demolish_hold.get("active", false)),
 		snappedf(float(demolish_hold.get("progress", 0.0)), 0.05),
+		chest_placed_cnt,
+		",".join(owned_parts),
 	]

@@ -79,6 +79,24 @@ func compute_nav_sync_radius() -> float:
 	return max_dist
 
 
+func count_structures_by_piece(piece_id: StringName) -> int:
+	var total: int = 0
+	for sid_var: Variant in structures.keys():
+		var rec: Dictionary = structures[sid_var] as Dictionary
+		if rec.get("piece_id", &"") == piece_id:
+			total += 1
+	return total
+
+
+func find_structure_ids_by_piece(piece_id: StringName) -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for sid_var: Variant in structures.keys():
+		var rec: Dictionary = structures[sid_var] as Dictionary
+		if rec.get("piece_id", &"") == piece_id:
+			ids.append(sid_var as StringName)
+	return ids
+
+
 func can_place(
 	piece_id: StringName,
 	cell: Vector2i,
@@ -91,6 +109,8 @@ func can_place(
 		return {"ok": false, "reason": "Pieza desconocida"}
 	if not BasePlacementRulesLogic.is_blueprint_unlocked(piece, unlocked_blueprints):
 		return {"ok": false, "reason": "Plano bloqueado"}
+	if piece.max_placed_count > 0 and count_structures_by_piece(piece_id) >= piece.max_placed_count:
+		return {"ok": false, "reason": "Solo se puede colocar %d" % piece.max_placed_count}
 	if level < 0 or level > config.max_level:
 		var lvl_reason: String = (
 			"Solo se puede construir al nivel del suelo"
@@ -235,6 +255,17 @@ func apply_damage(structure_id: StringName, amount: float) -> Dictionary:
 			"record": {},
 		}
 	var rec: Dictionary = structures[structure_id] as Dictionary
+	var piece_dmg: BasePieceData = get_piece(rec.get("piece_id", &"") as StringName)
+	if piece_dmg != null and piece_dmg.indestructible:
+		return {
+			"valid": false,
+			"indestructible": true,
+			"damage_applied": 0.0,
+			"destroyed": false,
+			"hp": float(rec["hp"]),
+			"max_hp": float(rec["max_hp"]),
+			"record": rec.duplicate(true),
+		}
 	var prev_hp: float = float(rec["hp"])
 	var max_hp: float = float(rec["max_hp"])
 	var next_hp: float = maxf(0.0, prev_hp - amount)
@@ -349,7 +380,7 @@ func compute_repair_costs(structure_id: StringName) -> Dictionary:
 		return {"scrap": 0, "alloy": 0}
 	var rec: Dictionary = structures[structure_id] as Dictionary
 	var piece: BasePieceData = get_piece(rec["piece_id"] as StringName)
-	if piece == null or (piece.scrap_cost <= 0 and piece.advanced_cost <= 0):
+	if piece == null or piece.indestructible or (piece.scrap_cost <= 0 and piece.advanced_cost <= 0):
 		return {"scrap": 0, "alloy": 0}
 	var cur_hp: float = float(rec["hp"])
 	var max_hp: float = maxf(1.0, float(rec["max_hp"]))

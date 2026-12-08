@@ -42,6 +42,11 @@ enum PlacementSlot {
 @export var trap_wear_per_hit: float = 0.0
 @export var climb_wear_per_cross: float = 0.0
 @export var required_blueprint_id: StringName = &""
+@export var is_chest: bool = false
+@export var indestructible: bool = false
+@export var max_placed_count: int = 0
+@export var requires_inventory_item_id: StringName = &""
+@export var pickup_on_demolish: bool = false
 
 
 func is_edge_piece() -> bool:

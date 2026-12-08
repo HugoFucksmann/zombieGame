@@ -8,7 +8,11 @@ signal player_proximity_changed(in_range: bool)
 
 const INTERACT_RADIUS: float = 2.8
 
+var active: bool = true
+var structure_id: StringName = &""
+
 var _prompt_label: Label3D
+var _col_shape: CollisionShape3D
 var _in_range: bool = false
 
 
@@ -16,9 +20,17 @@ func _ready() -> void:
 	collision_layer = 1
 	collision_mask = 0
 	_build_visuals()
+	_apply_active_state()
 
 
 func _process(_delta: float) -> void:
+	if not active:
+		if _in_range:
+			_in_range = false
+			if _prompt_label != null:
+				_prompt_label.visible = false
+			player_proximity_changed.emit(false)
+		return
 	var now_in_range: bool = _compute_player_in_range()
 	if now_in_range != _in_range:
 		_in_range = now_in_range
@@ -28,7 +40,40 @@ func _process(_delta: float) -> void:
 
 
 func is_player_in_range() -> bool:
-	return _in_range
+	return active and _in_range
+
+
+func set_chest_active(
+	p_active: bool,
+	p_world_pos: Vector3 = Vector3.ZERO,
+	p_structure_id: StringName = &"",
+	p_yaw: float = 0.0
+) -> void:
+	active = p_active
+	structure_id = p_structure_id if p_active else &""
+	if p_active:
+		if is_inside_tree():
+			global_position = p_world_pos
+		else:
+			position = p_world_pos
+		rotation.y = p_yaw
+	if structure_id != &"":
+		set_meta(EntityTags.META_ENTITY_ID, structure_id)
+	elif has_meta(EntityTags.META_ENTITY_ID):
+		remove_meta(EntityTags.META_ENTITY_ID)
+	_apply_active_state()
+
+
+func _apply_active_state() -> void:
+	visible = active
+	if _col_shape != null:
+		_col_shape.disabled = not active
+	if not active:
+		if _prompt_label != null:
+			_prompt_label.visible = false
+		if _in_range:
+			_in_range = false
+			player_proximity_changed.emit(false)
 
 
 func _compute_player_in_range() -> bool:
@@ -46,12 +91,12 @@ func _compute_player_in_range() -> bool:
 
 
 func _build_visuals() -> void:
-	var col := CollisionShape3D.new()
+	_col_shape = CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(1.25, 0.70, 0.76)
-	col.shape = box
-	col.position = Vector3(0.0, 0.35, 0.0)
-	add_child(col)
+	_col_shape.shape = box
+	_col_shape.position = Vector3(0.0, 0.35, 0.0)
+	add_child(_col_shape)
 
 	var body_mat := StandardMaterial3D.new()
 	body_mat.albedo_texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_ENV_CRATE_WOOD)

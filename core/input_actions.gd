@@ -21,6 +21,7 @@ const WEAPON_SLOT_5: StringName = &"weapon_slot_5"
 const WEAPON_SLOT_6: StringName = &"weapon_slot_6"
 const WEAPON_SLOT_7: StringName = &"weapon_slot_7"
 const WEAPON_SLOT_8: StringName = &"weapon_slot_8"
+const WEAPON_SLOT_9: StringName = &"weapon_slot_9"
 const SWITCH_COMPANION: StringName = &"switch_companion"
 const COMPANION_ORDER_CYCLE: StringName = &"companion_order_cycle"
 const TOGGLE_INVENTORY: StringName = &"toggle_inventory"
@@ -56,6 +57,7 @@ static func ensure_registered() -> void:
 	_ensure_key(WEAPON_SLOT_6, [KEY_6])
 	_ensure_key(WEAPON_SLOT_7, [KEY_7])
 	_ensure_key(WEAPON_SLOT_8, [KEY_8])
+	_ensure_key(WEAPON_SLOT_9, [KEY_9])
 	_ensure_key(SWITCH_COMPANION, [KEY_F])
 	_ensure_key(COMPANION_ORDER_CYCLE, [KEY_G])
 	_ensure_key(TOGGLE_INVENTORY, [KEY_I])

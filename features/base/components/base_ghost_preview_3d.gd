@@ -72,6 +72,8 @@ func update_preview(
 
 
 func _resolve_shape_key(piece: BasePieceData) -> StringName:
+	if piece.is_chest:
+		return &"chest"
 	if piece.is_pit:
 		return &"pit"
 	if piece.is_fire_trap:
@@ -99,6 +101,11 @@ func _ensure_shape_mesh(shape_key: StringName, piece: BasePieceData, config: Bas
 	var shape_root := Node3D.new()
 
 	match shape_key:
+		&"chest":
+			shape_root.add_child(_make_box_part(Vector3(1.18, 0.46, 0.68), Vector3(0.0, 0.23, 0.0), _mat))
+			shape_root.add_child(_make_box_part(Vector3(1.24, 0.16, 0.74), Vector3(0.0, 0.54, 0.0), _accent_mat))
+			shape_root.add_child(_make_box_part(Vector3(0.16, 0.14, 0.06), Vector3(0.0, 0.44, 0.37), _accent_mat))
+			_add_cell_footprint(shape_root, cs)
 		&"pit":
 			shape_root.add_child(_make_box_part(Vector3(cs * 0.94, 0.20, cs * 0.94), Vector3(0.0, 0.04, 0.0), _mat))
 			_add_cell_footprint(shape_root, cs)

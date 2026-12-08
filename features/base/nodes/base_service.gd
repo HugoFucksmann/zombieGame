@@ -327,6 +327,8 @@ func damage_structure(
 		return {"valid": false, "destroyed": false, "blocked_friendly_fire": true}
 	var current_rec: Dictionary = grid.get_structure(structure_id)
 	var piece: BasePieceData = grid.get_piece(current_rec.get("piece_id", &"") as StringName)
+	if piece != null and piece.indestructible:
+		return {"valid": false, "destroyed": false, "indestructible": true}
 	if piece != null and piece.is_door and bool(current_rec.get("is_open", false)):
 		return {"valid": false, "destroyed": false}
 
