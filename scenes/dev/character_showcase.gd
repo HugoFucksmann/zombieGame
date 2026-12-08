@@ -17,8 +17,6 @@ const BASE_MODELS: Array[Dictionary] = [
 	{"label": "Zombie Female B", "path": "res://assets/models_v3/zombies/simple_zombie_female_b_rigged.glb", "lib": "scary_zombie"},
 	{"label": "Zombie Runner", "path": "res://assets/models_v3/zombies/simple_zombie_runner_rigged.glb", "lib": "scary_zombie"},
 	{"label": "Zombie Tank", "path": "res://assets/models_v3/zombies/simple_zombie_tank_rigged.glb", "lib": "creature"},
-	{"label": "Human QuadriFlow", "path": "res://assets/myModel/out_quadriflow.glb", "lib": "pistol"},
-	{"label": "Human Raycast", "path": "res://assets/myModel/out_raycast_quadriflow.glb", "lib": "pistol"},
 ]
 
 const LIB_NAMES: Array[String] = [
@@ -62,16 +60,8 @@ func _ready() -> void:
 	_spawn_all_models()
 	_setup_hud()
 	if not _entries.is_empty():
-		var g_idx: int = _find_entry_index("geometry_zombie_rigged")
-		_select_model(g_idx if g_idx >= 0 else 0, true)
+		_select_model(0, true)
 	_update_camera()
-
-
-func _find_entry_index(substr: String) -> int:
-	for i: int in _entries.size():
-		if str(_entries[i]["name"]).to_lower().contains(substr.to_lower()):
-			return i
-	return -1
 
 
 func _process(delta: float) -> void:
@@ -330,23 +320,7 @@ func _setup_hud() -> void:
 
 
 func _collect_models() -> Array[Dictionary]:
-	var list: Array[Dictionary] = BASE_MODELS.duplicate()
-	var dir := DirAccess.open("res://assets/myModel")
-	if dir != null:
-		dir.list_dir_begin()
-		var fname: String = dir.get_next()
-		while not fname.is_empty():
-			if not dir.current_is_dir() and fname.ends_with(".glb"):
-				var full_path: String = "res://assets/myModel/%s" % fname
-				var is_zombie: bool = fname.to_lower().contains("zombie") or fname.to_lower().contains("enemy")
-				list.append({
-					"label": fname.get_basename(),
-					"path": full_path,
-					"lib": "scary_zombie" if is_zombie else "loose",
-				})
-			fname = dir.get_next()
-		dir.list_dir_end()
-	return list
+	return BASE_MODELS.duplicate()
 
 
 func _spawn_all_models() -> void:
@@ -408,13 +382,11 @@ func _load_library_for_entry(entry: Dictionary, lib_name: String, default_offset
 	var ap := entry["ap"] as AnimationPlayer
 	if ap.has_animation_library(""):
 		ap.remove_animation_library("")
-	var lib_path: String = "res://assets/animations/libs/%s.res" % lib_name
+	var lib: AnimationLibrary = ClipMotionDriver.load_library(lib_name)
 	var clip_names: PackedStringArray = []
-	if ResourceLoader.exists(lib_path):
-		var lib := load(lib_path) as AnimationLibrary
-		if lib != null:
-			ap.add_animation_library("", lib)
-			clip_names = ap.get_animation_list()
+	if lib != null:
+		ap.add_animation_library("", lib)
+		clip_names = ap.get_animation_list()
 	entry["lib_name"] = lib_name
 	entry["clips"] = clip_names
 	var start_idx: int = default_offset % maxi(1, clip_names.size())

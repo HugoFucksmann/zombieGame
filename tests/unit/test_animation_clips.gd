@@ -56,7 +56,7 @@ func _test_zombie_clip_keys() -> void:
 func _test_referenced_clips_exist() -> void:
 	var libs: Dictionary = {}
 	for lib: String in ["pro_rifle", "pro_longbow", "basic_shooter", "pistol", "scary_zombie", "creature", "loose"]:
-		var res := load(ClipMotionDriver.LIB_DIR + lib + ".res") as AnimationLibrary
+		var res := ClipMotionDriver.load_library(lib)
 		assert_true(res != null, "library %s loads" % lib)
 		if res != null:
 			libs[lib] = res

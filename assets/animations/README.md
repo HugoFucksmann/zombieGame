@@ -1,13 +1,19 @@
 # Animaciones (Mixamo)
 
-- `mixamo/<pack>/*.fbx`: clips originales sin skin (esqueleto `mixamorig:*`). `basic_shooter/X Bot.fbx` es el maniquí de referencia (único; los duplicados se eliminaron).
-  Packs: `pro_rifle` (49), `pro_longbow` (39), `pistol` (20), `basic_shooter` (16), `scary_zombie` (12), `creature` (19), `loose` (8 sueltos).
-- Cada FBX se importa con `mixamo_bonemap.tres` (BoneMap humanoide) → los tracks quedan con nombres Godot (`%GeneralSkeleton:Hips`, `LeftUpperArm`…).
-- Los modelos propios rigueados (p. ej. `models_v3/characters/breacher_rigged.glb`) se importan con `humanoid_identity_bonemap.tres`
-  (nodo `Skeleton/Skeleton3D`) para que el rest-fixer los normalice y los clips se apliquen directo.
-- `libs/<pack>.res`: `AnimationLibrary` por pack (loop en locomoción/idle). Regenerar: `godot --headless --path . -s tools/build_anim_libraries.gd`; BoneMaps: `tools/make_bonemap.gd`.
-- Previsualizar: `scenes/dev/anim_preview.tscn` (`-- --lib=pro_rifle --clips=walk_forward --out=DIR`).
+Estructura ordenada por dominio:
 
-Prioridad sugerida por estado: jugador con rifle → `pro_rifle`; pistola → `pistol`; arco/ballesta → `pro_longbow`;
-fusil sin apuntar/recarga/granada/golpe → `basic_shooter`; zombis comunes → `scary_zombie`; tank/élite → `creature`.
+- `fbx/`: clips `.fbx` originales sin skin (esqueleto `mixamorig:*`):
+  - `survivors/`: `pro_rifle/` (49), `pro_longbow/` (39), `pistol/` (20), `basic_shooter/` (15) y `dodge_fall/` (`caer_simple`, `caer_y_rodar`, `rodar_esquive`, clips extra listos para integrar).
+  - `zombies/`: `scary_zombie/` (12), `creature/` (19) y `extra/` (`Zombie_Agonizing`, `zombie_kill_back`, clips extra listos para integrar).
+  - `shared/`: `loose/` (8 clips compartidos: `Idle*`, `Neutral Idle`, `Push Up To Idle`, `Zombie Reaction Hit`, `Zombie Stumbling`).
+  - `reference/`: `X Bot.fbx` (maniquí de referencia único).
+- `bonemaps/`:
+  - `mixamo_bonemap.tres` (`mixamorig` → perfil humanoide Godot: `%GeneralSkeleton:Hips`, `LeftUpperArm`…).
+  - `humanoid_identity_bonemap.tres` para modelos propios rigueados (`Skeleton/Skeleton3D`).
+- `libs/`: `AnimationLibrary` compiladas para runtime por dominio (`survivors/`, `zombies/`, `shared/`), resueltas vía `ClipMotionDriver.load_library(name)`.
+  - Regenerar librerías: `godot --headless --path . -s tools/build_anim_libraries.gd`
+  - Regenerar BoneMaps: `godot --headless --path . -s scenes/dev/make_bonemap.gd`
+  - Previsualizar: `scenes/dev/anim_preview.tscn` (`-- --lib=pro_rifle --clips=walk_forward --out=DIR`)
+
+Prioridad sugerida por estado: jugador con rifle → `pro_rifle`; pistola → `pistol`; arco/ballesta → `pro_longbow`; fusil sin apuntar/recarga/granada/golpe → `basic_shooter`; zombis comunes → `scary_zombie`; tank/élite → `creature`.
 Faltan (no hay en los packs): melee con arma, agacharse con pistola corriendo, trepar.

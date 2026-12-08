@@ -9,8 +9,6 @@ const TEX_ASPHALT_GROUND: String = "res://assets/textures/env/asphalt_ground_til
 const TEX_ENV_RUST_METAL: String = "res://assets/textures/env/hud_plate_bg.jpg"
 const TEX_ENV_CRATE_WOOD: String = "res://assets/textures/env/community_panel_bg.jpg"
 
-const TEX_UI_MAIN_MENU_BG: String = "res://assets/textures/ui/main_menu_horror_bg.jpg"
-
 const DIR_PORTRAITS: String = "res://assets/textures/ui/portraits/"
 const DIR_ICONS: String = "res://assets/textures/ui/icons/"
 const DIR_ITEM_ICONS: String = "res://assets/textures/ui/icons/items/"

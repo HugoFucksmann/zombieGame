@@ -1,5 +1,5 @@
 extends SceneTree
-# Genera res://assets/animations/mixamo_bonemap.tres (mixamorig -> perfil humanoide) y humanoid_identity_bonemap.tres
+# Genera res://assets/animations/bonemaps/mixamo_bonemap.tres (mixamorig -> perfil humanoide) y humanoid_identity_bonemap.tres
 func _init() -> void:
 	var prof := SkeletonProfileHumanoid.new()
 	var m := {"Hips":"Hips","Spine":"Spine","Spine1":"Chest","Spine2":"UpperChest","Neck":"Neck","Head":"Head",
@@ -18,13 +18,13 @@ func _init() -> void:
 	bm.profile = prof
 	for src in full:
 		bm.set_skeleton_bone_name(full[src], src)
-	ResourceSaver.save(bm, "res://assets/animations/mixamo_bonemap.tres")
+	ResourceSaver.save(bm, "res://assets/animations/bonemaps/mixamo_bonemap.tres")
 	var id := BoneMap.new()
 	id.profile = prof
 	for n in ["Hips","Spine","Chest","Neck","Head","LeftShoulder","LeftUpperArm","LeftLowerArm","LeftHand","LeftUpperLeg","LeftLowerLeg","LeftFoot","LeftToes"]:
 		id.set_skeleton_bone_name(n, n)
 		var r: String = n.replace("Left", "Right")
 		if r != n: id.set_skeleton_bone_name(r, r)
-	ResourceSaver.save(id, "res://assets/animations/humanoid_identity_bonemap.tres")
+	ResourceSaver.save(id, "res://assets/animations/bonemaps/humanoid_identity_bonemap.tres")
 	print("ok")
 	quit()

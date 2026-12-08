@@ -1,40 +1,53 @@
 extends SceneTree
 ## Uso: godot --headless --path . -s tools/build_anim_libraries.gd
-## Convierte cada pack de assets/animations/mixamo/<pack>/*.fbx en una AnimationLibrary retargeteada (huesos humanoides)
-## guardada en assets/animations/libs/<pack>.res. Los clips de locomoción/idle quedan en loop.
-const SRC := "res://assets/animations/mixamo"
+## Convierte cada pack de assets/animations/fbx/<dominio>/<pack>/*.fbx en una AnimationLibrary retargeteada (huesos humanoides)
+## guardada en assets/animations/libs/<dominio>/<pack>.res. Los clips de locomoción/idle quedan en loop.
+const SRC := "res://assets/animations/fbx"
 const OUT := "res://assets/animations/libs"
+const PACK_GROUPS: Dictionary = {
+	"survivors": ["basic_shooter", "pistol", "pro_longbow", "pro_rifle"],
+	"zombies": ["creature", "scary_zombie"],
+	"shared": ["loose"],
+}
 ## Clips que conservan el desplazamiento del Hips (el cuerpo cae/avanza en la animación).
 const KEEP_ROOT_MOTION := ["death", "dying", "fall", "stumbling", "dive", "push_up"]
 const LOOP_WORDS := ["walk", "run", "sprint", "idle", "strafe", "crawl", "breathing", "kneeling", "unarmed", "aiming", "stumbling", "block", "loop"]
 
 func _init() -> void:
-	for pack in DirAccess.get_directories_at(SRC):
-		var lib := AnimationLibrary.new()
-		for f in DirAccess.get_files_at("%s/%s" % [SRC, pack]):
-			if not f.ends_with(".fbx") or f.begins_with("X Bot"):
+	for group_name: String in PACK_GROUPS.keys():
+		var packs: Array = PACK_GROUPS[group_name] as Array
+		for pack_var: Variant in packs:
+			var pack: String = str(pack_var)
+			var src_dir: String = "%s/%s/%s" % [SRC, group_name, pack]
+			if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(src_dir)):
 				continue
-			var scene := load("%s/%s/%s" % [SRC, pack, f]) as PackedScene
-			if scene == null:
-				push_warning("no carga " + f)
-				continue
-			var root: Node = scene.instantiate()
-			var ap: AnimationPlayer = root.find_child("AnimationPlayer", true, false) as AnimationPlayer
-			if ap == null:
+			var lib := AnimationLibrary.new()
+			for f in DirAccess.get_files_at(src_dir):
+				if not f.ends_with(".fbx") or f.begins_with("X Bot"):
+					continue
+				var scene := load("%s/%s" % [src_dir, f]) as PackedScene
+				if scene == null:
+					push_warning("no carga " + f)
+					continue
+				var root: Node = scene.instantiate()
+				var ap: AnimationPlayer = root.find_child("AnimationPlayer", true, false) as AnimationPlayer
+				if ap == null:
+					root.free()
+					continue
+				var src_name := ""
+				for a in ap.get_animation_list():
+					if a != "RESET":
+						src_name = a
+				var anim: Animation = ap.get_animation(src_name).duplicate()
+				var key := f.get_basename().to_lower().replace(" ", "_").replace("(", "").replace(")", "")
+				anim.loop_mode = Animation.LOOP_LINEAR if LOOP_WORDS.any(func(w: String) -> bool: return key.contains(w)) else Animation.LOOP_NONE
+				_make_in_place(anim, key)
+				lib.add_animation(key, anim)
 				root.free()
-				continue
-			var src_name := ""
-			for a in ap.get_animation_list():
-				if a != "RESET":
-					src_name = a
-			var anim: Animation = ap.get_animation(src_name).duplicate()
-			var key := f.get_basename().to_lower().replace(" ", "_").replace("(", "").replace(")", "")
-			anim.loop_mode = Animation.LOOP_LINEAR if LOOP_WORDS.any(func(w: String) -> bool: return key.contains(w)) else Animation.LOOP_NONE
-			_make_in_place(anim, key)
-			lib.add_animation(key, anim)
-			root.free()
-		ResourceSaver.save(lib, "%s/%s.res" % [OUT, pack])
-		print(pack, ": ", lib.get_animation_list().size(), " clips")
+			var out_dir: String = "%s/%s" % [OUT, group_name]
+			DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
+			ResourceSaver.save(lib, "%s/%s.res" % [out_dir, pack])
+			print(group_name, "/", pack, ": ", lib.get_animation_list().size(), " clips")
 	quit()
 
 

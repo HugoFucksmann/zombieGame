@@ -25,7 +25,9 @@ func _ready() -> void:
 	var ap := AnimationPlayer.new()
 	model.add_child(ap)
 	ap.root_node = ap.get_path_to(model)
-	ap.add_animation_library("", load("res://assets/animations/libs/%s.res" % lib_name))
+	var lib: AnimationLibrary = ClipMotionDriver.load_library(lib_name)
+	if lib != null:
+		ap.add_animation_library("", lib)
 	var cam := Camera3D.new()
 	add_child(cam)
 	cam.position = Vector3(0, 1.0, 3.4)

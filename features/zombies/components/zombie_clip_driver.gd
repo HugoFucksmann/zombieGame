@@ -49,7 +49,7 @@ func _init(model: Node3D, is_tank: bool) -> void:
 	model.add_child(player)
 	player.root_node = player.get_path_to(model)
 	for lib in LIBS:
-		var res := load(ClipMotionDriver.LIB_DIR + lib + ".res") as AnimationLibrary
+		var res := ClipMotionDriver.load_library(lib)
 		if res != null:
 			player.add_animation_library(lib, res)
 	for c in FORCE_LOOP:

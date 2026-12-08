@@ -357,10 +357,7 @@ func _spawn_fog_zombie_silhouette(model_path: String, pos: Vector3, yaw: float, 
 		z_root.queue_free()
 		return
 
-	var anim_lib_path: String = ClipMotionDriver.LIB_DIR + "scary_zombie.res"
-	if not ResourceLoader.exists(anim_lib_path):
-		return
-	var lib := load(anim_lib_path) as AnimationLibrary
+	var lib := ClipMotionDriver.load_library("scary_zombie")
 	if lib == null:
 		return
 

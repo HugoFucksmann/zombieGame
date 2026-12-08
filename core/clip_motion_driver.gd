@@ -6,6 +6,15 @@ extends RefCounted
 ## mientras recarga o dispara, y conserva `player` para `pose_reference` y compatibilidad.
 
 const LIB_DIR := "res://assets/animations/libs/"
+const LIB_SUBDIRS: Dictionary = {
+	"basic_shooter": "survivors",
+	"pistol": "survivors",
+	"pro_longbow": "survivors",
+	"pro_rifle": "survivors",
+	"scary_zombie": "zombies",
+	"creature": "zombies",
+	"loose": "shared",
+}
 const BLEND := 0.18
 const STEPS_PER_CYCLE := 2.0  # pasos por ciclo de locomoción
 const UPPER_BONES: Array[String] = [
@@ -34,7 +43,21 @@ var _was_dodging: bool = false
 var _fire_pulse_until: float = 0.0
 
 
-## `libs`: nombres de librería (archivos en LIB_DIR sin extensión). Cada una se registra con ese nombre, p. ej. `pro_rifle/idle`.
+static func resolve_library_path(lib_name: String) -> String:
+	var subdir: String = String(LIB_SUBDIRS.get(lib_name, ""))
+	if not subdir.is_empty():
+		return "%s%s/%s.res" % [LIB_DIR, subdir, lib_name]
+	return "%s%s.res" % [LIB_DIR, lib_name]
+
+
+static func load_library(lib_name: String) -> AnimationLibrary:
+	var path: String = resolve_library_path(lib_name)
+	if not ResourceLoader.exists(path):
+		return null
+	return load(path) as AnimationLibrary
+
+
+## `libs`: nombres de librería (archivos en LIB_DIR/<dominio>/ sin extensión). Cada una se registra con ese nombre, p. ej. `pro_rifle/idle`.
 func _init(model: Node3D, libs: Array[String]) -> void:
 	player = AnimationPlayer.new()
 	player.name = "ClipPlayer"
@@ -42,7 +65,7 @@ func _init(model: Node3D, libs: Array[String]) -> void:
 	model.add_child(player)
 	player.root_node = player.get_path_to(model)
 	for lib in libs:
-		var res := load(LIB_DIR + lib + ".res") as AnimationLibrary
+		var res := load_library(lib)
 		if res != null:
 			player.add_animation_library(lib, res)
 	_build_tree(model)
