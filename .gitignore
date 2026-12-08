@@ -4,3 +4,6 @@
 *.import
 *.uid
 assets/descargados/
+
+# Salidas generadas de pruebas de assets (GLB, texturas, renders)
+tools/compare_out/
