@@ -305,9 +305,12 @@ func resolve_interact_target(
 		var ladder_pos: Vector3 = base_pos + Vector3(0.0, 0.0, 1.45).rotated(Vector3.UP, snode.rotation.y)
 		if SimLod.flat_distance_sq(player_pos, ladder_pos) > DOOR_INTERACT_RADIUS * DOOR_INTERACT_RADIUS:
 			continue
-		var ladder_mid: Vector3 = ladder_pos + Vector3(0.0, 0.95, 0.0)
-		var to_ladder: Vector3 = (ladder_mid - look_origin).normalized()
-		var score: float = dir_norm.dot(to_ladder)
+		var horiz_dist: float = SimLod.flat_distance(look_origin, ladder_pos)
+		var deck_y: float = maxf(1.2, snode.piece_data.scaffold_deck_y)
+		var target_y: float = clampf(look_origin.y + dir_norm.y * horiz_dist, base_pos.y + 0.35, base_pos.y + deck_y - 0.25)
+		var ladder_target: Vector3 = Vector3(ladder_pos.x, target_y, ladder_pos.z)
+		var diff: Vector3 = ladder_target - look_origin
+		var score: float = 1.0 if diff.length_squared() < 0.0001 else dir_norm.dot(diff.normalized())
 		if score > best_score:
 			best_score = score
 			best_id = sid_var as StringName
