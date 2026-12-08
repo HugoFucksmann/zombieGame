@@ -288,7 +288,7 @@ func _test_full_save_service_multi_module_roundtrip() -> void:
 	assert_near(world.logic.time_of_day_hours, 14.5, 0.01, "restores world time_of_day_hours")
 	assert_eq(world.logic.current_weather, WorldAtmosphereConfigData.WEATHER_HEAVY_FOG, "restores world weather_id")
 	assert_eq(base_svc.structures_3d.size(), base_count_saved, "restores BaseService structures count in multi-module load")
-	assert_true(not base_svc.grid.get_structure_at(Vector2i(0, 3), 0).is_empty(), "restores custom built base wall in multi-module load")
+	assert_true(not base_svc.grid.get_edge_structure_at(Vector2i(0, 3), 1, 0).is_empty(), "restores custom built base edge wall in multi-module load")
 	assert_near(save_svc.playtime_sec, 42.5, 0.01, "restores SaveService playtime_sec")
 
 	save_svc.repository.delete_slot("full_roundtrip")

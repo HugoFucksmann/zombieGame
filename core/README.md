@@ -12,7 +12,7 @@
 
 Zombis y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El escenario solo declara el **tipo**; la **altura la mide la sonda**.
 
-- Todo obstáculo es un `StaticBody3D` en capa de colisión `1`.
+- Todo obstáculo sólido es un `StaticBody3D` en capa `EntityTags.LAYER_WORLD_SOLID` (`1`); las rejas atravesables por disparos/LOS usan `EntityTags.LAYER_BALLISTIC_TRANSPARENT` (`16`).
 - **Escalable**: añadir al grupo `EntityTags.GROUP_CLIMBABLE_OBSTACLE` (vallas, barricadas, vehículos; `GROUP_VAULTABLE_OBSTACLE` se mantiene como alias legado). Los muros sin ese grupo nunca se superan.
 - **Metadato opcional**: `EntityTags.META_OBSTACLE_KIND` (`fence`, `barricade`, `vehicle`, `wall`) para sonido y reacciones.
 - **Requisitos geométricos**: espesor ~`0,15–0,8 m`, espacio libre encima y zona de caída detrás (~`1,2 m`); altura medible hasta `2,4 m` (por encima reporta `TOO_TALL_HEIGHT` y no se supera).
@@ -23,7 +23,7 @@ Zombis y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esce
 
 - `event_bus.gd` (Autoload `EventBus`): bus global de señales entre módulos.
 - `signal_binder.gd` (`SignalBinder`): utilidad compartida para conectar/desconectar lotes de señales (`[Signal, Callable]`) de forma segura.
-- `entity_tags.gd` (`EntityTags`): grupos de escena (`GROUP_TRANSIENT_FX`, `GROUP_HAZARD_TRAP`, obstáculos, actores), metadatos (`entity_id`, `alerted`, `attacking`, `threat_id`, `obstacle_kind`, `hazard_radius`, `hazard_half_extent`), lectores tipados del contrato de actores (`is_actor_dead`, `is_actor_invulnerable`, `is_allied_actor_id`, `get_actor_stealth_visibility`, `get_actor_aim_forward`), tipos en `entity_died`, órdenes de acompañantes y métricas compartidas de postura/sigilo/pasos.
+- `entity_tags.gd` (`EntityTags`): capas/máscaras compartidas (`LAYER_WORLD_SOLID`, `LAYER_BALLISTIC_TRANSPARENT`, `MASK_ACTOR_MOVE_ENV`), grupos de escena (`GROUP_TRANSIENT_FX`, `GROUP_HAZARD_TRAP`, obstáculos, actores), metadatos (`entity_id`, `structure_id_ref`, `alerted`, `attacking`, `threat_id`, `obstacle_kind`, `hazard_radius`, `hazard_half_extent`), lectores tipados del contrato de actores, tipos en `entity_died`, órdenes de acompañantes y métricas compartidas de postura/sigilo/pasos.
 - `id_generator.gd` (`IdGenerator`): generador de IDs únicos por prefijo con serialización para guardado.
 - `sim_lod.gd` (`SimLod`): clasificación de simulación en 3 niveles (`NEAR`, `MID`, `FAR`) con histéresis.
 - `player_input_frame.gd` (`PlayerInputFrame`): instantánea de entrada desacoplada de `Input` y serializable.

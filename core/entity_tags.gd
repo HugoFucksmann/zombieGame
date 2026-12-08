@@ -21,8 +21,19 @@ const GROUP_BASE_STRUCTURE: StringName = &"base_structure"
 const GROUP_HAZARD_TRAP: StringName = &"hazard_trap"
 const GROUP_TRANSIENT_FX: StringName = &"combat_transient_fx"
 
+# Capas/máscaras físicas compartidas (1=Suelo/Muros, 2=Aliados, 4=Zombis, 8=Blancos, 16=Reja pasante a tiros/LOS)
+const LAYER_WORLD_SOLID: int = 1
+const LAYER_ALLY: int = 2
+const LAYER_ZOMBIE: int = 4
+const LAYER_TARGET_DUMMY: int = 8
+const LAYER_BALLISTIC_TRANSPARENT: int = 16
+const MASK_SOLID_ENV: int = LAYER_WORLD_SOLID
+const MASK_ACTOR_MOVE_ENV: int = LAYER_WORLD_SOLID | LAYER_BALLISTIC_TRANSPARENT
+
 # Metadato con el ID de la entidad (set_meta / get_meta / has_meta)
 const META_ENTITY_ID: StringName = &"entity_id"
+# Metadato auxiliar de referencia de estructura para puntería de construcción (ej. marco de puerta abierta) sin recibir disparos.
+const META_STRUCTURE_REF: StringName = &"structure_id_ref"
 # Metadato (bool) de un actor zombi: true si ya está alerta (investiga, persigue o ataca). Lo publica el
 # módulo de zombis y lo leen otros módulos (p. ej. acompañantes) para no disparar a zombis que no los notaron.
 const META_ALERTED: StringName = &"alerted"

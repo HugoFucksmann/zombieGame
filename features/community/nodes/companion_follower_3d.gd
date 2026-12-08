@@ -57,7 +57,7 @@ var _slow_timer: float = 0.0
 func _ready() -> void:
 	add_to_group(EntityTags.GROUP_COMPANION)
 	collision_layer = 2
-	collision_mask = 1 | 4
+	collision_mask = 1 | 4 | EntityTags.LAYER_BALLISTIC_TRANSPARENT
 	_rng.randomize()
 	if _ai_config == null:
 		_ai_config = CompanionAiConfigData.new()
@@ -107,7 +107,7 @@ func set_leader(leader: Node3D) -> void:
 
 func reset_after_load() -> void:
 	_steering.cancel_vault()
-	collision_mask = 1 | 4
+	collision_mask = 1 | 4 | EntityTags.LAYER_BALLISTIC_TRANSPARENT
 	velocity = Vector3.ZERO
 	_last_flat_speed = 0.0
 	_is_sprinting_now = false
@@ -230,7 +230,7 @@ func _step_vault_state(delta: float) -> void:
 	is_crouching = false
 	stealth_visibility_mult = EntityTags.STEALTH_VIS_ALERT
 	if bool(vault_step["finished"]):
-		collision_mask = 1 | 4
+		collision_mask = 1 | 4 | EntityTags.LAYER_BALLISTIC_TRANSPARENT
 		ai_state = CompanionStateMachine.AiState.HOLD_POSITION if current_order == EntityTags.ORDER_HOLD else CompanionStateMachine.AiState.FOLLOW
 		_steering.stuck_anchor_pos = global_position
 		_steering.stuck_timer = 0.0
@@ -538,7 +538,7 @@ func _on_damage_requested(target_id: StringName, amount: float, _source_id: Stri
 			remove_meta(EntityTags.META_THREAT_ID)
 		if ai_state == CompanionStateMachine.AiState.VAULTING:
 			_steering.cancel_vault()
-			collision_mask = 1 | 4
+			collision_mask = 1 | 4 | EntityTags.LAYER_BALLISTIC_TRANSPARENT
 			if is_inside_tree() and get_world_3d() != null:
 				global_position.y = CompanionObstacleSensor.find_ground_y(get_world_3d().direct_space_state, global_position, [get_rid()])
 		is_dead = true

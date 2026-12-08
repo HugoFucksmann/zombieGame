@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="BasePieceData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/base_piece_data.gd" id="1_bp"]
+
+[resource]
+script = ExtResource("1_bp")
+piece_id = &"base_fence"
+display_name = "Reja"
+description = "Reja metálica de 2.0 m en borde. Bloquea el paso pero deja pasar visión y disparos sin dañarla."
+category = &"defense"
+tier = 2
+placement_slot = 1
+height_m = 2.0
+max_hp = 190.0
+scrap_cost = 8
+advanced_cost = 0
+blocks_movement = true
+blocks_zombies = true
+allows_vision_and_shot = true
+is_door = false
+is_fence = true
+is_half_wall = false
+is_ramp = false
+is_trap = false
+scaffold_enabled = false
+trap_damage = 0.0
+trap_slow_factor = 1.0
+trap_slow_duration_sec = 0.0
+trap_tick_interval_sec = 0.5
+trap_wear_per_hit = 0.0
+climb_wear_per_cross = 0.0
+required_blueprint_id = &""

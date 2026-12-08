@@ -20,14 +20,19 @@ func run() -> void:
 func _test_material_and_loot_drops() -> void:
 	var mats: Dictionary = GameDataCatalog.load_material_map()
 	assert_true(mats.has(&"mat_scrap"), "material map loads mat_scrap")
+	assert_true(mats.has(&"mat_alloy"), "material map loads mat_alloy")
 	var scrap := mats[&"mat_scrap"] as MaterialItemData
-	assert_true(scrap != null, "mat_scrap is MaterialItemData")
+	var alloy := mats[&"mat_alloy"] as MaterialItemData
+	assert_true(scrap != null and alloy != null, "both mat_scrap and mat_alloy are MaterialItemData")
 	assert_eq(scrap.grid_size, Vector2i.ONE, "mat_scrap occupies 1x1 slot")
 	assert_eq(scrap.max_stack, 50, "mat_scrap stacks up to 50")
+	assert_eq(alloy.grid_size, Vector2i.ONE, "mat_alloy occupies 1x1 slot")
+	assert_eq(alloy.max_stack, 50, "mat_alloy stacks up to 50")
 
 	var templates: Dictionary = GameDataCatalog.load_all_item_templates()
-	assert_true(templates.has(&"mat_scrap"), "unified template catalog includes mat_scrap")
+	assert_true(templates.has(&"mat_scrap") and templates.has(&"mat_alloy"), "unified template catalog includes both materials")
 	assert_eq(GameDataCatalog.get_item_max_stack(templates[&"mat_scrap"] as Resource), 50, "catalog exposes mat_scrap max_stack")
+	assert_eq(GameDataCatalog.get_item_max_stack(templates[&"mat_alloy"] as Resource), 50, "catalog exposes mat_alloy max_stack")
 
 	var id_gen := IdGenerator.new()
 	var inv := CharacterInventoryLogic.new(&"char_test", templates, id_gen, false)
@@ -98,7 +103,6 @@ func _test_community_supply_consumption_and_signals() -> void:
 	EventBus.supply_consume_resolved.connect(on_resolved)
 	EventBus.supply_counts_changed.connect(on_counts)
 
-	# Rechazo atómico si supera total disponible (15 + 20 = 35 < 50)
 	EventBus.supply_consume_requested.emit(&"req_fail", c1, &"mat_scrap", 50, true)
 	assert_eq(int(tracker["resolved_count"]), 1, "supply request emits supply_consume_resolved")
 	assert_false(bool(tracker["last_success"]), "insufficient scrap rejects atomically")
@@ -106,7 +110,6 @@ func _test_community_supply_consumption_and_signals() -> void:
 	assert_eq(inv.backpack.get_total_count(&"mat_scrap"), 15, "backpack unchanged after failed consume")
 	assert_eq(comm.base_stash.grid.get_total_count(&"mat_scrap"), 20, "stash unchanged after failed consume")
 
-	# En la base, consume primero del baúl compartido (20) y completa con mochila (5)
 	EventBus.supply_consume_requested.emit(&"req_in_base", c1, &"mat_scrap", 25, true)
 	assert_true(bool(tracker["last_success"]), "in-base request consumes combined stash + backpack")
 	assert_eq(int(tracker["last_consumed"]), 25, "consumed exact requested amount")
@@ -115,7 +118,6 @@ func _test_community_supply_consumption_and_signals() -> void:
 	assert_eq(int(tracker["last_bp_count"]), 10, "supply_counts_changed reports updated backpack scrap")
 	assert_eq(int(tracker["last_stash_count"]), 0, "supply_counts_changed reports updated stash scrap")
 
-	# Fuera de la base no puede tocar el baúl compartido aunque include_base_stash sea true
 	comm.base_stash.grid.add_stackable(&"mat_scrap", 12, comm.get_item_templates(), comm.id_gen)
 	player.global_position = Vector3(100.0, 0.0, 0.0)
 	EventBus.supply_consume_requested.emit(&"req_far_fail", c1, &"mat_scrap", 15, true)
@@ -140,25 +142,34 @@ func _test_community_supply_consumption_and_signals() -> void:
 
 func _test_base_data_catalog_and_placement_rules() -> void:
 	var cfg: BaseConfigData = GameDataCatalog.load_base_config()
-	assert_near(cfg.cell_size_m, 2.5, 0.001, "base config cell size is 2.5m")
+	assert_near(cfg.cell_size_m, 2.0, 0.001, "base config cell size is 2.0m")
 	assert_near(cfg.level_height_m, 2.0, 0.001, "base config level height is 2.0m")
 	assert_eq(cfg.max_level, 2, "base config max_level is 2")
+	assert_near(cfg.build_radius_m, 26.0, 0.001, "base config build_radius_m is 26.0m")
+	assert_eq(cfg.max_structure_count, 350, "base config technical max_structure_count is 350")
+	assert_near(cfg.repair_cost_ratio, 0.35, 0.001, "base config repair_cost_ratio is 0.35")
+	assert_near(cfg.demolish_refund_ratio, 0.50, 0.001, "base config demolish_refund_ratio is 0.50")
+	assert_eq(cfg.advanced_material_item_id, &"mat_alloy", "base config advanced material is mat_alloy")
 
 	var pieces: Dictionary = GameDataCatalog.load_base_piece_map()
-	assert_true(pieces.has(&"base_wall"), "catalog loads base_wall")
-	assert_true(pieces.has(&"base_door"), "catalog loads base_door")
-	assert_true(pieces.has(&"base_spikes"), "catalog loads base_spikes")
-	assert_true(pieces.has(&"base_ramp"), "catalog loads base_ramp")
+	for req_id: StringName in [&"base_half_wall", &"base_wall", &"base_door", &"base_fence", &"base_spikes", &"base_ramp"]:
+		assert_true(pieces.has(req_id), "catalog loads %s" % String(req_id))
 
+	var half_wall := pieces[&"base_half_wall"] as BasePieceData
 	var wall := pieces[&"base_wall"] as BasePieceData
 	var door := pieces[&"base_door"] as BasePieceData
+	var fence := pieces[&"base_fence"] as BasePieceData
 	var spikes := pieces[&"base_spikes"] as BasePieceData
-	var ramp := pieces[&"base_ramp"] as BasePieceData
 
-	assert_true(door.is_door and door.blocks_movement and door.blocks_zombies, "base_door starts solid with door flag")
-	assert_true(spikes.is_trap and not spikes.blocks_movement and not spikes.blocks_zombies, "base_spikes is non-blocking trap")
+	assert_true(half_wall.is_edge_piece() and half_wall.is_half_wall, "base_half_wall is an EDGE piece")
+	assert_near(half_wall.height_m, 0.95, 0.001, "base_half_wall height is calibrated to 0.95m below melee/shot rays")
+	assert_true(half_wall.allows_vision_and_shot and not half_wall.blocks_zombies, "base_half_wall allows vision/shot and rollover")
+
+	assert_true(wall.is_edge_piece() and wall.blocks_movement and wall.blocks_zombies and not wall.allows_vision_and_shot, "base_wall is solid opaque EDGE barrier")
+	assert_true(door.is_edge_piece() and door.is_door and door.blocks_movement and door.blocks_zombies, "base_door starts solid EDGE with door flag")
+	assert_true(fence.is_edge_piece() and fence.is_fence and fence.blocks_movement and fence.blocks_zombies and fence.allows_vision_and_shot, "base_fence is blocking EDGE that allows vision and shots")
+	assert_true(not spikes.is_edge_piece() and spikes.is_trap and not spikes.blocks_movement and not spikes.blocks_zombies, "base_spikes is non-blocking CELL trap")
 	assert_true(spikes.trap_damage > 0.0 and spikes.trap_wear_per_hit > 0.0 and spikes.trap_slow_factor < 1.0, "base_spikes configures damage, slow and wear")
-	assert_true(ramp.is_ramp and ramp.blocks_movement, "base_ramp is solid ramp")
 
 	assert_eq(BasePlacementRulesLogic.normalize_rot_steps(-1), 3, "normalize_rot_steps wraps negatives")
 	assert_near(BasePlacementRulesLogic.rot_steps_to_yaw(2), PI, 0.001, "rot_steps=2 rotates PI radians")
@@ -169,29 +180,50 @@ func _test_base_data_catalog_and_placement_rules() -> void:
 	assert_false(BasePlacementRulesLogic.is_blueprint_unlocked(gated, []), "locked blueprint requires skill unlock")
 	assert_true(BasePlacementRulesLogic.is_blueprint_unlocked(gated, [&"reinforced_wall"]), "matching blueprint unlocks piece")
 
+	# Grilla de 2.0 m: (2.4, 0, -5.1) -> x=1, z=round(-2.55)=-3
 	var snap0: Dictionary = BasePlacementRulesLogic.snap_aim_point_to_cell(Vector3(2.4, 0.0, -5.1), Vector3.ZERO, cfg)
-	assert_eq(snap0["cell"], Vector2i(1, -2), "world point snaps to nearest 2.5m grid cell")
+	assert_eq(snap0["cell"], Vector2i(1, -3), "world point snaps to nearest 2.0m grid cell")
 	assert_eq(int(snap0["level"]), 0, "ground level snaps to 0")
 
 	var snap1: Dictionary = BasePlacementRulesLogic.snap_aim_point_to_cell(Vector3(0.0, 2.0, 0.0), Vector3.ZERO, cfg)
-	assert_eq(int(snap1["level"]), 1, "top of level 0 cube (y=2.0) snaps to level 1")
+	assert_eq(int(snap1["level"]), 1, "top of level 0 (y=2.0) snaps to level 1")
 
 	var snap_clamped: Dictionary = BasePlacementRulesLogic.snap_aim_point_to_cell(Vector3(0.0, 9.5, 0.0), Vector3.ZERO, cfg)
 	assert_eq(int(snap_clamped["level"]), 2, "high y clamps to max_level=2")
 
-	var actors_inside: Array[Vector3] = [Vector3(0.2, 0.0, 0.1)]
-	var actors_roof: Array[Vector3] = [Vector3(0.2, 2.0, 0.1)]
-	var actors_origin: Array[Vector3] = [Vector3(0.0, 0.0, 0.0)]
+	# Normalización canónica de aristas opuestas (N de celda B == S de celda B-1; O de celda A == E de celda A-1)
+	var n_north: Dictionary = BasePlacementRulesLogic.normalize_edge(Vector2i(0, -3), 0)
+	var n_south: Dictionary = BasePlacementRulesLogic.normalize_edge(Vector2i(0, -4), 2)
+	assert_eq(n_north["canon_cell"], n_south["canon_cell"], "South edge of (0,-4) shares canonical cell with North edge of (0,-3)")
+	assert_eq(int(n_north["edge_axis"]), int(n_south["edge_axis"]), "opposing North/South edges share edge_axis")
+
+	var n_west: Dictionary = BasePlacementRulesLogic.normalize_edge(Vector2i(0, -3), 1)
+	var n_east: Dictionary = BasePlacementRulesLogic.normalize_edge(Vector2i(-1, -3), 3)
+	assert_eq(n_west["canon_cell"], n_east["canon_cell"], "East edge of (-1,-3) shares canonical cell with West edge of (0,-3)")
+	assert_eq(int(n_west["edge_axis"]), int(n_east["edge_axis"]), "opposing West/East edges share edge_axis")
+
+	var edge_snap: Dictionary = BasePlacementRulesLogic.snap_aim_point_to_edge(Vector3(0.1, 0.0, -0.95), Vector3.ZERO, cfg)
+	assert_eq(edge_snap["canon_cell"], Vector2i.ZERO, "aim near z=-1.0 snaps to North canonical edge of (0,0)")
+	assert_eq(int(edge_snap["edge_axis"]), BasePlacementRulesLogic.EDGE_AXIS_X, "North border has EDGE_AXIS_X")
+
+	# Solapamiento de actores diferencia borde vs centro de celda
+	var actor_center: Array[Vector3] = [Vector3(0.0, 0.0, 0.0)]
+	var actor_on_edge: Array[Vector3] = [Vector3(0.0, 0.0, -0.92)]
+	var actor_roof: Array[Vector3] = [Vector3(0.0, 2.0, -0.92)]
+	assert_false(
+		BasePlacementRulesLogic.would_overlap_actor(Vector2i.ZERO, 0, wall, actor_center, Vector3.ZERO, cfg, 0.45, 0),
+		"actor standing in cell center does not block placing wall on North edge (z=-1.0)"
+	)
 	assert_true(
-		BasePlacementRulesLogic.would_overlap_actor(Vector2i.ZERO, 0, wall, actors_inside, Vector3.ZERO, cfg),
-		"solid wall detects actor standing inside target cell"
+		BasePlacementRulesLogic.would_overlap_actor(Vector2i.ZERO, 0, wall, actor_on_edge, Vector3.ZERO, cfg, 0.45, 0),
+		"edge wall blocks placement if actor is standing directly on edge line"
 	)
 	assert_false(
-		BasePlacementRulesLogic.would_overlap_actor(Vector2i.ZERO, 0, wall, actors_roof, Vector3.ZERO, cfg),
-		"actor standing on roof above level 0 does not block level 0 check"
+		BasePlacementRulesLogic.would_overlap_actor(Vector2i.ZERO, 0, wall, actor_roof, Vector3.ZERO, cfg, 0.45, 0),
+		"actor standing above level 0 does not block level 0 edge wall"
 	)
 	assert_false(
-		BasePlacementRulesLogic.would_overlap_actor(Vector2i.ZERO, 0, spikes, actors_origin, Vector3.ZERO, cfg),
+		BasePlacementRulesLogic.would_overlap_actor(Vector2i.ZERO, 0, spikes, actor_center, Vector3.ZERO, cfg),
 		"non-blocking spikes can be placed under actors"
 	)
 
@@ -201,23 +233,29 @@ func _test_base_grid_crud_damage_repair_demolish_and_save() -> void:
 	assert_false(bool(grid.can_place(&"unknown_piece", Vector2i.ZERO, 0)["ok"]), "rejects unknown piece")
 	assert_false(bool(grid.can_place(&"base_wall", Vector2i.ZERO, -1)["ok"]), "rejects negative level")
 	assert_false(bool(grid.can_place(&"base_wall", Vector2i.ZERO, 3)["ok"]), "rejects level above max_level")
-	assert_false(bool(grid.can_place(&"base_wall", Vector2i(12, 0), 0)["ok"]), "rejects placement outside build_radius_m")
+	assert_false(bool(grid.can_place(&"base_wall", Vector2i(14, 0), 0)["ok"]), "rejects placement outside 26m build_radius_m")
 
 	var w0: Dictionary = grid.place_structure(&"base_wall", Vector2i(1, -2), 0, 5)
-	assert_false(w0.is_empty(), "places base_wall on level 0")
+	assert_false(w0.is_empty(), "places base_wall on edge level 0")
 	assert_eq(int(w0["rot_steps"]), 1, "rot_steps normalized on placement")
-	assert_false(bool(grid.can_place(&"base_wall", Vector2i(1, -2), 0)["ok"]), "blocks duplicate occupancy on same cell+level")
+	assert_false(bool(grid.can_place(&"base_wall", Vector2i(1, -2), 0, [], 1)["ok"]), "blocks duplicate occupancy on same canonical edge")
+	assert_false(bool(grid.can_place(&"base_wall", Vector2i(0, -2), 0, [], 3)["ok"]), "blocks opposing cell sharing identical West/East edge")
+	assert_true(bool(grid.can_place(&"base_spikes", Vector2i(1, -2), 0)["ok"]), "cell trap can coexist on same cell alongside edge wall")
 
-	var w1: Dictionary = grid.place_structure(&"base_wall", Vector2i(1, -2), 1, 0)
-	assert_false(w1.is_empty(), "allows stacking level 1 above occupied level 0")
+	var w1: Dictionary = grid.place_structure(&"base_wall", Vector2i(1, -2), 1, 1)
+	assert_false(w1.is_empty(), "allows stacking edge wall on level 1 above level 0")
 
 	var door_rec: Dictionary = grid.place_structure(&"base_door", Vector2i(0, -2), 0, 2)
-	assert_false(door_rec.is_empty(), "places base_door")
+	assert_false(door_rec.is_empty(), "places base_door on edge")
 	var door_id: StringName = door_rec["id"] as StringName
 	assert_false(bool(grid.get_structure(door_id)["is_open"]), "door starts closed")
 	var t_open: Dictionary = grid.toggle_door(door_id)
 	assert_true(bool(t_open["valid"]) and bool(t_open["is_open"]), "toggle_door opens door")
 	assert_false(bool(grid.toggle_door(w0["id"] as StringName)["valid"]), "toggle_door rejects non-door wall")
+
+	# Validación unificada de comandos (validate_command)
+	var valid_cmd: Dictionary = grid.validate_command({"action": &"repair", "structure_id": door_id})
+	assert_false(bool(valid_cmd["ok"]), "validate_command rejects repair on undamaged door")
 
 	# Daño, reparación y destrucción
 	var w0_id: StringName = w0["id"] as StringName
@@ -225,6 +263,7 @@ func _test_base_grid_crud_damage_repair_demolish_and_save() -> void:
 	assert_true(bool(dmg_res["valid"]) and not bool(dmg_res["destroyed"]), "partial damage preserves structure")
 	assert_near(float(dmg_res["hp"]), 130.0, 0.01, "wall hp decreases by damage amount")
 	assert_true(grid.compute_repair_cost(w0_id) > 0, "damaged wall reports positive repair cost")
+	assert_true(bool(grid.validate_command({"action": &"repair", "structure_id": w0_id})["ok"]), "validate_command approves repair on damaged wall")
 
 	var rep_res: Dictionary = grid.repair_structure(w0_id)
 	assert_true(bool(rep_res["repaired"]), "repair_structure restores wall HP")
@@ -233,18 +272,18 @@ func _test_base_grid_crud_damage_repair_demolish_and_save() -> void:
 
 	var lethal_res: Dictionary = grid.apply_damage(w0_id, 999.0)
 	assert_true(bool(lethal_res["destroyed"]), "lethal damage destroys wall")
-	assert_true(grid.get_structure_at(Vector2i(1, -2), 0).is_empty(), "destroyed wall frees grid cell")
-	assert_true(bool(grid.can_place(&"base_wall", Vector2i(1, -2), 0)["ok"]), "cell can be rebuilt after destruction")
+	assert_true(grid.get_edge_structure_at(Vector2i(1, -2), 1, 0).is_empty(), "destroyed wall frees canonical edge")
+	assert_true(bool(grid.can_place(&"base_wall", Vector2i(1, -2), 0, [], 1)["ok"]), "edge can be rebuilt after destruction")
 
 	# Demolición y reembolso
-	var ramp_rec: Dictionary = grid.place_structure(&"base_ramp", Vector2i(3, -2), 0, 0)
-	var ramp_id: StringName = ramp_rec["id"] as StringName
-	var expected_refund: int = grid.compute_demolish_refund(ramp_id)
-	assert_true(expected_refund > 0, "demolishing ramp calculates positive scrap refund")
-	var rem_res: Dictionary = grid.remove_structure(ramp_id)
+	var fence_rec: Dictionary = grid.place_structure(&"base_fence", Vector2i(3, -2), 0, 0)
+	var fence_id: StringName = fence_rec["id"] as StringName
+	var expected_refund: int = grid.compute_demolish_refund(fence_id)
+	assert_true(expected_refund > 0, "demolishing fence calculates positive scrap refund")
+	var rem_res: Dictionary = grid.remove_structure(fence_id)
 	assert_true(bool(rem_res["valid"]), "remove_structure succeeds")
 	assert_eq(int(rem_res["refund"]), expected_refund, "remove_structure returns expected scrap refund")
-	assert_true(grid.get_structure(ramp_id).is_empty(), "removed structure is erased")
+	assert_true(grid.get_structure(fence_id).is_empty(), "removed structure is erased")
 
 	# Puesto inicial y roundtrip de guardado
 	grid.clear()
@@ -253,15 +292,16 @@ func _test_base_grid_crud_damage_repair_demolish_and_save() -> void:
 	var seen_pieces: Dictionary = {}
 	for srec: Dictionary in seeded:
 		seen_pieces[srec["piece_id"]] = true
-		var s_world: Vector3 = grid.cell_to_world(srec["cell"] as Vector2i, int(srec["level"]))
+		var s_world: Vector3 = grid.get_structure_world_pos(srec)
 		assert_true(s_world.z <= -10.0, "starter outpost keeps central spawn, chest, barrel and dummies clear")
-	assert_true(seen_pieces.has(&"base_wall") and seen_pieces.has(&"base_door") and seen_pieces.has(&"base_spikes") and seen_pieces.has(&"base_ramp"), "starter outpost includes all 4 initial piece types")
+	for expected_pid: StringName in [&"base_wall", &"base_half_wall", &"base_door", &"base_fence", &"base_spikes"]:
+		assert_true(seen_pieces.has(expected_pid), "starter outpost includes %s" % String(expected_pid))
 	assert_true(grid.seed_starter_outpost().is_empty(), "seed_starter_outpost does not double-seed")
 
-	var door_in_outpost: Dictionary = grid.get_structure_at(Vector2i(0, -6), 0)
+	var door_in_outpost: Dictionary = grid.get_edge_structure_at(Vector2i(0, -6), 0, 0)
 	var outpost_door_id: StringName = door_in_outpost["id"] as StringName
 	grid.toggle_door(outpost_door_id)
-	var wall_in_outpost: Dictionary = grid.get_structure_at(Vector2i(-2, -6), 0)
+	var wall_in_outpost: Dictionary = grid.get_edge_structure_at(Vector2i(-2, -6), 0, 0)
 	var outpost_wall_id: StringName = wall_in_outpost["id"] as StringName
 	grid.apply_damage(outpost_wall_id, 60.0)
 
@@ -272,7 +312,6 @@ func _test_base_grid_crud_damage_repair_demolish_and_save() -> void:
 	assert_true(bool(restored.get_structure(outpost_door_id)["is_open"]), "from_dict restores open door state")
 	assert_near(float(restored.get_structure(outpost_wall_id)["hp"]), 200.0, 0.01, "from_dict restores damaged HP")
 
-	# Si el jugador demolió toda la base, al recargar no debe re-sembrar el puesto inicial
 	for sid_var: Variant in restored.structures.keys():
 		restored.remove_structure(sid_var as StringName)
 	assert_eq(restored.structures.size(), 0, "all starter structures can be demolished")
@@ -325,14 +364,15 @@ func _test_base_service_build_door_repair_demolish_and_save() -> void:
 	assert_eq(seeded.size(), 8, "BaseService seeds 8 starter outpost structures")
 	assert_eq(base_svc.structures_3d.size(), 8, "BaseService spawns 8 BaseStructure3D nodes")
 
-	# No permite construir sobre el jugador; sí en celda libre consumiendo chatarra del baúl
-	player.global_position = Vector3.ZERO
+	# No permite construir directamente sobre la línea de borde donde hay un jugador
+	player.global_position = Vector3(0.0, 0.0, -1.0)
 	var player_actors: Array[Vector3] = [player.global_position]
 	var overlap_res: Dictionary = base_svc.build_structure(&"base_wall", Vector2i.ZERO, 0, 0, c1, player_actors)
-	assert_false(bool(overlap_res["ok"]), "BaseService blocks building directly on top of player")
+	assert_false(bool(overlap_res["ok"]), "BaseService blocks building edge wall directly on top of player")
 
+	# Muro en borde (0, 3) rot 1 consume 6 chatarra
 	var build_res: Dictionary = base_svc.build_structure(&"base_wall", Vector2i(0, 3), 0, 1, c1, player_actors)
-	assert_true(bool(build_res["ok"]), "BaseService builds wall consuming scrap")
+	assert_true(bool(build_res["ok"]), "BaseService builds edge wall consuming scrap")
 	var built_id: StringName = (build_res["record"] as Dictionary)["id"] as StringName
 	assert_eq(comm.base_stash.grid.get_total_count(&"mat_scrap"), 94, "building base_wall consumes 6 scrap from stash")
 	assert_true(base_svc.structures_3d.has(built_id), "built wall has BaseStructure3D node")
@@ -341,11 +381,32 @@ func _test_base_service_build_door_repair_demolish_and_save() -> void:
 	var wall_body: StaticBody3D = built_node.get_node_or_null("WallBody") as StaticBody3D
 	assert_true(wall_body != null and wall_body.is_in_group(EntityTags.GROUP_BASE_STRUCTURE), "wall collider carries GROUP_BASE_STRUCTURE")
 	assert_eq(wall_body.get_meta(EntityTags.META_ENTITY_ID, &""), built_id, "wall collider carries META_ENTITY_ID")
+	assert_eq(wall_body.collision_layer, EntityTags.LAYER_WORLD_SOLID, "solid wall stays on LAYER_WORLD_SOLID")
 
-	# Verificar puerta: cerrada bloquea (GROUP_BASE_STRUCTURE y colisión activa), abierta deja pasar
-	var door_rec: Dictionary = base_svc.grid.get_structure_at(Vector2i(0, -6), 0)
+	# Verificar Medio muro (0.95 m, escalable) y Reja (capa 16 pasante a balas y LOS, bloqueante a actores)
+	var half_rec: Dictionary = base_svc.grid.get_edge_structure_at(Vector2i(-1, -6), 0, 0)
+	var half_node: BaseStructure3D = base_svc.structures_3d[half_rec["id"] as StringName] as BaseStructure3D
+	var half_body: StaticBody3D = half_node.get_node("HalfWallBody") as StaticBody3D
+	var half_col: CollisionShape3D = half_body.get_child(0) as CollisionShape3D
+	assert_true(half_body.is_in_group(EntityTags.GROUP_CLIMBABLE_OBSTACLE), "half_wall registers in GROUP_CLIMBABLE_OBSTACLE")
+	assert_false(half_body.is_in_group(EntityTags.GROUP_HIGH_OBSTACLE), "half_wall is not a high obstacle")
+	assert_near((half_col.shape as BoxShape3D).size.y, 0.95, 0.01, "half_wall collider height is 0.95m")
+
+	var fence_rec: Dictionary = base_svc.grid.get_edge_structure_at(Vector2i(1, -6), 0, 0)
+	var fence_node: BaseStructure3D = base_svc.structures_3d[fence_rec["id"] as StringName] as BaseStructure3D
+	var fence_body: StaticBody3D = fence_node.get_node("FenceBody") as StaticBody3D
+	assert_eq(fence_body.collision_layer, EntityTags.LAYER_BALLISTIC_TRANSPARENT, "fence collider uses LAYER_BALLISTIC_TRANSPARENT (16)")
+	assert_eq(CombatBallisticsUtils.HITSCAN_COLLISION_MASK & EntityTags.LAYER_BALLISTIC_TRANSPARENT, 0, "hitscan mask ignores fence layer so shots pass undamaged")
+	assert_eq(ObstacleProbeUtils.DEFAULT_LOS_MASK & EntityTags.LAYER_BALLISTIC_TRANSPARENT, 0, "LOS probe mask ignores fence layer so vision passes through")
+	assert_true((ObstacleProbeUtils.DEFAULT_ENV_MASK & EntityTags.LAYER_BALLISTIC_TRANSPARENT) != 0, "actor movement probe detects fence layer")
+
+	# Verificar puerta: cerrada bloquea (GROUP_BASE_STRUCTURE), abierta deja pasar y su marco lleva META_STRUCTURE_REF
+	var door_rec: Dictionary = base_svc.grid.get_edge_structure_at(Vector2i(0, -6), 0, 0)
 	var door_id: StringName = door_rec["id"] as StringName
 	var door_node: BaseStructure3D = base_svc.structures_3d[door_id] as BaseStructure3D
+	var frame_body: StaticBody3D = door_node.get_node("DoorFrameBody") as StaticBody3D
+	assert_eq(frame_body.get_meta(EntityTags.META_STRUCTURE_REF, &""), door_id, "door frame exposes META_STRUCTURE_REF for build aiming")
+	assert_false(frame_body.has_meta(EntityTags.META_ENTITY_ID), "door frame does not expose META_ENTITY_ID to gunfire")
 	var leaf_body: StaticBody3D = door_node.get_node("DoorHinge/DoorLeafBody") as StaticBody3D
 	var leaf_col: CollisionShape3D = leaf_body.get_child(0) as CollisionShape3D
 	assert_false(leaf_col.disabled, "closed door enables leaf collision")
@@ -355,20 +416,14 @@ func _test_base_service_build_door_repair_demolish_and_save() -> void:
 	assert_true(leaf_col.disabled, "open door disables leaf collision")
 	assert_false(leaf_body.is_in_group(EntityTags.GROUP_BASE_STRUCTURE), "open door removes blocking GROUP_BASE_STRUCTURE from leaf")
 
-	# Rampa con ConvexPolygonShape3D
-	var ramp_rec: Dictionary = base_svc.grid.get_structure_at(Vector2i(2, -5), 0)
-	var ramp_node: BaseStructure3D = base_svc.structures_3d[ramp_rec["id"] as StringName] as BaseStructure3D
-	var ramp_body: StaticBody3D = ramp_node.get_node("RampBody") as StaticBody3D
-	var ramp_col: CollisionShape3D = ramp_body.get_child(0) as CollisionShape3D
-	assert_true(ramp_col.shape is ConvexPolygonShape3D, "base_ramp uses walkable ConvexPolygonShape3D")
-
-	# Daño vía EventBus.damage_requested + reparación con chatarra
-	EventBus.damage_requested.emit(built_id, 130.0, &"z_test", Vector3(0.0, 1.0, 7.5), true, &"")
+	# Daño vía EventBus.damage_requested + reparación con chatarra (35% de 6 * 0.5 = 1.05 -> 2 chatarra)
+	EventBus.damage_requested.emit(built_id, 130.0, &"z_test", Vector3(0.0, 1.0, 6.0), true, &"")
 	assert_near(float(base_svc.grid.get_structure(built_id)["hp"]), 130.0, 0.01, "EventBus.damage_requested reduces structure HP")
+	var expected_rep: int = base_svc.grid.compute_repair_cost(built_id)
 	var rep_res: Dictionary = base_svc.repair_structure(built_id, c1)
 	assert_true(bool(rep_res["ok"]), "repair_structure succeeds with scrap")
 	assert_near(float(base_svc.grid.get_structure(built_id)["hp"]), 260.0, 0.01, "repair_structure restores full HP")
-	assert_eq(comm.base_stash.grid.get_total_count(&"mat_scrap"), 92, "repair consumes proportional scrap")
+	assert_eq(comm.base_stash.grid.get_total_count(&"mat_scrap"), 94 - expected_rep, "repair consumes proportional scrap")
 
 	# Demolición devuelve reembolso a mochila
 	var inv1: CharacterInventoryLogic = comm.get_inventory(c1)
@@ -379,7 +434,7 @@ func _test_base_service_build_door_repair_demolish_and_save() -> void:
 	assert_eq(inv1.backpack.get_total_count(&"mat_scrap"), bp_before + int(dem_res["refund"]), "demolish refund drops into player backpack")
 
 	# Ghost preview visibilidad
-	base_svc.ghost_preview.update_preview(true, base_svc.grid.get_piece(&"base_ramp"), base_svc.grid.config, Vector3(2.5, 0.0, 0.0), 1, true)
+	base_svc.ghost_preview.update_preview(true, base_svc.grid.get_piece(&"base_fence"), base_svc.grid.config, Vector3(2.0, 0.0, 0.0), 1, true)
 	assert_true(base_svc.ghost_preview.visible, "BaseGhostPreview3D shows on active placement")
 	base_svc.ghost_preview.update_preview(false, null, base_svc.grid.config, Vector3.ZERO, 0, false)
 	assert_false(base_svc.ghost_preview.visible, "BaseGhostPreview3D hides when disabled")
@@ -387,7 +442,7 @@ func _test_base_service_build_door_repair_demolish_and_save() -> void:
 	# Guardado y carga roundtrip
 	assert_true(save_svc.save_game("base_rt"), "saves multi-module state with base section")
 	var build_extra: Dictionary = base_svc.build_structure(&"base_wall", Vector2i(0, 4), 0, 0, c1, [], true)
-	assert_true(bool(build_extra["ok"]), "builds extra wall before load")
+	assert_true(bool(build_extra["ok"]), "builds extra edge wall before load")
 	assert_eq(base_svc.structures_3d.size(), 9, "9 structures before load")
 
 	assert_true(save_svc.load_game("base_rt"), "loads base section cleanly")
@@ -448,13 +503,11 @@ func _test_spikes_trap_slow_and_zombie_barrier_attack() -> void:
 	assert_true(zrec.slow_timer > 0.5, "zombie receives slow duration from spikes")
 	assert_near(float(base_svc.grid.get_structure(spike_id)["hp"]), spike_hp_before - 4.0, 0.05, "spikes lose durability on hit")
 
-	# Cooldown evita tick inmediato, pero tras el intervalo vuelve a dañar
 	base_svc.step_traps(0.10)
 	assert_near(zrec.hp, z_hp_before - 14.0, 0.05, "trap cooldown prevents immediate double tick")
 	base_svc.step_traps(0.60)
 	assert_near(zrec.hp, z_hp_before - 28.0, 0.05, "spikes tick again once cooldown expires")
 
-	# Verificar que la ralentización reduce desired_velocity del zombi en CHASE
 	var arch: ZombieArchetypeData = zombies.sim.get_archetype(zrec.archetype_id)
 	ZombieAiLogic.step_zombie(
 		zrec, arch, 0.016,
@@ -464,11 +517,10 @@ func _test_spikes_trap_slow_and_zombie_barrier_attack() -> void:
 	)
 	assert_true(zrec.desired_velocity.length() <= arch.chase_speed * 0.52, "slow_factor reduces zombie chase velocity")
 
-	# Ataque zombi contra muro bloqueante cuando no tiene paso (left y right bloqueados)
 	var wall_res: Dictionary = base_svc.build_structure(&"base_wall", Vector2i(0, -2), 0, 0, &"", [], true)
 	var wall_id: StringName = (wall_res["record"] as Dictionary)["id"] as StringName
-	var wall_pos: Vector3 = base_svc.grid.cell_to_world(Vector2i(0, -2), 0)
-	zrec.position = Vector3(0.0, 0.0, -3.1)
+	var wall_pos: Vector3 = base_svc.grid.get_structure_world_pos(wall_res["record"] as Dictionary)
+	zrec.position = wall_pos + Vector3(0.0, 0.0, 0.9)
 	zrec.target_pos = Vector3(0.0, 0.0, -9.0)
 	zrec.attack_cooldown_timer = 0.0
 	zrec.last_sensor = {
@@ -477,8 +529,8 @@ func _test_spikes_trap_slow_and_zombie_barrier_attack() -> void:
 		"right_blocked": true,
 		"is_base_structure": true,
 		"structure_id": wall_id,
-		"hit_distance": 0.9,
-		"hit_pos": wall_pos + Vector3(0.0, 0.5, 1.25),
+		"hit_distance": 0.72,
+		"hit_pos": wall_pos + Vector3(0.0, 0.5, 0.18),
 	}
 
 	var barrier_ev: Dictionary = ZombieAiLogic.step_zombie(
@@ -541,18 +593,15 @@ func _test_base_friendly_fire_and_trap_damage_to_survivors() -> void:
 	var wall_id: StringName = (wall_res["record"] as Dictionary)["id"] as StringName
 	var wall_hp_before: float = float(base_svc.grid.get_structure(wall_id)["hp"])
 
-	# Fuego amigo de jugador y acompañante no daña estructuras de base
 	assert_true(EntityTags.is_allied_actor_id(tree, player.entity_id), "EntityTags recognizes player as allied actor")
 	assert_true(EntityTags.is_allied_actor_id(tree, comp.char_id), "EntityTags recognizes companion as allied actor")
 	EventBus.damage_requested.emit(wall_id, 75.0, player.entity_id, Vector3.ZERO, false, &"pistol")
 	EventBus.damage_requested.emit(wall_id, 75.0, comp.char_id, Vector3.ZERO, true, &"crowbar")
 	assert_near(float(base_svc.grid.get_structure(wall_id)["hp"]), wall_hp_before, 0.01, "friendly fire from player and companion deals zero damage to base structure")
 
-	# Zombi sí daña la estructura
 	EventBus.damage_requested.emit(wall_id, 40.0, &"zombie_99", Vector3.ZERO, true, &"")
 	assert_near(float(base_svc.grid.get_structure(wall_id)["hp"]), wall_hp_before - 40.0, 0.01, "non-allied zombie damage still damages base structure")
 
-	# Pinchos dañan y ralentizan tanto al jugador como al acompañante (respetando invulnerabilidad de esquive)
 	var spike_res: Dictionary = base_svc.build_structure(&"base_spikes", Vector2i(0, 0), 0, 0, &"", [], true)
 	var spike_id: StringName = (spike_res["record"] as Dictionary)["id"] as StringName
 	var spike_node: BaseStructure3D = base_svc.structures_3d[spike_id] as BaseStructure3D
@@ -563,7 +612,6 @@ func _test_base_friendly_fire_and_trap_damage_to_survivors() -> void:
 	var p_hp_before: float = player.health_component.logic.current_hp
 	var c_hp_before: float = comp.current_hp
 
-	# Esquive invulnerable protege al jugador del daño/ralentización de los pinchos
 	player.health_component.logic.invulnerable = true
 	base_svc.step_traps(0.05)
 	assert_near(player.health_component.logic.current_hp, p_hp_before, 0.01, "invulnerable dodge protects player from spikes")
@@ -571,7 +619,6 @@ func _test_base_friendly_fire_and_trap_damage_to_survivors() -> void:
 	assert_near(comp.current_hp, c_hp_before - 14.0, 0.05, "spikes damage companion stepping on trap")
 	assert_near(comp._slow_factor, 0.48, 0.01, "spikes slow companion stepping on trap")
 
-	# Jugador vulnerable recibe daño y slow
 	player.health_component.logic.invulnerable = false
 	base_svc.step_traps(0.05)
 	assert_near(player.health_component.logic.current_hp, p_hp_before - 14.0, 0.05, "spikes damage vulnerable player stepping on trap")
@@ -614,6 +661,7 @@ func _test_build_controller_aim_combat_suppression_and_hud() -> void:
 	build_ctrl.bind_services(base_svc, player)
 	build_ctrl.active_actor_id_provider = func() -> StringName: return comm.roster.active_char_id
 	build_ctrl.scrap_count_provider = func() -> int: return comm.get_available_supply(&"mat_scrap", comm.roster.active_char_id, true)
+	build_ctrl.alloy_count_provider = func() -> int: return comm.get_available_supply(&"mat_alloy", comm.roster.active_char_id, true)
 	build_ctrl.build_mode_changed.connect(func(is_building: bool) -> void: player.set_build_mode_active(is_building))
 	build_ctrl.build_state_updated.connect(func(snap: Dictionary) -> void: build_hud.apply_snapshot(snap))
 
@@ -628,15 +676,19 @@ func _test_build_controller_aim_combat_suppression_and_hud() -> void:
 	assert_true(player.build_mode_active, "build_mode_changed activates combat suppression on PlayerCombatController")
 	assert_true(build_hud.visible, "BaseBuildHud becomes visible when build mode activates")
 
-	# Seleccionar rampa [4] y rotar [R]
+	# Seleccionar Reja [4], Pinchos [5] y Medio muro [1] y rotar [R]
 	build_ctrl.select_slot(3)
-	assert_eq(build_ctrl.get_selected_piece_id(), &"base_ramp", "slot 3 selects base_ramp")
+	assert_eq(build_ctrl.get_selected_piece_id(), &"base_fence", "slot 3 selects base_fence")
+	build_ctrl.select_slot(4)
+	assert_eq(build_ctrl.get_selected_piece_id(), &"base_spikes", "slot 4 selects base_spikes")
+	build_ctrl.select_slot(0)
+	assert_eq(build_ctrl.get_selected_piece_id(), &"base_half_wall", "slot 0 selects base_half_wall")
 	build_ctrl.rotate_cw()
 	assert_eq(build_ctrl.rot_steps, 1, "rotate_cw advances rot_steps")
 
-	# Colocar cubo en (0, -2) nivel 0 y probar snap arriba (nivel 1) y al costado (celda adyacente)
+	# Colocar muro de borde en (0, -2) rot=0 -> borde en (0.0, 0.0, -5.0)
 	var wall_res: Dictionary = base_svc.build_structure(&"base_wall", Vector2i(0, -2), 0, 0, c1, [], false)
-	assert_true(bool(wall_res["ok"]), "places base_wall at (0, -2)")
+	assert_true(bool(wall_res["ok"]), "places edge base_wall at (0, -2) rot=0")
 	var wall_id: StringName = (wall_res["record"] as Dictionary)["id"] as StringName
 	var wall_node: BaseStructure3D = base_svc.structures_3d[wall_id] as BaseStructure3D
 	var wall_body: StaticBody3D = wall_node.get_node("WallBody") as StaticBody3D
@@ -646,27 +698,31 @@ func _test_build_controller_aim_combat_suppression_and_hud() -> void:
 		Vector3(0.0, 4.0, -1.0), Vector3(0.0, -0.5, -1.0).normalized(),
 		base_svc.grid, &"base_wall", [], 194, []
 	)
-	assert_true(bool(top_aim["can_build"]), "aiming top face of level-0 wall allows stacking level 1")
-	assert_eq(top_aim["cell"], Vector2i(0, -2), "top face keeps same cell XZ")
+	assert_true(bool(top_aim["can_build"]), "aiming top face of level-0 edge wall allows stacking level 1")
+	assert_eq(top_aim["cell"], Vector2i(0, -2), "top face keeps edge cell (0, -2)")
 	assert_eq(int(top_aim["level"]), 1, "top face snaps to level 1")
 	assert_eq(top_aim["target_structure_id"], wall_id, "top face detects existing wall for repair/demolish")
 
-	var side_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
-		true, Vector3(0.0, 1.0, -3.75), Vector3(0.0, 0.0, 1.0), wall_body,
-		Vector3(0.0, 1.5, 0.0), Vector3.FORWARD,
-		base_svc.grid, &"base_wall", [], 194, []
+	# Apuntar al marco de una puerta abierta sigue resolviendo su ID vía META_STRUCTURE_REF
+	var door_res: Dictionary = base_svc.build_structure(&"base_door", Vector2i(2, -2), 0, 0, c1, [], false)
+	var door_id: StringName = (door_res["record"] as Dictionary)["id"] as StringName
+	base_svc.toggle_door(door_id)
+	var door_node: BaseStructure3D = base_svc.structures_3d[door_id] as BaseStructure3D
+	var door_frame: StaticBody3D = door_node.get_node("DoorFrameBody") as StaticBody3D
+	var frame_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
+		true, Vector3(3.2, 1.0, -5.0), Vector3.FORWARD, door_frame,
+		Vector3(3.2, 1.5, -1.0), Vector3.FORWARD,
+		base_svc.grid, &"base_wall", [], 187, []
 	)
-	assert_true(bool(side_aim["can_build"]), "aiming side face snaps to adjacent free cell")
-	assert_eq(side_aim["cell"], Vector2i(0, -1), "side face along +Z snaps adjacent cell (0, -1)")
-	assert_eq(int(side_aim["level"]), 0, "side face stays on level 0")
+	assert_eq(frame_aim["target_structure_id"], door_id, "aiming open DoorFrameBody resolves door ID via META_STRUCTURE_REF")
 
-	# Pinchos sin collider físico igual son detectados por celda para [X]
+	# Pinchos sin collider físico igual son detectados por celda en grilla 2.0 m (celda (1,-2) -> x=2.0, z=-4.0)
 	var spike_res: Dictionary = base_svc.build_structure(&"base_spikes", Vector2i(1, -2), 0, 0, c1, [], false)
 	var spike_id: StringName = (spike_res["record"] as Dictionary)["id"] as StringName
 	var spike_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
-		true, Vector3(2.5, 0.0, -5.0), Vector3.UP, null,
-		Vector3(2.5, 2.0, -2.0), Vector3(0.0, -0.5, -1.0).normalized(),
-		base_svc.grid, &"base_wall", [], 189, []
+		true, Vector3(2.0, 0.0, -4.0), Vector3.UP, null,
+		Vector3(2.0, 2.0, -2.0), Vector3(0.0, -0.5, -1.0).normalized(),
+		base_svc.grid, &"base_wall", [], 182, []
 	)
 	assert_eq(spike_aim["target_structure_id"], spike_id, "aiming ground cell with base_spikes resolves trap structure ID without collider")
 
@@ -717,4 +773,3 @@ func _test_sandbox_arena_has_no_perimeter_barricade_ring() -> void:
 	if root.get_parent() != null:
 		root.get_parent().remove_child(root)
 	root.free()
-

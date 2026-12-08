@@ -107,6 +107,8 @@ func _ready() -> void:
 		return _community.roster.active_char_id if _community != null else &""
 	_build_controller.scrap_count_provider = func() -> int:
 		return _community.get_available_supply(&"mat_scrap", _community.roster.active_char_id, true) if _community != null else 0
+	_build_controller.alloy_count_provider = func() -> int:
+		return _community.get_available_supply(&"mat_alloy", _community.roster.active_char_id, true) if _community != null else 0
 	_build_controller.build_mode_changed.connect(func(is_building: bool) -> void:
 		if _player != null:
 			_player.set_build_mode_active(is_building)
@@ -195,6 +197,8 @@ func _seed_starter_base_stash() -> void:
 			_community.base_stash.add_item(inst, tmpls)
 	if tmpls.has(&"mat_scrap"):
 		_community.base_stash.grid.add_stackable(&"mat_scrap", 200, tmpls, _community.id_gen)
+	if tmpls.has(&"mat_alloy"):
+		_community.base_stash.grid.add_stackable(&"mat_alloy", 80, tmpls, _community.id_gen)
 
 
 func _can_autosave() -> bool:

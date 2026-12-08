@@ -76,7 +76,7 @@ func _ready() -> void:
 	add_to_group(EntityTags.GROUP_PLAYER)
 	set_meta(EntityTags.META_ENTITY_ID, entity_id)
 	collision_layer = 2
-	collision_mask = 1 | 4
+	collision_mask = 1 | 4 | EntityTags.LAYER_BALLISTIC_TRANSPARENT
 
 	_load_default_weapons()
 

@@ -12,7 +12,8 @@ const DEFAULT_WAIST_Y: float = 0.30
 const DEFAULT_CHEST_Y: float = 1.40
 const DEFAULT_PROBE_DIST: float = 1.55
 const DEFAULT_WHISKER_RAD: float = 0.56
-const DEFAULT_ENV_MASK: int = 1
+const DEFAULT_ENV_MASK: int = EntityTags.MASK_ACTOR_MOVE_ENV
+const DEFAULT_LOS_MASK: int = EntityTags.MASK_SOLID_ENV
 
 ## Altura máxima que la sonda sabe medir sobre los pies. Un escalable más alto se reporta TOO_TALL_HEIGHT.
 const MAX_MEASURE_HEIGHT: float = 2.4
@@ -227,7 +228,7 @@ static func has_line_of_sight(
 	from_pos: Vector3,
 	to_pos: Vector3,
 	exclude_rids: Array[RID] = [],
-	env_mask: int = DEFAULT_ENV_MASK
+	env_mask: int = DEFAULT_LOS_MASK
 ) -> bool:
 	if space_state == null:
 		return true

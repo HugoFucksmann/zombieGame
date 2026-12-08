@@ -2,20 +2,21 @@ class_name BaseBuildController
 extends Node
 
 ## Controlador interactivo de modo construcción en 3D:
-## - Gestiona estado activo (`[B]`), selección de pieza (`1..4`), rotación (`[R]`),
+## - Gestiona estado activo (`[B]`), selección de pieza (`1..5`), rotación/borde (`[R]`),
 ##   colocación (`Click izq.`) y reparación/demolición (`[X]` / `Shift+X`).
-## - Proyecta raycast desde la cámara hacia la grilla, valida solapamiento/chatarra y
-##   actualiza `BaseGhostPreview3D` sin acoplarse a `combat/` ni `community/`.
+## - Proyecta raycast desde la cámara sobre capas sólidas y Rejas (`1 | 16`), valida
+##   solapamiento y materiales duales (`mat_scrap` + `mat_alloy`), y actualiza `BaseGhostPreview3D`.
 
 signal build_mode_changed(active: bool)
 signal build_state_updated(snapshot: Dictionary)
 signal action_feedback(message: String, is_error: bool)
 
 const PIECE_ORDER: Array[StringName] = [
+	&"base_half_wall",
 	&"base_wall",
 	&"base_door",
+	&"base_fence",
 	&"base_spikes",
-	&"base_ramp",
 ]
 const MAX_AIM_DISTANCE: float = 12.0
 const MIN_AIM_DISTANCE: float = 1.2
@@ -27,10 +28,12 @@ var unlocked_blueprints: Array[StringName] = []
 
 var active_actor_id_provider: Callable = Callable()
 var scrap_count_provider: Callable = Callable()
+var alloy_count_provider: Callable = Callable()
 
 var _base_service: BaseService
 var _player_node: Node3D
 var _cached_scrap: int = 0
+var _cached_alloy: int = 0
 var _last_aim_result: Dictionary = {}
 var _last_snapshot_sig: String = ""
 var _bound_events: Array[Array] = []
@@ -52,7 +55,7 @@ func _exit_tree() -> void:
 func bind_services(p_base_service: BaseService, p_player_node: Node3D = null) -> void:
 	_base_service = p_base_service
 	_player_node = p_player_node
-	_refresh_scrap_cache()
+	_refresh_material_cache()
 	_sync_ghost_preview()
 
 
@@ -66,7 +69,7 @@ func set_enabled(enabled: bool) -> void:
 		if _base_service != null and _base_service.ghost_preview != null:
 			_base_service.ghost_preview.update_preview(false, null, _base_service.grid.config, Vector3.ZERO, 0, false)
 	else:
-		_refresh_scrap_cache()
+		_refresh_material_cache()
 		refresh_aim()
 	build_mode_changed.emit(active)
 	_emit_state_snapshot(true)
@@ -91,7 +94,7 @@ func select_slot(idx: int) -> void:
 func rotate_cw() -> void:
 	rot_steps = BasePlacementRulesLogic.normalize_rot_steps(rot_steps + 1)
 	if active:
-		_sync_ghost_preview()
+		refresh_aim()
 	_emit_state_snapshot(true)
 
 
@@ -104,6 +107,12 @@ func get_available_scrap() -> int:
 	if scrap_count_provider.is_valid():
 		_cached_scrap = maxi(0, int(scrap_count_provider.call()))
 	return _cached_scrap
+
+
+func get_available_alloy() -> int:
+	if alloy_count_provider.is_valid():
+		_cached_alloy = maxi(0, int(alloy_count_provider.call()))
+	return _cached_alloy
 
 
 func _physics_process(_delta: float) -> void:
@@ -124,6 +133,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		InputActions.WEAPON_SLOT_2,
 		InputActions.WEAPON_SLOT_3,
 		InputActions.WEAPON_SLOT_4,
+		InputActions.WEAPON_SLOT_5,
 	]
 	for i: int in slot_actions.size():
 		if event.is_action_pressed(slot_actions[i], false):
@@ -168,7 +178,7 @@ func refresh_aim() -> Dictionary:
 			var query := PhysicsRayQueryParameters3D.create(
 				ray_origin,
 				ray_origin + ray_dir * MAX_AIM_DISTANCE,
-				1
+				EntityTags.MASK_ACTOR_MOVE_ENV
 			)
 			var res: Dictionary = space_state.intersect_ray(query)
 			if not res.is_empty():
@@ -191,7 +201,9 @@ func refresh_aim() -> Dictionary:
 		_collect_actor_positions(),
 		get_available_scrap(),
 		unlocked_blueprints,
-		MAX_AIM_DISTANCE
+		MAX_AIM_DISTANCE,
+		rot_steps,
+		get_available_alloy()
 	)
 	_sync_ghost_preview()
 	_emit_state_snapshot(false)
@@ -210,7 +222,9 @@ static func evaluate_aim_hit(
 	actor_positions: Array[Vector3] = [],
 	available_scrap: int = 0,
 	p_unlocked_blueprints: Array = [],
-	max_distance: float = MAX_AIM_DISTANCE
+	max_distance: float = MAX_AIM_DISTANCE,
+	rot_steps_hint: int = -1,
+	available_alloy: int = 0
 ) -> Dictionary:
 	if grid == null:
 		return {"has_target": false}
@@ -235,31 +249,59 @@ static func evaluate_aim_hit(
 			"reason": "Apunta al suelo o a una estructura dentro de la base",
 			"cell": Vector2i.ZERO,
 			"level": 0,
+			"rot_steps": maxi(0, rot_steps_hint),
 			"world_pos": Vector3.ZERO,
 			"target_structure_id": &"",
 			"target_record": {},
 		}
 
-	var place_point: Vector3 = hit_pos + hit_normal * 0.12
-	var snap: Dictionary = BasePlacementRulesLogic.snap_aim_point_to_cell(place_point, grid.base_center, grid.config)
-	var cell: Vector2i = snap["cell"] as Vector2i
-	var level: int = int(snap["level"])
-	var world_pos: Vector3 = snap["world_pos"] as Vector3
-
 	var target_sid: StringName = _resolve_target_structure_id(collider, hit_pos, grid)
 	var target_rec: Dictionary = grid.get_structure(target_sid) if target_sid != &"" else {}
 
 	var piece: BasePieceData = grid.get_piece(piece_id)
-	var check: Dictionary = grid.can_place(piece_id, cell, level, p_unlocked_blueprints)
+	var is_edge: bool = piece != null and piece.is_edge_piece()
+	var cell: Vector2i
+	var level: int
+	var eff_rot: int
+	var world_pos: Vector3
+
+	if is_edge:
+		var push_dist: float = (
+			grid.config.cell_size_m * 0.5
+			if (absf(hit_normal.y) < 0.5 and target_sid != &"" and int(target_rec.get("edge_axis", -1)) >= 0)
+			else 0.12
+		)
+		var place_point: Vector3 = hit_pos + hit_normal * push_dist
+		var edge_snap: Dictionary = BasePlacementRulesLogic.snap_aim_point_to_edge(
+			place_point, grid.base_center, grid.config, rot_steps_hint
+		)
+		cell = edge_snap["cell"] as Vector2i
+		level = int(edge_snap["level"])
+		eff_rot = int(edge_snap["rot_steps"])
+		world_pos = edge_snap["world_pos"] as Vector3
+	else:
+		var place_point: Vector3 = hit_pos + hit_normal * 0.12
+		var cell_snap: Dictionary = BasePlacementRulesLogic.snap_aim_point_to_cell(
+			place_point, grid.base_center, grid.config
+		)
+		cell = cell_snap["cell"] as Vector2i
+		level = int(cell_snap["level"])
+		eff_rot = BasePlacementRulesLogic.normalize_rot_steps(maxi(0, rot_steps_hint))
+		world_pos = cell_snap["world_pos"] as Vector3
+
+	var check: Dictionary = grid.can_place(piece_id, cell, level, p_unlocked_blueprints, eff_rot)
 	var can_build: bool = bool(check["ok"])
 	var reason: String = str(check["reason"])
 
-	if can_build and BasePlacementRulesLogic.would_overlap_actor(cell, level, piece, actor_positions, grid.base_center, grid.config):
+	if can_build and BasePlacementRulesLogic.would_overlap_actor(cell, level, piece, actor_positions, grid.base_center, grid.config, 0.45, eff_rot):
 		can_build = false
 		reason = "Bloqueado por un personaje o zombi"
 	if can_build and piece != null and piece.scrap_cost > 0 and available_scrap < piece.scrap_cost:
 		can_build = false
 		reason = "Chatarra insuficiente (%d/%d)" % [available_scrap, piece.scrap_cost]
+	if can_build and piece != null and piece.advanced_cost > 0 and available_alloy < piece.advanced_cost:
+		can_build = false
+		reason = "Aleación insuficiente (%d/%d)" % [available_alloy, piece.advanced_cost]
 
 	return {
 		"has_target": true,
@@ -267,6 +309,7 @@ static func evaluate_aim_hit(
 		"reason": reason,
 		"cell": cell,
 		"level": level,
+		"rot_steps": eff_rot,
 		"world_pos": world_pos,
 		"target_structure_id": target_sid,
 		"target_record": target_rec,
@@ -276,17 +319,25 @@ static func evaluate_aim_hit(
 static func _resolve_target_structure_id(collider: Object, hit_pos: Vector3, grid: BaseGridLogic) -> StringName:
 	if collider is Node:
 		var col_node := collider as Node
-		if col_node.is_in_group(EntityTags.GROUP_BASE_STRUCTURE) and col_node.has_meta(EntityTags.META_ENTITY_ID):
+		if col_node.has_meta(EntityTags.META_ENTITY_ID):
 			var meta_id := col_node.get_meta(EntityTags.META_ENTITY_ID, &"") as StringName
 			if meta_id != &"" and grid.structures.has(meta_id):
 				return meta_id
+		if col_node.has_meta(EntityTags.META_STRUCTURE_REF):
+			var ref_id := col_node.get_meta(EntityTags.META_STRUCTURE_REF, &"") as StringName
+			if ref_id != &"" and grid.structures.has(ref_id):
+				return ref_id
 
 	var probe_snap: Dictionary = BasePlacementRulesLogic.snap_aim_point_to_cell(
 		hit_pos + Vector3(0.0, 0.05, 0.0), grid.base_center, grid.config
 	)
-	var probe_rec: Dictionary = grid.get_structure_at(probe_snap["cell"] as Vector2i, int(probe_snap["level"]))
+	var probe_lvl: int = int(probe_snap["level"])
+	var probe_rec: Dictionary = grid.get_structure_at(probe_snap["cell"] as Vector2i, probe_lvl)
 	if not probe_rec.is_empty():
 		return probe_rec.get("id", &"") as StringName
+	var edge_rec: Dictionary = grid.find_nearest_edge_structure(hit_pos, probe_lvl, 0.45)
+	if not edge_rec.is_empty():
+		return edge_rec.get("id", &"") as StringName
 	return &""
 
 
@@ -302,19 +353,20 @@ func try_place_current() -> Dictionary:
 
 	var cell: Vector2i = _last_aim_result["cell"] as Vector2i
 	var level: int = int(_last_aim_result["level"])
+	var eff_rot: int = int(_last_aim_result.get("rot_steps", rot_steps))
 	var piece_id: StringName = get_selected_piece_id()
 	var actor_id: StringName = _resolve_actor_id()
 	var res: Dictionary = _base_service.build_structure(
 		piece_id,
 		cell,
 		level,
-		rot_steps,
+		eff_rot,
 		actor_id,
 		_collect_actor_positions(),
 		false,
 		unlocked_blueprints
 	)
-	_refresh_scrap_cache()
+	_refresh_material_cache()
 	if bool(res["ok"]):
 		var piece: BasePieceData = _base_service.grid.get_piece(piece_id)
 		var pname: String = piece.display_name if piece != null else String(piece_id)
@@ -337,19 +389,20 @@ func try_repair_or_demolish(force_demolish: bool = false) -> Dictionary:
 		return {"ok": false, "reason": msg}
 
 	var actor_id: StringName = _resolve_actor_id()
-	var repair_cost: int = _base_service.grid.compute_repair_cost(sid)
-	if repair_cost > 0 and not force_demolish:
+	var repair_costs: Dictionary = _base_service.grid.compute_repair_costs(sid)
+	var need_rep: bool = int(repair_costs["scrap"]) > 0 or int(repair_costs["alloy"]) > 0
+	if need_rep and not force_demolish:
 		var rep_res: Dictionary = _base_service.repair_structure(sid, actor_id, false)
-		_refresh_scrap_cache()
+		_refresh_material_cache()
 		if bool(rep_res["ok"]):
-			action_feedback.emit("Reparado (-%d chatarra)" % repair_cost, false)
+			action_feedback.emit("Reparado (-%d ch.)" % int(repair_costs["scrap"]), false)
 		else:
 			action_feedback.emit(str(rep_res.get("reason", "No se pudo reparar")), true)
 		refresh_aim()
 		return rep_res
 
 	var dem_res: Dictionary = _base_service.demolish_structure(sid, actor_id, true)
-	_refresh_scrap_cache()
+	_refresh_material_cache()
 	if bool(dem_res["ok"]):
 		var refund: int = int(dem_res.get("refund", 0))
 		action_feedback.emit("Demolido (+%d chatarra)" % refund, false)
@@ -363,18 +416,21 @@ func build_hud_snapshot() -> Dictionary:
 	var pieces_list: Array[Dictionary] = []
 	var grid: BaseGridLogic = _base_service.grid if _base_service != null else null
 	var scrap: int = get_available_scrap()
+	var alloy: int = get_available_alloy()
 	for i: int in PIECE_ORDER.size():
 		var pid: StringName = PIECE_ORDER[i]
 		var piece: BasePieceData = grid.get_piece(pid) if grid != null else null
 		var p_name: String = piece.display_name if piece != null else String(pid)
 		var p_cost: int = piece.scrap_cost if piece != null else 0
+		var p_adv: int = piece.advanced_cost if piece != null else 0
 		pieces_list.append({
 			"index": i,
 			"key": str(i + 1),
 			"piece_id": pid,
 			"name": p_name,
 			"cost": p_cost,
-			"affordable": scrap >= p_cost,
+			"alloy_cost": p_adv,
+			"affordable": scrap >= p_cost and alloy >= p_adv,
 			"selected": i == selected_index,
 		})
 
@@ -395,8 +451,9 @@ func build_hud_snapshot() -> Dictionary:
 	return {
 		"active": active,
 		"selected_index": selected_index,
-		"rot_steps": rot_steps,
+		"rot_steps": int(_last_aim_result.get("rot_steps", rot_steps)),
 		"scrap_count": scrap,
+		"alloy_count": alloy,
 		"pieces": pieces_list,
 		"has_target": bool(_last_aim_result.get("has_target", false)),
 		"can_build": bool(_last_aim_result.get("can_build", false)),
@@ -418,7 +475,7 @@ func _sync_ghost_preview() -> void:
 		piece,
 		_base_service.grid.config,
 		_last_aim_result["world_pos"] as Vector3,
-		rot_steps,
+		int(_last_aim_result.get("rot_steps", rot_steps)),
 		bool(_last_aim_result.get("can_build", false))
 	)
 
@@ -426,11 +483,12 @@ func _sync_ghost_preview() -> void:
 func _emit_state_snapshot(force: bool) -> void:
 	var snap: Dictionary = build_hud_snapshot()
 	var t_info: Dictionary = snap["target_structure"] as Dictionary
-	var sig: String = "%s|%d|%d|%d|%s|%s|%d|%s|%d|%d" % [
+	var sig: String = "%s|%d|%d|%d|%d|%s|%s|%d|%s|%d|%d" % [
 		str(snap["active"]),
 		int(snap["selected_index"]),
 		int(snap["rot_steps"]),
 		int(snap["scrap_count"]),
+		int(snap["alloy_count"]),
 		str(snap["has_target"]),
 		str(snap["can_build"]),
 		int(snap["level"]),
@@ -443,9 +501,11 @@ func _emit_state_snapshot(force: bool) -> void:
 		build_state_updated.emit(snap)
 
 
-func _refresh_scrap_cache() -> void:
+func _refresh_material_cache() -> void:
 	if scrap_count_provider.is_valid():
 		_cached_scrap = maxi(0, int(scrap_count_provider.call()))
+	if alloy_count_provider.is_valid():
+		_cached_alloy = maxi(0, int(alloy_count_provider.call()))
 
 
 func _resolve_actor_id() -> StringName:
@@ -475,12 +535,18 @@ func _collect_actor_positions() -> Array[Vector3]:
 
 
 func _on_supply_counts_changed(_char_id: StringName, item_id: StringName, bp_count: int, stash_count: int) -> void:
-	if item_id != &"mat_scrap":
-		return
-	if scrap_count_provider.is_valid():
-		_cached_scrap = maxi(0, int(scrap_count_provider.call()))
+	if item_id == &"mat_scrap":
+		if scrap_count_provider.is_valid():
+			_cached_scrap = maxi(0, int(scrap_count_provider.call()))
+		else:
+			_cached_scrap = bp_count + stash_count
+	elif item_id == &"mat_alloy":
+		if alloy_count_provider.is_valid():
+			_cached_alloy = maxi(0, int(alloy_count_provider.call()))
+		else:
+			_cached_alloy = bp_count + stash_count
 	else:
-		_cached_scrap = bp_count + stash_count
+		return
 	if active:
 		refresh_aim()
 	else:
@@ -488,7 +554,7 @@ func _on_supply_counts_changed(_char_id: StringName, item_id: StringName, bp_cou
 
 
 func _on_character_loadout_updated(_char_id: StringName, _loadout: Dictionary) -> void:
-	_refresh_scrap_cache()
+	_refresh_material_cache()
 	if active:
 		refresh_aim()
 
@@ -496,6 +562,7 @@ func _on_character_loadout_updated(_char_id: StringName, _loadout: Dictionary) -
 func _on_world_state_reset() -> void:
 	set_enabled(false)
 	_cached_scrap = 0
+	_cached_alloy = 0
 	_last_aim_result = {}
 
 

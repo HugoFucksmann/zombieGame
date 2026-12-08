@@ -1,7 +1,7 @@
 class_name BaseGhostPreview3D
 extends Node3D
 
-## Previsualización translúcida de colocación en grilla durante el modo construcción.
+## Previsualización translúcida de colocación en grilla (celdas y bordes) durante el modo construcción.
 ## Muestra la silueta exacta de la pieza seleccionada en verde/cian si es válida o rojo si está bloqueada.
 
 var _mat: StandardMaterial3D
@@ -37,7 +37,7 @@ func update_preview(
 	rotation.y = BasePlacementRulesLogic.rot_steps_to_yaw(rot_steps)
 
 	var shape_key: StringName = _resolve_shape_key(piece)
-	_ensure_shape_mesh(shape_key, config)
+	_ensure_shape_mesh(shape_key, piece, config)
 	for k: Variant in _meshes.keys():
 		(_meshes[k] as MeshInstance3D).visible = (k == shape_key)
 	_active_key = shape_key
@@ -58,14 +58,20 @@ func _resolve_shape_key(piece: BasePieceData) -> StringName:
 		return &"trap"
 	if piece.is_door:
 		return &"door"
+	if piece.is_fence:
+		return &"fence"
+	if piece.is_half_wall:
+		return &"half_wall"
 	return &"wall"
 
 
-func _ensure_shape_mesh(shape_key: StringName, config: BaseConfigData) -> void:
+func _ensure_shape_mesh(shape_key: StringName, piece: BasePieceData, config: BaseConfigData) -> void:
 	if _meshes.has(shape_key):
 		return
-	var cs: float = config.cell_size_m if config != null else 2.5
+	var cs: float = config.cell_size_m if config != null else 2.0
 	var lh: float = config.level_height_m if config != null else 2.0
+	var h: float = piece.height_m if (piece != null and piece.height_m > 0.0) else lh
+	var edge_t: float = BasePlacementRulesLogic.EDGE_HALF_THICKNESS_M * 2.0
 	var mi := MeshInstance3D.new()
 	mi.material_override = _mat
 
@@ -93,16 +99,26 @@ func _ensure_shape_mesh(shape_key: StringName, config: BaseConfigData) -> void:
 			tm.size = Vector3(cs * 0.90, 0.34, cs * 0.90)
 			mi.mesh = tm
 			mi.position = Vector3(0.0, 0.17, 0.0)
+		&"half_wall":
+			var hwm := BoxMesh.new()
+			hwm.size = Vector3(cs, h, edge_t)
+			mi.mesh = hwm
+			mi.position = Vector3(0.0, h * 0.5, 0.0)
+		&"fence":
+			var fm := BoxMesh.new()
+			fm.size = Vector3(cs, h, 0.24)
+			mi.mesh = fm
+			mi.position = Vector3(0.0, h * 0.5, 0.0)
 		&"door":
 			var dm := BoxMesh.new()
-			dm.size = Vector3(cs, lh, 0.36)
+			dm.size = Vector3(cs, h, edge_t)
 			mi.mesh = dm
-			mi.position = Vector3(0.0, lh * 0.5, 0.0)
+			mi.position = Vector3(0.0, h * 0.5, 0.0)
 		_:
 			var wm := BoxMesh.new()
-			wm.size = Vector3(cs, lh, cs)
+			wm.size = Vector3(cs, h, edge_t)
 			mi.mesh = wm
-			mi.position = Vector3(0.0, lh * 0.5, 0.0)
+			mi.position = Vector3(0.0, h * 0.5, 0.0)
 
 	add_child(mi)
 	_meshes[shape_key] = mi

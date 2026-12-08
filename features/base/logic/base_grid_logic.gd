@@ -2,7 +2,8 @@ class_name BaseGridLogic
 extends RefCounted
 
 ## Estado y lógica pura de la grilla de construcción de la base (sin nodos de escena).
-## Administra ocupación (cell + level), colocación, puertas, daño, reparación, demolición y persistencia.
+## Soporta grilla de 2.0 m con ocupación separada por Celda (trampas/fosos) y Borde/Arista (muros/medios muros/rejas/puertas),
+## economía dual (chatarra + aleación), validación única de comandos y serialización.
 
 var config: BaseConfigData
 var pieces: Dictionary = {} # StringName (piece_id) -> BasePieceData
@@ -10,6 +11,7 @@ var base_center: Vector3 = Vector3.ZERO
 var id_gen: IdGenerator = IdGenerator.new()
 var structures: Dictionary = {} # StringName (structure_id) -> Dictionary
 var occupied_cells: Dictionary = {} # String ("cx,cz,lvl") -> StringName (structure_id)
+var occupied_edges: Dictionary = {} # String ("ex,ez,axis,lvl") -> StringName (structure_id)
 var has_seeded_starter: bool = false
 
 
@@ -27,6 +29,10 @@ static func cell_key(cell: Vector2i, level: int) -> String:
 	return "%d,%d,%d" % [cell.x, cell.y, level]
 
 
+static func edge_key(canon_cell: Vector2i, edge_axis: int, level: int) -> String:
+	return "%d,%d,%d,%d" % [canon_cell.x, canon_cell.y, edge_axis, level]
+
+
 func get_piece(piece_id: StringName) -> BasePieceData:
 	return pieces.get(piece_id, null) as BasePieceData
 
@@ -39,17 +45,28 @@ func cell_to_world(cell: Vector2i, level: int) -> Vector3:
 	return BasePlacementRulesLogic.cell_to_world(cell, level, base_center, config)
 
 
-func is_within_build_radius(cell: Vector2i) -> bool:
-	var pos: Vector3 = cell_to_world(cell, 0)
+func get_structure_world_pos(rec: Dictionary) -> Vector3:
+	if rec.is_empty():
+		return base_center
+	var cell: Vector2i = rec.get("cell", Vector2i.ZERO) as Vector2i
+	var level: int = int(rec.get("level", 0))
+	var axis: int = int(rec.get("edge_axis", -1))
+	if axis >= 0:
+		return BasePlacementRulesLogic.edge_to_world(cell, axis, level, base_center, config)
+	return BasePlacementRulesLogic.cell_to_world(cell, level, base_center, config)
+
+
+func is_within_build_radius(world_pos: Vector3) -> bool:
 	var radius: float = maxf(1.0, config.build_radius_m)
-	return SimLod.flat_distance_sq(pos, base_center) <= radius * radius + 0.001
+	return SimLod.flat_distance_sq(world_pos, base_center) <= radius * radius + 0.001
 
 
 func can_place(
 	piece_id: StringName,
 	cell: Vector2i,
 	level: int,
-	unlocked_blueprints: Array = []
+	unlocked_blueprints: Array = [],
+	rot_steps: int = 0
 ) -> Dictionary:
 	var piece: BasePieceData = get_piece(piece_id)
 	if piece == null:
@@ -58,10 +75,24 @@ func can_place(
 		return {"ok": false, "reason": "Plano bloqueado"}
 	if level < 0 or level > config.max_level:
 		return {"ok": false, "reason": "Nivel fuera de rango (0..%d)" % config.max_level}
-	if not is_within_build_radius(cell):
-		return {"ok": false, "reason": "Fuera del perímetro de construcción"}
-	if occupied_cells.has(cell_key(cell, level)):
-		return {"ok": false, "reason": "Celda ya ocupada"}
+	if structures.size() >= maxi(1, config.max_structure_count):
+		return {"ok": false, "reason": "Límite técnico de piezas alcanzado (%d)" % config.max_structure_count}
+
+	if piece.is_edge_piece():
+		var norm: Dictionary = BasePlacementRulesLogic.normalize_edge(cell, rot_steps)
+		var canon_cell: Vector2i = norm["canon_cell"] as Vector2i
+		var edge_axis: int = int(norm["edge_axis"])
+		var world_pos: Vector3 = BasePlacementRulesLogic.edge_to_world(canon_cell, edge_axis, level, base_center, config)
+		if not is_within_build_radius(world_pos):
+			return {"ok": false, "reason": "Fuera del perímetro de construcción"}
+		if occupied_edges.has(edge_key(canon_cell, edge_axis, level)):
+			return {"ok": false, "reason": "Borde ya ocupado"}
+	else:
+		var world_pos: Vector3 = cell_to_world(cell, level)
+		if not is_within_build_radius(world_pos):
+			return {"ok": false, "reason": "Fuera del perímetro de construcción"}
+		if occupied_cells.has(cell_key(cell, level)):
+			return {"ok": false, "reason": "Celda ya ocupada"}
 	return {"ok": true, "reason": ""}
 
 
@@ -73,7 +104,7 @@ func place_structure(
 	custom_id: StringName = &"",
 	unlocked_blueprints: Array = []
 ) -> Dictionary:
-	var check: Dictionary = can_place(piece_id, cell, level, unlocked_blueprints)
+	var check: Dictionary = can_place(piece_id, cell, level, unlocked_blueprints, rot_steps)
 	if not bool(check["ok"]):
 		return {}
 
@@ -82,18 +113,34 @@ func place_structure(
 		return {}
 
 	var piece: BasePieceData = get_piece(piece_id)
+	var stored_cell: Vector2i = cell
+	var edge_axis: int = -1
+	var stored_rot: int = BasePlacementRulesLogic.normalize_rot_steps(rot_steps)
+	var slot_type: int = piece.placement_slot
+
+	if piece.is_edge_piece():
+		var norm: Dictionary = BasePlacementRulesLogic.normalize_edge(cell, rot_steps)
+		stored_cell = norm["canon_cell"] as Vector2i
+		edge_axis = int(norm["edge_axis"])
+		stored_rot = int(norm["rot_steps"])
+
 	var record: Dictionary = {
 		"id": sid,
 		"piece_id": piece_id,
-		"cell": cell,
+		"slot_type": slot_type,
+		"cell": stored_cell,
+		"edge_axis": edge_axis,
 		"level": level,
-		"rot_steps": BasePlacementRulesLogic.normalize_rot_steps(rot_steps),
+		"rot_steps": stored_rot,
 		"hp": piece.max_hp,
 		"max_hp": piece.max_hp,
 		"is_open": false,
 	}
 	structures[sid] = record
-	occupied_cells[cell_key(cell, level)] = sid
+	if edge_axis >= 0:
+		occupied_edges[edge_key(stored_cell, edge_axis, level)] = sid
+	else:
+		occupied_cells[cell_key(stored_cell, level)] = sid
 	return record.duplicate(true)
 
 
@@ -105,9 +152,32 @@ func get_structure(structure_id: StringName) -> Dictionary:
 
 func get_structure_at(cell: Vector2i, level: int) -> Dictionary:
 	var key: String = cell_key(cell, level)
-	if not occupied_cells.has(key):
-		return {}
-	return get_structure(occupied_cells[key] as StringName)
+	if occupied_cells.has(key):
+		return get_structure(occupied_cells[key] as StringName)
+	return {}
+
+
+func get_edge_structure_at(cell: Vector2i, rot_steps: int, level: int) -> Dictionary:
+	var norm: Dictionary = BasePlacementRulesLogic.normalize_edge(cell, rot_steps)
+	var key: String = edge_key(norm["canon_cell"] as Vector2i, int(norm["edge_axis"]), level)
+	if occupied_edges.has(key):
+		return get_structure(occupied_edges[key] as StringName)
+	return {}
+
+
+func find_nearest_edge_structure(world_pos: Vector3, level: int, max_dist_m: float = 0.55) -> Dictionary:
+	var best_rec: Dictionary = {}
+	var best_sq: float = max_dist_m * max_dist_m
+	for sid_var: Variant in structures.keys():
+		var rec: Dictionary = structures[sid_var] as Dictionary
+		if int(rec.get("edge_axis", -1)) < 0 or int(rec.get("level", 0)) != level:
+			continue
+		var edge_pos: Vector3 = get_structure_world_pos(rec)
+		var d_sq: float = SimLod.flat_distance_sq(world_pos, edge_pos)
+		if d_sq <= best_sq:
+			best_sq = d_sq
+			best_rec = rec
+	return best_rec.duplicate(true) if not best_rec.is_empty() else {}
 
 
 func toggle_door(structure_id: StringName) -> Dictionary:
@@ -145,7 +215,7 @@ func apply_damage(structure_id: StringName, amount: float) -> Dictionary:
 	var destroyed: bool = next_hp <= 0.0
 	var snapshot: Dictionary = rec.duplicate(true)
 	if destroyed:
-		occupied_cells.erase(cell_key(rec["cell"] as Vector2i, int(rec["level"])))
+		_erase_occupancy(rec)
 		structures.erase(structure_id)
 	return {
 		"valid": true,
@@ -157,19 +227,25 @@ func apply_damage(structure_id: StringName, amount: float) -> Dictionary:
 	}
 
 
-func compute_repair_cost(structure_id: StringName) -> int:
+func compute_repair_costs(structure_id: StringName) -> Dictionary:
 	if not structures.has(structure_id):
-		return 0
+		return {"scrap": 0, "alloy": 0}
 	var rec: Dictionary = structures[structure_id] as Dictionary
 	var piece: BasePieceData = get_piece(rec["piece_id"] as StringName)
-	if piece == null or piece.scrap_cost <= 0:
-		return 0
+	if piece == null or (piece.scrap_cost <= 0 and piece.advanced_cost <= 0):
+		return {"scrap": 0, "alloy": 0}
 	var cur_hp: float = float(rec["hp"])
 	var max_hp: float = maxf(1.0, float(rec["max_hp"]))
 	var missing_ratio: float = clampf((max_hp - cur_hp) / max_hp, 0.0, 1.0)
 	if missing_ratio <= 0.001:
-		return 0
-	return maxi(1, int(ceilf(float(piece.scrap_cost) * config.repair_cost_ratio * missing_ratio)))
+		return {"scrap": 0, "alloy": 0}
+	var scrap_c: int = maxi(1, int(ceilf(float(piece.scrap_cost) * config.repair_cost_ratio * missing_ratio))) if piece.scrap_cost > 0 else 0
+	var alloy_c: int = maxi(1, int(ceilf(float(piece.advanced_cost) * config.repair_cost_ratio * missing_ratio))) if piece.advanced_cost > 0 else 0
+	return {"scrap": scrap_c, "alloy": alloy_c}
+
+
+func compute_repair_cost(structure_id: StringName) -> int:
+	return int(compute_repair_costs(structure_id)["scrap"])
 
 
 func repair_structure(structure_id: StringName) -> Dictionary:
@@ -190,29 +266,92 @@ func repair_structure(structure_id: StringName) -> Dictionary:
 	}
 
 
-func compute_demolish_refund(structure_id: StringName) -> int:
+func compute_demolish_refunds(structure_id: StringName) -> Dictionary:
 	if not structures.has(structure_id):
-		return 0
+		return {"scrap": 0, "alloy": 0}
 	var rec: Dictionary = structures[structure_id] as Dictionary
 	var piece: BasePieceData = get_piece(rec["piece_id"] as StringName)
-	if piece == null or piece.scrap_cost <= 0:
-		return 0
+	if piece == null or (piece.scrap_cost <= 0 and piece.advanced_cost <= 0):
+		return {"scrap": 0, "alloy": 0}
 	var hp_ratio: float = clampf(float(rec["hp"]) / maxf(1.0, float(rec["max_hp"])), 0.0, 1.0)
-	return maxi(1, int(floorf(float(piece.scrap_cost) * config.demolish_refund_ratio * hp_ratio)))
+	var scrap_r: int = maxi(1, int(floorf(float(piece.scrap_cost) * config.demolish_refund_ratio * hp_ratio))) if piece.scrap_cost > 0 else 0
+	var alloy_r: int = int(floorf(float(piece.advanced_cost) * config.demolish_refund_ratio * hp_ratio)) if piece.advanced_cost > 0 else 0
+	return {"scrap": scrap_r, "alloy": alloy_r}
+
+
+func compute_demolish_refund(structure_id: StringName) -> int:
+	return int(compute_demolish_refunds(structure_id)["scrap"])
 
 
 func remove_structure(structure_id: StringName) -> Dictionary:
 	if not structures.has(structure_id):
-		return {"valid": false, "refund": 0, "record": {}}
-	var refund: int = compute_demolish_refund(structure_id)
+		return {"valid": false, "refund": 0, "refunds": {"scrap": 0, "alloy": 0}, "record": {}}
+	var refunds: Dictionary = compute_demolish_refunds(structure_id)
 	var rec: Dictionary = (structures[structure_id] as Dictionary).duplicate(true)
-	occupied_cells.erase(cell_key(rec["cell"] as Vector2i, int(rec["level"])))
+	_erase_occupancy(rec)
 	structures.erase(structure_id)
 	return {
 		"valid": true,
-		"refund": refund,
+		"refund": int(refunds["scrap"]),
+		"refunds": refunds,
 		"record": rec,
 	}
+
+
+## Valida comandos de construcción bajo autoridad única sin mutar estado todavía.
+func validate_command(
+	cmd: Dictionary,
+	actor_positions: Array[Vector3] = [],
+	unlocked_blueprints: Array = []
+) -> Dictionary:
+	var action := StringName(str(cmd.get("action", "")))
+	match action:
+		&"place":
+			var piece_id := StringName(str(cmd.get("piece_id", "")))
+			var cell: Vector2i = cmd.get("cell", Vector2i.ZERO) as Vector2i
+			var level: int = int(cmd.get("level", 0))
+			var rot_steps: int = int(cmd.get("rot_steps", 0))
+			var check: Dictionary = can_place(piece_id, cell, level, unlocked_blueprints, rot_steps)
+			if not bool(check["ok"]):
+				return {"ok": false, "action": action, "reason": str(check["reason"])}
+			var piece: BasePieceData = get_piece(piece_id)
+			if BasePlacementRulesLogic.would_overlap_actor(cell, level, piece, actor_positions, base_center, config, 0.45, rot_steps):
+				return {"ok": false, "action": action, "reason": "No podés construir sobre un superviviente o zombi"}
+			return {
+				"ok": true,
+				"action": action,
+				"reason": "",
+				"costs": {"scrap": piece.scrap_cost, "alloy": piece.advanced_cost},
+			}
+		&"repair":
+			var sid := StringName(str(cmd.get("structure_id", "")))
+			if sid == &"" or not structures.has(sid):
+				return {"ok": false, "action": action, "reason": "Estructura no encontrada"}
+			var costs: Dictionary = compute_repair_costs(sid)
+			if int(costs["scrap"]) <= 0 and int(costs["alloy"]) <= 0:
+				return {"ok": false, "action": action, "reason": "No necesita reparación"}
+			return {"ok": true, "action": action, "reason": "", "costs": costs}
+		&"demolish":
+			var sid := StringName(str(cmd.get("structure_id", "")))
+			if sid == &"" or not structures.has(sid):
+				return {"ok": false, "action": action, "reason": "Estructura no encontrada"}
+			return {
+				"ok": true,
+				"action": action,
+				"reason": "",
+				"refunds": compute_demolish_refunds(sid),
+			}
+		&"toggle_door":
+			var sid := StringName(str(cmd.get("structure_id", "")))
+			if sid == &"" or not structures.has(sid):
+				return {"ok": false, "action": action, "reason": "Puerta no encontrada"}
+			var rec: Dictionary = structures[sid] as Dictionary
+			var piece: BasePieceData = get_piece(rec.get("piece_id", &"") as StringName)
+			if piece == null or not piece.is_door:
+				return {"ok": false, "action": action, "reason": "La pieza no es una puerta"}
+			return {"ok": true, "action": action, "reason": ""}
+		_:
+			return {"ok": false, "action": action, "reason": "Comando de construcción desconocido"}
 
 
 func seed_starter_outpost(force: bool = false) -> Array[Dictionary]:
@@ -221,11 +360,11 @@ func seed_starter_outpost(force: bool = false) -> Array[Dictionary]:
 	has_seeded_starter = true
 	var blueprint: Array[Dictionary] = [
 		{"piece_id": &"base_wall", "cell": Vector2i(-2, -6), "level": 0, "rot_steps": 0},
-		{"piece_id": &"base_wall", "cell": Vector2i(-1, -6), "level": 0, "rot_steps": 0},
+		{"piece_id": &"base_half_wall", "cell": Vector2i(-1, -6), "level": 0, "rot_steps": 0},
 		{"piece_id": &"base_door", "cell": Vector2i(0, -6), "level": 0, "rot_steps": 0},
-		{"piece_id": &"base_wall", "cell": Vector2i(1, -6), "level": 0, "rot_steps": 0},
+		{"piece_id": &"base_fence", "cell": Vector2i(1, -6), "level": 0, "rot_steps": 0},
 		{"piece_id": &"base_wall", "cell": Vector2i(2, -6), "level": 0, "rot_steps": 0},
-		{"piece_id": &"base_ramp", "cell": Vector2i(2, -5), "level": 0, "rot_steps": 0},
+		{"piece_id": &"base_half_wall", "cell": Vector2i(3, -6), "level": 0, "rot_steps": 0},
 		{"piece_id": &"base_spikes", "cell": Vector2i(-1, -7), "level": 0, "rot_steps": 0},
 		{"piece_id": &"base_spikes", "cell": Vector2i(1, -7), "level": 0, "rot_steps": 0},
 	]
@@ -245,6 +384,7 @@ func seed_starter_outpost(force: bool = false) -> Array[Dictionary]:
 func clear() -> void:
 	structures.clear()
 	occupied_cells.clear()
+	occupied_edges.clear()
 	id_gen.reset()
 	has_seeded_starter = false
 
@@ -261,8 +401,10 @@ func to_dict() -> Dictionary:
 		rows.append({
 			"id": str(rec["id"]),
 			"piece_id": str(rec["piece_id"]),
+			"slot_type": int(rec.get("slot_type", 0)),
 			"cx": cell.x,
 			"cz": cell.y,
+			"edge_axis": int(rec.get("edge_axis", -1)),
 			"level": int(rec["level"]),
 			"rot_steps": int(rec["rot_steps"]),
 			"hp": float(rec["hp"]),
@@ -307,21 +449,47 @@ func from_dict(data: Dictionary) -> void:
 		var piece: BasePieceData = get_piece(piece_id)
 		if sid == &"" or piece == null:
 			continue
-		var cell := Vector2i(int(row.get("cx", 0)), int(row.get("cz", 0)))
+		var raw_cell := Vector2i(int(row.get("cx", 0)), int(row.get("cz", 0)))
+		var raw_rot: int = BasePlacementRulesLogic.normalize_rot_steps(int(row.get("rot_steps", 0)))
 		var level: int = clampi(int(row.get("level", 0)), 0, config.max_level)
 		var max_hp: float = maxf(1.0, float(row.get("max_hp", piece.max_hp)))
 		var hp: float = clampf(float(row.get("hp", max_hp)), 0.0, max_hp)
 		if hp <= 0.0:
 			continue
+
+		var edge_axis: int = int(row.get("edge_axis", -1))
+		var cell: Vector2i = raw_cell
+		var rot_steps: int = raw_rot
+		if piece.is_edge_piece() and edge_axis < 0:
+			var norm: Dictionary = BasePlacementRulesLogic.normalize_edge(raw_cell, raw_rot)
+			cell = norm["canon_cell"] as Vector2i
+			edge_axis = int(norm["edge_axis"])
+			rot_steps = int(norm["rot_steps"])
+
 		var rec: Dictionary = {
 			"id": sid,
 			"piece_id": piece_id,
+			"slot_type": int(row.get("slot_type", piece.placement_slot)),
 			"cell": cell,
+			"edge_axis": edge_axis,
 			"level": level,
-			"rot_steps": BasePlacementRulesLogic.normalize_rot_steps(int(row.get("rot_steps", 0))),
+			"rot_steps": rot_steps,
 			"hp": hp,
 			"max_hp": max_hp,
 			"is_open": bool(row.get("is_open", false)) if piece.is_door else false,
 		}
 		structures[sid] = rec
-		occupied_cells[cell_key(cell, level)] = sid
+		if edge_axis >= 0:
+			occupied_edges[edge_key(cell, edge_axis, level)] = sid
+		else:
+			occupied_cells[cell_key(cell, level)] = sid
+
+
+func _erase_occupancy(rec: Dictionary) -> void:
+	var cell: Vector2i = rec["cell"] as Vector2i
+	var level: int = int(rec["level"])
+	var edge_axis: int = int(rec.get("edge_axis", -1))
+	if edge_axis >= 0:
+		occupied_edges.erase(edge_key(cell, edge_axis, level))
+	else:
+		occupied_cells.erase(cell_key(cell, level))

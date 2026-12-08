@@ -51,7 +51,7 @@ var _desync: float = 0.0
 
 func _ready() -> void:
 	collision_layer = 0
-	collision_mask = 1 | 2 | 4
+	collision_mask = 1 | 2 | 4 | EntityTags.LAYER_BALLISTIC_TRANSPARENT
 	visible = false
 
 	_collision_shape = CollisionShape3D.new()
@@ -157,7 +157,7 @@ func activate(rec: ZombieRecord, arch: ZombieArchetypeData, variant: ZombieVaria
 	_right_leg.rotation = Vector3.ZERO
 
 	collision_layer = 4
-	collision_mask = 1 | 2 | 4
+	collision_mask = 1 | 2 | 4 | EntityTags.LAYER_BALLISTIC_TRANSPARENT
 	visible = true
 	add_to_group(EntityTags.GROUP_ZOMBIE)
 	set_meta(EntityTags.META_ENTITY_ID, zombie_id)
@@ -230,7 +230,7 @@ func deactivate() -> void:
 	_skel_active = false
 	visible = false
 	collision_layer = 0
-	collision_mask = 1 | 2 | 4
+	collision_mask = 1 | 2 | 4 | EntityTags.LAYER_BALLISTIC_TRANSPARENT
 	remove_from_group(EntityTags.GROUP_ZOMBIE)
 	velocity = Vector3.ZERO
 	if has_meta(EntityTags.META_ENTITY_ID):
@@ -320,7 +320,7 @@ func step_physics(delta: float) -> void:
 		global_position = _current_record.position
 		velocity = Vector3.ZERO
 
-	collision_mask = 1 | 2 | 4
+	collision_mask = 1 | 2 | 4 | EntityTags.LAYER_BALLISTIC_TRANSPARENT
 	var kb: Vector3 = _current_record.knockback_velocity
 	var target_vel: Vector3 = _current_record.desired_velocity
 	if ZombieStateMachine.can_move(_current_record.ai_state):

@@ -12,7 +12,7 @@ Definiciones basadas en `Resource` personalizados (`.gd`) e instancias editables
 - `equipment_data.gd` (`EquipmentData`): piezas de equipo por zona (`HEAD`, `BODY`, `FEET`), bonos de stats (`mobility_mult_bonus`, etc.) y filas extra de mochila.
 - `weapon_mod_data.gd` (`WeaponModData`): accesorios acoplables por ranura (`MUZZLE`, `OPTIC`, `MAGAZINE`, `UNDERBARREL`) y armas compatibles.
 - `medicine_data.gd` (`MedicineData`), `ammo_type_data.gd` (`AmmoTypeData`) y `material_item_data.gd` (`MaterialItemData`): consumibles apilables de curación, munición y materiales de construcción.
-- `base_config_data.gd` (`BaseConfigData`) y `base_piece_data.gd` (`BasePieceData`): parámetros de grilla de construcción multinivel y definición de piezas construibles (`max_hp`, `scrap_cost`, puertas, rampas, trampas y planos requeridos).
+- `base_config_data.gd` (`BaseConfigData`) y `base_piece_data.gd` (`BasePieceData`): parámetros de grilla de construcción de `2.0 m` y definición de piezas por celda o borde (`tier`, `height_m`, costos duales, puertas, rejas, medio muro, trampas y planos).
 - `zombie_archetype_data.gd` (`ZombieArchetypeData`), `zombie_horde_config_data.gd` (`ZombieHordeConfigData`) y `zombie_variant_data.gd` (`ZombieVariantData`): arquetipos, parámetros tácticos de horda y variantes visuales.
 - `companion_ai_config_data.gd` (`CompanionAiConfigData`): bandas de combate, histéresis, fuego amigo y salto de acompañantes.
 - `world_atmosphere_config_data.gd` (`WorldAtmosphereConfigData`): duración del ciclo día/noche, perfiles climáticos de niebla por altura y parámetros de la capa rasante.
@@ -25,8 +25,8 @@ Definiciones basadas en `Resource` personalizados (`.gd`) e instancias editables
 - `weapons/`: **6** armas a distancia y **5** armas melee.
 - `equipment/`: **12** piezas de armadura/ropa (3 por cada zona corporal).
 - `mods/`: **11** mods de arma.
-- `items/`: **3** medicinas (`med_bandage`, `med_painkiller`, `med_medkit`), **6** tipos de munición y **1** material (`mat_scrap`).
-- `base/`: `base_config.tres` y **4** piezas iniciales (`base_wall`, `base_door`, `base_spikes`, `base_ramp`).
+- `items/`: **3** medicinas (`med_bandage`, `med_painkiller`, `med_medkit`), **6** tipos de munición y **2** materiales (`mat_scrap`, `mat_alloy`).
+- `base/`: `base_config.tres` (`2.0 m`) y **6** piezas (`base_half_wall`, `base_wall`, `base_door`, `base_fence`, `base_spikes`, `base_ramp`).
 - `zombies/`: `common_zombie.tres`, `tank_zombie.tres`, `horde_config.tres` y **6** variantes en `zombies/variants/`.
 - `companion_ai_config.tres`: configuración por defecto de IA de acompañantes.
 - `world_stream_config.tres`: configuración por defecto de streaming por chunks.

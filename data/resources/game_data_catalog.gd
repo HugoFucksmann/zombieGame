@@ -10,8 +10,10 @@ const TREE_LAYOUT_CONFIG_PATH: String = "res://data/progression/tree_layout_conf
 const BASE_CONFIG_PATH: String = "res://data/base/base_config.tres"
 
 const BASE_PIECE_PATHS: Array[String] = [
+	"res://data/base/base_half_wall.tres",
 	"res://data/base/base_wall.tres",
 	"res://data/base/base_door.tres",
+	"res://data/base/base_fence.tres",
 	"res://data/base/base_spikes.tres",
 	"res://data/base/base_ramp.tres",
 ]
@@ -79,6 +81,7 @@ const AMMO_PATHS: Array[String] = [
 
 const MATERIAL_PATHS: Array[String] = [
 	"res://data/items/mat_scrap.tres",
+	"res://data/items/mat_alloy.tres",
 ]
 
 const WEAPON_DISPLAY_NAMES: Dictionary = {

@@ -1,24 +1,24 @@
 # features/base/
 
-Construcción modular de base sobre grilla 3D multinivel, piezas defensivas/interactivas, trampas de desgaste, combate contra estructuras y persistencia por partida.
+Construcción modular de base sobre grilla 3D de `2.0 m` (celdas y bordes/aristas), piezas defensivas e interactivas, trampas de desgaste, autoridad única de comandos y persistencia por partida.
 
 ## Capas
 
 - `data/`:
-  - `res://data/resources/material_item_data.gd` (`MaterialItemData`) + `res://data/items/mat_scrap.tres`: recurso apilable `mat_scrap` (`1x1`, máx. `50`), recolectable en cajas del mundo y almacenado en mochila o alijo de base.
-  - `res://data/resources/base_config_data.gd` (`BaseConfigData`) + `res://data/base/base_config.tres`: grilla de `2.5 m`, altura de nivel `2.0 m` (`0..2`), radio de construcción `26.0 m` y proporciones de reparación/demolición.
-  - `res://data/resources/base_piece_data.gd` (`BasePieceData`) + `res://data/base/*.tres`: catálogo inicial (`base_wall`, `base_door`, `base_spikes`, `base_ramp`) con soporte para bloqueo futuro por planos (`required_blueprint_id`).
+  - `res://data/resources/material_item_data.gd` (`MaterialItemData`) + `res://data/items/mat_scrap.tres` y `mat_alloy.tres`: recursos apilables (`1x1`, máx. `50`), almacenados en mochila o alijo de base.
+  - `res://data/resources/base_config_data.gd` (`BaseConfigData`) + `res://data/base/base_config.tres`: grilla de `2.0 m`, altura de nivel `2.0 m` (`0..2`), radio `26.0 m`, tope técnico `350` piezas y proporciones de reparación/demolición/escombros (`0.35` / `0.50` / `0.25`).
+  - `res://data/resources/base_piece_data.gd` (`BasePieceData`) + `res://data/base/*.tres`: catálogo con ranura `CELL` o `EDGE` (`base_half_wall`, `base_wall`, `base_door`, `base_fence`, `base_spikes`, `base_ramp`), alturas calibradas (`0.95 m` en Medio muro, `2.0 m` en Muro/Reja/Puerta) y banderas de visión/tiro.
 - `logic/`:
-  - `BasePlacementRulesLogic`: conversión mundo ↔ celda/nivel, rotaciones en pasos de `90°`, chequeo de planos y detección de solapamiento con actores para no encerrar personajes al construir.
-  - `BaseGridLogic`: grilla pura multinivel en `RefCounted` (validación, colocación, puertas abiertas/cerradas, daño y destrucción, reparación, reembolso por demolición, puesto inicial editable y serialización `to_dict`/`from_dict`).
+  - `BasePlacementRulesLogic`: conversión mundo ↔ celda/arista canónica (`normalize_edge`, `edge_to_world`, `snap_aim_point_to_edge`), rotaciones en pasos de `90°`, chequeo de planos y solapamiento diferenciado entre celda y borde.
+  - `BaseGridLogic`: grilla pura multinivel en `RefCounted` con ocupación separada (`occupied_cells` y `occupied_edges`), autoridad de validación (`validate_command`), cálculo dual de reparación/reembolso, puesto inicial (`8` piezas) y serialización `to_dict`/`from_dict`.
 - `components/`:
-  - `BaseStructure3D`: nodo 3D por estructura (`StaticBody3D` en `EntityTags.GROUP_BASE_STRUCTURE`, puerta abatible `[E]` que deshabilita bloqueo al abrirse, pinchos de desgaste marcados en `GROUP_HAZARD_TRAP` y rampa con `ConvexPolygonShape3D`).
-  - `BaseGhostPreview3D`: silueta translúcida verde/roja alineada a la grilla para colocación.
-  - `BaseBuildController`: modo construcción interactivo (`[B]`, `1-4`, `[R]`, `Click izq.`, `[X]` / `Shift+X`) con raycast snap multinivel (piso, tope de cubos y caras laterales) y validación de actores/chatarra sin acoplarse a `combat/` ni `community/`.
+  - `BaseStructure3D`: nodo 3D por estructura (`WallBody`, `HalfWallBody` escalable `0.95 m`, `FenceBody` en `EntityTags.LAYER_BALLISTIC_TRANSPARENT` para bloquear paso sin detener balas/LOS, puerta abatible `[E]` con `META_STRUCTURE_REF` en el marco, y pinchos en `GROUP_HAZARD_TRAP`).
+  - `BaseGhostPreview3D`: silueta translúcida verde/roja alineada a celdas o bordes.
+  - `BaseBuildController`: modo construcción interactivo (`[B]`, `1-5`, `[R]`, `Click izq.`, `[X]` / `Shift+X`) con raycast sobre capas `1 | 16` (`MASK_ACTOR_MOVE_ENV`), validación de materiales duales y snap a borde/celda.
 - `ui/`:
-  - `BaseBuildHud`: barra táctica inferior del modo construcción con costos de chatarra, orientación/nivel y aviso contextual de reparación o demolición.
+  - `BaseBuildHud`: barra táctica inferior con las `5` piezas `[1-5]`, contadores de chatarra y aleación, orientación/nivel y aviso contextual de reparación o demolición.
 - `nodes/`:
-  - `BaseService`: coordinador de escena con `export_state`/`import_state`, construcción/reparación/demolición con cobro de chatarra vía `EventBus`, bloqueo de fuego amigo aliado contra estructuras, interacción de puertas `[E]` (respetando prioridades de UI/alijo) y paso de trampas contra `GROUP_ZOMBIE`, `GROUP_PLAYER` y `GROUP_COMPANION`.
+  - `BaseService`: coordinador de escena con autoridad única (`execute_command`), `export_state`/`import_state`, cobro dual vía `EventBus`, bloqueo de fuego amigo aliado, puertas `[E]` y trampas contra `GROUP_ZOMBIE`, `GROUP_PLAYER` y `GROUP_COMPANION`.
 
 ## Eventos (`EventBus`)
 

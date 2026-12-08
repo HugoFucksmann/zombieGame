@@ -2,7 +2,7 @@ class_name BaseBuildHud
 extends CanvasLayer
 
 ## HUD táctico del modo construcción (`[B]`):
-## - Muestra las 4 piezas `[1-4]` con costo de chatarra, recurso total disponible,
+## - Muestra las 5 piezas `[1-5]` con costo en chatarra/aleación, recursos totales disponibles,
 ##   rotación/nivel y aviso contextual de reparación o demolición (`[X]` / `Shift+X`).
 
 const CARD_BG_IDLE := Color(0.048, 0.054, 0.064, 0.88)
@@ -17,6 +17,7 @@ var _status_label: Label
 var _hotbar_panel: PanelContainer
 var _cards_row: HBoxContainer
 var _scrap_value_lbl: Label
+var _alloy_value_lbl: Label
 var _orient_lbl: Label
 var _card_nodes: Array[Dictionary] = []
 
@@ -44,6 +45,11 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 		_scrap_value_lbl.text = "%d" % scrap
 		_scrap_value_lbl.modulate = UiPalette.STATUS_OK if scrap > 0 else UiPalette.STATUS_DANGER
 
+	var alloy: int = int(snapshot.get("alloy_count", 0))
+	if _alloy_value_lbl != null:
+		_alloy_value_lbl.text = "%d" % alloy
+		_alloy_value_lbl.modulate = UiPalette.TEXT_TITLE if alloy > 0 else UiPalette.TEXT_SECONDARY
+
 	var dir_names: PackedStringArray = PackedStringArray(["N", "O", "S", "E"])
 	var rot_idx: int = posmod(int(snapshot.get("rot_steps", 0)), 4)
 	var lvl: int = int(snapshot.get("level", 0)) + 1
@@ -61,7 +67,9 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 		var affordable: bool = bool(pinfo.get("affordable", true))
 
 		name_lbl.text = str(pinfo.get("name", ""))
-		cost_lbl.text = "%d ch." % int(pinfo.get("cost", 0))
+		var scrap_c: int = int(pinfo.get("cost", 0))
+		var alloy_c: int = int(pinfo.get("alloy_cost", 0))
+		cost_lbl.text = "%d ch. + %d al." % [scrap_c, alloy_c] if alloy_c > 0 else "%d ch." % scrap_c
 		cost_lbl.modulate = UiPalette.STATUS_OK if affordable else UiPalette.STATUS_DANGER
 
 		var sb := StyleBoxFlat.new()
@@ -123,9 +131,9 @@ func _build_ui() -> void:
 	_root = VBoxContainer.new()
 	_root.theme = DarkThemeFactory.get_survival_theme()
 	_root.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_root.offset_left = -255
-	_root.offset_top = -124
-	_root.offset_right = 255
+	_root.offset_left = -335
+	_root.offset_top = -126
+	_root.offset_right = 335
 	_root.offset_bottom = -16
 	_root.alignment = BoxContainer.ALIGNMENT_END
 	_root.add_theme_constant_override("separation", 6)
@@ -179,7 +187,7 @@ func _build_ui() -> void:
 
 	for i: int in BaseBuildController.PIECE_ORDER.size():
 		var card := PanelContainer.new()
-		card.custom_minimum_size = Vector2(92.0, 44.0)
+		card.custom_minimum_size = Vector2(96.0, 44.0)
 		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_cards_row.add_child(card)
 
@@ -215,15 +223,15 @@ func _build_ui() -> void:
 
 	var div := ColorRect.new()
 	div.color = UiPalette.TAB_DIVIDER
-	div.custom_minimum_size = Vector2(1.0, 36.0)
+	div.custom_minimum_size = Vector2(1.0, 40.0)
 	div.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	div.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hbox.add_child(div)
 
 	var info_col := VBoxContainer.new()
 	info_col.alignment = BoxContainer.ALIGNMENT_CENTER
-	info_col.add_theme_constant_override("separation", 2)
-	info_col.custom_minimum_size = Vector2(78.0, 0.0)
+	info_col.add_theme_constant_override("separation", 1)
+	info_col.custom_minimum_size = Vector2(88.0, 0.0)
 	info_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hbox.add_child(info_col)
 
@@ -240,9 +248,26 @@ func _build_ui() -> void:
 
 	_scrap_value_lbl = Label.new()
 	_scrap_value_lbl.text = "0"
-	UiFonts.apply_numeric(_scrap_value_lbl, 12)
+	UiFonts.apply_numeric(_scrap_value_lbl, 11)
 	_scrap_value_lbl.modulate = UiPalette.STATUS_OK
 	scrap_row.add_child(_scrap_value_lbl)
+
+	var alloy_row := HBoxContainer.new()
+	alloy_row.add_theme_constant_override("separation", 4)
+	alloy_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info_col.add_child(alloy_row)
+
+	var alloy_lbl := Label.new()
+	alloy_lbl.text = "ALEAC."
+	UiFonts.apply_header(alloy_lbl, 9)
+	alloy_lbl.modulate = UiPalette.TEXT_SECONDARY
+	alloy_row.add_child(alloy_lbl)
+
+	_alloy_value_lbl = Label.new()
+	_alloy_value_lbl.text = "0"
+	UiFonts.apply_numeric(_alloy_value_lbl, 11)
+	_alloy_value_lbl.modulate = UiPalette.TEXT_TITLE
+	alloy_row.add_child(_alloy_value_lbl)
 
 	_orient_lbl = Label.new()
 	_orient_lbl.text = "NV.1 · N"

@@ -1,9 +1,9 @@
 class_name BaseStructure3D
 extends Node3D
 
-## Representación 3D física y visual de una estructura de base (muro, puerta, pinchos, rampa).
-## Expone grupo `EntityTags.GROUP_BASE_STRUCTURE` y `META_ENTITY_ID` en sus colliders bloqueantes
-## para que armas, jugador, zombis y sondas `ObstacleProbeUtils` la detecten con precisión.
+## Representación 3D física y visual de una estructura de base sobre grilla de 2.0 m:
+## - Borde (EDGE): Muro (2.0m), Medio muro (0.95m, escalable), Reja (2.0m, capa 16 pasante a tiros/LOS), Puerta [E].
+## - Celda (CELL): Pinchos (trampa de desgaste en GROUP_HAZARD_TRAP), Rampa.
 
 var structure_id: StringName = &""
 var piece_data: BasePieceData
@@ -19,7 +19,7 @@ var _prompt_label: Label3D
 var _tint_materials: Array[StandardMaterial3D] = []
 var _base_colors: Array[Color] = []
 var _target_door_angle: float = 0.0
-var _trap_cooldowns: Dictionary = {} # zombie_id -> float remaining_sec
+var _trap_cooldowns: Dictionary = {} # actor_id -> float remaining_sec
 
 
 func configure(
@@ -39,7 +39,17 @@ func configure(
 	var cell: Vector2i = p_record.get("cell", Vector2i.ZERO) as Vector2i
 	var level: int = int(p_record.get("level", 0))
 	var rot_steps: int = int(p_record.get("rot_steps", 0))
-	position = BasePlacementRulesLogic.cell_to_world(cell, level, Vector3.ZERO, config_data)
+	var edge_axis: int = int(p_record.get("edge_axis", -1))
+
+	if edge_axis >= 0:
+		position = BasePlacementRulesLogic.edge_to_world(cell, edge_axis, level, Vector3.ZERO, config_data)
+	elif p_piece != null and p_piece.is_edge_piece():
+		var norm: Dictionary = BasePlacementRulesLogic.normalize_edge(cell, rot_steps)
+		position = BasePlacementRulesLogic.edge_to_world(
+			norm["canon_cell"] as Vector2i, int(norm["edge_axis"]), level, Vector3.ZERO, config_data
+		)
+	else:
+		position = BasePlacementRulesLogic.cell_to_world(cell, level, Vector3.ZERO, config_data)
 	rotation.y = BasePlacementRulesLogic.rot_steps_to_yaw(rot_steps)
 
 	if is_inside_tree() or _tint_materials.size() > 0:
@@ -94,7 +104,7 @@ func step_trap(delta: float, target_nodes: Array[Node]) -> Dictionary:
 	for ek: StringName in expired:
 		_trap_cooldowns.erase(ek)
 
-	var cell_size: float = config_data.cell_size_m if config_data != null else 2.5
+	var cell_size: float = config_data.cell_size_m if config_data != null else 2.0
 	var half_xz: float = cell_size * 0.47
 	var center: Vector3 = global_position if is_inside_tree() else position
 	var hits: int = 0
@@ -164,11 +174,20 @@ func _register_mat(mat: StandardMaterial3D) -> StandardMaterial3D:
 	return mat
 
 
-func _tag_structure_body(body: StaticBody3D, obstacle_kind: StringName = EntityTags.OBSTACLE_KIND_WALL) -> void:
-	body.collision_layer = 1
+func _tag_structure_body(
+	body: StaticBody3D,
+	obstacle_kind: StringName = EntityTags.OBSTACLE_KIND_WALL,
+	p_collision_layer: int = EntityTags.LAYER_WORLD_SOLID,
+	is_high_obstacle: bool = true,
+	is_climbable: bool = false
+) -> void:
+	body.collision_layer = p_collision_layer
 	body.collision_mask = 0
 	body.add_to_group(EntityTags.GROUP_BASE_STRUCTURE)
-	body.add_to_group(EntityTags.GROUP_HIGH_OBSTACLE)
+	if is_high_obstacle:
+		body.add_to_group(EntityTags.GROUP_HIGH_OBSTACLE)
+	if is_climbable:
+		body.add_to_group(EntityTags.GROUP_CLIMBABLE_OBSTACLE)
 	body.set_meta(EntityTags.META_ENTITY_ID, structure_id)
 	body.set_meta(EntityTags.META_OBSTACLE_KIND, obstacle_kind)
 
@@ -176,17 +195,22 @@ func _tag_structure_body(body: StaticBody3D, obstacle_kind: StringName = EntityT
 func _build_piece_geometry() -> void:
 	if piece_data == null:
 		return
-	var cs: float = config_data.cell_size_m if config_data != null else 2.5
+	var cs: float = config_data.cell_size_m if config_data != null else 2.0
 	var lh: float = config_data.level_height_m if config_data != null else 2.0
+	var h: float = piece_data.height_m if piece_data.height_m > 0.0 else lh
 
 	if piece_data.is_door:
-		_build_door(cs, lh)
+		_build_door(cs, h)
+	elif piece_data.is_fence:
+		_build_fence(cs, h)
+	elif piece_data.is_half_wall:
+		_build_half_wall(cs, h)
 	elif piece_data.is_ramp:
 		_build_ramp(cs, lh)
 	elif piece_data.is_trap:
 		_build_spikes(cs)
 	else:
-		_build_wall(cs, lh)
+		_build_wall(cs, h)
 
 
 func _make_wood_mat(tint: Color) -> StandardMaterial3D:
@@ -206,17 +230,18 @@ func _make_metal_mat(tint: Color, metallic: float = 0.65, roughness: float = 0.4
 	return _register_mat(m)
 
 
-func _build_wall(cs: float, lh: float) -> void:
+func _build_wall(cs: float, h: float) -> void:
+	var thickness: float = BasePlacementRulesLogic.EDGE_HALF_THICKNESS_M * 2.0
 	_primary_body = StaticBody3D.new()
 	_primary_body.name = "WallBody"
-	_tag_structure_body(_primary_body, EntityTags.OBSTACLE_KIND_WALL)
+	_tag_structure_body(_primary_body, EntityTags.OBSTACLE_KIND_WALL, EntityTags.LAYER_WORLD_SOLID, true, false)
 	add_child(_primary_body)
 
 	var col := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(cs, lh, cs)
+	box.size = Vector3(cs, h, thickness)
 	col.shape = box
-	col.position = Vector3(0.0, lh * 0.5, 0.0)
+	col.position = Vector3(0.0, h * 0.5, 0.0)
 	_primary_body.add_child(col)
 
 	var core_mat: StandardMaterial3D = _make_wood_mat(Color(0.46, 0.43, 0.38, 1.0))
@@ -224,49 +249,163 @@ func _build_wall(cs: float, lh: float) -> void:
 
 	var body_mesh := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(cs - 0.04, lh - 0.06, cs - 0.04)
+	bm.size = Vector3(cs - 0.04, h - 0.06, thickness - 0.04)
 	body_mesh.mesh = bm
-	body_mesh.position = Vector3(0.0, lh * 0.5, 0.0)
+	body_mesh.position = Vector3(0.0, h * 0.5, 0.0)
 	body_mesh.material_override = core_mat
 	add_child(body_mesh)
 
 	var cap_mesh := MeshInstance3D.new()
 	var cm := BoxMesh.new()
-	cm.size = Vector3(cs, 0.08, cs)
+	cm.size = Vector3(cs, 0.08, thickness + 0.04)
 	cap_mesh.mesh = cm
-	cap_mesh.position = Vector3(0.0, lh - 0.04, 0.0)
+	cap_mesh.position = Vector3(0.0, h - 0.04, 0.0)
 	cap_mesh.material_override = trim_mat
 	add_child(cap_mesh)
 
+	for sx: float in [-1.0, 1.0]:
+		var post := MeshInstance3D.new()
+		var pm := BoxMesh.new()
+		pm.size = Vector3(0.16, h, thickness + 0.04)
+		post.mesh = pm
+		post.position = Vector3(sx * (cs * 0.5 - 0.08), h * 0.5, 0.0)
+		post.material_override = trim_mat
+		add_child(post)
 
-func _build_door(cs: float, lh: float) -> void:
+
+func _build_half_wall(cs: float, h: float) -> void:
+	var thickness: float = BasePlacementRulesLogic.EDGE_HALF_THICKNESS_M * 2.0
+	_primary_body = StaticBody3D.new()
+	_primary_body.name = "HalfWallBody"
+	_tag_structure_body(_primary_body, EntityTags.OBSTACLE_KIND_BARRICADE, EntityTags.LAYER_WORLD_SOLID, false, true)
+	add_child(_primary_body)
+
+	var col := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(cs, h, thickness)
+	col.shape = box
+	col.position = Vector3(0.0, h * 0.5, 0.0)
+	_primary_body.add_child(col)
+
+	var wood_mat: StandardMaterial3D = _make_wood_mat(Color(0.52, 0.42, 0.30, 1.0))
+	var brace_mat: StandardMaterial3D = _make_metal_mat(Color(0.30, 0.33, 0.36, 1.0), 0.50, 0.56)
+
+	var body_mesh := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(cs - 0.06, h - 0.06, thickness - 0.04)
+	body_mesh.mesh = bm
+	body_mesh.position = Vector3(0.0, h * 0.5, 0.0)
+	body_mesh.material_override = wood_mat
+	add_child(body_mesh)
+
+	var rail_mesh := MeshInstance3D.new()
+	var rm := BoxMesh.new()
+	rm.size = Vector3(cs, 0.07, thickness + 0.04)
+	rail_mesh.mesh = rm
+	rail_mesh.position = Vector3(0.0, h - 0.035, 0.0)
+	rail_mesh.material_override = brace_mat
+	add_child(rail_mesh)
+
+
+func _build_fence(cs: float, h: float) -> void:
+	var thickness: float = 0.28
+	_primary_body = StaticBody3D.new()
+	_primary_body.name = "FenceBody"
+	_tag_structure_body(
+		_primary_body,
+		EntityTags.OBSTACLE_KIND_FENCE,
+		EntityTags.LAYER_BALLISTIC_TRANSPARENT,
+		true,
+		false
+	)
+	add_child(_primary_body)
+
+	var col := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(cs, h, thickness)
+	col.shape = box
+	col.position = Vector3(0.0, h * 0.5, 0.0)
+	_primary_body.add_child(col)
+
+	var metal_mat: StandardMaterial3D = _make_metal_mat(Color(0.42, 0.46, 0.50, 1.0), 0.78, 0.42)
+	var curb_mat: StandardMaterial3D = _make_wood_mat(Color(0.32, 0.30, 0.28, 1.0))
+
+	var curb := MeshInstance3D.new()
+	var cm := BoxMesh.new()
+	cm.size = Vector3(cs, 0.14, thickness)
+	curb.mesh = cm
+	curb.position = Vector3(0.0, 0.07, 0.0)
+	curb.material_override = curb_mat
+	add_child(curb)
+
+	var top_rail := MeshInstance3D.new()
+	var trm := BoxMesh.new()
+	trm.size = Vector3(cs, 0.09, thickness * 0.75)
+	top_rail.mesh = trm
+	top_rail.position = Vector3(0.0, h - 0.045, 0.0)
+	top_rail.material_override = metal_mat
+	add_child(top_rail)
+
+	var mid_rail := MeshInstance3D.new()
+	var mrm := BoxMesh.new()
+	mrm.size = Vector3(cs, 0.06, thickness * 0.55)
+	mid_rail.mesh = mrm
+	mid_rail.position = Vector3(0.0, h * 0.5, 0.0)
+	mid_rail.material_override = metal_mat
+	add_child(mid_rail)
+
+	var post_x: float = cs * 0.5 - 0.06
+	for sx: float in [-1.0, 1.0]:
+		var side_post := MeshInstance3D.new()
+		var spm := BoxMesh.new()
+		spm.size = Vector3(0.12, h, thickness * 0.85)
+		side_post.mesh = spm
+		side_post.position = Vector3(sx * post_x, h * 0.5, 0.0)
+		side_post.material_override = metal_mat
+		add_child(side_post)
+
+	var bar_count: int = 5
+	var inner_span: float = cs - 0.34
+	for bi: int in bar_count:
+		var t: float = float(bi) / float(bar_count - 1) if bar_count > 1 else 0.5
+		var bx: float = lerpf(-inner_span * 0.5, inner_span * 0.5, t)
+		var bar := MeshInstance3D.new()
+		var bmesh := BoxMesh.new()
+		bmesh.size = Vector3(0.055, h - 0.22, 0.055)
+		bar.mesh = bmesh
+		bar.position = Vector3(bx, h * 0.5 + 0.02, 0.0)
+		bar.material_override = metal_mat
+		add_child(bar)
+
+
+func _build_door(cs: float, h: float) -> void:
 	var frame_mat: StandardMaterial3D = _make_metal_mat(Color(0.32, 0.35, 0.38, 1.0), 0.60, 0.50)
 	var leaf_mat: StandardMaterial3D = _make_wood_mat(Color(0.56, 0.44, 0.30, 1.0))
 
-	# Postes laterales fijos: dejan un vano libre de ~2.02 m para que jugador y zombis crucen sin trabarse.
 	var frame_body := StaticBody3D.new()
 	frame_body.name = "DoorFrameBody"
-	frame_body.collision_layer = 1
+	frame_body.collision_layer = EntityTags.LAYER_WORLD_SOLID
 	frame_body.collision_mask = 0
 	frame_body.add_to_group(EntityTags.GROUP_HIGH_OBSTACLE)
+	frame_body.set_meta(EntityTags.META_STRUCTURE_REF, structure_id)
 	add_child(frame_body)
 
-	var pillar_w: float = 0.24
-	var pillar_d: float = 0.36
+	var pillar_w: float = 0.20
+	var pillar_d: float = BasePlacementRulesLogic.EDGE_HALF_THICKNESS_M * 2.0
 	var half_x: float = cs * 0.5 - pillar_w * 0.5
 	for side: float in [-1.0, 1.0]:
 		var p_col := CollisionShape3D.new()
 		var p_box := BoxShape3D.new()
-		p_box.size = Vector3(pillar_w, lh, pillar_d)
+		p_box.size = Vector3(pillar_w, h, pillar_d)
 		p_col.shape = p_box
-		p_col.position = Vector3(side * half_x, lh * 0.5, 0.0)
+		p_col.position = Vector3(side * half_x, h * 0.5, 0.0)
 		frame_body.add_child(p_col)
 
 		var p_mesh := MeshInstance3D.new()
 		var p_bm := BoxMesh.new()
-		p_bm.size = Vector3(pillar_w, lh, pillar_d)
+		p_bm.size = Vector3(pillar_w, h, pillar_d)
 		p_mesh.mesh = p_bm
-		p_mesh.position = Vector3(side * half_x, lh * 0.5, 0.0)
+		p_mesh.position = Vector3(side * half_x, h * 0.5, 0.0)
 		p_mesh.material_override = frame_mat
 		add_child(p_mesh)
 
@@ -274,7 +413,7 @@ func _build_door(cs: float, lh: float) -> void:
 	var lintel_bm := BoxMesh.new()
 	lintel_bm.size = Vector3(cs, 0.14, pillar_d)
 	lintel_mesh.mesh = lintel_bm
-	lintel_mesh.position = Vector3(0.0, lh - 0.07, 0.0)
+	lintel_mesh.position = Vector3(0.0, h - 0.07, 0.0)
 	lintel_mesh.material_override = frame_mat
 	add_child(lintel_mesh)
 
@@ -286,27 +425,27 @@ func _build_door(cs: float, lh: float) -> void:
 
 	_door_leaf_body = StaticBody3D.new()
 	_door_leaf_body.name = "DoorLeafBody"
-	_tag_structure_body(_door_leaf_body, EntityTags.OBSTACLE_KIND_BARRICADE)
+	_tag_structure_body(_door_leaf_body, EntityTags.OBSTACLE_KIND_BARRICADE, EntityTags.LAYER_WORLD_SOLID, true, false)
 	_door_pivot.add_child(_door_leaf_body)
 
 	_door_leaf_col = CollisionShape3D.new()
 	var leaf_box := BoxShape3D.new()
-	leaf_box.size = Vector3(opening_w, lh - 0.16, 0.16)
+	leaf_box.size = Vector3(opening_w, h - 0.16, 0.16)
 	_door_leaf_col.shape = leaf_box
-	_door_leaf_col.position = Vector3(opening_w * 0.5, (lh - 0.16) * 0.5, 0.0)
+	_door_leaf_col.position = Vector3(opening_w * 0.5, (h - 0.16) * 0.5, 0.0)
 	_door_leaf_body.add_child(_door_leaf_col)
 
 	var leaf_mesh := MeshInstance3D.new()
 	var lbm := BoxMesh.new()
-	lbm.size = Vector3(opening_w, lh - 0.16, 0.14)
+	lbm.size = Vector3(opening_w, h - 0.16, 0.14)
 	leaf_mesh.mesh = lbm
-	leaf_mesh.position = Vector3(opening_w * 0.5, (lh - 0.16) * 0.5, 0.0)
+	leaf_mesh.position = Vector3(opening_w * 0.5, (h - 0.16) * 0.5, 0.0)
 	leaf_mesh.material_override = leaf_mat
 	_door_pivot.add_child(leaf_mesh)
 
 	_prompt_label = Label3D.new()
 	_prompt_label.text = "[E] Abrir puerta"
-	_prompt_label.position = Vector3(0.0, lh + 0.38, 0.0)
+	_prompt_label.position = Vector3(0.0, h + 0.38, 0.0)
 	_prompt_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_prompt_label.font_size = 28
 	_prompt_label.outline_size = 8
@@ -318,12 +457,11 @@ func _build_door(cs: float, lh: float) -> void:
 func _build_ramp(cs: float, lh: float) -> void:
 	_primary_body = StaticBody3D.new()
 	_primary_body.name = "RampBody"
-	_tag_structure_body(_primary_body, EntityTags.OBSTACLE_KIND_WALL)
+	_tag_structure_body(_primary_body, EntityTags.OBSTACLE_KIND_WALL, EntityTags.LAYER_WORLD_SOLID, true, false)
 	add_child(_primary_body)
 
 	var hw: float = cs * 0.5
 	var hd: float = cs * 0.5
-	# Cuña inclinada: borde bajo en +Z (y=0) hasta borde alto en -Z (y=lh).
 	var v_bsl := Vector3(-hw, 0.0, hd)
 	var v_bsr := Vector3(hw, 0.0, hd)
 	var v_bnl := Vector3(-hw, 0.0, -hd)
@@ -339,15 +477,10 @@ func _build_ramp(cs: float, lh: float) -> void:
 
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# Pendiente superior
 	_add_quad(st, v_bsl, v_bsr, v_tnr, v_tnl)
-	# Cara trasera vertical (-Z)
 	_add_quad(st, v_bnr, v_bnl, v_tnl, v_tnr)
-	# Base inferior
 	_add_quad(st, v_bnl, v_bnr, v_bsr, v_bsl)
-	# Costado izquierdo (-X)
 	_add_tri(st, v_bsl, v_tnl, v_bnl)
-	# Costado derecho (+X)
 	_add_tri(st, v_bsr, v_bnr, v_tnr)
 	st.generate_normals()
 
@@ -374,16 +507,17 @@ func _build_spikes(cs: float) -> void:
 
 	var spike_mesh := CylinderMesh.new()
 	spike_mesh.top_radius = 0.012
-	spike_mesh.bottom_radius = 0.055
-	spike_mesh.height = 0.42
+	spike_mesh.bottom_radius = 0.050
+	spike_mesh.height = 0.38
 	spike_mesh.radial_segments = 6
 
-	var offsets: Array[float] = [-0.72, 0.0, 0.72]
+	var span: float = cs * 0.28
+	var offsets: Array[float] = [-span, 0.0, span]
 	for ox: float in offsets:
 		for oz: float in offsets:
 			var sp := MeshInstance3D.new()
 			sp.mesh = spike_mesh
-			sp.position = Vector3(ox, 0.24, oz)
+			sp.position = Vector3(ox, 0.22, oz)
 			sp.rotation_degrees = Vector3(12.0 if oz < 0.0 else -12.0, 0.0, 10.0 if ox > 0.0 else -10.0)
 			sp.material_override = spike_mat
 			add_child(sp)
