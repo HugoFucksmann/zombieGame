@@ -416,6 +416,14 @@ func import_state(data: Dictionary) -> void:
 	_sync_nav_graph()
 
 
+func restore_debris_records(records: Array[Dictionary]) -> void:
+	if records.is_empty():
+		return
+	for drec: Dictionary in records:
+		grid.restore_debris_record(drec)
+	_hazards.sync_debris_nodes(_debris_root, debris_nodes, grid)
+
+
 func _cmd_place(
 	cmd: Dictionary,
 	validation: Dictionary,

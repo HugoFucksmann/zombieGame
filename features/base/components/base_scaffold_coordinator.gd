@@ -122,12 +122,15 @@ func collect_actors(
 ) -> Array[Node3D]:
 	var victims: Array[Node3D] = []
 	var seen: Dictionary = {}
+	var node3d: BaseStructure3D = structures_3d.get(structure_id, null) as BaseStructure3D
 	for aid: StringName in grid.get_scaffold_occupants(structure_id):
 		var an: Node3D = actor_lookup.call(aid) as Node3D if actor_lookup.is_valid() else null
 		if an != null and is_instance_valid(an) and not EntityTags.is_actor_dead(an):
+			var apos: Vector3 = an.global_position if an.is_inside_tree() else an.position
+			if node3d != null and not node3d.is_world_pos_on_scaffold(apos):
+				continue
 			seen[an.get_instance_id()] = true
 			victims.append(an)
-	var node3d: BaseStructure3D = structures_3d.get(structure_id, null) as BaseStructure3D
 	if node3d != null and tree != null:
 		for grp: StringName in [EntityTags.GROUP_PLAYER, EntityTags.GROUP_COMPANION]:
 			for node: Node in tree.get_nodes_in_group(grp):
@@ -136,7 +139,8 @@ func collect_actors(
 					continue
 				if seen.has(n3.get_instance_id()):
 					continue
-				if node3d.is_world_pos_on_scaffold(n3.global_position):
+				var n3_pos: Vector3 = n3.global_position if n3.is_inside_tree() else n3.position
+				if node3d.is_world_pos_on_scaffold(n3_pos):
 					seen[n3.get_instance_id()] = true
 					victims.append(n3)
 	return victims

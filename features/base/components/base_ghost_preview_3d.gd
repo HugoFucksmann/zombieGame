@@ -142,7 +142,7 @@ func _ensure_shape_mesh(shape_key: StringName, piece: BasePieceData, config: Bas
 			_add_edge_facing_indicator(shape_root, cs)
 		&"high_wall":
 			shape_root.add_child(_make_box_part(Vector3(cs, h, edge_t), Vector3(0.0, h * 0.5, 0.0), _mat))
-			var deck_y: float = piece.scaffold_deck_y if piece != null else 1.80
+			var deck_y: float = piece.scaffold_deck_y if piece != null else 2.75
 			shape_root.add_child(_make_box_part(Vector3(cs, 0.14, 1.30), Vector3(0.0, deck_y - 0.07, 0.85), _mat))
 			shape_root.add_child(_make_box_part(Vector3(0.54, deck_y, 0.08), Vector3(0.0, deck_y * 0.5, 1.49), _accent_mat))
 			_add_edge_facing_indicator(shape_root, cs)

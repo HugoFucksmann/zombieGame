@@ -650,6 +650,7 @@ func clear() -> void:
 	occupied_cells.clear()
 	occupied_edges.clear()
 	id_gen.reset()
+	base_center = Vector3.ZERO
 	has_seeded_starter = false
 
 
@@ -817,6 +818,34 @@ func _spawn_debris_for_record(rec: Dictionary, piece: BasePieceData) -> Dictiona
 	}
 	debris[did] = drec
 	return drec.duplicate(true)
+
+
+func get_debris_at_slot(cell: Vector2i, level: int, rot_steps: int = 0, is_edge: bool = false) -> Array[Dictionary]:
+	var target_cell: Vector2i = cell
+	var target_axis: int = -1
+	if is_edge:
+		var norm: Dictionary = BasePlacementRulesLogic.normalize_edge(cell, rot_steps)
+		target_cell = norm["canon_cell"] as Vector2i
+		target_axis = int(norm["edge_axis"])
+	var out: Array[Dictionary] = []
+	for did_var: Variant in debris.keys():
+		var drec: Dictionary = debris[did_var] as Dictionary
+		if (
+			int(drec.get("level", -1)) == level
+			and int(drec.get("edge_axis", -1)) == target_axis
+			and (drec.get("cell", Vector2i.ZERO) as Vector2i) == target_cell
+		):
+			out.append(drec.duplicate(true))
+	return out
+
+
+func restore_debris_record(drec: Dictionary) -> void:
+	if drec.is_empty():
+		return
+	var did: StringName = drec.get("id", &"") as StringName
+	if did == &"" or debris.has(did):
+		return
+	debris[did] = drec.duplicate(true)
 
 
 func _clear_debris_at_slot(cell: Vector2i, edge_axis: int, level: int) -> void:

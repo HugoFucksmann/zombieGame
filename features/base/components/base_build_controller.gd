@@ -89,6 +89,10 @@ func bind_services(p_base_service: BaseService, p_player_node: Node3D = null) ->
 
 
 func set_enabled(enabled: bool) -> void:
+	_set_enabled_internal(enabled, true)
+
+
+func _set_enabled_internal(enabled: bool, cancel_repair_channel: bool) -> void:
 	if active == enabled:
 		return
 	active = enabled
@@ -96,11 +100,10 @@ func set_enabled(enabled: bool) -> void:
 	if not active:
 		_reset_demolish_hold_state()
 		manual_rot_locked = false
-		if _base_service != null:
+		if cancel_repair_channel and _base_service != null:
 			_base_service.cancel_repair_channel(_resolve_actor_id(), "Modo construcción cerrado")
 		_last_aim_result = {}
-		if _base_service != null and _base_service.ghost_preview != null:
-			_base_service.ghost_preview.update_preview(false, null, _base_service.grid.config, Vector3.ZERO, 0, false)
+		_sync_ghost_preview()
 	else:
 		_refresh_material_cache()
 		refresh_aim()
@@ -225,6 +228,9 @@ func refresh_aim() -> Dictionary:
 	var vp: Viewport = get_viewport()
 	var cam: Camera3D = vp.get_camera_3d() if vp != null else null
 	if cam == null:
+		_last_aim_result = {}
+		_sync_ghost_preview()
+		_emit_state_snapshot(false)
 		return {}
 
 	var center: Vector2 = vp.get_visible_rect().size * 0.5
@@ -461,6 +467,16 @@ func try_place_current() -> Dictionary:
 		return {"ok": false, "reason": missing_msg}
 	var actor_positions: Array[Vector3] = _collect_blocking_actor_positions(piece_id)
 	var actor_id: StringName = _resolve_actor_id()
+	var needs_custom_commit: bool = (
+		custom_place_commit_handler.is_valid()
+		and piece != null
+		and (piece.requires_inventory_item_id != &"" or piece.is_chest)
+	)
+	var saved_debris: Array[Dictionary] = (
+		_base_service.grid.get_debris_at_slot(cell, level, eff_rot, piece.is_edge_piece())
+		if needs_custom_commit
+		else ([] as Array[Dictionary])
+	)
 	var res: Dictionary = _base_service.build_structure(
 		piece_id,
 		cell,
@@ -474,10 +490,11 @@ func try_place_current() -> Dictionary:
 	if bool(res["ok"]):
 		var rec: Dictionary = res.get("record", {}) as Dictionary
 		var sid: StringName = rec.get("id", &"") as StringName
-		if custom_place_commit_handler.is_valid() and piece != null and (piece.requires_inventory_item_id != &"" or piece.is_chest):
+		if needs_custom_commit:
 			var world_pos: Vector3 = _base_service.grid.get_structure_world_pos(rec)
 			if not bool(custom_place_commit_handler.call(piece_id, world_pos, sid)):
 				_base_service.demolish_structure(sid, actor_id, false)
+				_base_service.restore_debris_records(saved_debris)
 				_refresh_material_cache()
 				var fail_item_msg: String = "No se pudo colocar %s desde la mochila" % piece.display_name
 				action_feedback.emit(fail_item_msg, true)
@@ -496,6 +513,10 @@ func try_place_current() -> Dictionary:
 func try_repair_or_demolish(force_demolish: bool = false, channeled: bool = false) -> Dictionary:
 	if not active or _base_service == null:
 		return {"ok": false, "reason": "Modo construcción inactivo"}
+	if bool(_get_channel_snapshot().get("active", false)):
+		var rep_busy_msg: String = "Reparación en curso"
+		action_feedback.emit(rep_busy_msg, true)
+		return {"ok": false, "reason": rep_busy_msg}
 	if _last_aim_result.is_empty():
 		refresh_aim()
 	var actor_id: StringName = _resolve_actor_id()
@@ -503,6 +524,10 @@ func try_repair_or_demolish(force_demolish: bool = false, channeled: bool = fals
 	var did: StringName = _last_aim_result.get("target_debris_id", &"") as StringName
 
 	if sid == &"" or not _base_service.grid.structures.has(sid):
+		if _demolish_hold_active:
+			var dem_busy_msg: String = "Demolición en curso"
+			action_feedback.emit(dem_busy_msg, true)
+			return {"ok": false, "reason": dem_busy_msg}
 		if did != &"" and _base_service.grid.debris.has(did):
 			var deb_res: Dictionary = _base_service.salvage_debris(did, actor_id)
 			_refresh_material_cache()
@@ -527,6 +552,10 @@ func try_repair_or_demolish(force_demolish: bool = false, channeled: bool = fals
 	var repair_costs: Dictionary = _base_service.grid.compute_repair_costs(sid)
 	var need_rep: bool = int(repair_costs["scrap"]) > 0 or int(repair_costs["alloy"]) > 0
 	if need_rep and not force_demolish:
+		if _demolish_hold_active:
+			var dem_busy_msg: String = "Demolición en curso"
+			action_feedback.emit(dem_busy_msg, true)
+			return {"ok": false, "reason": dem_busy_msg}
 		if channeled:
 			var ch_res: Dictionary = _base_service.start_repair_channel(actor_id, sid, false)
 			if bool(ch_res.get("ok", false)):
@@ -544,6 +573,11 @@ func try_repair_or_demolish(force_demolish: bool = false, channeled: bool = fals
 			action_feedback.emit(str(rep_res.get("reason", "No se pudo reparar")), true)
 		refresh_aim()
 		return rep_res
+
+	if _demolish_hold_active and (not channeled or sid != _demolish_hold_sid):
+		var dem_busy_msg: String = "Demolición en curso"
+		action_feedback.emit(dem_busy_msg, true)
+		return {"ok": false, "reason": dem_busy_msg}
 
 	var target_rec: Dictionary = _base_service.grid.get_structure(sid)
 	var target_piece: BasePieceData = _base_service.grid.get_piece(target_rec.get("piece_id", &"") as StringName)
@@ -706,10 +740,25 @@ func _reset_demolish_hold_state() -> void:
 
 
 func _execute_demolish(sid: StringName) -> Dictionary:
+	if _base_service == null:
+		return {"ok": false, "reason": "Servicio de base no disponible"}
 	var actor_id: StringName = _resolve_actor_id()
+	var dem_val: Dictionary = _base_service.grid.validate_command({"action": &"demolish", "structure_id": sid})
+	if not bool(dem_val.get("ok", false)):
+		var missing_msg: String = str(dem_val.get("reason", "Estructura no encontrada"))
+		action_feedback.emit(missing_msg, true)
+		refresh_aim()
+		return {"ok": false, "reason": missing_msg}
 	var target_rec: Dictionary = _base_service.grid.get_structure(sid)
 	var target_piece: BasePieceData = _base_service.grid.get_piece(target_rec.get("piece_id", &"") as StringName)
 	if target_piece != null and target_piece.pickup_on_demolish:
+		if custom_demolish_validator.is_valid():
+			var val_res: Dictionary = custom_demolish_validator.call(sid, target_piece.piece_id) as Dictionary
+			if not bool(val_res.get("ok", val_res.get("allowed", true))):
+				var val_err_msg: String = str(val_res.get("reason", "No se puede recoger"))
+				action_feedback.emit(val_err_msg, true)
+				refresh_aim()
+				return {"ok": false, "reason": val_err_msg}
 		if custom_demolish_commit_handler.is_valid():
 			var pick_res: Dictionary = custom_demolish_commit_handler.call(sid, target_piece.piece_id) as Dictionary
 			if not bool(pick_res.get("ok", false)):
@@ -858,11 +907,12 @@ func _on_character_switched(_new_char_id: StringName, _prev_char_id: StringName)
 func _on_world_state_reset() -> void:
 	_reset_demolish_hold_state()
 	manual_rot_locked = false
-	set_enabled(false)
 	_cached_scrap = 0
 	_cached_alloy = 0
 	_last_aim_result = {}
 	_last_snapshot_sig = ""
+	if active:
+		_set_enabled_internal(false, false)
 
 
 func _mark_input_handled() -> void:
