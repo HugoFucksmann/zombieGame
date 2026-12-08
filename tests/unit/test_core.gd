@@ -45,6 +45,8 @@ func _test_sim_lod_and_hysteresis() -> void:
 		SimLod.Tier.MID,
 		"transitions to MID past margin"
 	)
+	assert_near(SimLod.flat_distance_sq(Vector3(1.0, 9.0, 2.0), Vector3(4.0, -3.0, 6.0)), 25.0, 0.001, "flat_distance_sq ignores Y")
+	assert_near(SimLod.flat_distance(Vector3(1.0, 9.0, 2.0), Vector3(4.0, -3.0, 6.0)), 5.0, 0.001, "flat_distance computes 2D XZ distance")
 
 
 func _test_player_input_frame_serialization() -> void:

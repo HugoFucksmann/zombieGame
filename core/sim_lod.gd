@@ -53,3 +53,7 @@ static func flat_distance_sq(a: Vector3, b: Vector3) -> float:
 	var dx: float = a.x - b.x
 	var dz: float = a.z - b.z
 	return dx * dx + dz * dz
+
+
+static func flat_distance(a: Vector3, b: Vector3) -> float:
+	return sqrt(flat_distance_sq(a, b))

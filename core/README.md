@@ -25,7 +25,7 @@ Zombis y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esce
 - `signal_binder.gd` (`SignalBinder`): utilidad compartida para conectar/desconectar lotes de señales (`[Signal, Callable]`) de forma segura.
 - `entity_tags.gd` (`EntityTags`): capas/máscaras compartidas (`LAYER_WORLD_SOLID`, `LAYER_BALLISTIC_TRANSPARENT`, `MASK_ACTOR_MOVE_ENV`), grupos de escena (`GROUP_TRANSIENT_FX`, `GROUP_HAZARD_TRAP`, obstáculos, actores), metadatos (`entity_id`, `structure_id_ref`, `alerted`, `attacking`, `threat_id`, `obstacle_kind`, `hazard_radius`, `hazard_half_extent`), fuente `SOURCE_HIGH_WALL_COLLAPSE`, lectores tipados del contrato de actores, tipos en `entity_died`, órdenes de acompañantes y métricas compartidas de postura/sigilo/pasos.
 - `id_generator.gd` (`IdGenerator`): generador de IDs únicos por prefijo con serialización para guardado.
-- `sim_lod.gd` (`SimLod`): clasificación de simulación en 3 niveles (`NEAR`, `MID`, `FAR`) con histéresis.
+- `sim_lod.gd` (`SimLod`): clasificación de simulación en 3 niveles (`NEAR`, `MID`, `FAR`) con histéresis y distancias planas (`flat_distance`, `flat_distance_sq`).
 - `player_input_frame.gd` (`PlayerInputFrame`): instantánea de entrada desacoplada de `Input` y serializable.
 - `input_actions.gd` (`InputActions`): acciones de entrada (combate, inventario `[I]`, interacción `[E]`, mando `[C]`, pausa `[ESC]`, slots `1-8`), registro en `InputMap` y lectura a `PlayerInputFrame`.
 - `math_utils.gd` (`MathUtils`): suavizado independiente de FPS, utilidades vectoriales planas y serialización `Vector3` <-> `Array`.
