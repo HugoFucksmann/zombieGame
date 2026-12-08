@@ -46,10 +46,6 @@ func get_piece(piece_id: StringName) -> BasePieceData:
 	return pieces.get(piece_id, null) as BasePieceData
 
 
-func world_to_cell(world_pos: Vector3) -> Dictionary:
-	return BasePlacementRulesLogic.snap_aim_point_to_cell(world_pos, base_center, config)
-
-
 func cell_to_world(cell: Vector2i, level: int) -> Vector3:
 	return BasePlacementRulesLogic.cell_to_world(cell, level, base_center, config)
 

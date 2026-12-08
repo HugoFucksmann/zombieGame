@@ -12,7 +12,6 @@ var is_open: bool = false
 var pit_exhausted: bool = false
 var hp_ratio: float = 1.0
 
-var _primary_body: StaticBody3D
 var _door_pivot: Node3D
 var _door_leaf_body: StaticBody3D
 var _door_leaf_col: CollisionShape3D
@@ -278,7 +277,6 @@ func _build_piece_geometry() -> void:
 	var ctx: Dictionary = BaseStructureMeshFactory.build_geometry(
 		self, structure_id, piece_data, config_data, pit_exhausted
 	)
-	_primary_body = ctx.get("primary_body", null) as StaticBody3D
 	_door_pivot = ctx.get("door_pivot", null) as Node3D
 	_door_leaf_body = ctx.get("door_leaf_body", null) as StaticBody3D
 	_door_leaf_col = ctx.get("door_leaf_col", null) as CollisionShape3D

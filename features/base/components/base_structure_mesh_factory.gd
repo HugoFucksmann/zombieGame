@@ -18,7 +18,6 @@ static func build_geometry(
 	pit_exhausted: bool
 ) -> Dictionary:
 	var ctx: Dictionary = {
-		"primary_body": null,
 		"door_pivot": null,
 		"door_leaf_body": null,
 		"door_leaf_col": null,
@@ -196,7 +195,6 @@ static func _build_wall(
 	body.name = "WallBody"
 	tag_structure_body(body, structure_id, EntityTags.OBSTACLE_KIND_WALL, EntityTags.LAYER_WORLD_SOLID, true, false)
 	owner_node.add_child(body)
-	ctx["primary_body"] = body
 
 	var col := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -241,7 +239,6 @@ static func _build_half_wall(
 	body.name = "HalfWallBody"
 	tag_structure_body(body, structure_id, EntityTags.OBSTACLE_KIND_BARRICADE, EntityTags.LAYER_WORLD_SOLID, false, true)
 	owner_node.add_child(body)
-	ctx["primary_body"] = body
 
 	var col := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -285,7 +282,6 @@ static func _build_fence(
 		false
 	)
 	owner_node.add_child(body)
-	ctx["primary_body"] = body
 
 	var col := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -425,7 +421,6 @@ static func _build_high_wall(
 	body.name = "HighWallBody"
 	tag_structure_body(body, structure_id, EntityTags.OBSTACLE_KIND_WALL, EntityTags.LAYER_WORLD_SOLID, true, false)
 	owner_node.add_child(body)
-	ctx["primary_body"] = body
 
 	var col := CollisionShape3D.new()
 	var box := BoxShape3D.new()
