@@ -19,6 +19,11 @@ const RARE_LOOT_POOL: Array[StringName] = [
 
 
 class PickupNode extends Node3D:
+	static var _shared_mesh: BoxMesh
+	static var _shared_med_mat: StandardMaterial3D
+	static var _shared_gear_mat: StandardMaterial3D
+	static var _shared_ammo_mat: StandardMaterial3D
+
 	var pickup_id: StringName = &""
 	var pickup_type: StringName = &"ammo"
 	var amount: int = 8
@@ -26,23 +31,36 @@ class PickupNode extends Node3D:
 	var _spin: float = 0.0
 	var _retry_cooldown: float = 0.0
 	var _pending_resolve: bool = false
+	var _range_check_accum: float = 0.0
+	var _cached_player: Node3D
+
+	static func _ensure_shared_visuals() -> void:
+		if _shared_mesh == null:
+			_shared_mesh = BoxMesh.new()
+			_shared_mesh.size = Vector3(0.36, 0.24, 0.36)
+		if _shared_med_mat == null:
+			_shared_med_mat = _make_pickup_mat(Color(0.88, 0.24, 0.24, 1.0))
+			_shared_gear_mat = _make_pickup_mat(Color(0.86, 0.68, 0.24, 1.0))
+			_shared_ammo_mat = _make_pickup_mat(Color(0.28, 0.72, 0.38, 1.0))
+
+	static func _make_pickup_mat(col: Color) -> StandardMaterial3D:
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = col
+		mat.emission_enabled = true
+		mat.emission = col * 0.35
+		return mat
 
 	func _ready() -> void:
+		_ensure_shared_visuals()
 		var mesh := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(0.36, 0.24, 0.36)
-		mesh.mesh = box
-		var mat := StandardMaterial3D.new()
+		mesh.mesh = _shared_mesh
 		var p_str: String = String(pickup_type)
 		if p_str.begins_with("med_"):
-			mat.albedo_color = Color(0.88, 0.24, 0.24, 1.0)
+			mesh.material_override = _shared_med_mat
 		elif p_str.begins_with("mod_") or p_str.begins_with("eq_"):
-			mat.albedo_color = Color(0.86, 0.68, 0.24, 1.0)
+			mesh.material_override = _shared_gear_mat
 		else:
-			mat.albedo_color = Color(0.28, 0.72, 0.38, 1.0)
-		mat.emission_enabled = true
-		mat.emission = mat.albedo_color * 0.35
-		mesh.material_override = mat
+			mesh.material_override = _shared_ammo_mat
 		mesh.position.y = 0.22
 		add_child(mesh)
 
@@ -64,20 +82,23 @@ class PickupNode extends Node3D:
 			queue_free()
 			return
 
-		var players: Array[Node] = get_tree().get_nodes_in_group(EntityTags.GROUP_PLAYER)
-		if players.is_empty():
+		_range_check_accum += delta
+		if _range_check_accum < 0.08:
 			return
-		var p := players[0] as Node3D
-		if p == null or not p.has_meta(EntityTags.META_ENTITY_ID):
+		_range_check_accum = 0.0
+
+		if _cached_player == null or not is_instance_valid(_cached_player) or not _cached_player.is_in_group(EntityTags.GROUP_PLAYER):
+			_cached_player = get_tree().get_first_node_in_group(EntityTags.GROUP_PLAYER) as Node3D
+		if _cached_player == null or not _cached_player.has_meta(EntityTags.META_ENTITY_ID):
 			return
 
-		var dist_sq: float = SimLod.flat_distance_sq(global_position, p.global_position)
+		var dist_sq: float = SimLod.flat_distance_sq(global_position, _cached_player.global_position)
 		if dist_sq > 6.25:
 			# Permite reintento inmediato si el jugador se alejó y volvió tras hacer espacio en la mochila
 			_retry_cooldown = minf(_retry_cooldown, 0.15)
 			return
 		if dist_sq <= 4.0 and not _pending_resolve and _retry_cooldown <= 0.0:
-			var pid: StringName = p.get_meta(EntityTags.META_ENTITY_ID)
+			var pid: StringName = _cached_player.get_meta(EntityTags.META_ENTITY_ID)
 			_pending_resolve = true
 			_retry_cooldown = 1.6
 			EventBus.loot_pickup_requested.emit(pickup_id, pid, pickup_type, amount)

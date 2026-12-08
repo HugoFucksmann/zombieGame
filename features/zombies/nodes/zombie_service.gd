@@ -8,6 +8,9 @@ extends Node
 
 const MAX_POOL_SIZE: int = 72
 const CORPSE_POOL_BUFFER: int = 24
+const MULTIMESH_UPDATE_INTERVAL: float = 0.05
+const CLEANUP_DEAD_INTERVAL: float = 0.50
+const HORDE_PROXIMITY_INTERVAL: float = 0.20
 
 var sim: ZombieSimLogic = ZombieSimLogic.new()
 var id_gen: IdGenerator = IdGenerator.new()
@@ -33,6 +36,10 @@ var _env_weather_id: StringName = &"clear_haze"
 var _env_visibility_factor: float = 1.0
 var _bound_events: Array[Array] = []
 var _last_horde_intensity: float = -1.0
+var _multimesh_accum: float = 0.0
+var _multimesh_dirty: bool = false
+var _cleanup_accum: float = 0.0
+var _horde_prox_accum: float = 0.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -137,6 +144,7 @@ func spawn_zombie(archetype_id: StringName, pos: Vector3, spawn_chunk_key: Strin
 	if archetype_id != &"tank" and not _common_variants.is_empty():
 		var_idx = _rng.randi_range(0, _common_variants.size() - 1)
 	sim.spawn_zombie(z_id, archetype_id, pos, var_idx, spawn_chunk_key)
+	_multimesh_dirty = true
 	return z_id
 
 
@@ -204,12 +212,31 @@ func _physics_process(delta: float) -> void:
 		)
 
 	_near_pool.sync_with_sim(delta, sim, _all_variants)
-	_multimesh_renderer.update_batches(sim.records, _all_variants)
-	_near_pool.cleanup_dead_records(sim)
-	var h_int: float = sim.compute_horde_proximity_intensity(observer_pos) if not targets.is_empty() else 0.0
-	if absf(h_int - _last_horde_intensity) > 0.02:
-		_last_horde_intensity = h_int
-		EventBus.horde_proximity_updated.emit(h_int)
+
+	_multimesh_accum += delta
+	if _multimesh_dirty or _multimesh_accum >= MULTIMESH_UPDATE_INTERVAL:
+		_multimesh_accum = 0.0
+		_multimesh_dirty = false
+		_multimesh_renderer.update_batches(sim.records, _all_variants)
+
+	_cleanup_accum += delta
+	if _cleanup_accum >= CLEANUP_DEAD_INTERVAL:
+		_cleanup_accum = 0.0
+		_near_pool.cleanup_dead_records(sim)
+
+	if targets.is_empty():
+		_horde_prox_accum = 0.0
+		if _last_horde_intensity != 0.0:
+			_last_horde_intensity = 0.0
+			EventBus.horde_proximity_updated.emit(0.0)
+	else:
+		_horde_prox_accum += delta
+		if _horde_prox_accum >= HORDE_PROXIMITY_INTERVAL:
+			_horde_prox_accum = 0.0
+			var h_int: float = sim.compute_horde_proximity_intensity(observer_pos)
+			if absf(h_int - _last_horde_intensity) > 0.02:
+				_last_horde_intensity = h_int
+				EventBus.horde_proximity_updated.emit(h_int)
 
 
 func _collect_targets() -> Array[Dictionary]:
@@ -425,9 +452,11 @@ func _apply_mid_zombie_hit(z_id: StringName, shooter_id: StringName, hit_pos: Ve
 	var applied_dmg: float = float(z_res["damage_applied"])
 	var killed: bool = bool(z_res["killed"])
 	if bool(z_res["dismembered"]) or bool(z_res["knocked_down"]):
+		_multimesh_dirty = true
 		EventBus.zombie_state_changed.emit(z_id, rec.ai_state, rec.is_dismembered)
 	EventBus.hit_confirmed.emit(z_id, applied_dmg, killed, hit_pos)
 	if killed:
+		_multimesh_dirty = true
 		chunk_director.on_zombie_died(rec, _total_world_hours)
 		EventBus.entity_died.emit(z_id, arch.entity_type, rec.position)
 		if shooter_id != &"":
@@ -449,6 +478,10 @@ func _clear_all_zombies() -> void:
 	sim.barrier_pressure.clear()
 	sim.records.clear()
 	_last_horde_intensity = -1.0
+	_multimesh_accum = 0.0
+	_multimesh_dirty = false
+	_cleanup_accum = 0.0
+	_horde_prox_accum = 0.0
 	if _multimesh_renderer != null:
 		_multimesh_renderer.update_batches(sim.records, _all_variants)
 

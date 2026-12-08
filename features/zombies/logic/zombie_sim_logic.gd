@@ -35,6 +35,11 @@ var _env_perception: Dictionary = {
 	"flashlight_darkness_negation": 0.75,
 	"min_env_sight_mult": 0.35,
 }
+var _env_dirty: bool = true
+var _cached_env_phase_id: StringName = &""
+var _cached_env_weather_id: StringName = &""
+var _cached_env_visibility: float = -1.0
+var _cached_env_config: ZombieHordeConfigData = null
 
 var config: ZombieHordeConfigData = ZombieHordeConfigData.new()
 var spatial_grid: ZombieSpatialGridLogic = ZombieSpatialGridLogic.new()
@@ -87,6 +92,7 @@ func set_environment_perception(phase_id: StringName, weather_id: StringName, vi
 	env_phase_id = phase_id if phase_id != &"" else &"day"
 	env_weather_id = weather_id if weather_id != &"" else &"clear_haze"
 	env_visibility_factor = clampf(visibility_factor, 0.35, 1.25)
+	_env_dirty = true
 	_refresh_environment_perception()
 
 
@@ -160,6 +166,19 @@ func compute_horde_proximity_intensity(
 
 
 func _refresh_environment_perception() -> void:
+	if (
+		not _env_dirty
+		and _cached_env_config == config
+		and _cached_env_phase_id == env_phase_id
+		and _cached_env_weather_id == env_weather_id
+		and is_equal_approx(_cached_env_visibility, env_visibility_factor)
+	):
+		return
+	_env_dirty = false
+	_cached_env_config = config
+	_cached_env_phase_id = env_phase_id
+	_cached_env_weather_id = env_weather_id
+	_cached_env_visibility = env_visibility_factor
 	_env_perception = ZombiePerceptionLogic.compute_environment_modifiers(
 		env_phase_id,
 		env_weather_id,
@@ -277,7 +296,8 @@ func step_all(
 	_refresh_environment_perception()
 	_barrier_noise_cooldown = maxf(0.0, _barrier_noise_cooldown - delta)
 	var completed_attacks: Array[Dictionary] = []
-	var near_candidates: Array[Dictionary] = []
+	var near_recs: Array[ZombieRecord] = []
+	var near_dists_sq: PackedFloat32Array = PackedFloat32Array()
 
 	for rec: ZombieRecord in records.values():
 		if rec.is_dead:
@@ -294,27 +314,31 @@ func step_all(
 		)
 		rec.lod_tier = tier
 		if tier == SimLod.Tier.NEAR:
-			near_candidates.append({"rec": rec, "dist_sq": d_sq})
+			near_recs.append(rec)
+			near_dists_sq.append(d_sq)
 		else:
 			rec.last_sensor = {}
 
-	if near_candidates.size() > max_near_active:
-		near_candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-			return float(a["dist_sq"]) < float(b["dist_sq"])
+	if near_recs.size() > max_near_active:
+		var near_indices: Array[int] = []
+		near_indices.resize(near_recs.size())
+		for idx: int in near_recs.size():
+			near_indices[idx] = idx
+		near_indices.sort_custom(func(a: int, b: int) -> bool:
+			return near_dists_sq[a] < near_dists_sq[b]
 		)
-		for i: int in range(max_near_active, near_candidates.size()):
-			var demoted: ZombieRecord = near_candidates[i]["rec"] as ZombieRecord
+		for i: int in range(max_near_active, near_indices.size()):
+			var demoted: ZombieRecord = near_recs[near_indices[i]]
 			demoted.lod_tier = SimLod.Tier.MID
 			demoted.last_sensor = {}
 
 	spatial_grid.rebuild(records, config.grid_cell_size)
 
 	# Sincronizar sensores NEAR antes de calcular cupos y presión por celda de contacto
-	for rec: ZombieRecord in records.values():
-		if rec.is_dead:
-			continue
-		if rec.lod_tier == SimLod.Tier.NEAR and sensor_map.has(rec.zombie_id):
-			rec.last_sensor = sensor_map[rec.zombie_id] as Dictionary
+	if not sensor_map.is_empty():
+		for rec: ZombieRecord in near_recs:
+			if rec.lod_tier == SimLod.Tier.NEAR and sensor_map.has(rec.zombie_id):
+				rec.last_sensor = sensor_map[rec.zombie_id] as Dictionary
 
 	if nav_graph.has_data():
 		var common_arch: ZombieArchetypeData = get_archetype(&"common")

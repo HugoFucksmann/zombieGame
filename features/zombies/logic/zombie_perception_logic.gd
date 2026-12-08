@@ -152,6 +152,7 @@ static func step_perception(
 		rec.alert_timer = 0.0
 		rec.investigate_timer = 0.0
 		rec.attack_pending = false
+		rec.los_cache.clear()
 		if (
 			rec.ai_state == ZombieStateMachine.AiState.CHASE
 			or rec.ai_state == ZombieStateMachine.AiState.ATTACK
@@ -159,6 +160,13 @@ static func step_perception(
 		):
 			rec.ai_state = ZombieStateMachine.AiState.WANDER
 		return
+
+	if not rec.los_cache.is_empty():
+		for entry_var: Variant in rec.los_cache.values():
+			var entry := entry_var as Dictionary
+			var rem: float = float(entry.get("timer", 0.0))
+			if rem > 0.0:
+				entry["timer"] = maxf(0.0, rem - dt)
 
 	var best_target: Dictionary = {}
 	if not targets.is_empty():
@@ -284,7 +292,23 @@ static func _find_detected_target(
 				detected = true
 
 		if detected and los_checker.is_valid():
-			if not bool(los_checker.call(rec.position, t_pos)):
+			var t_id: StringName = t["id"] as StringName
+			var los_ok: bool = false
+			var cached: Variant = rec.los_cache.get(t_id, null)
+			if rec.lod_tier == SimLod.Tier.NEAR and cached is Dictionary and float((cached as Dictionary).get("timer", 0.0)) > 0.0:
+				los_ok = bool((cached as Dictionary).get("ok", false))
+			else:
+				los_ok = bool(los_checker.call(rec.position, t_pos))
+				if rec.lod_tier == SimLod.Tier.NEAR:
+					# Ventana < 0.10 s: escalona 60 Hz en ~5 frames y expira en pasos de prueba (dt >= 0.1)
+					var stagger: float = 0.075 + float(posmod(int(rec.zombie_id.hash()), 5)) * 0.005
+					if cached is Dictionary:
+						var c_dict := cached as Dictionary
+						c_dict["ok"] = los_ok
+						c_dict["timer"] = stagger
+					else:
+						rec.los_cache[t_id] = {"ok": los_ok, "timer": stagger}
+			if not los_ok:
 				detected = false
 
 		if detected:

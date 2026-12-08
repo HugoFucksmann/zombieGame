@@ -112,14 +112,14 @@ func step_pits(
 		for zn: Node3D in zombies:
 			if not grid.structures.has(pid) or grid.is_pit_exhausted(grid.structures[pid] as Dictionary):
 				break
+			var zpos: Vector3 = zn.global_position if zn.is_inside_tree() else zn.position
+			if absf(zpos.x - center.x) > half_xz or absf(zpos.z - center.z) > half_xz or absf(zpos.y - center.y) > 0.75:
+				continue
 			var zid: StringName = zn.get_meta(EntityTags.META_ENTITY_ID, &"") as StringName
 			if zid == &"":
 				continue
 			var ck: String = "%s|%s" % [String(pid), String(zid)]
 			if _pit_cooldowns.has(ck):
-				continue
-			var zpos: Vector3 = zn.global_position if zn.is_inside_tree() else zn.position
-			if absf(zpos.x - center.x) > half_xz or absf(zpos.z - center.z) > half_xz or absf(zpos.y - center.y) > 0.75:
 				continue
 
 			_pit_cooldowns[ck] = piece.pit_trap_sec + zombie_cooldown
@@ -139,14 +139,14 @@ func step_pits(
 		for an: Node3D in allies:
 			if EntityTags.is_actor_invulnerable(an):
 				continue
+			var apos: Vector3 = an.global_position if an.is_inside_tree() else an.position
+			if absf(apos.x - center.x) > half_xz or absf(apos.z - center.z) > half_xz or absf(apos.y - center.y) > 0.75:
+				continue
 			var aid: StringName = an.get_meta(EntityTags.META_ENTITY_ID, &"") as StringName
 			if aid == &"":
 				continue
 			var ack: String = "%s|%s" % [String(pid), String(aid)]
 			if _pit_cooldowns.has(ack):
-				continue
-			var apos: Vector3 = an.global_position if an.is_inside_tree() else an.position
-			if absf(apos.x - center.x) > half_xz or absf(apos.z - center.z) > half_xz or absf(apos.y - center.y) > 0.75:
 				continue
 
 			_pit_cooldowns[ack] = player_cooldown

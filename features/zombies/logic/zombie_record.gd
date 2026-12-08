@@ -91,6 +91,7 @@ var barrier_role: int = BarrierRole.NONE
 var barrier_queue_structure_id: StringName = &""
 var barrier_queue_face_pos: Vector3 = Vector3.ZERO
 var barrier_queue_hold_pos: Vector3 = Vector3.ZERO
+var los_cache: Dictionary = {} # target_id -> {"ok": bool, "timer": float}
 
 var mid_accum: float = 0.0
 var far_accum: float = 0.0

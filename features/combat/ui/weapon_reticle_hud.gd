@@ -209,14 +209,25 @@ func _get_event_bindings() -> Array[Array]:
 	]
 
 
+var _last_compass_yaw: float = -999.0
+var _last_vig_hit: float = -1.0
+var _last_vig_hp: float = -1.0
+var _last_vig_horde: float = -1.0
+
+
 func _process(delta: float) -> void:
+	if not visible:
+		return
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam != null and _compass_bar != null:
 		var fwd: Vector3 = -cam.global_basis.z
 		fwd.y = 0.0
 		if fwd.length_squared() > 0.001:
-			_compass_bar.yaw_deg = fposmod(rad_to_deg(atan2(fwd.x, -fwd.z)), 360.0)
-			_compass_bar.queue_redraw()
+			var next_yaw: float = fposmod(rad_to_deg(atan2(fwd.x, -fwd.z)), 360.0)
+			if absf(next_yaw - _last_compass_yaw) > 0.12:
+				_last_compass_yaw = next_yaw
+				_compass_bar.yaw_deg = next_yaw
+				_compass_bar.queue_redraw()
 
 	var is_reloading: bool = _reticle_canvas != null and _reticle_canvas.is_reloading
 	var reticle_dirty: bool = _feedback.step(delta, is_reloading)
@@ -229,10 +240,17 @@ func _sync_vignette_shader() -> void:
 	if _vignette_rect == null:
 		return
 	var vig_mat := _vignette_rect.material as ShaderMaterial
-	if vig_mat != null:
-		vig_mat.set_shader_parameter("hit_intensity", _feedback.hit_vignette_alpha)
-		vig_mat.set_shader_parameter("low_hp_intensity", _feedback.low_hp_intensity)
-		vig_mat.set_shader_parameter("horde_intensity", _feedback.horde_intensity)
+	if vig_mat == null:
+		return
+	if absf(_feedback.hit_vignette_alpha - _last_vig_hit) > 0.002:
+		_last_vig_hit = _feedback.hit_vignette_alpha
+		vig_mat.set_shader_parameter("hit_intensity", _last_vig_hit)
+	if absf(_feedback.low_hp_intensity - _last_vig_hp) > 0.002:
+		_last_vig_hp = _feedback.low_hp_intensity
+		vig_mat.set_shader_parameter("low_hp_intensity", _last_vig_hp)
+	if absf(_feedback.horde_intensity - _last_vig_horde) > 0.002:
+		_last_vig_horde = _feedback.horde_intensity
+		vig_mat.set_shader_parameter("horde_intensity", _last_vig_horde)
 
 
 func _sync_reticle_feedback() -> void:

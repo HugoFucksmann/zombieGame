@@ -5,10 +5,17 @@ extends Node3D
 ## - Escucha `world_chunk_loaded`, `world_chunk_unloaded` y `world_state_reset` vía `EventBus`.
 ## - Consulta y persiste deltas de botín/obstáculos en `WorldChunkService` si está enlazado.
 
+const CRATE_WAKE_INTERVAL_SEC: float = 0.20
+const CRATE_WAKE_RADIUS_M: float = 12.0
+
 var _chunk_service: WorldChunkService
 var _base_center: Vector3 = Vector3.ZERO
 var _safe_camp_radius_m: float = 36.0
 var _chunk_nodes: Dictionary = {} # String ("cx,cz") -> Node3D
+var _chunk_crates: Dictionary = {} # String ("cx,cz") -> Array[WorldLootCrate3D]
+var _chunk_origins: Dictionary = {} # String ("cx,cz") -> Vector3
+var _chunk_sizes: Dictionary = {} # String ("cx,cz") -> float
+var _crate_wake_accum: float = 0.0
 var _bound_events: Array[Array] = []
 
 var _ground_mat: StandardMaterial3D
@@ -128,6 +135,7 @@ func _on_world_chunk_loaded(
 			continue
 		_build_obstacle(chunk_root, obs)
 
+	var crates_in_chunk: Array[WorldLootCrate3D] = []
 	for spot_var: Variant in layout.get("loot_spots", []):
 		var spot: Dictionary = spot_var as Dictionary
 		var loot_key: StringName = spot["loot_key"] as StringName
@@ -143,10 +151,63 @@ func _on_world_chunk_loaded(
 		crate.loot_searched.connect(_on_crate_loot_searched)
 		crate.loot_emptied.connect(_on_crate_loot_emptied)
 		chunk_root.add_child(crate)
+		crate.set_process(false)
+		crates_in_chunk.append(crate)
+
+	_chunk_crates[key] = crates_in_chunk
+	_chunk_origins[key] = world_origin
+	_chunk_sizes[key] = chunk_size_m
+
+
+func _process(delta: float) -> void:
+	if _chunk_crates.is_empty():
+		return
+	_crate_wake_accum += delta
+	if _crate_wake_accum < CRATE_WAKE_INTERVAL_SEC:
+		return
+	_crate_wake_accum = 0.0
+
+	var player_node: Node3D = _resolve_player_node()
+	if player_node == null:
+		return
+	var p_pos: Vector3 = player_node.global_position
+	var wake_sq: float = CRATE_WAKE_RADIUS_M * CRATE_WAKE_RADIUS_M
+	for key_var: Variant in _chunk_crates.keys():
+		var key: String = str(key_var)
+		var crates: Array[WorldLootCrate3D] = _chunk_crates[key]
+		if crates.is_empty():
+			continue
+		var origin: Vector3 = _chunk_origins.get(key, Vector3.ZERO) as Vector3
+		var sz: float = float(_chunk_sizes.get(key, 64.0))
+		var margin: float = CRATE_WAKE_RADIUS_M + 2.0
+		var chunk_near: bool = (
+			p_pos.x >= origin.x - margin
+			and p_pos.x <= origin.x + sz + margin
+			and p_pos.z >= origin.z - margin
+			and p_pos.z <= origin.z + sz + margin
+		)
+		for crate: WorldLootCrate3D in crates:
+			if not is_instance_valid(crate):
+				continue
+			var want_active: bool = chunk_near and (SimLod.flat_distance_sq(crate.global_position, p_pos) <= wake_sq)
+			if crate.is_processing() != want_active:
+				crate.set_process(want_active)
+
+
+func _resolve_player_node() -> Node3D:
+	if _chunk_service != null and is_instance_valid(_chunk_service.follow_target):
+		return _chunk_service.follow_target
+	var tree: SceneTree = get_tree()
+	if tree == null:
+		return null
+	return tree.get_first_node_in_group(EntityTags.GROUP_PLAYER) as Node3D
 
 
 func _on_world_chunk_unloaded(chunk_coord: Vector2i) -> void:
 	var key: String = WorldChunkGridLogic.chunk_key(chunk_coord)
+	_chunk_crates.erase(key)
+	_chunk_origins.erase(key)
+	_chunk_sizes.erase(key)
 	if not _chunk_nodes.has(key):
 		return
 	var node: Node = _chunk_nodes[key] as Node
@@ -159,6 +220,9 @@ func _on_world_state_reset() -> void:
 		var node: Node = _chunk_nodes[key_var] as Node
 		_dispose_chunk_node(node)
 	_chunk_nodes.clear()
+	_chunk_crates.clear()
+	_chunk_origins.clear()
+	_chunk_sizes.clear()
 
 
 func _dispose_chunk_node(node: Node) -> void:
