@@ -1,6 +1,6 @@
 extends Node3D
 
-## Laboratorio 3D interactivo para inspeccionar personajes, zombis, armas y animaciones.
+## Laboratorio 3D interactivo para inspeccionar los mutados y sus animaciones.
 ## Controles de cámara:
 ## - Clic derecho + arrastrar: rotar | Clic izq / medio + arrastrar: panear | Rueda / + / -: zoom
 ## - WASD / Flechas + Z/X: mover cámara libremente (Shift = rápido)
@@ -8,14 +8,6 @@ extends Node3D
 ## - Selección de modelo, librería de animaciones, lista de clips, velocidad, pausa y modo Solo/Todos.
 
 const BASE_MODELS: Array[Dictionary] = [
-	{"label": "Breacher", "path": "res://assets/models_v3/characters/breacher_rigged.glb", "lib": "pro_rifle"},
-	{"label": "Man", "path": "res://assets/models_v3/characters/man_rigged.glb", "lib": "pistol"},
-	{"label": "Woman", "path": "res://assets/models_v3/characters/woman_rigged.glb", "lib": "basic_shooter"},
-	{"label": "Zombie Male A", "path": "res://assets/models_v3/zombies/simple_zombie_male_a_rigged.glb", "lib": "scary_zombie"},
-	{"label": "Zombie Male B", "path": "res://assets/models_v3/zombies/simple_zombie_male_b_rigged.glb", "lib": "scary_zombie"},
-	{"label": "Zombie Female A", "path": "res://assets/models_v3/zombies/simple_zombie_female_a_rigged.glb", "lib": "scary_zombie"},
-	{"label": "Zombie Female B", "path": "res://assets/models_v3/zombies/simple_zombie_female_b_rigged.glb", "lib": "scary_zombie"},
-	{"label": "Zombie Runner", "path": "res://assets/models_v3/zombies/simple_zombie_runner_rigged.glb", "lib": "scary_zombie"},
 	{"label": "Mutado Delgado", "path": "res://assets/models_v3/zombies/mutant_thin.glb", "lib": "scary_zombie"},
 	{"label": "Mutado Gordo", "path": "res://assets/models_v3/zombies/mutant_fat.glb", "lib": "scary_zombie"},
 	{"label": "Mutado Largo", "path": "res://assets/models_v3/zombies/mutant_long.glb", "lib": "scary_zombie"},
@@ -32,7 +24,6 @@ const BASE_MODELS: Array[Dictionary] = [
 	{"label": "Mutado Acechador", "path": "res://assets/models_v3/zombies/mutant_derm_crawler.glb", "lib": "scary_zombie"},
 	{"label": "Mutado Necrófago", "path": "res://assets/models_v3/zombies/mutant_derm_ghoul.glb", "lib": "scary_zombie"},
 	{"label": "Mutado Sonriente", "path": "res://assets/models_v3/zombies/mutant_derm_grinner.glb", "lib": "scary_zombie"},
-	{"label": "Zombie Tank", "path": "res://assets/models_v3/zombies/simple_zombie_tank_rigged.glb", "lib": "creature"},
 ]
 
 const LIB_NAMES: Array[String] = [
@@ -194,6 +185,7 @@ func _setup_environment() -> void:
 	var floor_mat := StandardMaterial3D.new()
 	floor_mat.albedo_color = Color(0.085, 0.095, 0.115, 1.0)
 	floor_mat.roughness = 0.84
+	floor_mesh.position.y = -0.03
 	floor_mesh.material_override = floor_mat
 	add_child(floor_mesh)
 
@@ -369,13 +361,15 @@ func _spawn_all_models() -> void:
 			continue
 		holder.add_child(inst)
 		_fix_vertex_color_materials(inst)
+		var top_y: float = _ground_snap(inst)
+		var rest_low: float = _lowest_bone_y(inst)
 
 		var ap := AnimationPlayer.new()
 		inst.add_child(ap)
 		ap.root_node = ap.get_path_to(inst)
 
 		var lbl3d := Label3D.new()
-		lbl3d.position = Vector3(0.0, 2.05, 0.0)
+		lbl3d.position = Vector3(0.0, top_y + 0.25, 0.0)
 		lbl3d.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		lbl3d.font_size = 26
 		lbl3d.modulate = UiPalette.TEXT_TITLE
@@ -389,10 +383,53 @@ func _spawn_all_models() -> void:
 			"cur_clip_idx": 0,
 			"label_3d": lbl3d,
 			"pos": holder.position,
+			"inst": inst,
+			"rest_low": rest_low,
+			"snap_y": inst.position.y,
 			"lib_name": str(spec["lib"]),
 		}
 		_entries.append(entry)
 		_load_library_for_entry(entry, str(spec["lib"]), i)
+
+
+## Apoya el punto más bajo de la malla (pose de reposo) en y=0 y devuelve la altura del punto más alto.
+func _lowest_bone_y(inst: Node3D) -> float:
+	var lo: float = INF
+	for n: Node in inst.find_children("*", "Skeleton3D", true, false):
+		var sk := n as Skeleton3D
+		for b: int in sk.get_bone_count():
+			lo = minf(lo, (sk.global_transform * sk.get_bone_global_pose(b)).origin.y)
+	return lo
+
+
+## La animación (p. ej. idle) baja la cadera y hunde al personaje: se compensa con la diferencia de pies respecto al reposo.
+func _ground_pose(entry: Dictionary) -> void:
+	var inst := entry["inst"] as Node3D
+	var ap := entry["ap"] as AnimationPlayer
+	if inst == null or ap.current_animation == "":
+		return
+	var snap_y: float = float(entry["snap_y"])
+	inst.position.y = snap_y
+	ap.advance(0.0)
+	var posed: float = _lowest_bone_y(inst)
+	inst.position.y = snap_y + (float(entry["rest_low"]) - posed)
+
+
+func _ground_snap(inst: Node3D) -> float:
+	var min_y: float = INF
+	var max_y: float = -INF
+	var inv: Transform3D = inst.global_transform.affine_inverse()
+	for m: Node in inst.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var box: AABB = (inv * mi.global_transform) * mi.mesh.get_aabb()
+		min_y = minf(min_y, box.position.y)
+		max_y = maxf(max_y, box.end.y)
+	if min_y == INF:
+		return 2.0
+	inst.position.y = -min_y
+	return max_y - min_y
 
 
 func _fix_vertex_color_materials(node: Node) -> void:
@@ -413,8 +450,13 @@ func _load_library_for_entry(entry: Dictionary, lib_name: String, default_offset
 		clip_names = ap.get_animation_list()
 	entry["lib_name"] = lib_name
 	entry["clips"] = clip_names
-	var start_idx: int = default_offset % maxi(1, clip_names.size())
+	var start_idx: int = 0
+	for ci: int in clip_names.size():
+		if clip_names[ci].contains("idle"):
+			start_idx = ci
+			break
 	_play_entry_clip(entry, start_idx)
+	_ground_pose(entry)
 
 
 func _select_model(idx: int, focus_cam: bool) -> void:

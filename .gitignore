@@ -9,6 +9,5 @@ assets/descargados/
 tools/compare_out/
 
 # Packs de assets descargados (MakeHuman CC0, Quaternius)
-tools/
+tools/assets_cache/
 assets/
-data/
