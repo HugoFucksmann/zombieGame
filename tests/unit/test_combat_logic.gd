@@ -27,6 +27,7 @@ func run() -> void:
 	_test_action_rules_dodge_and_reload_locomotion()
 	_test_optic_fov_bipod_and_spread_sampling()
 	_test_combat_stats_snapshot_body_spread_and_post_dodge()
+	_test_shared_ranged_shot_prep_and_dispatch()
 
 
 func _test_health_and_stamina() -> void:
@@ -1012,6 +1013,76 @@ func _test_combat_stats_snapshot_body_spread_and_post_dodge() -> void:
 
 	snap.apply({"damage_reduction": 0.60, "sprint_dodge_dr_pct": 0.50, "melee_incoming_dr_pct": 0.50})
 	assert_near(snap.compute_effective_damage_reduction(true, true), 0.70, 0.001, "combined DR respects 70% cap")
+
+
+func _test_shared_ranged_shot_prep_and_dispatch() -> void:
+	var rt := RangedWeaponRuntime.new()
+	rt.configure({
+		"damage": 40.0,
+		"fire_rate": 4.0,
+		"spread_deg": 0.01,
+		"magazine_size": 10,
+		"max_range": 90.0,
+	}, {}, true)
+	rt.current_ammo = 2 # <= 35% tras disparar simulando baja carga
+	rt.post_reload_shots_remaining = 1
+
+	var snap := CombatStatsSnapshot.new()
+	snap.apply({
+		"ranged_damage_mult": 1.25,
+		"ranged_category_pellets_bonus": {RangedWeaponData.WeaponCategory.SHOTGUN: 2},
+		"ranged_category_pierce_count": {RangedWeaponData.WeaponCategory.SHOTGUN: 1},
+		"post_reload_damage_mult": 0.20,
+		"low_mag_damage_mult": 0.15,
+	})
+
+	var params: Dictionary = CombatBallisticsUtils.prepare_ranged_shot_params(
+		rt,
+		snap,
+		RangedWeaponData.WeaponCategory.SHOTGUN,
+		6,
+		false,
+		0.85,
+		0.10,
+		0.03
+	)
+	# 40 * 1.25 * (1.0 + 0.10 + 0.20 + 0.15) * 0.85 = 50 * 1.45 * 0.85 = 61.625
+	assert_near(float(params["damage"]), 61.625, 0.01, "prepare_ranged_shot_params combines empower, low-mag, bonus and scale")
+	assert_eq(rt.post_reload_shots_remaining, 0, "prepare_ranged_shot_params consumes one post-reload empower charge")
+	assert_eq(int(params["pellet_count"]), 8, "prepare_ranged_shot_params includes category pellet bonus")
+	assert_eq(int(params["pierce_count"]), 1, "prepare_ranged_shot_params resolves category pierce count")
+	assert_near(float(params["spread_rad"]), deg_to_rad(0.03), 0.0001, "prepare_ranged_shot_params enforces min_spread_deg")
+
+	var shot_events: Array[Dictionary] = []
+	var proj_events: Array[Dictionary] = []
+	var shot_cb := func(sid: StringName, origin: Vector3, dir: Vector3, wid: StringName, max_r: float, dmg: float, rem: int) -> void:
+		shot_events.append({"sid": sid, "origin": origin, "dir": dir, "wid": wid, "max_r": max_r, "dmg": dmg, "rem": rem})
+	var proj_cb := func(sid: StringName, origin: Vector3, dir: Vector3, wid: StringName, dmg: float, max_r: float, _ex: Array[RID]) -> void:
+		proj_events.append({"sid": sid, "origin": origin, "dir": dir, "wid": wid, "dmg": dmg, "max_r": max_r})
+	EventBus.shot_fired.connect(shot_cb)
+	EventBus.projectile_spawn_requested.connect(proj_cb)
+
+	var empty_rids: Array[RID] = []
+	CombatBallisticsUtils.dispatch_projectile_shot(
+		&"p_shared", Vector3(1.0, 1.5, 0.0), Vector3.FORWARD, &"crossbow", 75.0, 60.0, 2, empty_rids
+	)
+	assert_eq(shot_events.size(), 1, "dispatch_projectile_shot emits shot_fired once")
+	assert_eq(proj_events.size(), 1, "dispatch_projectile_shot emits projectile_spawn_requested once")
+	if shot_events.size() == 1:
+		assert_eq(int(shot_events[0]["rem"]), 3, "dispatch_projectile_shot passes 1 + pierce_count to shot_fired")
+
+	shot_events.clear()
+	CombatBallisticsUtils.fire_hitscan_pellet(
+		null, Vector3.ZERO, Vector3.FORWARD, params, empty_rids, &"p_shared", &"shotgun", snap, true
+	)
+	CombatBallisticsUtils.fire_hitscan_pellet(
+		null, Vector3.ZERO, Vector3.FORWARD, params, empty_rids, &"p_shared", &"shotgun", snap, false
+	)
+	assert_eq(shot_events.size(), 1, "multi-pellet fire_hitscan_pellet emits shot_fired strictly once when gated on first pellet")
+
+	EventBus.shot_fired.disconnect(shot_cb)
+	EventBus.projectile_spawn_requested.disconnect(proj_cb)
+
 
 
 

@@ -169,3 +169,104 @@ static func resolve_hitscan_ray(
 		"mid_hit": mid_hit,
 		"entities_hit": entities_hit,
 	}
+
+
+static func prepare_ranged_shot_params(
+	runtime: RangedWeaponRuntime,
+	stats: CombatStatsSnapshot,
+	category: int,
+	base_pellets: int,
+	is_stationary: bool = false,
+	damage_scale: float = 1.0,
+	extra_damage_bonus: float = 0.0,
+	min_spread_deg: float = 0.02
+) -> Dictionary:
+	var empower_bonus: float = maxf(0.0, extra_damage_bonus)
+	if stats.post_reload_damage_mult > 0.0 and runtime.consume_post_reload_empower():
+		empower_bonus += stats.post_reload_damage_mult
+	if stats.low_mag_damage_mult > 0.0 and runtime.is_low_mag_before_fired():
+		empower_bonus += stats.low_mag_damage_mult
+	var dmg_mult: float = stats.get_ranged_damage_mult(category, is_stationary) * (1.0 + empower_bonus)
+	var shot_damage: float = runtime.effective_damage * dmg_mult * maxf(0.0, damage_scale)
+	return {
+		"damage": shot_damage,
+		"max_range": runtime.effective_max_range,
+		"pellet_count": maxi(1, base_pellets + stats.get_pellets_bonus(category)),
+		"pierce_count": stats.get_pierce_count(category),
+		"spread_rad": runtime.get_spread_rad(stats.get_spread_mult(category), min_spread_deg, is_stationary),
+	}
+
+
+static func emit_shot_fired(
+	shooter_id: StringName,
+	origin: Vector3,
+	direction: Vector3,
+	weapon_id: StringName,
+	max_range: float,
+	damage: float,
+	pierce_count: int = 0
+) -> void:
+	EventBus.shot_fired.emit(
+		shooter_id,
+		origin,
+		direction,
+		weapon_id,
+		max_range,
+		damage,
+		1 + maxi(0, pierce_count)
+	)
+
+
+static func dispatch_projectile_shot(
+	shooter_id: StringName,
+	origin: Vector3,
+	direction: Vector3,
+	weapon_id: StringName,
+	damage: float,
+	max_range: float,
+	pierce_count: int,
+	exclude_rids: Array[RID]
+) -> void:
+	emit_shot_fired(shooter_id, origin, direction, weapon_id, max_range, damage, pierce_count)
+	EventBus.projectile_spawn_requested.emit(
+		shooter_id,
+		origin,
+		direction,
+		weapon_id,
+		damage,
+		max_range,
+		exclude_rids
+	)
+
+
+static func fire_hitscan_pellet(
+	space_state: PhysicsDirectSpaceState3D,
+	fire_origin: Vector3,
+	fire_dir: Vector3,
+	shot_params: Dictionary,
+	exclude_rids: Array[RID],
+	shooter_id: StringName,
+	weapon_id: StringName,
+	stats: CombatStatsSnapshot,
+	emit_shot_event: bool = false
+) -> Dictionary:
+	var max_range: float = float(shot_params["max_range"])
+	var shot_damage: float = float(shot_params["damage"])
+	var pierce_count: int = int(shot_params["pierce_count"])
+	if emit_shot_event:
+		emit_shot_fired(shooter_id, fire_origin, fire_dir, weapon_id, max_range, shot_damage, pierce_count)
+	return resolve_hitscan_ray(
+		space_state,
+		fire_origin,
+		fire_dir,
+		max_range,
+		exclude_rids,
+		shooter_id,
+		weapon_id,
+		shot_damage,
+		true,
+		pierce_count,
+		stats.close_range_damage_mult,
+		stats.point_blank_damage_mult
+	)
+

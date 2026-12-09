@@ -345,7 +345,7 @@ func _execute_melee_attack(melee: MeleeWeaponLogic, entity_id: StringName) -> vo
 
 	MeleeSlashVfx.spawn(_body.get_tree().current_scene, _body.global_position, _melee_attack_yaw, melee.data.attack_range)
 	EventBus.melee_attack_performed.emit(entity_id, atk_origin, atk_forward, melee.data.weapon_id)
-	EventBus.noise_emitted.emit(_body.global_position, 5.5 * _mods.noise_mult, entity_id, &"melee")
+	EventBus.noise_emitted.emit(_body.global_position, 5.5 * _mods.get_effective_noise_mult(), entity_id, &"melee")
 
 	var extra_melee_mult: float = 1.0
 	if _locomotion != null and _mods.post_dodge_damage_mult > 0.0 and _locomotion.consume_post_dodge_empower():
@@ -360,20 +360,16 @@ func _execute_ranged_shot(weapon: RangedWeaponLogic, entity_id: StringName, is_s
 		_camera_rig.add_recoil(recoil_kick)
 	if _visual_rig != null:
 		_visual_rig.trigger_shot_recoil(clampf(recoil_kick * 0.45, 0.4, 1.8))
-	EventBus.noise_emitted.emit(_body.global_position, weapon.effective_noise_radius * _mods.noise_mult, entity_id, &"gunshot")
+	EventBus.noise_emitted.emit(_body.global_position, weapon.effective_noise_radius * _mods.get_effective_noise_mult(), entity_id, &"gunshot")
 	EventBus.character_ammo_sync.emit(
 		entity_id, weapon.data.weapon_id, weapon.current_ammo, _arsenal.get_reserve(weapon.data.weapon_id)
 	)
 
-	var extra_ranged_bonus: float = 0.0
-	if _mods.post_reload_damage_mult > 0.0 and weapon.consume_post_reload_empower():
-		extra_ranged_bonus += _mods.post_reload_damage_mult
+	var dodge_bonus: float = 0.0
 	if _locomotion != null and _mods.post_dodge_damage_mult > 0.0 and _locomotion.consume_post_dodge_empower():
-		extra_ranged_bonus += _mods.post_dodge_damage_mult
-	if _mods.low_mag_damage_mult > 0.0 and weapon.is_low_mag_before_fired():
-		extra_ranged_bonus += _mods.low_mag_damage_mult
+		dodge_bonus = _mods.post_dodge_damage_mult
 
 	PlayerRangedShot.fire(
 		_body, _camera_rig, _visual_rig.get_muzzle_marker(), _visual_rig.get_forward_dir(),
-		weapon, entity_id, _mods, is_stationary, 1.0 + extra_ranged_bonus
+		weapon, entity_id, _mods, is_stationary, dodge_bonus
 	)

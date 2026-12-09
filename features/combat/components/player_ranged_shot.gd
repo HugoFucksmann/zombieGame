@@ -14,43 +14,41 @@ static func fire(
 	shooter_id: StringName,
 	stats: CombatStatsSnapshot,
 	is_stationary: bool = false,
-	extra_damage_mult: float = 1.0
+	extra_damage_bonus: float = 0.0
 ) -> void:
 	var space_state: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
 	var scene_root: Node = body.get_tree().current_scene
 	var muzzle_pos: Vector3 = muzzle_marker.global_position
 	var chest_pos: Vector3 = body.global_position + Vector3(0.0, 1.35, 0.0)
-	var cat: int = int(weapon.data.category)
-	var spread_rad: float = weapon.get_spread_rad(stats.get_spread_mult(cat), is_stationary)
-	var dmg_mult: float = stats.get_ranged_damage_mult(cat, is_stationary) * maxf(0.1, extra_damage_mult)
-	var shot_damage: float = weapon.effective_damage * dmg_mult
-	var max_range: float = weapon.effective_max_range
-	var pellet_count: int = maxi(1, weapon.data.pellets + stats.get_pellets_bonus(cat))
-	var pierce_count: int = stats.get_pierce_count(cat)
+	var shot_params: Dictionary = CombatBallisticsUtils.prepare_ranged_shot_params(
+		weapon.runtime,
+		stats,
+		int(weapon.data.category),
+		weapon.data.pellets,
+		is_stationary,
+		1.0,
+		extra_damage_bonus,
+		0.02
+	)
+	var spread_rad: float = float(shot_params["spread_rad"])
+	var shot_damage: float = float(shot_params["damage"])
+	var max_range: float = float(shot_params["max_range"])
+	var pellet_count: int = int(shot_params["pellet_count"])
+	var pierce_count: int = int(shot_params["pierce_count"])
 	var exclude_rids: Array[RID] = [body.get_rid()]
 
 	if weapon.data.uses_projectile:
 		var seg: Dictionary = _resolve_aim_segment(
 			space_state, camera_rig, spread_rad, chest_pos, muzzle_pos, max_range, exclude_rids
 		)
-		var bolt_origin: Vector3 = seg["origin"] as Vector3
-		var bolt_dir: Vector3 = seg["direction"] as Vector3
-		EventBus.shot_fired.emit(
+		CombatBallisticsUtils.dispatch_projectile_shot(
 			shooter_id,
-			bolt_origin,
-			bolt_dir,
-			weapon.data.weapon_id,
-			max_range,
-			shot_damage,
-			1 + pierce_count
-		)
-		EventBus.projectile_spawn_requested.emit(
-			shooter_id,
-			bolt_origin,
-			bolt_dir,
+			seg["origin"] as Vector3,
+			seg["direction"] as Vector3,
 			weapon.data.weapon_id,
 			shot_damage,
 			max_range,
+			pierce_count,
 			exclude_rids
 		)
 		return
@@ -61,31 +59,16 @@ static func fire(
 		var seg: Dictionary = _resolve_aim_segment(
 			space_state, camera_rig, spread_rad, chest_pos, muzzle_pos, max_range, exclude_rids
 		)
-		var seg_origin: Vector3 = seg["origin"] as Vector3
-		var seg_dir: Vector3 = seg["direction"] as Vector3
-		if p_idx == 0:
-			EventBus.shot_fired.emit(
-				shooter_id,
-				seg_origin,
-				seg_dir,
-				weapon.data.weapon_id,
-				max_range,
-				shot_damage,
-				1 + pierce_count
-			)
-		var ray_res: Dictionary = CombatBallisticsUtils.resolve_hitscan_ray(
+		var ray_res: Dictionary = CombatBallisticsUtils.fire_hitscan_pellet(
 			space_state,
-			seg_origin,
-			seg_dir,
-			max_range,
+			seg["origin"] as Vector3,
+			seg["direction"] as Vector3,
+			shot_params,
 			exclude_rids,
 			shooter_id,
 			weapon.data.weapon_id,
-			shot_damage,
-			true,
-			pierce_count,
-			stats.close_range_damage_mult,
-			stats.point_blank_damage_mult
+			stats,
+			p_idx == 0
 		)
 		ShotTracer.spawn(
 			scene_root,

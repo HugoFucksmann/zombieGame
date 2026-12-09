@@ -201,68 +201,51 @@ func perform_shot(
 	if fire_origin.y < shooter_pos.y + 0.75 or (fire_origin - chest_pos).dot(raw_dir) <= 0.05:
 		fire_origin = chest_pos + raw_dir * 0.45
 
-	var cat: int = int(ranged_data.category)
 	var dir: Vector3 = (aim_pt - fire_origin).normalized()
-	var spread_rad: float = ranged_runtime.get_spread_rad(stats.get_spread_mult(cat), 0.03, is_stationary)
-	var extra_ranged_bonus: float = 0.0
-	if stats.post_reload_damage_mult > 0.0 and ranged_runtime.consume_post_reload_empower():
-		extra_ranged_bonus += stats.post_reload_damage_mult
-	if stats.low_mag_damage_mult > 0.0 and ranged_runtime.is_low_mag_before_fired():
-		extra_ranged_bonus += stats.low_mag_damage_mult
-	var dmg: float = ranged_runtime.effective_damage * stats.get_ranged_damage_mult(cat, is_stationary) * (1.0 + extra_ranged_bonus) * COMPANION_RANGED_DAMAGE_SCALE
-	var max_range: float = ranged_runtime.effective_max_range
-	var pellet_count: int = maxi(1, ranged_data.pellets + stats.get_pellets_bonus(cat))
-	var pierce_count: int = stats.get_pierce_count(cat)
+	var shot_params: Dictionary = CombatBallisticsUtils.prepare_ranged_shot_params(
+		ranged_runtime,
+		stats,
+		int(ranged_data.category),
+		ranged_data.pellets,
+		is_stationary,
+		COMPANION_RANGED_DAMAGE_SCALE,
+		0.0,
+		0.03
+	)
+	var spread_rad: float = float(shot_params["spread_rad"])
+	var dmg: float = float(shot_params["damage"])
+	var max_range: float = float(shot_params["max_range"])
+	var pellet_count: int = int(shot_params["pellet_count"])
+	var pierce_count: int = int(shot_params["pierce_count"])
 	var exclude_rids: Array[RID] = [exclude_rid]
 
 	if ranged_data.uses_projectile:
 		var bolt_dir: Vector3 = CombatBallisticsUtils.compute_gravity_compensated_direction(fire_origin, aim_pt)
 		bolt_dir = CombatBallisticsUtils.add_spread_jitter(bolt_dir, spread_rad, 0.8, 0.003, 0.5, rng)
-		EventBus.shot_fired.emit(
-			char_id,
-			fire_origin,
-			bolt_dir,
-			ranged_data.weapon_id,
-			max_range,
-			dmg,
-			1 + pierce_count
-		)
-		EventBus.projectile_spawn_requested.emit(
+		CombatBallisticsUtils.dispatch_projectile_shot(
 			char_id,
 			fire_origin,
 			bolt_dir,
 			ranged_data.weapon_id,
 			dmg,
 			max_range,
+			pierce_count,
 			exclude_rids
 		)
 		return true
 
-	EventBus.shot_fired.emit(
-		char_id,
-		fire_origin,
-		dir,
-		ranged_data.weapon_id,
-		max_range,
-		dmg,
-		1 + pierce_count
-	)
-
-	for _p: int in pellet_count:
+	for p_idx: int in pellet_count:
 		var spread_dir: Vector3 = CombatBallisticsUtils.add_spread_jitter(dir, spread_rad, 1.4, 0.008, 0.5, rng)
-		var ray_res: Dictionary = CombatBallisticsUtils.resolve_hitscan_ray(
+		var ray_res: Dictionary = CombatBallisticsUtils.fire_hitscan_pellet(
 			space_state,
 			fire_origin,
 			spread_dir,
-			max_range,
+			shot_params,
 			exclude_rids,
 			char_id,
 			ranged_data.weapon_id,
-			dmg,
-			true,
-			pierce_count,
-			stats.close_range_damage_mult,
-			stats.point_blank_damage_mult
+			stats,
+			p_idx == 0
 		)
 		var hit_any: bool = bool(ray_res["hit_any"])
 		var impact_pos: Vector3 = ray_res["impact_pos"] as Vector3
