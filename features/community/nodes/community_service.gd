@@ -405,6 +405,73 @@ func move_stash_item(instance_id: StringName, target_pos: Vector2i) -> bool:
 	return true
 
 
+func build_container_grid(entries: Array[Dictionary], char_id: StringName = &"") -> Dictionary:
+	var target_cid: StringName = char_id if char_id != &"" else roster.active_char_id
+	var inv: CharacterInventoryLogic = get_inventory(target_cid)
+	var built: Dictionary = ContainerLootLogic.build_grid(entries, inv, _item_templates)
+	var grid: GridInventoryLogic = built["grid"] as GridInventoryLogic
+	var resolved_generic: bool = bool(built["resolved_generic_ammo"])
+	var empty_rem: Array[Dictionary] = []
+	var remaining: Array[Dictionary] = ContainerLootLogic.export_remaining_entries(grid) if resolved_generic else empty_rem
+	return {
+		"grid": grid,
+		"resolved_generic_ammo": resolved_generic,
+		"remaining": remaining,
+	}
+
+
+func withdraw_container_item(
+	crate_grid: GridInventoryLogic,
+	char_id: StringName,
+	instance_id: StringName,
+	target_cell: Vector2i = Vector2i(-1, -1)
+) -> Dictionary:
+	var empty_rem: Array[Dictionary] = []
+	if crate_grid == null:
+		return {"ok": false, "item_id": &"", "remaining": empty_rem}
+	var target_cid: StringName = char_id if char_id != &"" else roster.active_char_id
+	var inv: CharacterInventoryLogic = get_inventory(target_cid)
+	if inv == null:
+		return {"ok": false, "item_id": &"", "remaining": empty_rem}
+	var res: Dictionary = ContainerLootLogic.transfer_item_to_backpack(
+		crate_grid, inv, instance_id, target_cell, id_gen
+	)
+	if not bool(res.get("ok", false)):
+		EventBus.system_notification.emit("La mochila no tiene espacio libre para ese ítem")
+		return {"ok": false, "item_id": &"", "remaining": empty_rem}
+	publish_inventory(target_cid, inv)
+	notify_supply_changed(target_cid, res["item_id"] as StringName)
+	return {
+		"ok": true,
+		"item_id": res["item_id"] as StringName,
+		"remaining": ContainerLootLogic.export_remaining_entries(crate_grid),
+	}
+
+
+func take_all_container_items(crate_grid: GridInventoryLogic, char_id: StringName) -> Dictionary:
+	var empty_rem: Array[Dictionary] = []
+	if crate_grid == null:
+		return {"moved_count": 0, "remaining": empty_rem}
+	var target_cid: StringName = char_id if char_id != &"" else roster.active_char_id
+	var inv: CharacterInventoryLogic = get_inventory(target_cid)
+	if inv == null:
+		return {"moved_count": 0, "remaining": empty_rem}
+	var res: Dictionary = ContainerLootLogic.take_all_to_backpack(crate_grid, inv, id_gen)
+	var moved_count: int = int(res.get("moved_count", 0))
+	if moved_count > 0:
+		publish_inventory(target_cid, inv)
+		for sup_id: StringName in (res["touched_ids"] as Array):
+			notify_supply_changed(target_cid, sup_id)
+		if bool(res.get("has_remaining", false)):
+			EventBus.system_notification.emit("Mochila llena: el resto quedó en la caja")
+	elif bool(res.get("had_items", false)):
+		EventBus.system_notification.emit("La mochila no tiene espacio libre")
+	return {
+		"moved_count": moved_count,
+		"remaining": ContainerLootLogic.export_remaining_entries(crate_grid) if moved_count > 0 else empty_rem,
+	}
+
+
 func kill_member_permanently(char_id: StringName) -> void:
 	var dead_name: String = str(roster.members.get(char_id, {}).get("name", String(char_id)))
 	var res: Dictionary = roster.mark_dead_permanently(char_id)

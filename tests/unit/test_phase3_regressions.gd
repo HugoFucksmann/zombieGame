@@ -6,6 +6,7 @@ func run() -> void:
 	_test_entity_tags_find_actor_by_id_and_allied_lookup()
 	_test_base_and_projectile_services_use_unified_actor_lookup()
 	_test_shot_fired_and_mid_hitscan_separation()
+	_test_container_loot_logic_and_community_service()
 
 
 func _mount_root(root_name: String) -> Node3D:
@@ -151,3 +152,52 @@ func _test_shot_fired_and_mid_hitscan_separation() -> void:
 	_unmount_root(root)
 	assert_eq(EventBus.get_signal_connection_list(&"mid_hitscan_requested").size(), base_mid_conns, "zero leaked mid_hitscan_requested on ZombieService exit")
 	assert_eq(EventBus.get_signal_connection_list(&"shot_fired").size(), base_shot_conns, "zero leaked shot_fired")
+
+
+func _test_container_loot_logic_and_community_service() -> void:
+	var root: Node3D = _mount_root("TestPhase3ContainerLootRoot")
+	var comm := CommunityService.new()
+	root.add_child(comm)
+
+	var stats: Dictionary = StatUpgradeLogic.roll_all_stats()
+	var cid: StringName = comm.recruit_survivor("Scav", &"survivor_01", stats, Color.WHITE)
+	var inv: CharacterInventoryLogic = comm.get_inventory(cid)
+	var tmpls: Dictionary = comm.get_item_templates()
+	var initial_scrap: int = inv.backpack.get_total_count(&"mat_scrap")
+	var initial_ammo: int = inv.backpack.get_total_count(&"ammo_pistol")
+
+	var entries: Array[Dictionary] = [
+		{"item_id": &"ammo", "amount": 10},
+		{"item_id": &"mat_scrap", "amount": 5},
+		{"item_id": &"med_bandage", "amount": 1},
+	]
+	var built: Dictionary = comm.build_container_grid(entries, cid)
+	var grid: GridInventoryLogic = built["grid"] as GridInventoryLogic
+	assert_true(grid != null and grid.items.size() == 3, "build_container_grid populates 3 item entries")
+	assert_true(bool(built["resolved_generic_ammo"]), "build_container_grid resolves generic ammo against active weapon")
+	var rem_after_build: Array[Dictionary] = built["remaining"] as Array[Dictionary]
+	assert_eq(rem_after_build[0]["item_id"] as StringName, &"ammo_pistol", "generic ammo converts to ammo_pistol for pistol")
+
+	# Retirar una instancia específica hacia una celda concreta y verificar el remanente
+	var scrap_inst_id: StringName = &""
+	for iid: StringName in grid.items.keys():
+		var inst := grid.items[iid] as ItemInstanceLogic
+		if inst != null and inst.item_id == &"mat_scrap":
+			scrap_inst_id = iid
+			break
+	assert_true(scrap_inst_id != &"", "finds mat_scrap instance in container grid")
+
+	var w_res: Dictionary = comm.withdraw_container_item(grid, cid, scrap_inst_id, Vector2i(-1, -1))
+	assert_true(bool(w_res["ok"]), "withdraw_container_item moves mat_scrap to backpack")
+	assert_eq(inv.backpack.get_total_count(&"mat_scrap"), initial_scrap + 5, "backpack receives mat_scrap stack")
+	assert_eq((w_res["remaining"] as Array[Dictionary]).size(), 2, "remaining entries exclude withdrawn mat_scrap")
+
+	# Tomar todo lo restante
+	var all_res: Dictionary = comm.take_all_container_items(grid, cid)
+	assert_eq(int(all_res["moved_count"]), 2, "take_all_container_items moves remaining 2 items")
+	assert_eq(inv.backpack.get_total_count(&"ammo_pistol"), initial_ammo + 10, "backpack receives resolved ammo_pistol")
+	assert_true((all_res["remaining"] as Array[Dictionary]).is_empty(), "container remainder is empty after take_all")
+	assert_true(tmpls.has(&"med_bandage"), "templates remain valid")
+
+	_unmount_root(root)
+
