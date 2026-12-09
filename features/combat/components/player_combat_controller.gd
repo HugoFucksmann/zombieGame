@@ -437,7 +437,7 @@ func _on_character_switched(new_active_id: StringName, previous_active_id: Strin
 	health_component.logic.is_dead = false
 	health_component.logic.invulnerable = false
 	is_crouching = false
-	_weapons.on_character_switched()
+	_weapons.on_character_switched(previous_active_id)
 
 	if _roster_state.loadout_cache.has(entity_id):
 		_weapons.apply_loadout(_roster_state.loadout_cache[entity_id], entity_id)
@@ -453,6 +453,7 @@ func _on_character_died_permanently(dead_id: StringName, _community_id: StringNa
 	if dead_id == entity_id:
 		velocity = Vector3.ZERO
 		dodge.active_timer = 0.0
+		_weapons.clear_aiming_for_death(dead_id)
 
 
 func _on_character_loadout_updated(char_id: StringName, loadout: Dictionary) -> void:
@@ -521,6 +522,7 @@ func emit_hud_now() -> void:
 
 
 func _on_world_state_reset() -> void:
+	var prev_entity_id: StringName = entity_id
 	_roster_state.reset()
 	_locomotion.reset()
 	entity_id = &""
@@ -539,7 +541,7 @@ func _on_world_state_reset() -> void:
 		health_component.entity_id = &""
 		health_component.logic.invulnerable = false
 		health_component.logic.is_dead = false
-	_weapons.reset()
+	_weapons.reset(prev_entity_id)
 	_hud_emitter.reset()
 
 

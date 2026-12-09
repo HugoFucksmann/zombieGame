@@ -38,9 +38,7 @@ Zombis y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esce
 - `ui_icons.gd` (`UiIcons`): librería nativa de íconos vectoriales SVG cacheados a `ImageTexture` con transparencia alpha y mapeo compartido de órdenes (`get_order_icon_id`).
 - `ui_chrome.gd` (`UiChrome`): cabeceras editoriales con línea, divisores horizontales (`make_divider_rule`), badges keycap y chips ícono+tecla (`make_icon_key_chip`), botones de cierre/ícono, capas ahumadas/atmosféricas y ranuras tácticas (`draw_tactical_slot`).
 - `ui_segmented_stat_bar.gd` (`UiSegmentedStatBar`): barra graduada segmentada nativa.
-- `ui_corner_reticle_frame.gd` (`UiCornerReticleFrame`): marco ornamental de esquinas tácticas superpuesto.
 - `ui_horror_menu_button.gd` (`UiHorrorMenuButton`): botón de menú con gradiente lateral y barra de acento.
-- `ui_icon_rail_panel.gd` (`UiIconRailPanel`): rail lateral icónico con navegación `[Q/E]`, badges y acción inferior.
 - `ui_portrait_ring.gd` (`UiPortraitRing`): marco circular vectorial nativo con aro radial horario de vida opcional.
 - `game_settings.gd` (`GameSettings`): persistencia (`user://settings.cfg`) y aplicación en runtime de ajustes de vídeo, audio, sensibilidad, inversión de eje Y, sacudida de cámara y atajos HUD.
 - `dark_theme_factory.gd` (`DarkThemeFactory`): tema visual nativo (`StyleBoxFlat` + fondos oscuros atmosféricos) y carga segura de retratos, íconos, miniaturas y texturas de entorno 3D.

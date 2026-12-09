@@ -378,7 +378,9 @@ func _sync_sim_threat_context() -> void:
 	sim.set_threat_context(_world_day, active_lvl, _max_player_level)
 
 
-func _on_character_switched(new_active_id: StringName, _previous_active_id: StringName) -> void:
+func _on_character_switched(new_active_id: StringName, previous_active_id: StringName) -> void:
+	if previous_active_id != &"" and previous_active_id != new_active_id:
+		combat.clear_shooter_aim(previous_active_id)
 	_active_char_id = new_active_id
 	_sync_sim_threat_context()
 
@@ -392,6 +394,7 @@ func _on_character_progressed(char_id: StringName, level: int, _skill_points: in
 
 
 func _on_character_died_permanently(dead_id: StringName, _community_id: StringName) -> void:
+	combat.clear_shooter_aim(dead_id)
 	_player_levels.erase(dead_id)
 	if _active_char_id == dead_id:
 		_active_char_id = &""

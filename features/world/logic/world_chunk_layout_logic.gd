@@ -61,7 +61,7 @@ static func build_chunk_layout(
 		var footprint_r: float = 0.5 * sqrt(size_vec.x * size_vec.x + size_vec.z * size_vec.z) + 1.4
 		var obs_min_base: float = (safe_clear_r + footprint_r) if safe_clear_r > 0.0 else 0.0
 		var obs_min_spawn: float = (spawn_clear_r + footprint_r) if spawn_clear_r > 0.0 else 0.0
-		var pos: Vector3 = _find_free_spot(
+		var pos: Vector3 = find_free_spot(
 			rng, min_x, max_x, min_z, max_z,
 			footprint_r, base_center, obs_min_base,
 			placed_footprints, 10,
@@ -87,7 +87,7 @@ static func build_chunk_layout(
 	var loot_min_base: float = (safe_clear_r + 2.5) if safe_clear_r > 0.0 else 0.0
 	var loot_min_spawn: float = (spawn_clear_r + 2.5) if spawn_clear_r > 0.0 else 0.0
 	for j: int in loot_count:
-		var lpos: Vector3 = _find_free_spot(
+		var lpos: Vector3 = find_free_spot(
 			rng, min_x + 1.5, max_x - 1.5, min_z + 1.5, max_z - 1.5,
 			loot_clear_r, base_center, loot_min_base,
 			placed_footprints, 12,
@@ -103,10 +103,25 @@ static func build_chunk_layout(
 			"tier": maxi(1, danger_tier),
 		})
 
+	var survivor_spots: Array[Dictionary] = WorldSurvivorEncounterLogic.roll_chunk_encounters(
+		coord,
+		world_origin,
+		safe_size,
+		zone_id,
+		danger_tier,
+		chunk_seed,
+		base_center,
+		safe_clear_r,
+		spawn_clear_center,
+		spawn_clear_r,
+		placed_footprints
+	)
+
 	return {
 		"coord": coord,
 		"obstacles": obstacles,
 		"loot_spots": loot_spots,
+		"survivor_spots": survivor_spots,
 	}
 
 
@@ -204,7 +219,7 @@ static func _pick_obstacle_spec(zone_id: StringName, rng: RandomNumberGenerator)
 			return {"kind": EntityTags.OBSTACLE_KIND_WALL, "climbable": false, "size": Vector3(3.6, 1.85, 0.85), "material_kind": MAT_CONCRETE}
 
 
-static func _find_free_spot(
+static func find_free_spot(
 	rng: RandomNumberGenerator,
 	min_x: float,
 	max_x: float,

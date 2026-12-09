@@ -87,6 +87,7 @@ var melee_anim_timer: float = 0.0
 var weapon_meshes: Dictionary = {}
 var built_ranged_id: StringName = &""
 var built_melee_id: StringName = &""
+var _has_synced_ranged_mag: bool = false
 
 
 func _init() -> void:
@@ -165,7 +166,8 @@ func perform_melee(char_id: StringName, attacker_pos: Vector3, target: Node3D, d
 		bool(outcomes["dismembered"]),
 		bool(outcomes["knocked_down"]),
 		bool(outcomes["instant_kill"]),
-		hit_pos
+		hit_pos,
+		char_id
 	)
 	EventBus.damage_requested.emit(target_id, dmg, char_id, hit_pos, true, melee_data.weapon_id)
 	EventBus.noise_emitted.emit(attacker_pos, 5.5 * stats.get_effective_noise_mult(), char_id, &"melee")
@@ -292,8 +294,10 @@ func apply_loadout(loadout: Dictionary, rig: Dictionary) -> bool:
 	elif next_melee_id == &"":
 		melee_data = null
 
-	if next_ranged_id != prev_ranged_id:
+	var weapon_changed: bool = (next_ranged_id != prev_ranged_id)
+	if weapon_changed:
 		ranged_runtime.cancel_reload()
+		_has_synced_ranged_mag = false
 
 	var sel: Dictionary = LoadoutSnapshotUtils.resolve_active_ranged_selection(
 		loadout, ranged_data.weapon_id if ranged_data != null else &""
@@ -304,19 +308,25 @@ func apply_loadout(loadout: Dictionary, rig: Dictionary) -> bool:
 	active_mods = next_mods
 
 	if ranged_data != null:
-		ranged_runtime.configure(
-			ranged_data.to_runtime_base_stats(),
-			sel["effective_stats"] as Dictionary,
-			false
-		)
-		_sync_ranged_character_multipliers()
-		var loaded_mag: int = LoadoutSnapshotUtils.resolve_slot_mag_ammo(
-			loadout, list_idx, ranged_data.weapon_id, ranged_runtime.current_ammo
-		)
-		ranged_runtime.current_ammo = clampi(loaded_mag, 0, ranged_runtime.effective_magazine_size)
+		if weapon_changed or not _has_synced_ranged_mag:
+			ranged_runtime.configure(
+				ranged_data.to_runtime_base_stats(),
+				sel["effective_stats"] as Dictionary,
+				false
+			)
+			_sync_ranged_character_multipliers()
+			var loaded_mag: int = LoadoutSnapshotUtils.resolve_slot_mag_ammo(
+				loadout, list_idx, ranged_data.weapon_id, ranged_runtime.effective_magazine_size
+			)
+			ranged_runtime.current_ammo = clampi(loaded_mag, 0, ranged_runtime.effective_magazine_size)
+			_has_synced_ranged_mag = true
+		else:
+			ranged_runtime.apply_effective_stats(sel["effective_stats"] as Dictionary)
+			_sync_ranged_character_multipliers()
 		var res_map: Dictionary = LoadoutSnapshotUtils.resolve_reserve_map(loadout)
 		reserve_ammo = int(res_map.get(ranged_data.weapon_id, reserve_ammo))
 	else:
+		_has_synced_ranged_mag = false
 		ranged_runtime.cancel_reload()
 		ranged_runtime.current_ammo = 0
 		reserve_ammo = 0

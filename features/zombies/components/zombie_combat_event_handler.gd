@@ -11,7 +11,6 @@ var ballistics: ZombieBallisticsTracker = ZombieBallisticsTracker.new()
 
 var _svc: ZombieService
 var _recent_melee_attacks: Dictionary = {} # attacker_id -> {"dir": Vector3, "knockback": float}
-var _last_melee_attacker_id: StringName = &""
 var _aiming_shooters: Dictionary = {} # shooter_id -> true
 
 
@@ -22,7 +21,6 @@ func _init(p_service: ZombieService) -> void:
 ## Limpia el estado volátil al vaciar la simulación (sin tocar estadísticas de tiradores).
 func clear_runtime() -> void:
 	_recent_melee_attacks.clear()
-	_last_melee_attacker_id = &""
 	_aiming_shooters.clear()
 	ballistics.clear_projectiles()
 
@@ -32,7 +30,6 @@ func clear_all() -> void:
 
 
 func on_melee_attack_performed(attacker_id: StringName, _origin: Vector3, direction: Vector3, weapon_id: StringName) -> void:
-	_last_melee_attacker_id = attacker_id
 	var mw: MeleeWeaponData = melee_catalog.get(weapon_id, null) as MeleeWeaponData
 	var kb: float = mw.knockback if mw != null else 4.0
 	_recent_melee_attacks[attacker_id] = {
@@ -41,7 +38,7 @@ func on_melee_attack_performed(attacker_id: StringName, _origin: Vector3, direct
 	}
 
 
-func on_melee_outcome_triggered(target_id: StringName, dismembered: bool, knocked_down: bool, instant_kill: bool, hit_pos: Vector3) -> void:
+func on_melee_outcome_triggered(target_id: StringName, dismembered: bool, knocked_down: bool, instant_kill: bool, hit_pos: Vector3, attacker_id: StringName = &"") -> void:
 	var rec: ZombieRecord = _svc.sim.records.get(target_id, null) as ZombieRecord
 	if rec == null or rec.is_dead:
 		return
@@ -49,18 +46,16 @@ func on_melee_outcome_triggered(target_id: StringName, dismembered: bool, knocke
 	var killed_now: bool = bool(res["killed"])
 	var dism_now: bool = bool(res["dismembered"])
 	var kd_now: bool = bool(res["knocked_down"])
-	if res["changed"]:
-		EventBus.zombie_state_changed.emit(target_id, rec.ai_state, rec.is_dismembered)
 	if killed_now or dism_now or kd_now:
-		EventBus.melee_outcome_confirmed.emit(_last_melee_attacker_id, target_id, dism_now, kd_now, killed_now, hit_pos)
+		EventBus.melee_outcome_confirmed.emit(attacker_id, target_id, dism_now, kd_now, killed_now, hit_pos)
 	if killed_now:
 		_svc.chunk_director.on_zombie_died(rec, _svc.get_total_world_hours())
 		var arch: ZombieArchetypeData = _svc.sim.get_archetype(rec.archetype_id)
 		_svc.trigger_hit_flash(target_id)
 		EventBus.hit_confirmed.emit(target_id, rec.max_hp, true, hit_pos)
 		EventBus.entity_died.emit(target_id, arch.entity_type, rec.position)
-		if _last_melee_attacker_id != &"":
-			EventBus.kill_confirmed.emit(_last_melee_attacker_id, target_id, arch.entity_type, rec.position)
+		if attacker_id != &"":
+			EventBus.kill_confirmed.emit(attacker_id, target_id, arch.entity_type, rec.position)
 
 
 func on_damage_requested(target_id: StringName, amount: float, source_id: StringName, hit_position: Vector3, is_melee: bool, weapon_id: StringName = &"") -> void:
@@ -94,8 +89,6 @@ func on_damage_requested(target_id: StringName, amount: float, source_id: String
 		)
 		applied_dmg = float(z_res["damage_applied"])
 		killed = bool(z_res["killed"])
-		if bool(z_res["dismembered"]) or bool(z_res["knocked_down"]):
-			EventBus.zombie_state_changed.emit(target_id, rec.ai_state, rec.is_dismembered)
 
 	_svc.trigger_hit_flash(target_id)
 	EventBus.hit_confirmed.emit(target_id, applied_dmg, killed, hit_position)
@@ -203,7 +196,6 @@ func _apply_mid_zombie_hit(z_id: StringName, shooter_id: StringName, hit_pos: Ve
 	var killed: bool = bool(z_res["killed"])
 	if bool(z_res["dismembered"]) or bool(z_res["knocked_down"]):
 		_svc.mark_multimesh_dirty()
-		EventBus.zombie_state_changed.emit(z_id, rec.ai_state, rec.is_dismembered)
 	EventBus.hit_confirmed.emit(z_id, applied_dmg, killed, hit_pos)
 	if killed:
 		_svc.mark_multimesh_dirty()
@@ -248,6 +240,14 @@ func get_shooter_body_mult(shooter_id: StringName, weapon_id: StringName = &"") 
 	return ballistics.get_body_mult(shooter_id, weapon_id, ranged_catalog)
 
 
+func clear_shooter_aim(entity_id: StringName) -> void:
+	if entity_id == &"":
+		return
+	_aiming_shooters.erase(entity_id)
+	if _svc != null and _svc.sim != null:
+		_svc.sim.clear_aim_focus(entity_id)
+
+
 func refresh_aim_focuses(tree: SceneTree) -> void:
 	if _aiming_shooters.is_empty():
 		return
@@ -258,5 +258,8 @@ func refresh_aim_focuses(tree: SceneTree) -> void:
 				continue
 			var sid: StringName = n3.get_meta(EntityTags.META_ENTITY_ID) as StringName
 			if not _aiming_shooters.has(sid):
+				continue
+			if EntityTags.is_actor_dead(n3):
+				clear_shooter_aim(sid)
 				continue
 			_svc.sim.set_aim_focus(sid, n3.global_position, EntityTags.get_actor_aim_forward(n3))

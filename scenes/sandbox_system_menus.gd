@@ -53,6 +53,8 @@ func _exit_tree() -> void:
 		EventBus.character_died_permanently.disconnect(_on_character_died_permanently)
 	if EventBus.world_state_reset.is_connected(_on_world_state_reset):
 		EventBus.world_state_reset.disconnect(_on_world_state_reset)
+	if EventBus.save_game_completed.is_connected(_on_save_game_completed):
+		EventBus.save_game_completed.disconnect(_on_save_game_completed)
 
 
 func setup(
@@ -285,6 +287,7 @@ func _wire_signals() -> void:
 	EventBus.entity_died.connect(_on_entity_died)
 	EventBus.character_died_permanently.connect(_on_character_died_permanently)
 	EventBus.world_state_reset.connect(_on_world_state_reset)
+	EventBus.save_game_completed.connect(_on_save_game_completed)
 
 	_main_menu_panel.continue_requested.connect(func() -> void:
 		load_latest_save()
@@ -577,3 +580,13 @@ func _on_world_state_reset() -> void:
 	_current_day = 1
 	_zombies_killed = 0
 	_survivors_lost = 0
+
+
+func _on_save_game_completed(slot_name: String, success: bool, message: String) -> void:
+	if _menu_router != null and _menu_router.is_open(&"pause") and _pause_panel != null:
+		if success:
+			var disp: String = SaveAutosaveLogic.get_slot_display_name(slot_name)
+			refresh_pause_load_state("Guardado (%s)" % disp)
+		else:
+			refresh_pause_load_state()
+			_pause_panel.show_load_error(message if not message.is_empty() else "Error al guardar")

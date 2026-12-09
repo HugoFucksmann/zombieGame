@@ -13,6 +13,8 @@ const RELOAD_SPIN_SPEED: float = 6.8
 const LOW_HP_THRESHOLD: float = 0.35
 const KILL_TARGET_WINDOW_MS: int = 100
 const KILL_SHOT_WINDOW_MS: int = 50
+const BASE_SIEGE_ALERT_COOLDOWN_MS: int = 5000
+const BASE_DESTROY_ALERT_COOLDOWN_MS: int = 1800
 
 var active_entity_id: StringName = &""
 var last_hp: float = -1.0
@@ -29,6 +31,8 @@ var reload_spin: float = 0.0
 var _last_hit_target: StringName = &""
 var _last_hit_ms: int = -10000
 var _last_shot_ms: int = -10000
+var _last_base_damage_alert_ms: int = -100000
+var _last_base_destroy_alert_ms: int = -100000
 
 
 func reset() -> void:
@@ -45,6 +49,8 @@ func reset() -> void:
 	_last_hit_target = &""
 	_last_hit_ms = -10000
 	_last_shot_ms = -10000
+	_last_base_damage_alert_ms = -100000
+	_last_base_destroy_alert_ms = -100000
 
 
 func record_horde_proximity(intensity: float) -> void:
@@ -133,3 +139,24 @@ func step(delta: float, is_reloading: bool) -> bool:
 		reload_spin += dt * RELOAD_SPIN_SPEED
 		reticle_dirty = true
 	return reticle_dirty
+
+
+func evaluate_base_damage_alert(source_id: StringName, now_ms: int) -> String:
+	if source_id == &"trap_wear" or source_id == &"player_demolish":
+		return ""
+	if now_ms - _last_base_damage_alert_ms < BASE_SIEGE_ALERT_COOLDOWN_MS:
+		return ""
+	_last_base_damage_alert_ms = now_ms
+	return "¡La base está bajo ataque!"
+
+
+func evaluate_base_destroyed_alert(_piece_id: StringName, source_id: StringName, now_ms: int) -> String:
+	if source_id == &"player_demolish":
+		return ""
+	if now_ms - _last_base_destroy_alert_ms < BASE_DESTROY_ALERT_COOLDOWN_MS:
+		return ""
+	_last_base_destroy_alert_ms = now_ms
+	if source_id == &"trap_wear":
+		return "Trampa de la base agotada"
+	_last_base_damage_alert_ms = now_ms
+	return "¡Estructura de la base destruida!"

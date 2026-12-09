@@ -7,7 +7,7 @@ extends Node
 # --- Combate ---
 signal aim_state_changed(entity_id: StringName, is_aiming: bool, weapon_id: StringName, reticle_type: int)
 signal melee_attack_performed(attacker_id: StringName, origin: Vector3, direction: Vector3, weapon_id: StringName)
-signal melee_outcome_triggered(target_id: StringName, dismembered: bool, knocked_down: bool, instant_kill: bool, hit_position: Vector3)
+signal melee_outcome_triggered(target_id: StringName, dismembered: bool, knocked_down: bool, instant_kill: bool, hit_position: Vector3, attacker_id: StringName)
 signal melee_outcome_confirmed(attacker_id: StringName, target_id: StringName, dismembered: bool, knocked_down: bool, instant_kill: bool, hit_position: Vector3)
 signal shot_fired(shooter_id: StringName, origin: Vector3, direction: Vector3, weapon_id: StringName, max_range: float, damage: float, remaining_hits: int)
 signal shot_visual_requested(shooter_id: StringName, origin: Vector3, end_pos: Vector3, hit_any: bool, weapon_id: StringName, show_muzzle: bool)
@@ -20,7 +20,6 @@ signal hit_confirmed(target_id: StringName, amount: float, killed: bool, hit_pos
 signal entity_died(entity_id: StringName, entity_type: StringName, position: Vector3)
 signal kill_confirmed(killer_id: StringName, target_id: StringName, target_type: StringName, position: Vector3)
 signal noise_emitted(origin: Vector3, radius: float, source_id: StringName, noise_type: StringName)
-signal zombie_state_changed(zombie_id: StringName, ai_state: int, is_dismembered: bool)
 
 # --- Comunidad ---
 signal character_recruited(char_id: StringName, community_id: StringName, skin_id: StringName)
@@ -44,7 +43,6 @@ signal character_healed(char_id: StringName, heal_amount: float)
 signal character_vitals_updated(char_id: StringName, current_hp: float, max_hp: float)
 signal loot_pickup_requested(pickup_id: StringName, char_id: StringName, pickup_type: StringName, amount: int)
 signal loot_pickup_resolved(pickup_id: StringName, remaining_amount: int)
-signal loot_collected(char_id: StringName, pickup_type: StringName, amount: int)
 signal system_notification(message: String)
 
 # --- Guardado y estado global ---
@@ -65,9 +63,8 @@ signal supply_consume_requested(request_id: StringName, char_id: StringName, ite
 signal supply_consume_resolved(request_id: StringName, success: bool, consumed_amount: int)
 signal supply_counts_changed(char_id: StringName, item_id: StringName, backpack_count: int, stash_count: int)
 signal entity_slow_requested(entity_id: StringName, slow_factor: float, duration_sec: float)
-signal base_structure_placed(structure_id: StringName, piece_id: StringName, cell: Vector2i, level: int)
-signal base_structure_damaged(structure_id: StringName, current_hp: float, max_hp: float)
-signal base_structure_destroyed(structure_id: StringName, piece_id: StringName, cell: Vector2i, level: int)
+signal base_structure_damaged(structure_id: StringName, current_hp: float, max_hp: float, source_id: StringName)
+signal base_structure_destroyed(structure_id: StringName, piece_id: StringName, cell: Vector2i, level: int, source_id: StringName)
 signal base_nav_edges_synced(base_center: Vector3, cell_size_m: float, build_radius_m: float, edges: Array)
 signal base_nav_cells_synced(base_center: Vector3, cell_size_m: float, build_radius_m: float, cells: Array)
 signal base_zone_changed(placed: bool, base_position: Vector3, safe_radius_m: float)

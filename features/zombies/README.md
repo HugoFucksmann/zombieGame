@@ -26,7 +26,7 @@ Simulación de zombis y hordas en 3 niveles (`SimLod.Tier`) para 200+ entidades 
   - `ZombieNearPool`: administración de pool de instancias `ZombieActor3D` en `NEAR` y destellos de impacto.
   - `ZombieActor3D`: `CharacterBody3D` en pool para `NEAR` (publica `alerted` y `attacking`).
   - `ZombieClipDriver`: adaptador de reproducción de clips esqueléticos sobre `AnimationPlayer` a partir de `ZombieClipLogic`.
-  - `ZombieCombatEventHandler`: traduce eventos de combate (melee, `damage_requested`, disparos, proyectiles que perforan zombis `MID`, puntería y stats del tirador) en daño sobre `ZombieSimLogic`; es dueño del catálogo de armas, ataques melee recientes y `ZombieBallisticsTracker`.
+  - `ZombieCombatEventHandler`: traduce eventos de combate (melee con `attacker_id`, `damage_requested`, disparos, proyectiles que perforan zombis `MID`, puntería y limpieza por cambio/muerte con `clear_shooter_aim` y stats del tirador) en daño sobre `ZombieSimLogic`; es dueño del catálogo de armas, ataques melee recientes y `ZombieBallisticsTracker`.
   - `ZombieMultiMeshRenderer`: render por lotes `MultiMeshInstance3D` para `MID` con siluetas por arquetipo (`common`, `tank`, `crawler`, `long`).
   - `MutantSurfaceSetup`: acabado de materiales de los mutados (GLB de `tools/blender/build_mutant_pustule.py`): SSS y clearcoat en piel, color por vértice y brillo en granos/ojos/dientes. Se aplica al instanciar el modelo en `ZombieActor3D`. También cubre los mutados dermatológicos (`tools/blender/build_mutant_derm.py --build thin|fat|long|crawler|ghoul|grinner`); una malla `MutantEyesGlow` (necrófago) recibe emisión naranja.
 - `nodes/`: `ZombieService` (carga `horde_config.tres` y los 4 arquetipos desde `GameDataCatalog`, orquesta `ZombieNearPool`, `ZombieMultiMeshRenderer`, `ZombieCombatEventHandler` (`combat`), `ZombieChunkDirectorLogic`, simulación por tiers, zona segura/navegación de base y `export_state`/`import_state`).
@@ -34,7 +34,7 @@ Simulación de zombis y hordas en 3 niveles (`SimLod.Tier`) para 200+ entidades 
 ## Eventos (`EventBus`)
 
 - **Escucha**: `noise_emitted`, `melee_attack_performed`, `melee_outcome_triggered`, `damage_requested`, `shot_fired`, `projectile_segment_stepped`, `aim_state_changed`, `character_switched`, `character_progressed`, `character_died_permanently`, `world_time_updated`, `weather_changed`, `world_chunk_loaded`, `world_chunk_lod_changed`, `world_chunk_unloaded`, `base_nav_edges_synced`, `base_nav_cells_synced`, `base_zone_changed`, `pit_trap_triggered`, `world_state_reset`.
-- **Emite**: `damage_requested` (ataques melee y desgaste sobre estructuras de base), `hit_confirmed`, `melee_outcome_confirmed`, `mid_shot_hit`, `projectile_mid_hit`, `entity_died`, `kill_confirmed`, `zombie_state_changed`, `horde_proximity_updated`, `noise_emitted` (`barrier_impact`).
+- **Emite**: `damage_requested` (ataques melee y desgaste sobre estructuras de base), `hit_confirmed`, `melee_outcome_confirmed`, `mid_shot_hit`, `projectile_mid_hit`, `entity_died`, `kill_confirmed`, `horde_proximity_updated`, `noise_emitted` (`barrier_impact`).
 
 ## Modelos esqueléticos (NEAR)
 - Los 4 arquetipos (`common`, `tank`, `crawler`, `long`) declaran su lista `variants` y su `clip_profile`/`visual_scale` directamente en `data/zombies/*.tres`:

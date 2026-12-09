@@ -140,6 +140,14 @@ func is_obstacle_destroyed(coord: Vector2i, obstacle_key: StringName) -> bool:
 	return state_logic.is_obstacle_destroyed(coord, obstacle_key)
 
 
+func mark_encounter_resolved(coord: Vector2i, encounter_key: StringName) -> void:
+	state_logic.mark_encounter_resolved(coord, encounter_key, _total_world_hours)
+
+
+func is_encounter_resolved(coord: Vector2i, encounter_key: StringName) -> bool:
+	return state_logic.is_encounter_resolved(coord, encounter_key)
+
+
 func export_state() -> Dictionary:
 	return state_logic.to_dict()
 

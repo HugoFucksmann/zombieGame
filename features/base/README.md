@@ -32,7 +32,7 @@ Construcción modular de base sobre grilla 3D de `2.0 m` (celdas y bordes/arista
 ## Eventos (`EventBus`)
 
 - **Escucha**: `damage_requested`, `supply_consume_resolved`, `world_state_reset` (`BaseService`, vía `BaseMaterialEconomy`); `supply_counts_changed`, `character_loadout_updated`, `world_state_reset` (`BaseBuildController`); sincronización de `unlocked_blueprints` vía `character_effective_stats_updated` y `character_switched` desde `scenes/sandbox_base_bridge.gd`.
-- **Emite**: `supply_consume_requested`, `loot_pickup_requested`, `base_structure_placed`, `base_structure_damaged`, `base_structure_destroyed`, `base_nav_edges_synced`, `base_nav_cells_synced`, `entity_died` (`BaseService`); `pit_trap_triggered`, `damage_requested`, `entity_slow_requested` (`BaseHazardRunner` / `BaseStructure3D` / `BaseScaffoldCoordinator`).
+- **Emite**: `supply_consume_requested`, `loot_pickup_requested`, `base_structure_damaged` (incluye `source_id`), `base_structure_destroyed` (incluye `source_id`), `base_nav_edges_synced`, `base_nav_cells_synced`, `entity_died` (`BaseService`); `pit_trap_triggered`, `damage_requested`, `entity_slow_requested` (`BaseHazardRunner` / `BaseStructure3D` / `BaseScaffoldCoordinator`).
 
 ## Integración en escena
 

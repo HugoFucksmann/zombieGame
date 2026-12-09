@@ -5,10 +5,19 @@ extends Node3D
 ## - Escucha `world_chunk_loaded`, `world_chunk_unloaded` y `world_state_reset` vía `EventBus`.
 ## - Consulta y persiste deltas de botín/obstáculos en `WorldChunkService` si está enlazado.
 
+signal survivor_rescue_requested(chunk_coord: Vector2i, encounter_key: StringName, survivor_profile: Dictionary)
+
 const CRATE_WAKE_INTERVAL_SEC: float = 0.20
 const CRATE_WAKE_RADIUS_M: float = 12.0
 
 var interact_suppressed: bool = false
+var can_recruit_provider: Callable = Callable():
+	set(v):
+		can_recruit_provider = v
+		for arr_var: Variant in _chunk_encounters.values():
+			for enc: WorldSurvivorEncounter3D in (arr_var as Array):
+				if is_instance_valid(enc):
+					enc.can_recruit_provider = can_recruit_provider
 
 var _chunk_service: WorldChunkService
 var _base_placed: bool = false
@@ -18,9 +27,11 @@ var _initial_spawn_clear_center: Vector3 = Vector3.ZERO
 var _initial_spawn_clear_radius_m: float = 0.0
 var _chunk_nodes: Dictionary = {} # String ("cx,cz") -> Node3D
 var _chunk_crates: Dictionary = {} # String ("cx,cz") -> Array[WorldLootCrate3D]
+var _chunk_encounters: Dictionary = {} # String ("cx,cz") -> Array[WorldSurvivorEncounter3D]
 var _chunk_origins: Dictionary = {} # String ("cx,cz") -> Vector3
 var _chunk_sizes: Dictionary = {} # String ("cx,cz") -> float
 var _nearby_crates: Array[WorldLootCrate3D] = []
+var _nearby_encounters: Array[WorldSurvivorEncounter3D] = []
 var _crate_wake_accum: float = 0.0
 var _bound_events: Array[Array] = []
 
@@ -64,7 +75,7 @@ func set_interact_suppressed(suppressed: bool) -> void:
 	if interact_suppressed == suppressed:
 		return
 	interact_suppressed = suppressed
-	_sync_crate_interact_focus(_resolve_player_node())
+	_sync_interact_focus(_resolve_player_node())
 
 
 func _ready() -> void:
@@ -178,13 +189,33 @@ func _on_world_chunk_loaded(
 		crates_in_chunk.append(crate)
 
 	_chunk_crates[key] = crates_in_chunk
+
+	var encounters_in_chunk: Array[WorldSurvivorEncounter3D] = []
+	for enc_var: Variant in layout.get("survivor_spots", []):
+		var spot: Dictionary = enc_var as Dictionary
+		var enc_key: StringName = spot["encounter_key"] as StringName
+		if _chunk_service != null and _chunk_service.is_encounter_resolved(chunk_coord, enc_key):
+			continue
+		var enc := WorldSurvivorEncounter3D.new()
+		enc.name = String(enc_key)
+		enc.position = spot["pos"] as Vector3
+		enc.rotation.y = float(spot["yaw"])
+		enc.can_recruit_provider = can_recruit_provider
+		enc.configure(chunk_coord, enc_key, spot["profile"] as Dictionary, false)
+		enc.rescue_completed.connect(_on_encounter_rescue_completed)
+		chunk_root.add_child(enc)
+		enc.set_process(false)
+		encounters_in_chunk.append(enc)
+
+	_chunk_encounters[key] = encounters_in_chunk
 	_chunk_origins[key] = world_origin
 	_chunk_sizes[key] = chunk_size_m
 
 
 func _process(delta: float) -> void:
-	if _chunk_crates.is_empty():
+	if _chunk_crates.is_empty() and _chunk_encounters.is_empty():
 		_nearby_crates.clear()
+		_nearby_encounters.clear()
 		return
 	var player_node: Node3D = _resolve_player_node()
 	_crate_wake_accum += delta
@@ -195,62 +226,104 @@ func _process(delta: float) -> void:
 				if is_instance_valid(old_c):
 					old_c.interact_allowed = false
 					old_c.set_process(false)
+			for old_e: WorldSurvivorEncounter3D in _nearby_encounters:
+				if is_instance_valid(old_e):
+					old_e.interact_allowed = false
+					old_e.set_process(false)
 			_nearby_crates.clear()
+			_nearby_encounters.clear()
 			return
 		var p_pos: Vector3 = player_node.global_position
 		var wake_sq: float = CRATE_WAKE_RADIUS_M * CRATE_WAKE_RADIUS_M
-		var next_nearby: Array[WorldLootCrate3D] = []
+		var margin: float = CRATE_WAKE_RADIUS_M + 2.0
+
+		var next_nearby_crates: Array[WorldLootCrate3D] = []
 		for key_var: Variant in _chunk_crates.keys():
 			var key: String = str(key_var)
 			var crates: Array[WorldLootCrate3D] = _chunk_crates[key]
 			if crates.is_empty():
 				continue
-			var origin: Vector3 = _chunk_origins.get(key, Vector3.ZERO) as Vector3
-			var sz: float = float(_chunk_sizes.get(key, 64.0))
-			var margin: float = CRATE_WAKE_RADIUS_M + 2.0
-			var chunk_near: bool = (
-				p_pos.x >= origin.x - margin
-				and p_pos.x <= origin.x + sz + margin
-				and p_pos.z >= origin.z - margin
-				and p_pos.z <= origin.z + sz + margin
-			)
+			var chunk_near: bool = _is_chunk_near_point(key, p_pos, margin)
 			for crate: WorldLootCrate3D in crates:
 				if not is_instance_valid(crate):
 					continue
 				var want_active: bool = chunk_near and (SimLod.flat_distance_sq(crate.global_position, p_pos) <= wake_sq)
 				if want_active:
-					next_nearby.append(crate)
+					next_nearby_crates.append(crate)
 				elif crate.interact_allowed:
 					crate.interact_allowed = false
 				if crate.is_processing() != want_active:
 					crate.set_process(want_active)
-		_nearby_crates = next_nearby
-	_sync_crate_interact_focus(player_node)
+		_nearby_crates = next_nearby_crates
+
+		var next_nearby_encounters: Array[WorldSurvivorEncounter3D] = []
+		for key_var: Variant in _chunk_encounters.keys():
+			var key: String = str(key_var)
+			var encounters: Array[WorldSurvivorEncounter3D] = _chunk_encounters[key]
+			if encounters.is_empty():
+				continue
+			var chunk_near: bool = _is_chunk_near_point(key, p_pos, margin)
+			for enc: WorldSurvivorEncounter3D in encounters:
+				if not is_instance_valid(enc) or enc.encounter_logic.is_resolved:
+					continue
+				var want_active: bool = chunk_near and (SimLod.flat_distance_sq(enc.global_position, p_pos) <= wake_sq)
+				if want_active:
+					next_nearby_encounters.append(enc)
+				elif enc.interact_allowed:
+					enc.interact_allowed = false
+				if enc.is_processing() != want_active:
+					enc.set_process(want_active)
+		_nearby_encounters = next_nearby_encounters
+	_sync_interact_focus(player_node)
 
 
-func _sync_crate_interact_focus(player_node: Node3D) -> void:
-	if _nearby_crates.is_empty():
+func _is_chunk_near_point(key: String, point: Vector3, margin: float) -> bool:
+	var origin: Vector3 = _chunk_origins.get(key, Vector3.ZERO) as Vector3
+	var sz: float = float(_chunk_sizes.get(key, 64.0))
+	return (
+		point.x >= origin.x - margin
+		and point.x <= origin.x + sz + margin
+		and point.z >= origin.z - margin
+		and point.z <= origin.z + sz + margin
+	)
+
+
+func _sync_interact_focus(player_node: Node3D) -> void:
+	if _nearby_crates.is_empty() and _nearby_encounters.is_empty():
 		return
-	var winner: WorldLootCrate3D = null
+	var winner: Node3D = null
 	if not interact_suppressed and player_node != null and is_instance_valid(player_node) and not EntityTags.is_actor_dead(player_node):
-		winner = _elect_winning_crate(player_node)
+		winner = _elect_winning_interactable(player_node)
 	for crate: WorldLootCrate3D in _nearby_crates:
 		if not is_instance_valid(crate):
 			continue
 		var allowed: bool = (crate == winner)
 		if crate.interact_allowed != allowed:
 			crate.interact_allowed = allowed
+	for enc: WorldSurvivorEncounter3D in _nearby_encounters:
+		if not is_instance_valid(enc):
+			continue
+		var allowed: bool = (enc == winner)
+		if enc.interact_allowed != allowed:
+			enc.interact_allowed = allowed
 
 
-func _elect_winning_crate(player_node: Node3D) -> WorldLootCrate3D:
+func _elect_winning_interactable(player_node: Node3D) -> Node3D:
 	var p_pos: Vector3 = player_node.global_position
-	var r_sq: float = WorldLootCrate3D.INTERACT_RADIUS * WorldLootCrate3D.INTERACT_RADIUS
+	var crate_r_sq: float = WorldLootCrate3D.INTERACT_RADIUS * WorldLootCrate3D.INTERACT_RADIUS
+	var enc_r_sq: float = WorldSurvivorEncounter3D.INTERACT_RADIUS * WorldSurvivorEncounter3D.INTERACT_RADIUS
 
 	for crate: WorldLootCrate3D in _nearby_crates:
 		if not is_instance_valid(crate) or not crate.is_inside_tree():
 			continue
-		if crate.search_logic.search_active and SimLod.flat_distance_sq(crate.global_position, p_pos) <= r_sq:
+		if crate.search_logic.progress_sec > 0.0 and SimLod.flat_distance_sq(crate.global_position, p_pos) <= crate_r_sq:
 			return crate
+
+	for enc: WorldSurvivorEncounter3D in _nearby_encounters:
+		if not is_instance_valid(enc) or not enc.is_inside_tree() or enc.encounter_logic.is_resolved:
+			continue
+		if enc.encounter_logic.progress_sec > 0.0 and SimLod.flat_distance_sq(enc.global_position, p_pos) <= enc_r_sq:
+			return enc
 
 	var vp: Viewport = get_viewport() if is_inside_tree() else null
 	var cam: Camera3D = vp.get_camera_3d() if vp != null else null
@@ -262,14 +335,14 @@ func _elect_winning_crate(player_node: Node3D) -> WorldLootCrate3D:
 		cam_origin = cam.project_ray_origin(center)
 		cam_dir = cam.project_ray_normal(center).normalized()
 
-	var best_crate: WorldLootCrate3D = null
+	var best_node: Node3D = null
 	var best_score: float = -INF
 	for crate: WorldLootCrate3D in _nearby_crates:
 		if not is_instance_valid(crate):
 			continue
 		var c_pos: Vector3 = crate.global_position if crate.is_inside_tree() else crate.position
 		var d_sq: float = SimLod.flat_distance_sq(c_pos, p_pos)
-		if d_sq > r_sq:
+		if d_sq > crate_r_sq:
 			continue
 		var non_empty_bonus: float = 0.0 if (crate.search_logic.is_empty() and crate.search_logic.is_searched) else 10.0
 		var score: float = non_empty_bonus - d_sq
@@ -279,8 +352,26 @@ func _elect_winning_crate(player_node: Node3D) -> WorldLootCrate3D:
 			score = non_empty_bonus + cam_dir.dot(to_c) * 2.5 - d_sq * 0.15
 		if score > best_score:
 			best_score = score
-			best_crate = crate
-	return best_crate
+			best_node = crate
+
+	for enc: WorldSurvivorEncounter3D in _nearby_encounters:
+		if not is_instance_valid(enc) or enc.encounter_logic.is_resolved:
+			continue
+		var e_pos: Vector3 = enc.global_position if enc.is_inside_tree() else enc.position
+		var d_sq: float = SimLod.flat_distance_sq(e_pos, p_pos)
+		if d_sq > enc_r_sq:
+			continue
+		var encounter_priority: float = 11.0
+		var score: float = encounter_priority - d_sq
+		if has_cam:
+			var aim_pt: Vector3 = e_pos + Vector3(0.0, 1.0, 0.0)
+			var to_e: Vector3 = (aim_pt - cam_origin).normalized()
+			score = encounter_priority + cam_dir.dot(to_e) * 2.5 - d_sq * 0.15
+		if score > best_score:
+			best_score = score
+			best_node = enc
+
+	return best_node
 
 
 func _resolve_player_node() -> Node3D:
@@ -298,6 +389,10 @@ func _on_world_chunk_unloaded(chunk_coord: Vector2i) -> void:
 		for crate: WorldLootCrate3D in (_chunk_crates[key] as Array):
 			_nearby_crates.erase(crate)
 	_chunk_crates.erase(key)
+	if _chunk_encounters.has(key):
+		for enc: WorldSurvivorEncounter3D in (_chunk_encounters[key] as Array):
+			_nearby_encounters.erase(enc)
+	_chunk_encounters.erase(key)
 	_chunk_origins.erase(key)
 	_chunk_sizes.erase(key)
 	if not _chunk_nodes.has(key):
@@ -362,6 +457,21 @@ func _prune_loaded_chunks_for_base() -> void:
 				else:
 					kept.append(crate)
 			_chunk_crates[key] = kept
+		if _chunk_encounters.has(key):
+			var kept_enc: Array[WorldSurvivorEncounter3D] = []
+			var enc_min_r: float = safe_clear_r + 3.0
+			var enc_min_sq: float = enc_min_r * enc_min_r
+			for enc: WorldSurvivorEncounter3D in (_chunk_encounters[key] as Array):
+				if not is_instance_valid(enc):
+					continue
+				if not enc.encounter_logic.is_resolved and SimLod.flat_distance_sq(enc.position, _base_center) < enc_min_sq:
+					_nearby_encounters.erase(enc)
+					if enc.get_parent() != null:
+						enc.get_parent().remove_child(enc)
+					enc.queue_free()
+				else:
+					kept_enc.append(enc)
+			_chunk_encounters[key] = kept_enc
 
 
 func _on_world_state_reset() -> void:
@@ -370,9 +480,11 @@ func _on_world_state_reset() -> void:
 		_dispose_chunk_node(node)
 	_chunk_nodes.clear()
 	_chunk_crates.clear()
+	_chunk_encounters.clear()
 	_chunk_origins.clear()
 	_chunk_sizes.clear()
 	_nearby_crates.clear()
+	_nearby_encounters.clear()
 	interact_suppressed = false
 	_base_placed = false
 	_base_center = Vector3.ZERO
@@ -397,6 +509,24 @@ func _on_crate_loot_searched(coord: Vector2i, loot_key: StringName) -> void:
 func _on_crate_loot_emptied(coord: Vector2i, loot_key: StringName) -> void:
 	if _chunk_service != null:
 		_chunk_service.mark_loot_taken(coord, loot_key)
+
+
+func _on_encounter_rescue_completed(coord: Vector2i, encounter_key: StringName, survivor_profile: Dictionary) -> void:
+	var key: String = WorldChunkGridLogic.chunk_key(coord)
+	if _chunk_encounters.has(key):
+		var kept: Array[WorldSurvivorEncounter3D] = []
+		for enc: WorldSurvivorEncounter3D in (_chunk_encounters[key] as Array):
+			if is_instance_valid(enc) and enc.encounter_key == encounter_key:
+				_nearby_encounters.erase(enc)
+				if enc.get_parent() != null:
+					enc.get_parent().remove_child(enc)
+				enc.queue_free()
+			elif is_instance_valid(enc):
+				kept.append(enc)
+		_chunk_encounters[key] = kept
+	if _chunk_service != null:
+		_chunk_service.mark_encounter_resolved(coord, encounter_key)
+	survivor_rescue_requested.emit(coord, encounter_key, survivor_profile)
 
 
 func _build_ground(parent: Node3D, world_origin: Vector3, chunk_size_m: float) -> void:

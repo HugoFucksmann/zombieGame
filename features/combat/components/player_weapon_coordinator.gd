@@ -198,19 +198,33 @@ func apply_loadout(loadout: Dictionary, entity_id: StringName) -> void:
 		rebuild_weapon_visuals()
 
 
-func on_character_switched() -> void:
+func on_character_switched(previous_entity_id: StringName = &"") -> void:
 	_medkit_cooldown = 0.0
-	_clear_active_combat_state()
+	_clear_active_combat_state(previous_entity_id)
 
 
-func reset() -> void:
+func clear_aiming_for_death(dead_entity_id: StringName) -> void:
+	var was_aiming: bool = is_aiming
+	is_aiming = false
+	var cur_w: RangedWeaponLogic = active_ranged()
+	if cur_w != null:
+		cur_w.cancel_reload()
+	if _camera_rig != null:
+		_camera_rig.set_aiming(false)
+	sync_equipped_visuals()
+	if was_aiming and dead_entity_id != &"":
+		EventBus.aim_state_changed.emit(dead_entity_id, false, &"", 0)
+
+
+func reset(previous_entity_id: StringName = &"") -> void:
 	_melee_anim_timer = 0.0
 	_no_ammo_hint_cooldown = 0.0
 	_medkit_cooldown = 0.0
-	_clear_active_combat_state()
+	_clear_active_combat_state(previous_entity_id)
 
 
-func _clear_active_combat_state() -> void:
+func _clear_active_combat_state(previous_entity_id: StringName = &"") -> void:
+	var was_aiming: bool = is_aiming
 	var cur_w: RangedWeaponLogic = active_ranged()
 	if cur_w != null:
 		cur_w.cancel_reload()
@@ -219,6 +233,8 @@ func _clear_active_combat_state() -> void:
 	if _camera_rig != null:
 		_camera_rig.set_aiming(false)
 	sync_equipped_visuals()
+	if was_aiming and previous_entity_id != &"":
+		EventBus.aim_state_changed.emit(previous_entity_id, false, &"", 0)
 
 
 func sync_melee_shape() -> void:

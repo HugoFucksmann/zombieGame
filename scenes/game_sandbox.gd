@@ -70,7 +70,6 @@ func _ready() -> void:
 	projectile_service.name = "CombatProjectileService"
 	add_child(projectile_service)
 
-	# Sin SupplyLootSpawner: el botín proviene únicamente de cajas y contenedores del mundo
 	_community.set_base_zone(false, Vector3.ZERO, false)
 
 	_zombies = ZombieService.new()
@@ -86,6 +85,8 @@ func _ready() -> void:
 	_world_terrain = WorldChunkTerrainService.new()
 	_world_terrain.name = "WorldChunkTerrainService"
 	_world_terrain.bind_chunk_service(_world_chunks)
+	_world_terrain.can_recruit_provider = Callable(self, "_can_recruit_survivor")
+	_world_terrain.survivor_rescue_requested.connect(_on_world_survivor_rescue_requested)
 	add_child(_world_terrain)
 	add_child(_world_chunks)
 
@@ -232,5 +233,45 @@ func _on_load_game_completed(_slot_name: String, success: bool, _message: String
 		if _player.global_position.y < -1.0:
 			_player.global_position.y = 0.1
 		_player.set_physics_process(true)
+	if _ui != null:
+		_ui.refresh_all()
+
+
+func _can_recruit_survivor() -> bool:
+	return _community != null and _community.roster.get_alive_count() < CommunityRosterLogic.MAX_ALIVE_MEMBERS
+
+
+func _on_world_survivor_rescue_requested(
+	chunk_coord: Vector2i,
+	encounter_key: StringName,
+	survivor_profile: Dictionary
+) -> void:
+	if _community == null or _progression == null:
+		return
+	var display_name: String = str(survivor_profile.get("name", "Superviviente"))
+	if not _can_recruit_survivor():
+		EventBus.system_notification.emit("Comunidad completa (8/8). No hay espacio para %s" % display_name)
+		return
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = maxi(1, int(survivor_profile.get("seed", 1)))
+	var rolled_stats: Dictionary = StatUpgradeLogic.roll_all_stats(rng)
+	var skin_id: StringName = GameDataCatalog.resolve_skin_id(survivor_profile.get("skin_id", ""))
+	var tint: Color = survivor_profile.get("tint_color", GameDataCatalog.get_skin_tint(skin_id)) as Color
+	var melee_id: StringName = StringName(str(survivor_profile.get("melee_id", GameDataCatalog.COMPANION_STARTER_MELEE_ID)))
+
+	var char_id: StringName = _community.recruit_survivor(display_name, skin_id, rolled_stats, tint, melee_id)
+	if char_id == &"":
+		return
+	_progression.register_character(char_id, rolled_stats)
+	if _world_chunks != null:
+		_world_chunks.mark_encounter_resolved(chunk_coord, encounter_key)
+
+	if _community.roster.companion_ids.size() < CommunityRosterLogic.MAX_COMPANIONS:
+		_community.toggle_companion(char_id, true)
+		EventBus.system_notification.emit("%s rescatado y unido a tu expedición" % display_name)
+	else:
+		EventBus.system_notification.emit("%s rescatado y enviado al campamento" % display_name)
+
 	if _ui != null:
 		_ui.refresh_all()

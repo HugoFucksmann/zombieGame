@@ -71,7 +71,6 @@ func on_loot_pickup_requested(pickup_id: StringName, char_id: StringName, pickup
 	if added > 0:
 		var rec: Dictionary = _svc.roster.members.get(char_id, {})
 		EventBus.character_loadout_updated.emit(char_id, CommunitySupplyLogic.build_loadout_snapshot(inv, rec))
-		EventBus.loot_collected.emit(char_id, pickup_type, added)
 		_emit_supply_counts(char_id, pickup_type)
 	EventBus.loot_pickup_resolved.emit(pickup_id, int(res["remaining"]))
 

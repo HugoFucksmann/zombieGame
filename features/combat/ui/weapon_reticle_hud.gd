@@ -210,6 +210,8 @@ func _get_event_bindings() -> Array[Array]:
 		[EventBus.weather_changed, _on_weather_changed],
 		[EventBus.world_region_changed, _on_world_region_changed],
 		[EventBus.base_zone_changed, _on_base_zone_changed],
+		[EventBus.base_structure_damaged, _on_base_structure_damaged],
+		[EventBus.base_structure_destroyed, _on_base_structure_destroyed],
 		[EventBus.horde_proximity_updated, _on_horde_proximity_updated],
 		[EventBus.world_state_reset, _on_world_state_reset],
 	]
@@ -310,6 +312,18 @@ func _on_base_zone_changed(placed: bool, p_base_pos: Vector3, _safe_radius_m: fl
 	_base_pos = p_base_pos if placed else Vector3.ZERO
 	var cam: Camera3D = get_viewport().get_camera_3d() if get_viewport() != null else null
 	_sync_compass_base_beacon(cam)
+
+
+func _on_base_structure_damaged(_structure_id: StringName, _current_hp: float, _max_hp: float, source_id: StringName = &"") -> void:
+	var msg: String = _feedback.evaluate_base_damage_alert(source_id, Time.get_ticks_msec())
+	if not msg.is_empty() and _banner_overlay != null:
+		_banner_overlay.show_notification(msg)
+
+
+func _on_base_structure_destroyed(_structure_id: StringName, piece_id: StringName, _cell: Vector2i, _level: int, source_id: StringName = &"") -> void:
+	var msg: String = _feedback.evaluate_base_destroyed_alert(piece_id, source_id, Time.get_ticks_msec())
+	if not msg.is_empty() and _banner_overlay != null:
+		_banner_overlay.show_notification(msg)
 
 
 func _on_horde_proximity_updated(intensity: float) -> void:

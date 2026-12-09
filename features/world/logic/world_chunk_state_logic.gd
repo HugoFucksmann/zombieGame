@@ -122,6 +122,26 @@ func is_obstacle_destroyed(coord: Vector2i, obstacle_key: StringName) -> bool:
 	return (destroyed_var as Array).has(String(obstacle_key))
 
 
+func mark_encounter_resolved(coord: Vector2i, encounter_key: StringName, total_world_hours: float) -> void:
+	if encounter_key == &"":
+		return
+	var rec: Dictionary = _get_or_create_record(WorldChunkGridLogic.chunk_key(coord))
+	var resolved: Dictionary = rec.get("resolved_encounters", {}) as Dictionary
+	resolved[String(encounter_key)] = total_world_hours
+	rec["resolved_encounters"] = resolved
+
+
+func is_encounter_resolved(coord: Vector2i, encounter_key: StringName) -> bool:
+	var key: String = WorldChunkGridLogic.chunk_key(coord)
+	if not _chunk_deltas.has(key):
+		return false
+	var rec: Dictionary = _chunk_deltas[key] as Dictionary
+	var resolved_var: Variant = rec.get("resolved_encounters", {})
+	if not (resolved_var is Dictionary):
+		return false
+	return (resolved_var as Dictionary).has(String(encounter_key))
+
+
 func to_dict() -> Dictionary:
 	return {
 		"chunks": _chunk_deltas.duplicate(true),
@@ -149,5 +169,6 @@ func _get_or_create_record(key: String) -> Dictionary:
 			"looted": {},
 			"cleared_spawners": {},
 			"destroyed_obstacles": [],
+			"resolved_encounters": {},
 		}
 	return _chunk_deltas[key] as Dictionary

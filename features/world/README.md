@@ -11,16 +11,18 @@ Ciclos de día/noche, clima dinámico de niebla nativa por altura, capa suave ra
   - `WorldCycleLogic`: simulación pura en `RefCounted` de hora, fase del día, transiciones de niebla, factor de visibilidad y serialización.
   - `WorldChunkGridLogic`: conversión 3D <-> chunk `Vector2i`, semilla determinista por chunk, ancla con histéresis espacial y colas acotadas de carga, LOD y descarga.
   - `WorldRegionLogic`: clasificación determinista de zona/bioma (`camp_perimeter`, `suburb`, `industrial`, `wilderness`), nivel de peligro y presupuestos de zombis/botín.
-  - `WorldChunkStateLogic`: persistencia dispersa solo por deltas por chunk visitado/modificado (botín recogido, spawners limpiados con enfriamiento, obstáculos destruidos).
-  - `WorldChunkLayoutLogic`: generador puro y determinista de obstáculos y puntos de botín por chunk según zona/peligro, respetando el radio seguro del campamento, la exclusión opcional de spawn inicial y exponiendo `sample_ground_y` como punto único para relieve futuro.
+  - `WorldChunkStateLogic`: persistencia dispersa solo por deltas por chunk visitado/modificado (botín recogido, spawners limpiados con enfriamiento, obstáculos destruidos y encuentros de supervivientes resueltos).
+  - `WorldChunkLayoutLogic`: generador puro y determinista de obstáculos, puntos de botín y encuentros de supervivientes por chunk según zona/peligro, respetando el radio seguro del campamento, la exclusión opcional de spawn inicial y exponiendo `sample_ground_y` como punto único para relieve futuro.
   - `WorldLootSearchLogic`: máquina de estados pura de apertura por retención (cancelación al soltar/salir de rango y recogida instantánea de sobrante si la mochila estaba llena).
+  - `WorldSurvivorEncounterLogic`: generador determinista y máquina de estados pura de rescate por retención (`[E]`) para supervivientes varados, respetando el cupo comunitario antes de completar.
 - `components/`:
   - `GroundFogLayer3D`: malla ligera de 2 triángulos con shader FBM en coordenadas XZ del mundo, *depth fade* y seguimiento relativo a la elevación del ancla.
   - `WorldLootCrate3D`: caja 3D interactuable con `[E]` mantenido en su primera apertura, barra de progreso 3D, señalización de vacío/sobrante y despacho de ítems vía `EventBus`.
+  - `WorldSurvivorEncounter3D`: nodo 3D de superviviente varado con baliza ámbar y rescate con `[E]` mantenido (arbitrado junto a cajas cercanas), que emite `rescue_completed`.
 - `nodes/`:
   - `WorldAtmosphereService` (`export_state`/`import_state`, actualiza `WorldEnvironment`, `DirectionalLight3D` y `GroundFogLayer3D`).
   - `WorldChunkService` (`export_state`/`import_state`, orquesta `WorldChunkGridLogic`, `WorldRegionLogic` y `WorldChunkStateLogic`, emitiendo el ciclo de vida de chunks por `EventBus`).
-  - `WorldChunkTerrainService`: construye/destruye el suelo, obstáculos (`GROUP_HIGH_OBSTACLE` / `GROUP_CLIMBABLE_OBSTACLE`) y cajas `WorldLootCrate3D` al cargarse/descargarse chunks (con despeje inicial opcional alrededor del punto de aparición), persistiendo sus deltas en `WorldChunkService`.
+  - `WorldChunkTerrainService`: construye/destruye el suelo, obstáculos (`GROUP_HIGH_OBSTACLE` / `GROUP_CLIMBABLE_OBSTACLE`), cajas `WorldLootCrate3D` y encuentros `WorldSurvivorEncounter3D` al cargarse/descargarse chunks (con despeje inicial opcional alrededor del punto de aparición), arbitra el foco `[E]`, persiste deltas en `WorldChunkService` y emite `survivor_rescue_requested` hacia la escena raíz.
 
 ## Eventos (`EventBus`)
 

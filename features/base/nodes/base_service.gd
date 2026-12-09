@@ -274,14 +274,14 @@ func damage_structure(
 		if not deb_rec.is_empty():
 			_hazards.spawn_debris_node(deb_rec, _debris_root, debris_nodes, grid)
 		var world_pos: Vector3 = grid.get_structure_world_pos(rec)
-		EventBus.base_structure_destroyed.emit(structure_id, rec["piece_id"] as StringName, rec["cell"] as Vector2i, int(rec["level"]))
+		EventBus.base_structure_destroyed.emit(structure_id, rec["piece_id"] as StringName, rec["cell"] as Vector2i, int(rec["level"]), source_id)
 		EventBus.entity_died.emit(structure_id, EntityTags.TYPE_BASE_STRUCTURE, world_pos)
 	else:
 		var node3d: BaseStructure3D = structures_3d.get(structure_id, null) as BaseStructure3D
 		if node3d != null:
 			var max_hp: float = maxf(1.0, float(res["max_hp"]))
 			node3d.set_hp_ratio(float(res["hp"]) / max_hp)
-		EventBus.base_structure_damaged.emit(structure_id, float(res["hp"]), float(res["max_hp"]))
+		EventBus.base_structure_damaged.emit(structure_id, float(res["hp"]), float(res["max_hp"]), source_id)
 	_sync_nav_graph()
 	return res
 
@@ -367,8 +367,6 @@ func _cmd_place(
 		return {"ok": false, "reason": "No se pudo colocar la estructura", "record": {}}
 	_hazards.sync_debris_nodes(_debris_root, debris_nodes, grid)
 	_spawn_structure_node(rec)
-	var sid: StringName = rec["id"] as StringName
-	EventBus.base_structure_placed.emit(sid, piece_id, rec["cell"] as Vector2i, level)
 	_sync_nav_graph()
 	return {"ok": true, "reason": "", "record": rec}
 
@@ -410,7 +408,7 @@ func _cmd_demolish(cmd: Dictionary, actor_id: StringName) -> Dictionary:
 	if dem_piece != null and dem_piece.is_chest and grid.structures.is_empty() and grid.debris.is_empty():
 		grid.base_center = Vector3.ZERO
 	var refunds: Dictionary = res.get("refunds", {"scrap": int(res["refund"]), "alloy": 0}) as Dictionary
-	EventBus.base_structure_destroyed.emit(sid, rec["piece_id"] as StringName, rec["cell"] as Vector2i, int(rec["level"]))
+	EventBus.base_structure_destroyed.emit(sid, rec["piece_id"] as StringName, rec["cell"] as Vector2i, int(rec["level"]), &"player_demolish")
 	_sync_nav_graph()
 	if grant_refund and actor_id != &"":
 		_economy.grant_refund(actor_id, grid.config.material_item_id, int(refunds.get("scrap", 0)))
