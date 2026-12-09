@@ -26,7 +26,7 @@ Definiciones basadas en `Resource` personalizados (`.gd`) e instancias editables
 - `equipment/`: **12** piezas de armadura/ropa (3 por cada zona corporal).
 - `mods/`: **11** mods de arma.
 - `items/`: **3** medicinas (`med_bandage`, `med_painkiller`, `med_medkit`), **6** tipos de munición y **2** materiales (`mat_scrap`, `mat_alloy`).
-- `base/`: `base_config.tres` (`2.0 m`) y **8** piezas (`base_half_wall`, `base_wall`, `base_door`, `base_fence`, `base_spikes`, `base_pit`, `base_high_wall`, `base_fire_trap`).
-- `zombies/`: `common_zombie.tres`, `tank_zombie.tres`, `horde_config.tres` y **6** variantes en `zombies/variants/`.
+- `base/`: `base_config.tres` (`2.0 m`) y **9** piezas (`base_half_wall`, `base_wall`, `base_door`, `base_fence`, `base_spikes`, `base_pit`, `base_high_wall`, `base_fire_trap`, `base_stash_chest`).
+- `zombies/`: `common_zombie.tres`, `tank_zombie.tres`, `horde_config.tres` y **12** variantes de mutados en `zombies/variants/` (`ZombieService` carga 4 comunes + `variant_mutant_derm_fat` como tanque).
 - `companion_ai_config.tres`: configuración por defecto de IA de acompañantes.
 - `world_stream_config.tres`: configuración por defecto de streaming por chunks.

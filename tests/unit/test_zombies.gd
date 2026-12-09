@@ -1225,35 +1225,35 @@ func _test_post_refactor_zombie_edge_cases() -> void:
 
 func _test_projectile_weapon_id_headshot_no_race() -> void:
 	var zs := ZombieService.new()
-	zs._ranged_catalog = GameDataCatalog.load_ranged_weapon_map()
+	zs.combat.ranged_catalog = GameDataCatalog.load_ranged_weapon_map()
 	var arch: ZombieArchetypeData = _make_common_arch()
 	arch.max_hp = 500.0
 	arch.instant_kill_resistance = 1.0
 	zs.sim.register_archetype(arch)
 
-	zs._on_character_effective_stats_updated(&"p1", {
+	zs.combat.on_character_effective_stats_updated(&"p1", {
 		"ranged_category_headshot_mult": {
 			int(RangedWeaponData.WeaponCategory.BOW_CROSSBOW): 1.8,
 			int(RangedWeaponData.WeaponCategory.PISTOL): 1.0,
 		}
 	})
 	# Simulamos que el tirador cambió a pistola antes de que impacte el virote de ballesta
-	zs._on_character_weapons_sync(&"p1", &"pistol", &"", 0)
-	assert_near(zs._get_shooter_headshot_mult(&"p1", &"crossbow"), 1.8, 0.001, "resolves crossbow headshot mult by weapon_id despite active pistol")
-	assert_near(zs._get_shooter_headshot_mult(&"p1", &"pistol"), 1.0, 0.001, "resolves pistol headshot mult by weapon_id")
+	zs.combat.on_character_weapons_sync(&"p1", &"pistol", &"", 0)
+	assert_near(zs.combat.get_shooter_headshot_mult(&"p1", &"crossbow"), 1.8, 0.001, "resolves crossbow headshot mult by weapon_id despite active pistol")
+	assert_near(zs.combat.get_shooter_headshot_mult(&"p1", &"pistol"), 1.0, 0.001, "resolves pistol headshot mult by weapon_id")
 
 	var head_y: float = arch.body_height * 0.9
 	var z_near := zs.sim.spawn_zombie(&"z_near_hs", &"common", Vector3(0.0, 0.0, -5.0))
 	var z_pistol := zs.sim.spawn_zombie(&"z_pistol_hs", &"common", Vector3(2.0, 0.0, -5.0))
-	zs._on_damage_requested(z_near.zombie_id, 50.0, &"p1", Vector3(0.0, head_y, -5.0), false, &"crossbow")
-	zs._on_damage_requested(z_pistol.zombie_id, 50.0, &"p1", Vector3(2.0, head_y, -5.0), false, &"pistol")
+	zs.combat.on_damage_requested(z_near.zombie_id, 50.0, &"p1", Vector3(0.0, head_y, -5.0), false, &"crossbow")
+	zs.combat.on_damage_requested(z_pistol.zombie_id, 50.0, &"p1", Vector3(2.0, head_y, -5.0), false, &"pistol")
 	var dmg_crossbow: float = z_near.max_hp - z_near.hp
 	var dmg_pistol: float = z_pistol.max_hp - z_pistol.hp
 	assert_near(dmg_crossbow, dmg_pistol * 1.8, 0.01, "crossbow damage_requested applies 1.8x headshot bonus after switching to pistol")
 
 	var z_mid := zs.sim.spawn_zombie(&"z_mid_hs", &"common", Vector3(0.0, 0.0, -60.0))
 	z_mid.lod_tier = SimLod.Tier.MID
-	zs._on_projectile_segment_stepped(901, &"p1", Vector3(0.0, head_y, -59.4), Vector3(0.0, head_y, -60.6), 50.0, &"crossbow")
+	zs.combat.on_projectile_segment_stepped(901, &"p1", Vector3(0.0, head_y, -59.4), Vector3(0.0, head_y, -60.6), 50.0, &"crossbow")
 	var dmg_mid_crossbow: float = z_mid.max_hp - z_mid.hp
 	assert_near(dmg_mid_crossbow, dmg_pistol * 1.8, 0.01, "MID projectile_segment_stepped applies crossbow headshot bonus after switching to pistol")
 
@@ -1299,7 +1299,7 @@ func _test_zombie_ballistics_tracker() -> void:
 
 func _test_zombie_service_mid_pierce_and_state_roundtrip() -> void:
 	var zs := ZombieService.new()
-	zs._ranged_catalog = GameDataCatalog.load_ranged_weapon_map()
+	zs.combat.ranged_catalog = GameDataCatalog.load_ranged_weapon_map()
 	var arch: ZombieArchetypeData = _make_common_arch()
 	arch.max_hp = 300.0
 	arch.instant_kill_resistance = 1.0
@@ -1317,16 +1317,16 @@ func _test_zombie_service_mid_pierce_and_state_roundtrip() -> void:
 	EventBus.projectile_mid_hit.connect(hit_cb)
 
 	# Primer segmento impacta al primer zombi MID y lo registra como perforado para el proyectil 77
-	zs._on_projectile_segment_stepped(77, &"p1", Vector3(0.0, 1.0, -59.0), Vector3(0.0, 1.0, -62.5), 40.0, &"crossbow")
+	zs.combat.on_projectile_segment_stepped(77, &"p1", Vector3(0.0, 1.0, -59.0), Vector3(0.0, 1.0, -62.5), 40.0, &"crossbow")
 	assert_true(z_m1.hp < z_m1.max_hp, "first MID step damages front zombie zm_p1")
 	assert_near(z_m2.hp, z_m2.max_hp, 0.01, "first MID step stops after hitting zm_p1")
 
 	# Segundo segmento del mismo proyectil perforante omite zm_p1 y alcanza zm_p2
-	zs._on_projectile_segment_stepped(77, &"p1", Vector3(0.0, 1.0, -59.0), Vector3(0.0, 1.0, -62.5), 40.0, &"crossbow")
+	zs.combat.on_projectile_segment_stepped(77, &"p1", Vector3(0.0, 1.0, -59.0), Vector3(0.0, 1.0, -62.5), 40.0, &"crossbow")
 	assert_true(z_m2.hp < z_m2.max_hp, "second MID step skips pierced zm_p1 and hits zm_p2")
 
 	# Tercer segmento con ambos perforados ya no genera más impactos
-	zs._on_projectile_segment_stepped(77, &"p1", Vector3(0.0, 1.0, -59.0), Vector3(0.0, 1.0, -62.5), 40.0, &"crossbow")
+	zs.combat.on_projectile_segment_stepped(77, &"p1", Vector3(0.0, 1.0, -59.0), Vector3(0.0, 1.0, -62.5), 40.0, &"crossbow")
 	assert_eq(mid_hits.size(), 2, "only emits projectile_mid_hit once per newly pierced MID zombie")
 
 	EventBus.projectile_mid_hit.disconnect(hit_cb)
@@ -1336,7 +1336,7 @@ func _test_zombie_service_mid_pierce_and_state_roundtrip() -> void:
 	var saved_state: Dictionary = zs.export_state()
 	zs._on_world_state_reset()
 	assert_eq(zs.sim.records.size(), 0, "world_state_reset clears ZombieService sim records")
-	assert_true(zs._ballistics.get_pierced_mid(77).is_empty(), "world_state_reset clears piercing tracker")
+	assert_true(zs.combat.ballistics.get_pierced_mid(77).is_empty(), "world_state_reset clears piercing tracker")
 
 	zs.import_state(saved_state)
 	assert_true(zs.sim.records.has(&"zm_p1") and zs.sim.records.has(spawned_id), "import_state restores zombies")
@@ -1350,7 +1350,7 @@ func _test_zombie_service_mid_pierce_and_state_roundtrip() -> void:
 
 func _test_zombie_service_mid_hitscan_pierce() -> void:
 	var zs := ZombieService.new()
-	zs._ranged_catalog = GameDataCatalog.load_ranged_weapon_map()
+	zs.combat.ranged_catalog = GameDataCatalog.load_ranged_weapon_map()
 	var arch: ZombieArchetypeData = _make_common_arch()
 	arch.max_hp = 300.0
 	arch.instant_kill_resistance = 1.0
@@ -1369,11 +1369,11 @@ func _test_zombie_service_mid_hitscan_pierce() -> void:
 			mid_shot_hits.append(pos)
 	EventBus.mid_shot_hit.connect(hit_cb)
 
-	zs._on_shot_fired(&"p1", Vector3(0.0, 1.0, -55.0), Vector3(0.0, 0.0, -1.0), &"sniper", 80.0, 40.0, 0)
+	zs.combat.on_shot_fired(&"p1", Vector3(0.0, 1.0, -55.0), Vector3(0.0, 0.0, -1.0), &"sniper", 80.0, 40.0, 0)
 	assert_eq(mid_shot_hits.size(), 0, "remaining_hits=0 emits no MID hitscan hits")
 	assert_near(z_h1.hp, z_h1.max_hp, 0.01, "remaining_hits=0 deals no damage to zm_h1")
 
-	zs._on_shot_fired(&"p1", Vector3(0.0, 1.0, -55.0), Vector3(0.0, 0.0, -1.0), &"sniper", 80.0, 40.0, 1)
+	zs.combat.on_shot_fired(&"p1", Vector3(0.0, 1.0, -55.0), Vector3(0.0, 0.0, -1.0), &"sniper", 80.0, 40.0, 1)
 	assert_eq(mid_shot_hits.size(), 1, "remaining_hits=1 emits one MID hitscan hit")
 	assert_true(z_h1.hp < z_h1.max_hp, "remaining_hits=1 damages first MID zombie zm_h1")
 	assert_near(z_h2.hp, z_h2.max_hp, 0.01, "remaining_hits=1 stops before zm_h2")
@@ -1382,7 +1382,7 @@ func _test_zombie_service_mid_hitscan_pierce() -> void:
 	mid_shot_hits.clear()
 	z_h1.hp = z_h1.max_hp
 
-	zs._on_shot_fired(&"p1", Vector3(0.0, 1.0, -55.0), Vector3(0.0, 0.0, -1.0), &"sniper", 80.0, 40.0, 2)
+	zs.combat.on_shot_fired(&"p1", Vector3(0.0, 1.0, -55.0), Vector3(0.0, 0.0, -1.0), &"sniper", 80.0, 40.0, 2)
 	assert_eq(mid_shot_hits.size(), 2, "remaining_hits=2 pierces and emits two MID hitscan hits")
 	assert_true(z_h1.hp < z_h1.max_hp, "remaining_hits=2 damages first MID zombie zm_h1")
 	assert_true(z_h2.hp < z_h2.max_hp, "remaining_hits=2 damages second MID zombie zm_h2")
@@ -1394,7 +1394,7 @@ func _test_zombie_service_mid_hitscan_pierce() -> void:
 
 func _test_zombie_service_mid_projectile_single_step_pierce() -> void:
 	var zs := ZombieService.new()
-	zs._ranged_catalog = GameDataCatalog.load_ranged_weapon_map()
+	zs.combat.ranged_catalog = GameDataCatalog.load_ranged_weapon_map()
 	var arch: ZombieArchetypeData = _make_common_arch()
 	arch.max_hp = 300.0
 	arch.instant_kill_resistance = 1.0
@@ -1413,13 +1413,13 @@ func _test_zombie_service_mid_projectile_single_step_pierce() -> void:
 			mid_hits.append(pos)
 	EventBus.projectile_mid_hit.connect(hit_cb)
 
-	zs._on_projectile_segment_stepped(88, &"p1", Vector3(0.0, 1.0, -59.0), Vector3(0.0, 1.0, -64.0), 40.0, &"crossbow", 2)
+	zs.combat.on_projectile_segment_stepped(88, &"p1", Vector3(0.0, 1.0, -59.0), Vector3(0.0, 1.0, -64.0), 40.0, &"crossbow", 2)
 	assert_eq(mid_hits.size(), 2, "remaining_hits=2 pierces two MID zombies in a single projectile step")
 	assert_true(z_m1.hp < z_m1.max_hp, "single-step pierce damages first MID zombie zm_sp1")
 	assert_true(z_m2.hp < z_m2.max_hp, "single-step pierce damages second MID zombie zm_sp2")
 	assert_near(z_m3.hp, z_m3.max_hp, 0.01, "single-step pierce stops after exhausting remaining_hits=2")
 
-	zs._on_projectile_segment_stepped(88, &"p1", Vector3(0.0, 1.0, -59.0), Vector3(0.0, 1.0, -64.0), 40.0, &"crossbow", 1)
+	zs.combat.on_projectile_segment_stepped(88, &"p1", Vector3(0.0, 1.0, -59.0), Vector3(0.0, 1.0, -64.0), 40.0, &"crossbow", 1)
 	assert_eq(mid_hits.size(), 3, "subsequent step skips already pierced MID zombies and hits zm_sp3")
 	assert_true(z_m3.hp < z_m3.max_hp, "subsequent step damages third MID zombie zm_sp3")
 

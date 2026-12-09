@@ -732,7 +732,7 @@ func _test_controller_concurrency_reset_and_atomic_chest_edge_cases() -> void:
 	var dem_while_rep: Dictionary = build_ctrl.try_repair_or_demolish(true, true)
 	assert_false(bool(dem_while_rep.get("ok", true)) or bool(dem_while_rep.get("holding", false)), "blocks demolish hold while repair channel is active")
 	assert_true(bool(base_svc.get_channel_snapshot(cid)["active"]), "repair channel stays active after blocked demolish")
-	assert_false(build_ctrl._demolish_hold_active, "demolish hold stays inactive while repairing")
+	assert_false(build_ctrl.demolish_hold.active, "demolish hold stays inactive while repairing")
 	base_svc.cancel_repair_channel(cid, "test")
 
 	# 2) Demolición concurrente sobre otra estructura + refresh_aim sin cámara limpia preview
@@ -746,7 +746,7 @@ func _test_controller_concurrency_reset_and_atomic_chest_edge_cases() -> void:
 	build_ctrl._last_aim_result["target_structure_id"] = w1_id
 	var dem_other: Dictionary = build_ctrl.try_repair_or_demolish(false, true)
 	assert_false(bool(dem_other.get("ok", true)), "blocks starting another demolish hold on w1 while holding w2")
-	assert_eq(build_ctrl._demolish_hold_sid, w2_id, "keeps original demolish hold target w2 intact")
+	assert_eq(build_ctrl.demolish_hold.structure_id, w2_id, "keeps original demolish hold target w2 intact")
 	build_ctrl.step_demolish_hold(0.1, false)
 
 	var prev_cam: Camera3D = build_ctrl.get_viewport().get_camera_3d() if build_ctrl.get_viewport() != null else null
@@ -768,7 +768,7 @@ func _test_controller_concurrency_reset_and_atomic_chest_edge_cases() -> void:
 	build_ctrl.select_slot(8)
 	reject_place["value"] = true
 	player.global_position = Vector3.ZERO
-	build_ctrl._last_aim_result = BaseBuildController.evaluate_aim_hit(
+	build_ctrl._last_aim_result = BaseBuildAimLogic.evaluate_aim_hit(
 		true, Vector3(8.0, 0.0, -6.0), Vector3.UP, null,
 		Vector3(8.0, 2.0, -3.0), Vector3(0.0, -0.5, -1.0).normalized(),
 		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, true
@@ -779,7 +779,7 @@ func _test_controller_concurrency_reset_and_atomic_chest_edge_cases() -> void:
 	assert_true(base_svc.debris_nodes.has(prev_debris_id), "failed chest commit restores debris 3D node in slot")
 
 	reject_place["value"] = false
-	build_ctrl._last_aim_result = BaseBuildController.evaluate_aim_hit(
+	build_ctrl._last_aim_result = BaseBuildAimLogic.evaluate_aim_hit(
 		true, Vector3(8.0, 0.0, -6.0), Vector3.UP, null,
 		Vector3(8.0, 2.0, -3.0), Vector3(0.0, -0.5, -1.0).normalized(),
 		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, true
@@ -805,7 +805,7 @@ func _test_controller_concurrency_reset_and_atomic_chest_edge_cases() -> void:
 					var filler := ItemInstanceLogic.new(comm.id_gen.next_id(&"fil"), &"med_bandage", 1)
 					inv.backpack.add_item(filler, tmpls, Vector2i(rx, ry))
 
-		var end_pick: Dictionary = build_ctrl.step_demolish_hold(BaseBuildController.DEMOLISH_HOLD_DURATION + 0.05, true)
+		var end_pick: Dictionary = build_ctrl.step_demolish_hold(BaseDemolishHoldLogic.DURATION + 0.05, true)
 		assert_true(bool(end_pick.get("completed", false)), "hold timer completes after full duration")
 		var end_res: Dictionary = end_pick.get("result", {}) as Dictionary
 		assert_false(bool(end_res.get("ok", true)), "re-validation rejects chest pickup if backpack became full during hold")

@@ -11,8 +11,8 @@ const BASE_CAM_POS: Vector3 = Vector3(-0.32, 1.34, 4.45)
 const BASE_CAM_TARGET: Vector3 = Vector3(0.56, 1.06, -1.35)
 
 const SURVIVOR_MODEL_PATH: String = "res://assets/models_v3/characters/man_rigged.glb"
-const ZOMBIE_MODEL_A_PATH: String = "res://assets/models_v3/zombies/simple_zombie_male_a_rigged.glb"
-const ZOMBIE_MODEL_B_PATH: String = "res://assets/models_v3/zombies/simple_zombie_runner_rigged.glb"
+const ZOMBIE_MODEL_A_PATH: String = "res://assets/models_v3/zombies/mutant_derm_ghoul.glb"
+const ZOMBIE_MODEL_B_PATH: String = "res://assets/models_v3/zombies/mutant_v2_host.glb"
 
 var _viewport_container: SubViewportContainer
 var _viewport: SubViewport
@@ -371,6 +371,8 @@ func _spawn_fog_zombie_silhouette(model_path: String, pos: Vector3, yaw: float, 
 		ap.play(&"scary_zombie/zombie_idle")
 		if seek_sec > 0.0:
 			ap.seek(seek_sec, true)
+		ap.advance(0.0)
+		rig.model.position.y = -SkinnedBounds.lowest_y(rig.model) * rig.model.scale.y
 
 
 func _build_ground_mist_layers() -> void:

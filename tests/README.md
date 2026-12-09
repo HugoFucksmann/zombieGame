@@ -19,6 +19,7 @@ Cobertura en `tests/unit/`:
 - `test_world_cycle.gd`
 - `test_world_chunks.gd`
 - `test_services_integration.gd`
+- `test_base.gd`, `test_base_bloque_c.gd` y `test_base_nav_and_pressure.gd` (construcción, cofre desplegable, navegación y presión sobre barreras)
 
 ## Verificación con física real
 

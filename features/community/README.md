@@ -14,8 +14,8 @@ Gestión de la comunidad (hasta 8 miembros), expediciones con acompañantes, rel
 ## Capas
 
 - `logic/`: `CommunityRosterLogic`, `CommunitySupplyLogic`, `CommunitySaveLogic`, `CharacterInventoryLogic`, `InventoryArmorLogic`, `InventoryWeaponsLogic`, `InventorySerializationLogic`, `GridInventoryLogic`, `BaseStashLogic`, `ItemInstanceLogic`, `CompanionStateMachine`, `CompanionTacticsLogic`, `CompanionSteeringLogic`.
-- `components/`: `CompanionSquadController`, `CompanionObstacleSensor`, `CompanionCombatExecutor`.
-- `nodes/`: `CommunityService` (`export_state`/`import_state`, `base_zone_changed`), `CompanionFollower3D`, `BaseStashChest3D` (objeto físico interactuable `[E]` con luz de campamento portátil).
+- `components/`: `CompanionSquadController`, `CompanionObstacleSensor`, `CompanionCombatExecutor`, `CommunityStashChestHandler` (reglas del Cofre Base: portador, recoger/colocar y traspaso al morir) y `CommunitySupplyBridge` (botín, consumo de materiales y medicinas; escucha `loot_pickup_requested`, `supply_consume_requested` y `medkit_use_requested`).
+- `nodes/`: `CommunityService` (fachada: `export_state`/`import_state`, `base_zone_changed`; delega en los componentes anteriores), `CompanionFollower3D`, `BaseStashChest3D` (objeto físico interactuable `[E]` con luz de campamento portátil).
 - `ui/`: `CharacterCreatorPanel`, `CampfireDiorama3D`, `InventoryOverlayPanel` (ventana flotante transparente y compacta en vivo `[I]` / `[E]`, cierre por clic exterior y `Shift+Clic` entre mochila y baúl), `InventoryQuickBar` (acciones rápidas, equipamiento y desequipado), `CommunityPanel` (mando `[C]` en zona segura), `CommunityRosterTab`, `InventoryGridView`, `InventoryItemVisuals`, `PaperDollPreview`, `EquipDropSlot`.
 
 ## Eventos (`EventBus`)

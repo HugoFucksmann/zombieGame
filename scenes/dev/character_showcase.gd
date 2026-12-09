@@ -24,6 +24,7 @@ const BASE_MODELS: Array[Dictionary] = [
 	{"label": "Mutado Acechador", "path": "res://assets/models_v3/zombies/mutant_derm_crawler.glb", "lib": "scary_zombie"},
 	{"label": "Mutado Necrófago", "path": "res://assets/models_v3/zombies/mutant_derm_ghoul.glb", "lib": "scary_zombie"},
 	{"label": "Mutado Sonriente", "path": "res://assets/models_v3/zombies/mutant_derm_grinner.glb", "lib": "scary_zombie"},
+	{"label": "Mutado Largo Purulento", "path": "res://assets/models_v3/zombies/mutant_long_boil.glb", "lib": "scary_zombie"},
 ]
 
 const LIB_NAMES: Array[String] = [
@@ -362,7 +363,6 @@ func _spawn_all_models() -> void:
 		holder.add_child(inst)
 		_fix_vertex_color_materials(inst)
 		var top_y: float = _ground_snap(inst)
-		var rest_low: float = _lowest_bone_y(inst)
 
 		var ap := AnimationPlayer.new()
 		inst.add_child(ap)
@@ -384,7 +384,6 @@ func _spawn_all_models() -> void:
 			"label_3d": lbl3d,
 			"pos": holder.position,
 			"inst": inst,
-			"rest_low": rest_low,
 			"snap_y": inst.position.y,
 			"lib_name": str(spec["lib"]),
 		}
@@ -394,15 +393,10 @@ func _spawn_all_models() -> void:
 
 ## Apoya el punto más bajo de la malla (pose de reposo) en y=0 y devuelve la altura del punto más alto.
 func _lowest_bone_y(inst: Node3D) -> float:
-	var lo: float = INF
-	for n: Node in inst.find_children("*", "Skeleton3D", true, false):
-		var sk := n as Skeleton3D
-		for b: int in sk.get_bone_count():
-			lo = minf(lo, (sk.global_transform * sk.get_bone_global_pose(b)).origin.y)
-	return lo
+	return SkinnedBounds.lowest_y(inst)
 
 
-## La animación (p. ej. idle) baja la cadera y hunde al personaje: se compensa con la diferencia de pies respecto al reposo.
+## Apoya en y=0 la malla ya deformada (la pose del esqueleto la desplaza respecto al AABB de reposo).
 func _ground_pose(entry: Dictionary) -> void:
 	var inst := entry["inst"] as Node3D
 	var ap := entry["ap"] as AnimationPlayer
@@ -412,7 +406,7 @@ func _ground_pose(entry: Dictionary) -> void:
 	inst.position.y = snap_y
 	ap.advance(0.0)
 	var posed: float = _lowest_bone_y(inst)
-	inst.position.y = snap_y + (float(entry["rest_low"]) - posed)
+	inst.position.y = snap_y - posed
 
 
 func _ground_snap(inst: Node3D) -> float:

@@ -5,7 +5,7 @@ extends RefCounted
 ## Lógica pura (sin I/O ni nodos): encapsula metadatos y validación estricta de versión.
 
 const FORMAT_ID: String = "deadline_sanctuary_save"
-const SCHEMA_VERSION: int = 2
+const SCHEMA_VERSION: int = 3
 
 
 static func create_envelope(

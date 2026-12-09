@@ -33,15 +33,6 @@ const SLOT_ACTIONS: Array[StringName] = [
 	InputActions.WEAPON_SLOT_8,
 	InputActions.WEAPON_SLOT_9,
 ]
-const MAX_AIM_DISTANCE: float = 12.0
-const MIN_AIM_DISTANCE: float = 1.2
-const DEMOLISH_HOLD_DURATION: float = 1.0
-const CHEST_INSPECT_HALF_X: float = 0.68
-const CHEST_INSPECT_HALF_Z: float = 0.44
-const CHEST_INSPECT_BOX_SIZE: Vector3 = Vector3(1.38, 0.80, 0.90)
-const CHEST_GROUND_NORMAL_MIN_Y: float = 0.88
-const CHEST_GROUND_HEIGHT_TOL_M: float = 0.18
-const CHEST_SURFACE_HEIGHT_TOL_M: float = 0.25
 
 var active: bool = false
 var selected_index: int = 0
@@ -64,9 +55,7 @@ var _cached_alloy: int = 0
 var _last_aim_result: Dictionary = {}
 var _last_snapshot_sig: String = ""
 var _bound_events: Array[Array] = []
-var _demolish_hold_active: bool = false
-var _demolish_hold_sid: StringName = &""
-var _demolish_hold_elapsed: float = 0.0
+var demolish_hold: BaseDemolishHoldLogic = BaseDemolishHoldLogic.new()
 
 
 func _ready() -> void:
@@ -195,7 +184,7 @@ func _physics_process(delta: float) -> void:
 			_base_service.ghost_preview.update_preview(false, null, _base_service.grid.config, Vector3.ZERO, 0, false)
 		return
 	refresh_aim()
-	if _demolish_hold_active:
+	if demolish_hold.active:
 		step_demolish_hold(delta, Input.is_action_pressed(InputActions.BUILD_DEMOLISH))
 
 
@@ -219,7 +208,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		try_repair_or_demolish(force_demolish, true)
 		_mark_input_handled()
 		return
-	if event.is_action_released(InputActions.BUILD_DEMOLISH) and _demolish_hold_active:
+	if event.is_action_released(InputActions.BUILD_DEMOLISH) and demolish_hold.active:
 		_cancel_demolish_hold()
 		_mark_input_handled()
 		return
@@ -253,14 +242,14 @@ func refresh_aim() -> Dictionary:
 	if space_state_ref != null:
 		var query := PhysicsRayQueryParameters3D.create(
 			ray_origin,
-			ray_origin + ray_dir * MAX_AIM_DISTANCE,
+			ray_origin + ray_dir * BaseBuildAimLogic.MAX_AIM_DISTANCE,
 			EntityTags.MASK_ACTOR_MOVE_ENV
 		)
 		query.collide_with_areas = true
 		var res: Dictionary = space_state_ref.intersect_ray(query)
 		if not res.is_empty():
 			var raw_pos: Vector3 = res["position"] as Vector3
-			if ray_origin.distance_to(raw_pos) >= MIN_AIM_DISTANCE:
+			if ray_origin.distance_to(raw_pos) >= BaseBuildAimLogic.MIN_AIM_DISTANCE:
 				has_hit = true
 				hit_pos = raw_pos
 				hit_normal = res.get("normal", Vector3.UP) as Vector3
@@ -272,7 +261,7 @@ func refresh_aim() -> Dictionary:
 	var actor_positions: Array[Vector3] = _collect_blocking_actor_positions(selected_id)
 	var hint_rot: int = rot_steps if manual_rot_locked else -1
 
-	_last_aim_result = evaluate_aim_hit(
+	_last_aim_result = BaseBuildAimLogic.evaluate_aim_hit(
 		has_hit,
 		hit_pos,
 		hit_normal,
@@ -284,7 +273,7 @@ func refresh_aim() -> Dictionary:
 		actor_positions,
 		get_available_scrap(),
 		unlocked_blueprints,
-		MAX_AIM_DISTANCE,
+		BaseBuildAimLogic.MAX_AIM_DISTANCE,
 		hint_rot,
 		get_available_alloy(),
 		manual_rot_locked,
@@ -297,7 +286,7 @@ func refresh_aim() -> Dictionary:
 		and space_state_ref != null
 	):
 		if bool(_last_aim_result.get("can_build", false)):
-			var area_chk: Dictionary = inspect_placement_area(
+			var area_chk: Dictionary = BaseChestPlacementInspector.inspect_placement_area(
 				space_state_ref,
 				_last_aim_result["world_pos"] as Vector3,
 				int(_last_aim_result.get("rot_steps", rot_steps)),
@@ -319,224 +308,6 @@ func refresh_aim() -> Dictionary:
 	_emit_state_snapshot(false)
 	return _last_aim_result
 
-
-static func evaluate_aim_hit(
-	p_has_hit: bool,
-	p_hit_pos: Vector3,
-	p_hit_normal: Vector3,
-	p_collider: Object,
-	ray_origin: Vector3,
-	ray_dir: Vector3,
-	grid: BaseGridLogic,
-	piece_id: StringName,
-	actor_positions: Array[Vector3] = [],
-	available_scrap: int = 0,
-	p_unlocked_blueprints: Array = [],
-	max_distance: float = MAX_AIM_DISTANCE,
-	rot_steps_hint: int = -1,
-	available_alloy: int = 0,
-	lock_rotation: bool = false,
-	p_has_required_item: bool = true
-) -> Dictionary:
-	if grid == null:
-		return {"has_target": false}
-
-	var has_hit: bool = p_has_hit
-	var hit_pos: Vector3 = p_hit_pos
-	var hit_normal: Vector3 = p_hit_normal
-	var collider: Object = p_collider
-
-	if not has_hit and ray_dir.y < -0.02:
-		var t: float = (grid.base_center.y - ray_origin.y) / ray_dir.y
-		if t >= MIN_AIM_DISTANCE and t <= max_distance:
-			has_hit = true
-			hit_pos = ray_origin + ray_dir * t
-			hit_normal = Vector3.UP
-			collider = null
-
-	if not has_hit:
-		return {
-			"has_target": false,
-			"can_build": false,
-			"reason": "Apunta al suelo o a una estructura dentro de la base",
-			"cell": Vector2i.ZERO,
-			"level": 0,
-			"rot_steps": maxi(0, rot_steps_hint),
-			"world_pos": Vector3.ZERO,
-			"target_structure_id": &"",
-			"target_record": {},
-			"target_debris_id": &"",
-			"target_debris_record": {},
-		}
-
-	var target_sid: StringName = _resolve_target_structure_id(collider, hit_pos, grid)
-	var target_rec: Dictionary = grid.get_structure(target_sid) if target_sid != &"" else {}
-	var target_deb_id: StringName = &""
-	var target_deb_rec: Dictionary = {}
-	if target_sid == &"":
-		var probe_lvl: int = BasePlacementRulesLogic.world_y_to_level(hit_pos.y + 0.05, grid.base_center, grid.config)
-		target_deb_rec = grid.find_nearest_debris(hit_pos, probe_lvl, 1.15)
-		target_deb_id = target_deb_rec.get("id", &"") as StringName
-
-	var piece: BasePieceData = grid.get_piece(piece_id)
-	var is_edge: bool = piece != null and piece.is_edge_piece()
-	var cell: Vector2i
-	var level: int
-	var eff_rot: int
-	var world_pos: Vector3
-
-	if is_edge:
-		var push_dist: float = (
-			grid.config.cell_size_m * 0.5
-			if (absf(hit_normal.y) < 0.5 and target_sid != &"" and int(target_rec.get("edge_axis", -1)) >= 0)
-			else 0.12
-		)
-		var eff_rot_hint: int = rot_steps_hint
-		if eff_rot_hint < 0 and absf(hit_normal.y) >= 0.5 and target_sid != &"" and int(target_rec.get("edge_axis", -1)) >= 0:
-			eff_rot_hint = int(target_rec.get("rot_steps", -1))
-		var place_point: Vector3 = hit_pos + hit_normal * push_dist
-		var edge_snap: Dictionary = BasePlacementRulesLogic.snap_aim_point_to_edge(
-			place_point, grid.base_center, grid.config, eff_rot_hint, -1, lock_rotation
-		)
-		cell = edge_snap["cell"] as Vector2i
-		level = int(edge_snap["level"])
-		eff_rot = int(edge_snap["rot_steps"])
-		world_pos = edge_snap["world_pos"] as Vector3
-	else:
-		var place_point: Vector3 = hit_pos + hit_normal * 0.12
-		var cell_snap: Dictionary = BasePlacementRulesLogic.snap_aim_point_to_cell(
-			place_point, grid.base_center, grid.config
-		)
-		cell = cell_snap["cell"] as Vector2i
-		level = int(cell_snap["level"])
-		eff_rot = BasePlacementRulesLogic.normalize_rot_steps(maxi(0, rot_steps_hint))
-		world_pos = cell_snap["world_pos"] as Vector3
-
-	var check: Dictionary = grid.can_place(piece_id, cell, level, p_unlocked_blueprints, eff_rot)
-	var can_build: bool = bool(check["ok"])
-	var reason: String = str(check["reason"])
-	var surface_valid: bool = true
-	var surface_reason: String = ""
-	if piece != null and piece.is_chest:
-		if hit_normal.y < 0.85:
-			surface_valid = false
-			surface_reason = "Apunta al suelo plano para colocar el cofre"
-		elif absf(hit_pos.y - world_pos.y) > CHEST_SURFACE_HEIGHT_TOL_M:
-			surface_valid = false
-			surface_reason = "Superficie elevada o bloqueada para el cofre"
-
-	if can_build and piece != null and piece.requires_inventory_item_id != &"" and not p_has_required_item:
-		can_build = false
-		reason = "Necesitás llevar %s en la mochila" % piece.display_name
-	if can_build and not surface_valid:
-		can_build = false
-		reason = surface_reason
-	if can_build and BasePlacementRulesLogic.would_overlap_actor(cell, level, piece, actor_positions, grid.base_center, grid.config, 0.45, eff_rot):
-		can_build = false
-		reason = "Bloqueado por un personaje o zombi"
-	if can_build and piece != null and piece.scrap_cost > 0 and available_scrap < piece.scrap_cost:
-		can_build = false
-		reason = "Chatarra insuficiente (%d/%d)" % [available_scrap, piece.scrap_cost]
-	if can_build and piece != null and piece.advanced_cost > 0 and available_alloy < piece.advanced_cost:
-		can_build = false
-		reason = "Aleación insuficiente (%d/%d)" % [available_alloy, piece.advanced_cost]
-
-	return {
-		"has_target": true,
-		"can_build": can_build,
-		"area_valid": surface_valid,
-		"area_inspected": false,
-		"reason": reason,
-		"cell": cell,
-		"level": level,
-		"rot_steps": eff_rot,
-		"world_pos": world_pos,
-		"target_structure_id": target_sid,
-		"target_record": target_rec,
-		"target_debris_id": target_deb_id,
-		"target_debris_record": target_deb_rec,
-	}
-
-
-static func inspect_placement_area(
-	space_state: PhysicsDirectSpaceState3D,
-	world_pos: Vector3,
-	p_rot_steps: int,
-	piece: BasePieceData,
-	_grid: BaseGridLogic,
-	exclude_rids: Array[RID] = []
-) -> Dictionary:
-	if space_state == null or piece == null or not piece.is_chest:
-		return {"ok": true, "reason": ""}
-
-	var yaw: float = BasePlacementRulesLogic.rot_steps_to_yaw(p_rot_steps)
-	var basis_rot := Basis(Vector3.UP, yaw)
-	var sample_offsets: Array[Vector3] = [
-		Vector3.ZERO,
-		Vector3(-CHEST_INSPECT_HALF_X, 0.0, -CHEST_INSPECT_HALF_Z),
-		Vector3(CHEST_INSPECT_HALF_X, 0.0, -CHEST_INSPECT_HALF_Z),
-		Vector3(-CHEST_INSPECT_HALF_X, 0.0, CHEST_INSPECT_HALF_Z),
-		Vector3(CHEST_INSPECT_HALF_X, 0.0, CHEST_INSPECT_HALF_Z),
-	]
-	var floor_rids: Array[RID] = exclude_rids.duplicate()
-	for offset: Vector3 in sample_offsets:
-		var wp: Vector3 = world_pos + basis_rot * offset
-		var ray_q := PhysicsRayQueryParameters3D.create(
-			wp + Vector3(0.0, 0.65, 0.0),
-			wp + Vector3(0.0, -0.45, 0.0),
-			EntityTags.MASK_ACTOR_MOVE_ENV
-		)
-		ray_q.exclude = exclude_rids
-		var g_res: Dictionary = space_state.intersect_ray(ray_q)
-		if g_res.is_empty():
-			return {"ok": false, "reason": "El terreno no tiene soporte para el cofre"}
-		var g_pos: Vector3 = g_res.get("position", Vector3.ZERO) as Vector3
-		var g_norm: Vector3 = g_res.get("normal", Vector3.UP) as Vector3
-		if g_norm.y < CHEST_GROUND_NORMAL_MIN_Y or absf(g_pos.y - world_pos.y) > CHEST_GROUND_HEIGHT_TOL_M:
-			return {"ok": false, "reason": "El terreno no es plano o está obstruido"}
-		var g_rid_var: Variant = g_res.get("rid", RID())
-		if g_rid_var is RID:
-			var g_rid: RID = g_rid_var as RID
-			if g_rid.is_valid() and not floor_rids.has(g_rid):
-				floor_rids.append(g_rid)
-
-	var box := BoxShape3D.new()
-	box.size = CHEST_INSPECT_BOX_SIZE
-	var shape_q := PhysicsShapeQueryParameters3D.new()
-	shape_q.shape = box
-	shape_q.transform = Transform3D(basis_rot, world_pos + Vector3(0.0, 0.52, 0.0))
-	shape_q.collision_mask = EntityTags.MASK_ACTOR_MOVE_ENV
-	shape_q.collide_with_areas = false
-	shape_q.exclude = floor_rids
-	var hits: Array[Dictionary] = space_state.intersect_shape(shape_q, 4)
-	if not hits.is_empty():
-		return {"ok": false, "reason": "Zona obstruida para colocar el cofre"}
-	return {"ok": true, "reason": ""}
-
-
-static func _resolve_target_structure_id(collider: Object, hit_pos: Vector3, grid: BaseGridLogic) -> StringName:
-	if collider is Node:
-		var col_node := collider as Node
-		if col_node.has_meta(EntityTags.META_ENTITY_ID):
-			var meta_id := col_node.get_meta(EntityTags.META_ENTITY_ID, &"") as StringName
-			if meta_id != &"" and grid.structures.has(meta_id):
-				return meta_id
-		if col_node.has_meta(EntityTags.META_STRUCTURE_REF):
-			var ref_id := col_node.get_meta(EntityTags.META_STRUCTURE_REF, &"") as StringName
-			if ref_id != &"" and grid.structures.has(ref_id):
-				return ref_id
-
-	var probe_snap: Dictionary = BasePlacementRulesLogic.snap_aim_point_to_cell(
-		hit_pos + Vector3(0.0, 0.05, 0.0), grid.base_center, grid.config
-	)
-	var probe_lvl: int = int(probe_snap["level"])
-	var probe_rec: Dictionary = grid.get_structure_at(probe_snap["cell"] as Vector2i, probe_lvl)
-	if not probe_rec.is_empty():
-		return probe_rec.get("id", &"") as StringName
-	var edge_rec: Dictionary = grid.find_nearest_edge_structure(hit_pos, probe_lvl, 0.45)
-	if not edge_rec.is_empty():
-		return edge_rec.get("id", &"") as StringName
-	return &""
 
 
 func try_place_current() -> Dictionary:
@@ -577,7 +348,7 @@ func try_place_current() -> Dictionary:
 				var space_state_ref: PhysicsDirectSpaceState3D = world_3d.direct_space_state if world_3d != null else null
 				if space_state_ref != null:
 					var world_target: Vector3 = _last_aim_result.get("world_pos", _base_service.grid.cell_to_world(cell, level)) as Vector3
-					var live_area: Dictionary = inspect_placement_area(
+					var live_area: Dictionary = BaseChestPlacementInspector.inspect_placement_area(
 						space_state_ref,
 						world_target,
 						eff_rot,
@@ -649,7 +420,7 @@ func try_repair_or_demolish(force_demolish: bool = false, channeled: bool = fals
 	var did: StringName = _last_aim_result.get("target_debris_id", &"") as StringName
 
 	if sid == &"" or not _base_service.grid.structures.has(sid):
-		if _demolish_hold_active:
+		if demolish_hold.active:
 			var dem_busy_msg: String = "Demolición en curso"
 			action_feedback.emit(dem_busy_msg, true)
 			return {"ok": false, "reason": dem_busy_msg}
@@ -677,7 +448,7 @@ func try_repair_or_demolish(force_demolish: bool = false, channeled: bool = fals
 	var repair_costs: Dictionary = _base_service.grid.compute_repair_costs(sid)
 	var need_rep: bool = int(repair_costs["scrap"]) > 0 or int(repair_costs["alloy"]) > 0
 	if need_rep and not force_demolish:
-		if _demolish_hold_active:
+		if demolish_hold.active:
 			var dem_busy_msg: String = "Demolición en curso"
 			action_feedback.emit(dem_busy_msg, true)
 			return {"ok": false, "reason": dem_busy_msg}
@@ -699,7 +470,7 @@ func try_repair_or_demolish(force_demolish: bool = false, channeled: bool = fals
 		refresh_aim()
 		return rep_res
 
-	if _demolish_hold_active and (not channeled or sid != _demolish_hold_sid):
+	if demolish_hold.active and (not channeled or sid != demolish_hold.structure_id):
 		var dem_busy_msg: String = "Demolición en curso"
 		action_feedback.emit(dem_busy_msg, true)
 		return {"ok": false, "reason": dem_busy_msg}
@@ -719,18 +490,17 @@ func try_repair_or_demolish(force_demolish: bool = false, channeled: bool = fals
 
 
 func step_demolish_hold(delta: float, is_held: bool) -> Dictionary:
-	if not _demolish_hold_active:
+	if not demolish_hold.active:
 		return {"active": false, "completed": false, "cancelled": false}
-	if not active or _base_service == null or not _base_service.grid.structures.has(_demolish_hold_sid):
+	if not active or _base_service == null or not _base_service.grid.structures.has(demolish_hold.structure_id):
 		_cancel_demolish_hold()
 		return {"active": false, "completed": false, "cancelled": true}
 	var aimed_sid: StringName = _last_aim_result.get("target_structure_id", &"") as StringName
-	if aimed_sid != _demolish_hold_sid or not is_held:
+	if aimed_sid != demolish_hold.structure_id or not is_held:
 		_cancel_demolish_hold()
 		return {"active": false, "completed": false, "cancelled": true}
-	_demolish_hold_elapsed += maxf(0.0, delta)
-	if _demolish_hold_elapsed >= DEMOLISH_HOLD_DURATION:
-		var target_sid: StringName = _demolish_hold_sid
+	if demolish_hold.advance(delta):
+		var target_sid: StringName = demolish_hold.structure_id
 		_reset_demolish_hold_state()
 		var dem_res: Dictionary = _execute_demolish(target_sid)
 		return {"active": false, "completed": true, "cancelled": false, "result": dem_res}
@@ -739,7 +509,7 @@ func step_demolish_hold(delta: float, is_held: bool) -> Dictionary:
 		"active": true,
 		"completed": false,
 		"cancelled": false,
-		"progress": clampf(_demolish_hold_elapsed / DEMOLISH_HOLD_DURATION, 0.0, 1.0),
+		"progress": demolish_hold.progress(),
 	}
 
 
@@ -825,43 +595,33 @@ func _get_channel_snapshot() -> Dictionary:
 
 
 func _get_demolish_hold_snapshot() -> Dictionary:
-	if not _demolish_hold_active:
-		return {"active": false, "structure_id": &"", "progress": 0.0}
-	return {
-		"active": true,
-		"structure_id": _demolish_hold_sid,
-		"progress": clampf(_demolish_hold_elapsed / DEMOLISH_HOLD_DURATION, 0.0, 1.0),
-	}
+	return demolish_hold.snapshot()
 
 
 func _is_action_channel_busy() -> bool:
-	if _demolish_hold_active:
+	if demolish_hold.active:
 		return true
 	var ch: Dictionary = _get_channel_snapshot()
 	return bool(ch.get("active", false))
 
 
 func _start_demolish_hold(sid: StringName) -> Dictionary:
-	if _demolish_hold_active and _demolish_hold_sid == sid:
-		return {"ok": true, "holding": true, "duration": DEMOLISH_HOLD_DURATION}
-	_demolish_hold_active = true
-	_demolish_hold_sid = sid
-	_demolish_hold_elapsed = 0.0
+	if demolish_hold.active and demolish_hold.structure_id == sid:
+		return {"ok": true, "holding": true, "duration": BaseDemolishHoldLogic.DURATION}
+	demolish_hold.start(sid)
 	_emit_state_snapshot(true)
-	return {"ok": true, "holding": true, "duration": DEMOLISH_HOLD_DURATION}
+	return {"ok": true, "holding": true, "duration": BaseDemolishHoldLogic.DURATION}
 
 
 func _cancel_demolish_hold() -> void:
-	if not _demolish_hold_active:
+	if not demolish_hold.active:
 		return
 	_reset_demolish_hold_state()
 	_emit_state_snapshot(true)
 
 
 func _reset_demolish_hold_state() -> void:
-	_demolish_hold_active = false
-	_demolish_hold_sid = &""
-	_demolish_hold_elapsed = 0.0
+	demolish_hold.reset()
 
 
 func _execute_demolish(sid: StringName) -> Dictionary:

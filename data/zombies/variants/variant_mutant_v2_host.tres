@@ -4,11 +4,10 @@
 
 [resource]
 script = ExtResource("1_zv")
-variant_id = &"tank_armored"
-skin_color = Color(0.42, 0.34, 0.32, 1.0)
-torso_color = Color(0.26, 0.20, 0.22, 1.0)
-pants_color = Color(0.16, 0.15, 0.17, 1.0)
+variant_id = &"mutant_v2_host"
+skin_color = Color(0.55, 0.47, 0.42, 1.0)
+torso_color = Color(0.55, 0.47, 0.42, 1.0)
+pants_color = Color(0.20, 0.18, 0.18, 1.0)
 scale_width = 1.0
 scale_height = 1.0
-accessory = 4
-model_path = "res://assets/models_v3/zombies/simple_zombie_tank_rigged.glb"
+model_path = "res://assets/models_v3/zombies/mutant_v2_host.glb"

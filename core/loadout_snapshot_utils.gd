@@ -18,7 +18,7 @@ static func extract_ranged_slot_indices(loadout: Dictionary, slot_count: int) ->
 
 
 static func resolve_total_medicines(loadout: Dictionary, fallback: int = 0) -> int:
-	return int(loadout.get("total_medicines", loadout.get("medkits", fallback)))
+	return int(loadout.get("total_medicines", fallback))
 
 
 static func resolve_reserve_map(loadout: Dictionary) -> Dictionary:

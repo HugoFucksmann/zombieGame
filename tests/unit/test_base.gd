@@ -783,7 +783,7 @@ func _test_build_controller_aim_combat_suppression_and_hud() -> void:
 		var wall_node: BaseStructure3D = base_svc.structures_3d[wall_id] as BaseStructure3D
 		var wall_body: StaticBody3D = wall_node.get_node("WallBody") as StaticBody3D
 
-		top_aim = BaseBuildController.evaluate_aim_hit(
+		top_aim = BaseBuildAimLogic.evaluate_aim_hit(
 			true, Vector3(0.0, 2.0, -5.0), Vector3.UP, wall_body,
 			Vector3(0.0, 4.0, -1.0), Vector3(0.0, -0.5, -1.0).normalized(),
 			base_svc.grid, &"base_wall", [], 194, []
@@ -802,7 +802,7 @@ func _test_build_controller_aim_combat_suppression_and_hud() -> void:
 		base_svc.toggle_door(door_id)
 		var door_node: BaseStructure3D = base_svc.structures_3d[door_id] as BaseStructure3D
 		var door_frame: StaticBody3D = door_node.get_node("DoorFrameBody") as StaticBody3D
-		var frame_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
+		var frame_aim: Dictionary = BaseBuildAimLogic.evaluate_aim_hit(
 			true, Vector3(3.2, 1.0, -5.0), Vector3.FORWARD, door_frame,
 			Vector3(3.2, 1.5, -1.0), Vector3.FORWARD,
 			base_svc.grid, &"base_wall", [], 187, []
@@ -815,7 +815,7 @@ func _test_build_controller_aim_combat_suppression_and_hud() -> void:
 	assert_true(spike_ok, "places cell base_spikes at (1, -2)")
 	if spike_ok:
 		var spike_id: StringName = (spike_res["record"] as Dictionary)["id"] as StringName
-		var spike_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
+		var spike_aim: Dictionary = BaseBuildAimLogic.evaluate_aim_hit(
 			true, Vector3(2.0, 0.0, -4.0), Vector3.UP, null,
 			Vector3(2.0, 2.0, -2.0), Vector3(0.0, -0.5, -1.0).normalized(),
 			base_svc.grid, &"base_wall", [], 182, []
@@ -833,7 +833,7 @@ func _test_build_controller_aim_combat_suppression_and_hud() -> void:
 		var fire_pick: Area3D = fire_node.get_node_or_null("FireTrapPickArea") as Area3D
 		assert_true(fire_pick != null and fire_pick.collision_layer == EntityTags.LAYER_BALLISTIC_TRANSPARENT, "fire trap spawns FireTrapPickArea on ballistic-transparent layer")
 		assert_eq(fire_pick.get_meta(EntityTags.META_STRUCTURE_REF, &""), fire_id, "FireTrapPickArea exposes META_STRUCTURE_REF")
-		var fire_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
+		var fire_aim: Dictionary = BaseBuildAimLogic.evaluate_aim_hit(
 			true, Vector3(6.0, 0.25, -6.0), Vector3.UP, fire_pick,
 			Vector3(6.0, 2.0, -4.0), Vector3(0.0, -0.5, -1.0).normalized(),
 			base_svc.grid, &"base_wall", [], 170, []
@@ -1063,7 +1063,7 @@ func _test_phase3_interact_targeting_and_blueprint_wiring() -> void:
 	base_svc.grid.pieces[&"test_gated_wall"] = gated_piece
 
 	build_ctrl.set_unlocked_blueprints([])
-	var locked_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
+	var locked_aim: Dictionary = BaseBuildAimLogic.evaluate_aim_hit(
 		true, Vector3(0.0, 0.0, 5.0), Vector3.UP, null,
 		Vector3(0.0, 2.0, 7.0), Vector3(0.0, -0.5, -1.0).normalized(),
 		base_svc.grid, &"test_gated_wall", [], 100, build_ctrl.unlocked_blueprints
@@ -1072,7 +1072,7 @@ func _test_phase3_interact_targeting_and_blueprint_wiring() -> void:
 
 	build_ctrl.set_unlocked_blueprints([&"reinforced_wall"])
 	assert_true(build_ctrl.unlocked_blueprints.has(&"reinforced_wall"), "set_unlocked_blueprints stores unlocked blueprint IDs")
-	var unlocked_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
+	var unlocked_aim: Dictionary = BaseBuildAimLogic.evaluate_aim_hit(
 		true, Vector3(0.0, 0.0, 5.0), Vector3.UP, null,
 		Vector3(0.0, 2.0, 7.0), Vector3(0.0, -0.5, -1.0).normalized(),
 		base_svc.grid, &"test_gated_wall", [], 100, build_ctrl.unlocked_blueprints
@@ -1139,7 +1139,7 @@ func _test_phase_b_movable_base_stash_chest() -> void:
 	assert_eq(build_ctrl.get_selected_piece_id(), &"base_stash_chest", "slot 9 selects base_stash_chest")
 
 	# Sin el cofre en mochila debe rechazar colocación
-	var aim_missing: Dictionary = BaseBuildController.evaluate_aim_hit(
+	var aim_missing: Dictionary = BaseBuildAimLogic.evaluate_aim_hit(
 		true, Vector3(4.0, 0.0, 4.0), Vector3.UP, null,
 		Vector3(4.0, 2.0, 7.0), Vector3(0.0, -0.5, -1.0).normalized(),
 		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, false
@@ -1150,7 +1150,7 @@ func _test_phase_b_movable_base_stash_chest() -> void:
 	assert_true(comm.grant_stash_chest_to_character(cid), "grants base_stash_chest to starting character")
 	player.global_position = Vector3(0.0, 0.05, 8.0)
 	var first_pos := Vector3(4.0, 0.0, 4.0)
-	build_ctrl._last_aim_result = BaseBuildController.evaluate_aim_hit(
+	build_ctrl._last_aim_result = BaseBuildAimLogic.evaluate_aim_hit(
 		true, first_pos, Vector3.UP, null,
 		Vector3(4.0, 2.0, 7.0), Vector3(0.0, -0.5, -1.0).normalized(),
 		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, true
@@ -1203,7 +1203,7 @@ func _test_phase_b_movable_base_stash_chest() -> void:
 		comm.base_stash.grid.remove_item(iid_var as StringName, tmpls)
 	var hold_start: Dictionary = build_ctrl.try_repair_or_demolish(false, true)
 	assert_true(bool(hold_start.get("holding", false)), "starts 1.0s [X] hold once stash is empty and space is free")
-	var step_done: Dictionary = build_ctrl.step_demolish_hold(BaseBuildController.DEMOLISH_HOLD_DURATION + 0.05, true)
+	var step_done: Dictionary = build_ctrl.step_demolish_hold(BaseDemolishHoldLogic.DURATION + 0.05, true)
 	assert_true(bool(step_done.get("completed", false)), "completes chest pickup hold after 1.0s")
 	assert_true(comm.has_stash_chest_in_inventory(cid), "returns base_stash_chest 2x3 item to backpack")
 	assert_false(base_svc.grid.structures.has(chest_sid), "removes chest structure from BaseGridLogic on pickup")
@@ -1214,7 +1214,7 @@ func _test_phase_b_movable_base_stash_chest() -> void:
 
 	# Reubicación en una segunda celda
 	var second_pos := Vector3(-6.0, 0.0, 2.0)
-	build_ctrl._last_aim_result = BaseBuildController.evaluate_aim_hit(
+	build_ctrl._last_aim_result = BaseBuildAimLogic.evaluate_aim_hit(
 		true, second_pos, Vector3.UP, null,
 		Vector3(-6.0, 2.0, 5.0), Vector3(0.0, -0.5, -1.0).normalized(),
 		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, true
@@ -1327,7 +1327,7 @@ func _test_phase_b_hud_ownership_rollback_and_save_roundtrip() -> void:
 	assert_false(bool(card9_comp["has_item"]) or bool(card9_comp["affordable"]), "switching to companion without chest disables slot 9 affordability")
 	assert_eq((build_hud._card_nodes[8]["cost"] as Label).text, "SIN COFRE", "BaseBuildHud renders SIN COFRE when active character lacks chest")
 
-	build_ctrl._last_aim_result = BaseBuildController.evaluate_aim_hit(
+	build_ctrl._last_aim_result = BaseBuildAimLogic.evaluate_aim_hit(
 		true, Vector3(8.0, 0.0, -6.0), Vector3.UP, null,
 		Vector3(8.0, 2.0, -3.0), Vector3(0.0, -0.5, -1.0).normalized(),
 		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, false
@@ -1346,7 +1346,7 @@ func _test_phase_b_hud_ownership_rollback_and_save_roundtrip() -> void:
 
 	fail_commit["force_fail"] = true
 	player.global_position = Vector3(0.0, 0.05, 0.0)
-	build_ctrl._last_aim_result = BaseBuildController.evaluate_aim_hit(
+	build_ctrl._last_aim_result = BaseBuildAimLogic.evaluate_aim_hit(
 		true, Vector3(8.0, 0.0, -6.0), Vector3.UP, null,
 		Vector3(8.0, 2.0, -3.0), Vector3(0.0, -0.5, -1.0).normalized(),
 		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, true
@@ -1367,7 +1367,7 @@ func _test_phase_b_hud_ownership_rollback_and_save_roundtrip() -> void:
 
 	# 4) Colocar cofre -> sin malla duplicada en BaseStructure3D, bloquea celda, activa COLOCADO + colisión + safe_zone_radius
 	build_ctrl.set_enabled(true)
-	build_ctrl._last_aim_result = BaseBuildController.evaluate_aim_hit(
+	build_ctrl._last_aim_result = BaseBuildAimLogic.evaluate_aim_hit(
 		true, Vector3(8.0, 0.0, -6.0), Vector3.UP, null,
 		Vector3(8.0, 2.0, -3.0), Vector3(0.0, -0.5, -1.0).normalized(),
 		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, true
@@ -1426,22 +1426,12 @@ func _test_phase_b_hud_ownership_rollback_and_save_roundtrip() -> void:
 		assert_true(build_hud._status_label.text.contains("Recogiendo..."), "status strip shows Recogiendo... during chest pickup hold")
 		build_ctrl.step_demolish_hold(0.1, false)
 
-		# 6) SaveService roundtrip con cofre colocado y reconciliación de guardado legado sin estructura de cofre
+		# 6) SaveService roundtrip con cofre colocado
 		assert_true(save_svc.save_game("chest_roundtrip"), "saves game with placed chest")
 		assert_true(save_svc.load_game("chest_roundtrip"), "loads game with placed chest")
 		assert_true(comm.base_placed, "loaded placed save restores base_placed = true")
 		assert_eq(base_svc.grid.count_structures_by_piece(&"base_stash_chest"), 1, "loaded placed save preserves chest structure in BaseService")
 		assert_near(zombies.sim.safe_zone_radius, CommunityService.BASE_ZONE_RADIUS, 0.01, "loaded placed save preserves zombie safe_zone_radius")
-
-		# Simular guardado legado: base_placed=true en Vector3.ZERO sin registro base_stash_chest en BaseGridLogic
-		var loaded_chest_ids: Array[StringName] = base_svc.grid.find_structure_ids_by_piece(GameDataCatalog.BASE_STASH_CHEST_ITEM_ID)
-		if not loaded_chest_ids.is_empty():
-			base_svc.demolish_structure(loaded_chest_ids[0], c_lead, false)
-		comm.set_base_zone(true, Vector3.ZERO, false)
-		assert_eq(base_svc.grid.count_structures_by_piece(&"base_stash_chest"), 0, "legacy setup starts with base_placed=true and 0 chest records")
-		var legacy_res: Dictionary = base_svc.build_structure(GameDataCatalog.BASE_STASH_CHEST_ITEM_ID, Vector2i.ZERO, 0, 0, &"", [], true)
-		assert_true(bool(legacy_res.get("ok", false)), "legacy reconciliation places missing chest structure freely")
-		assert_eq(base_svc.grid.count_structures_by_piece(&"base_stash_chest"), 1, "legacy save holds exactly 1 chest after reconciliation")
 
 	save_svc.repository.delete_slot("chest_roundtrip")
 	DirAccess.remove_absolute(TEST_BASE_SAVE_DIR)
@@ -1486,7 +1476,7 @@ func _test_chest_area_inspection_and_far_portable_nav() -> void:
 	player.global_position = Vector3(294.0, 0.05, -200.0)
 
 	# 1) Rechaza impacto lateral (pared/obstáculo) o elevado (sobre caja/camión) al colocar el cofre
-	var wall_side_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
+	var wall_side_aim: Dictionary = BaseBuildAimLogic.evaluate_aim_hit(
 		true, Vector3(300.0, 0.6, -200.0), Vector3.FORWARD, null,
 		Vector3(300.0, 1.5, -197.0), Vector3(0.0, -0.3, -1.0).normalized(),
 		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, true
@@ -1499,7 +1489,7 @@ func _test_chest_area_inspection_and_far_portable_nav() -> void:
 	assert_false(bool(side_place["ok"]), "try_place_current blocks chest placement when area_valid is false")
 	assert_eq(base_svc.grid.count_structures_by_piece(&"base_stash_chest"), 0, "rejected area leaves chest unplaced")
 
-	var elevated_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
+	var elevated_aim: Dictionary = BaseBuildAimLogic.evaluate_aim_hit(
 		true, Vector3(300.0, 0.70, -200.0), Vector3.UP, null,
 		Vector3(300.0, 2.0, -197.0), Vector3(0.0, -0.4, -1.0).normalized(),
 		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, true
@@ -1507,7 +1497,7 @@ func _test_chest_area_inspection_and_far_portable_nav() -> void:
 	assert_false(bool(elevated_aim["can_build"]), "chest aim rejects elevated top surface of obstacle/crate")
 	assert_false(bool(elevated_aim["area_valid"]), "chest aim marks area_valid=false on elevated surface")
 
-	var flat_aim: Dictionary = BaseBuildController.evaluate_aim_hit(
+	var flat_aim: Dictionary = BaseBuildAimLogic.evaluate_aim_hit(
 		true, Vector3(300.0, 0.0, -200.0), Vector3.UP, null,
 		Vector3(300.0, 2.0, -197.0), Vector3(0.0, -0.5, -1.0).normalized(),
 		base_svc.grid, &"base_stash_chest", [], 0, [], 12.0, 0, 0, false, true

@@ -69,43 +69,15 @@ func is_within_build_radius(world_pos: Vector3) -> bool:
 
 
 func compute_nav_sync_anchor_cell() -> Vector2i:
-	if structures.is_empty():
-		return Vector2i.ZERO
-	var min_cx: int = 2147483647
-	var max_cx: int = -2147483648
-	var min_cz: int = 2147483647
-	var max_cz: int = -2147483648
-	for sid_var: Variant in structures.keys():
-		var rec: Dictionary = structures[sid_var] as Dictionary
-		var c: Vector2i = rec.get("cell", Vector2i.ZERO) as Vector2i
-		min_cx = mini(min_cx, c.x)
-		max_cx = maxi(max_cx, c.x)
-		min_cz = mini(min_cz, c.y)
-		max_cz = maxi(max_cz, c.y)
-	if absi(min_cx) <= 18 and absi(max_cx) <= 18 and absi(min_cz) <= 18 and absi(max_cz) <= 18:
-		return Vector2i.ZERO
-	return Vector2i(int(roundf(float(min_cx + max_cx) * 0.5)), int(roundf(float(min_cz + max_cz) * 0.5)))
+	return BaseGridNavExport.compute_nav_sync_anchor_cell(self)
 
 
 func compute_nav_sync_bounds() -> Dictionary:
-	var anchor_cell: Vector2i = compute_nav_sync_anchor_cell()
-	var sync_center: Vector3 = cell_to_world(anchor_cell, 0)
-	var max_dist: float = config.build_radius_m if config != null else 26.0
-	for sid_var: Variant in structures.keys():
-		var rec: Dictionary = structures[sid_var] as Dictionary
-		var pos: Vector3 = get_structure_world_pos(rec)
-		var dist: float = sqrt(SimLod.flat_distance_sq(pos, sync_center)) + 4.0
-		if dist > max_dist:
-			max_dist = dist
-	return {
-		"anchor_cell": anchor_cell,
-		"center": sync_center,
-		"radius": max_dist,
-	}
+	return BaseGridNavExport.compute_nav_sync_bounds(self)
 
 
 func compute_nav_sync_radius() -> float:
-	return float(compute_nav_sync_bounds()["radius"])
+	return BaseGridNavExport.compute_nav_sync_radius(self)
 
 
 func count_structures_by_piece(piece_id: StringName) -> int:
@@ -321,108 +293,35 @@ func apply_damage(structure_id: StringName, amount: float) -> Dictionary:
 
 
 func is_pit_exhausted(rec: Dictionary) -> bool:
-	if rec.is_empty():
-		return false
-	var piece: BasePieceData = get_piece(rec.get("piece_id", &"") as StringName)
-	if piece == null or not piece.is_pit:
-		return false
-	var max_f: int = maxi(1, int(rec.get("pit_max_falls", piece.pit_max_falls)))
-	return int(rec.get("pit_falls", 0)) >= max_f
+	return BaseGridHazardState.is_pit_exhausted(self, rec)
 
 
 func record_pit_fall(structure_id: StringName) -> Dictionary:
-	if not structures.has(structure_id):
-		return {"valid": false, "exhausted": false, "pit_falls": 0, "pit_max_falls": 0}
-	var rec: Dictionary = structures[structure_id] as Dictionary
-	var piece: BasePieceData = get_piece(rec.get("piece_id", &"") as StringName)
-	if piece == null or not piece.is_pit:
-		return {"valid": false, "exhausted": false, "pit_falls": 0, "pit_max_falls": 0}
-	var max_f: int = maxi(1, int(rec.get("pit_max_falls", piece.pit_max_falls)))
-	var cur_f: int = mini(max_f, int(rec.get("pit_falls", 0)) + 1)
-	rec["pit_falls"] = cur_f
-	return {
-		"valid": true,
-		"exhausted": cur_f >= max_f,
-		"pit_falls": cur_f,
-		"pit_max_falls": max_f,
-		"record": rec.duplicate(true),
-	}
+	return BaseGridHazardState.record_pit_fall(self, structure_id)
 
 
 func has_scaffold(structure_id: StringName) -> bool:
-	if not structures.has(structure_id):
-		return false
-	var rec: Dictionary = structures[structure_id] as Dictionary
-	var piece: BasePieceData = get_piece(rec.get("piece_id", &"") as StringName)
-	return piece != null and piece.scaffold_enabled
+	return BaseGridHazardState.has_scaffold(self, structure_id)
 
 
 func get_scaffold_occupants(structure_id: StringName) -> Array[StringName]:
-	var out: Array[StringName] = []
-	if not structures.has(structure_id):
-		return out
-	var rec: Dictionary = structures[structure_id] as Dictionary
-	var raw_occ: Variant = rec.get("scaffold_occupants", [])
-	if raw_occ is Array:
-		for v: Variant in raw_occ as Array:
-			var aid := StringName(str(v))
-			if aid != &"":
-				out.append(aid)
-	return out
+	return BaseGridHazardState.get_scaffold_occupants(self, structure_id)
 
 
 func can_enter_scaffold(structure_id: StringName, actor_id: StringName) -> bool:
-	if not has_scaffold(structure_id) or actor_id == &"":
-		return false
-	var rec: Dictionary = structures[structure_id] as Dictionary
-	var piece: BasePieceData = get_piece(rec.get("piece_id", &"") as StringName)
-	var cap: int = maxi(1, piece.scaffold_capacity if piece != null else 2)
-	var occ: Array[StringName] = get_scaffold_occupants(structure_id)
-	return occ.has(actor_id) or occ.size() < cap
+	return BaseGridHazardState.can_enter_scaffold(self, structure_id, actor_id)
 
 
 func add_scaffold_occupant(structure_id: StringName, actor_id: StringName) -> bool:
-	if not can_enter_scaffold(structure_id, actor_id):
-		return false
-	var rec: Dictionary = structures[structure_id] as Dictionary
-	var occ: Array = rec.get("scaffold_occupants", []) as Array
-	if not occ.has(actor_id):
-		occ.append(actor_id)
-		rec["scaffold_occupants"] = occ
-	return true
+	return BaseGridHazardState.add_scaffold_occupant(self, structure_id, actor_id)
 
 
 func remove_scaffold_occupant(structure_id: StringName, actor_id: StringName) -> bool:
-	if not structures.has(structure_id) or actor_id == &"":
-		return false
-	var rec: Dictionary = structures[structure_id] as Dictionary
-	var occ: Array = rec.get("scaffold_occupants", []) as Array
-	if occ.has(actor_id):
-		occ.erase(actor_id)
-		rec["scaffold_occupants"] = occ
-		return true
-	return false
+	return BaseGridHazardState.remove_scaffold_occupant(self, structure_id, actor_id)
 
 
 func compute_repair_costs(structure_id: StringName) -> Dictionary:
-	if not structures.has(structure_id):
-		return {"scrap": 0, "alloy": 0}
-	var rec: Dictionary = structures[structure_id] as Dictionary
-	var piece: BasePieceData = get_piece(rec["piece_id"] as StringName)
-	if piece == null or piece.indestructible or (piece.scrap_cost <= 0 and piece.advanced_cost <= 0):
-		return {"scrap": 0, "alloy": 0}
-	var cur_hp: float = float(rec["hp"])
-	var max_hp: float = maxf(1.0, float(rec["max_hp"]))
-	var missing_ratio: float = clampf((max_hp - cur_hp) / max_hp, 0.0, 1.0)
-	if piece.is_pit:
-		var max_f: float = float(maxi(1, int(rec.get("pit_max_falls", piece.pit_max_falls))))
-		var falls_ratio: float = clampf(float(rec.get("pit_falls", 0)) / max_f, 0.0, 1.0)
-		missing_ratio = maxf(missing_ratio, falls_ratio * 0.65)
-	if missing_ratio <= 0.001:
-		return {"scrap": 0, "alloy": 0}
-	var scrap_c: int = maxi(1, int(ceilf(float(piece.scrap_cost) * config.repair_cost_ratio * missing_ratio))) if piece.scrap_cost > 0 else 0
-	var alloy_c: int = maxi(1, int(ceilf(float(piece.advanced_cost) * config.repair_cost_ratio * missing_ratio))) if piece.advanced_cost > 0 else 0
-	return {"scrap": scrap_c, "alloy": alloy_c}
+	return BaseGridEconomy.compute_repair_costs(self, structure_id)
 
 
 func compute_repair_cost(structure_id: StringName) -> int:
@@ -450,19 +349,7 @@ func repair_structure(structure_id: StringName) -> Dictionary:
 
 
 func compute_demolish_refunds(structure_id: StringName) -> Dictionary:
-	if not structures.has(structure_id) or config == null:
-		return {"scrap": 0, "alloy": 0}
-	var ratio: float = clampf(config.demolish_refund_ratio, 0.0, 1.0)
-	if ratio <= 0.0:
-		return {"scrap": 0, "alloy": 0}
-	var rec: Dictionary = structures[structure_id] as Dictionary
-	var piece: BasePieceData = get_piece(rec["piece_id"] as StringName)
-	if piece == null or (piece.scrap_cost <= 0 and piece.advanced_cost <= 0):
-		return {"scrap": 0, "alloy": 0}
-	var hp_ratio: float = clampf(float(rec["hp"]) / maxf(1.0, float(rec["max_hp"])), 0.0, 1.0)
-	var scrap_r: int = int(floorf(float(piece.scrap_cost) * ratio * hp_ratio + 0.0001)) if piece.scrap_cost > 0 else 0
-	var alloy_r: int = int(floorf(float(piece.advanced_cost) * ratio * hp_ratio + 0.0001)) if piece.advanced_cost > 0 else 0
-	return {"scrap": scrap_r, "alloy": alloy_r}
+	return BaseGridEconomy.compute_demolish_refunds(self, structure_id)
 
 
 func compute_demolish_refund(structure_id: StringName) -> int:
@@ -491,13 +378,7 @@ func get_debris(debris_id: StringName) -> Dictionary:
 
 
 func compute_debris_refunds(debris_id: StringName) -> Dictionary:
-	if not debris.has(debris_id) or config == null or config.debris_refund_ratio <= 0.0:
-		return {"scrap": 0, "alloy": 0}
-	var rec: Dictionary = debris[debris_id] as Dictionary
-	return {
-		"scrap": int(rec.get("refund_scrap", 0)),
-		"alloy": int(rec.get("refund_alloy", 0)),
-	}
+	return BaseGridEconomy.compute_debris_refunds(self, debris_id)
 
 
 func salvage_debris(debris_id: StringName) -> Dictionary:
@@ -535,64 +416,7 @@ func validate_command(
 	actor_positions: Array[Vector3] = [],
 	unlocked_blueprints: Array = []
 ) -> Dictionary:
-	var action := StringName(str(cmd.get("action", "")))
-	match action:
-		&"place":
-			var piece_id := StringName(str(cmd.get("piece_id", "")))
-			var cell: Vector2i = cmd.get("cell", Vector2i.ZERO) as Vector2i
-			var level: int = int(cmd.get("level", 0))
-			var rot_steps: int = int(cmd.get("rot_steps", 0))
-			var check: Dictionary = can_place(piece_id, cell, level, unlocked_blueprints, rot_steps)
-			if not bool(check["ok"]):
-				return {"ok": false, "action": action, "reason": str(check["reason"])}
-			var piece: BasePieceData = get_piece(piece_id)
-			if BasePlacementRulesLogic.would_overlap_actor(cell, level, piece, actor_positions, base_center, config, 0.45, rot_steps):
-				return {"ok": false, "action": action, "reason": "No podés construir sobre un superviviente o zombi"}
-			return {
-				"ok": true,
-				"action": action,
-				"reason": "",
-				"costs": {"scrap": piece.scrap_cost, "alloy": piece.advanced_cost},
-			}
-		&"repair":
-			var sid := StringName(str(cmd.get("structure_id", "")))
-			if sid == &"" or not structures.has(sid):
-				return {"ok": false, "action": action, "reason": "Estructura no encontrada"}
-			var costs: Dictionary = compute_repair_costs(sid)
-			if int(costs["scrap"]) <= 0 and int(costs["alloy"]) <= 0:
-				return {"ok": false, "action": action, "reason": "No necesita reparación"}
-			return {"ok": true, "action": action, "reason": "", "costs": costs}
-		&"demolish":
-			var sid := StringName(str(cmd.get("structure_id", "")))
-			if sid == &"" or not structures.has(sid):
-				return {"ok": false, "action": action, "reason": "Estructura no encontrada"}
-			return {
-				"ok": true,
-				"action": action,
-				"reason": "",
-				"refunds": compute_demolish_refunds(sid),
-			}
-		&"toggle_door":
-			var sid := StringName(str(cmd.get("structure_id", "")))
-			if sid == &"" or not structures.has(sid):
-				return {"ok": false, "action": action, "reason": "Puerta no encontrada"}
-			var rec: Dictionary = structures[sid] as Dictionary
-			var piece: BasePieceData = get_piece(rec.get("piece_id", &"") as StringName)
-			if piece == null or not piece.is_door:
-				return {"ok": false, "action": action, "reason": "La pieza no es una puerta"}
-			return {"ok": true, "action": action, "reason": ""}
-		&"salvage_debris":
-			var did := StringName(str(cmd.get("debris_id", "")))
-			if did == &"" or not debris.has(did):
-				return {"ok": false, "action": action, "reason": "Escombro no encontrado"}
-			return {
-				"ok": true,
-				"action": action,
-				"reason": "",
-				"refunds": compute_debris_refunds(did),
-			}
-		_:
-			return {"ok": false, "action": action, "reason": "Comando de construcción desconocido"}
+	return BaseGridCommandValidator.validate_command(self, cmd, actor_positions, unlocked_blueprints)
 
 
 func seed_starter_outpost(force: bool = false) -> Array[Dictionary]:
@@ -623,54 +447,11 @@ func seed_starter_outpost(force: bool = false) -> Array[Dictionary]:
 
 
 func export_nav_edges(level: int = 0, anchor_cell: Vector2i = Vector2i.ZERO) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	for sid_var: Variant in structures.keys():
-		var rec: Dictionary = structures[sid_var] as Dictionary
-		if int(rec.get("level", 0)) != level or int(rec.get("edge_axis", -1)) < 0:
-			continue
-		var piece: BasePieceData = get_piece(rec.get("piece_id", &"") as StringName)
-		var is_door: bool = piece.is_door if piece != null else false
-		var is_open: bool = bool(rec.get("is_open", false)) if is_door else false
-		var is_half: bool = piece.is_half_wall if piece != null else false
-		var blocks_z: bool = (piece.blocks_zombies and not is_open) if piece != null else true
-		out.append({
-			"structure_id": rec["id"],
-			"piece_id": rec["piece_id"],
-			"canon_cell": (rec["cell"] as Vector2i) - anchor_cell,
-			"edge_axis": int(rec["edge_axis"]),
-			"level": level,
-			"height_m": piece.height_m if piece != null else 2.0,
-			"hp": float(rec["hp"]),
-			"max_hp": float(rec["max_hp"]),
-			"allows_vision_and_shot": piece.allows_vision_and_shot if piece != null else false,
-			"is_door": is_door,
-			"is_open": is_open,
-			"is_half_wall": is_half,
-			"blocks_zombies": blocks_z,
-			"allow_stacking": blocks_z and not is_door and not is_half,
-			"climb_wear_per_cross": piece.climb_wear_per_cross if piece != null else 0.0,
-		})
-	return out
+	return BaseGridNavExport.export_nav_edges(self, level, anchor_cell)
 
 
 func export_nav_cells(level: int = 0, anchor_cell: Vector2i = Vector2i.ZERO) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	for sid_var: Variant in structures.keys():
-		var rec: Dictionary = structures[sid_var] as Dictionary
-		if int(rec.get("level", 0)) != level or int(rec.get("edge_axis", -1)) >= 0:
-			continue
-		var piece: BasePieceData = get_piece(rec.get("piece_id", &"") as StringName)
-		if piece == null or not piece.is_pit:
-			continue
-		var exhausted: bool = is_pit_exhausted(rec)
-		out.append({
-			"structure_id": rec["id"],
-			"cell": (rec["cell"] as Vector2i) - anchor_cell,
-			"level": level,
-			"exhausted": exhausted,
-			"extra_cost": (piece.pit_trap_sec * 0.5) if not exhausted else 0.0,
-		})
-	return out
+	return BaseGridNavExport.export_nav_cells(self, level, anchor_cell)
 
 
 func clear() -> void:
@@ -684,146 +465,11 @@ func clear() -> void:
 
 
 func to_dict() -> Dictionary:
-	var sorted_ids: Array = structures.keys()
-	sorted_ids.sort_custom(func(a: Variant, b: Variant) -> bool:
-		return str(a) < str(b)
-	)
-	var rows: Array[Dictionary] = []
-	for sid_var: Variant in sorted_ids:
-		var rec: Dictionary = structures[sid_var] as Dictionary
-		var cell: Vector2i = rec["cell"] as Vector2i
-		rows.append({
-			"id": str(rec["id"]),
-			"piece_id": str(rec["piece_id"]),
-			"slot_type": int(rec.get("slot_type", 0)),
-			"cx": cell.x,
-			"cz": cell.y,
-			"edge_axis": int(rec.get("edge_axis", -1)),
-			"level": int(rec["level"]),
-			"rot_steps": int(rec["rot_steps"]),
-			"hp": float(rec["hp"]),
-			"max_hp": float(rec["max_hp"]),
-			"is_open": bool(rec["is_open"]),
-			"pit_falls": int(rec.get("pit_falls", 0)),
-			"pit_max_falls": int(rec.get("pit_max_falls", 0)),
-		})
-	var deb_ids: Array = debris.keys()
-	deb_ids.sort_custom(func(a: Variant, b: Variant) -> bool:
-		return str(a) < str(b)
-	)
-	var deb_rows: Array[Dictionary] = []
-	for did_var: Variant in deb_ids:
-		var drec: Dictionary = debris[did_var] as Dictionary
-		var dcell: Vector2i = drec["cell"] as Vector2i
-		deb_rows.append({
-			"id": str(drec["id"]),
-			"piece_id": str(drec["piece_id"]),
-			"slot_type": int(drec.get("slot_type", 0)),
-			"cx": dcell.x,
-			"cz": dcell.y,
-			"edge_axis": int(drec.get("edge_axis", -1)),
-			"level": int(drec["level"]),
-			"rot_steps": int(drec["rot_steps"]),
-			"refund_scrap": int(drec.get("refund_scrap", 0)),
-			"refund_alloy": int(drec.get("refund_alloy", 0)),
-		})
-	return {
-		"id_counters": id_gen.export_counters(),
-		"base_center": [base_center.x, base_center.y, base_center.z],
-		"has_seeded_starter": has_seeded_starter,
-		"structures": rows,
-		"debris": deb_rows,
-	}
+	return BaseGridSerializer.to_dict(self)
 
 
 func from_dict(data: Dictionary) -> void:
-	clear()
-	if data.is_empty():
-		return
-
-	var counters: Variant = data.get("id_counters", {})
-	if counters is Dictionary:
-		id_gen.import_counters(counters as Dictionary)
-
-	var bc: Variant = data.get("base_center", [0.0, 0.0, 0.0])
-	if bc is Array and (bc as Array).size() >= 3:
-		var arr := bc as Array
-		base_center = Vector3(float(arr[0]), float(arr[1]), float(arr[2]))
-	elif bc is Vector3:
-		base_center = bc as Vector3
-
-	has_seeded_starter = bool(data.get("has_seeded_starter", false))
-
-	var rows: Variant = data.get("structures", [])
-	if rows is Array:
-		for row_var: Variant in rows as Array:
-			if not (row_var is Dictionary):
-				continue
-			var row := row_var as Dictionary
-			var sid := StringName(str(row.get("id", "")))
-			var piece_id := StringName(str(row.get("piece_id", "")))
-			var piece: BasePieceData = get_piece(piece_id)
-			if sid == &"" or piece == null:
-				continue
-			var raw_cell := Vector2i(int(row.get("cx", 0)), int(row.get("cz", 0)))
-			var raw_rot: int = BasePlacementRulesLogic.normalize_rot_steps(int(row.get("rot_steps", 0)))
-			var level: int = clampi(int(row.get("level", 0)), 0, config.max_level)
-			var max_hp: float = maxf(1.0, float(row.get("max_hp", piece.max_hp)))
-			var hp: float = clampf(float(row.get("hp", max_hp)), 0.0, max_hp)
-			if hp <= 0.0:
-				continue
-
-			var edge_axis: int = int(row.get("edge_axis", -1))
-			var cell: Vector2i = raw_cell
-			var rot_steps: int = raw_rot
-			if piece.is_edge_piece() and edge_axis < 0:
-				var norm: Dictionary = BasePlacementRulesLogic.normalize_edge(raw_cell, raw_rot)
-				cell = norm["canon_cell"] as Vector2i
-				edge_axis = int(norm["edge_axis"])
-				rot_steps = int(norm["rot_steps"])
-
-			var rec: Dictionary = {
-				"id": sid,
-				"piece_id": piece_id,
-				"slot_type": int(row.get("slot_type", piece.placement_slot)),
-				"cell": cell,
-				"edge_axis": edge_axis,
-				"level": level,
-				"rot_steps": rot_steps,
-				"hp": hp,
-				"max_hp": max_hp,
-				"is_open": bool(row.get("is_open", false)) if piece.is_door else false,
-				"pit_falls": clampi(int(row.get("pit_falls", 0)), 0, piece.pit_max_falls) if piece.is_pit else 0,
-				"pit_max_falls": int(row.get("pit_max_falls", piece.pit_max_falls)) if piece.is_pit else 0,
-				"scaffold_occupants": [],
-			}
-			structures[sid] = rec
-			if edge_axis >= 0:
-				occupied_edges[edge_key(cell, edge_axis, level)] = sid
-			else:
-				occupied_cells[cell_key(cell, level)] = sid
-
-	var deb_rows: Variant = data.get("debris", [])
-	if deb_rows is Array:
-		for d_var: Variant in deb_rows as Array:
-			if not (d_var is Dictionary):
-				continue
-			var drow := d_var as Dictionary
-			var did := StringName(str(drow.get("id", "")))
-			if did == &"":
-				continue
-			var dpiece := StringName(str(drow.get("piece_id", "")))
-			debris[did] = {
-				"id": did,
-				"piece_id": dpiece,
-				"slot_type": int(drow.get("slot_type", 0)),
-				"cell": Vector2i(int(drow.get("cx", 0)), int(drow.get("cz", 0))),
-				"edge_axis": int(drow.get("edge_axis", -1)),
-				"level": clampi(int(drow.get("level", 0)), 0, config.max_level),
-				"rot_steps": BasePlacementRulesLogic.normalize_rot_steps(int(drow.get("rot_steps", 0))),
-				"refund_scrap": maxi(0, int(drow.get("refund_scrap", 0))),
-				"refund_alloy": maxi(0, int(drow.get("refund_alloy", 0))),
-			}
+	BaseGridSerializer.from_dict(self, data)
 
 
 func _spawn_debris_for_record(rec: Dictionary, piece: BasePieceData) -> Dictionary:

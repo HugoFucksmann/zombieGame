@@ -212,8 +212,14 @@ func prewarm_skeletal_variant(path: String, is_tank: bool) -> bool:
 	_collect_meshes(model, meshes)
 	MutantSurfaceSetup.apply(meshes)
 	var clips := ZombieClipDriver.new(model, is_tank)
+	var idle_clip: StringName = (ZombieClipDriver.TANK if is_tank else ZombieClipDriver.COMMON)["idle"]
+	var ground_low: float = 0.0
+	if clips.player.has_animation(idle_clip):
+		clips.player.play(idle_clip)
+		clips.player.advance(0.3)
+		ground_low = SkinnedBounds.lowest_y(model)
 	clips.stop()
-	_skel_models[path] = {"model": model, "clips": clips, "meshes": meshes}
+	_skel_models[path] = {"model": model, "clips": clips, "meshes": meshes, "ground_low": ground_low}
 	return true
 
 
@@ -232,6 +238,7 @@ func _attach_skeletal(arch: ZombieArchetypeData, variant: ZombieVariantData) -> 
 	m.visible = true
 	var s: float = (arch.body_height / 1.8) * variant.scale_height
 	m.scale = Vector3(s, s, s)
+	m.position.y = -float(_skel.get("ground_low", 0.0)) * s  # pies sobre el suelo con la pose de idle
 	_body_root.visible = false
 	_skel_active = true
 	_desync = randf()

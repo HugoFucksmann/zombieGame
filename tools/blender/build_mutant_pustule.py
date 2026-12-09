@@ -3,6 +3,12 @@
 Uso (desde la raíz del proyecto, con rutas ABSOLUTAS en Windows/Git Bash):
   blender --background --python tools/blender/build_mutant_pustule.py -- --out <ruta.glb> [--render <prefijo>]
           [--seed 1] [--pustules 14] [--tex-dir <dir>] [--no-bake]
+          [--variant pustule|fat|long] [--nude] [--bumps pustule|dome|fungus|boil] [--rash] [--skin-ratio 1.0]
+
+`--bumps boil` (forúnculos): cabeza de pus amarillo-verdosa (a veces punta negra), base inflamada roja/violácea,
+racimos alrededor de los grandes, ~30% reventados (cráter de pus con coágulos y costra), nunca bajo el taparrabos;
+activa `--rash` (sarpullido horneado: placas rojas con pápulas, puntos de pus, descamación y costras de rascado) y
+decima la piel (`--skin-ratio` 0.55). Mutado "largo purulento": `--variant long --nude --bumps boil`.
 
 Partes exportadas (todas con el rig Mixamo `mixamorig:*`):
   MutantBody (piel, texturas horneadas albedo/normal/roughness), MutantPants, MutantShirt (ropa rasgada),
@@ -28,10 +34,13 @@ def arg(name, default=None):
 OUT = arg("--out")
 RENDER = arg("--render")
 SEED = int(arg("--seed", "1"))
+BOIL = arg("--bumps", "pustule") == "boil"   # forúnculos: base inflamada + cabeza de pus, racimos, reventados con costra
 FUNGUS = arg("--bumps", "pustule") == "fungus"   # hongos: sombrero + tallo, mismos conformado y pesos que los granos
 NUDE = "--nude" in argv     # sin ropa: se exporta solo la piel (el AO se hornea sin tela)
 DOME = arg("--bumps", "pustule") in ("dome", "fungus")   # granos como cúpulas bajas y suaves superpuestas a la piel (más finos, más cantidad)
-N_PUST = int(arg("--pustules", "34" if FUNGUS else "70" if DOME else ("30" if "fat" == arg("--variant", "pustule") else "14")))
+RASH = BOIL or "--rash" in argv   # sarpullido horneado en la piel: placas rojas con pápulas, puntos de pus, descamación, costras
+SKIN_RATIO = float(arg("--skin-ratio", "0.55" if BOIL else "1.0"))   # decimado de la piel (presupuesto de triángulos)
+N_PUST = int(arg("--pustules", "34" if FUNGUS else "46" if BOIL else "70" if DOME else ("30" if "fat" == arg("--variant", "pustule") else "14")))
 TEX_DIR = arg("--tex-dir") or (os.path.dirname(OUT) if OUT else None)
 DO_BAKE = "--no-bake" not in argv
 VARIANT = arg("--variant", "pustule")   # "pustule" (delgado, el original) | "fat" (obeso) | "long" (alto, brazos largos)
@@ -40,6 +49,11 @@ LONG = VARIANT == "long"
 HEAD_SRC = arg("--head")      # GLB de zombi cuya cabeza se injerta (reemplaza cabeza, ojos, dientes y boca)
 LITE = "--lite" in argv      # variante liviana: texturas 512, piel decimada, granos simples
 rng = random.Random(SEED)
+# la escena de inicio trae un cubo de 2 m en el origen: si sigue ahí al hornear, el AO del material lo "ve"
+# y deja un corte recto en la piel (pecho/muslos). Se borra antes de nada.
+for _o in list(bpy.data.objects):
+    if _o.type in {"MESH", "LIGHT", "CAMERA"}:
+        bpy.data.objects.remove(_o)
 
 bpy.ops.preferences.addon_enable(module="bl_ext.blender_org.mpfb")
 from bl_ext.blender_org.mpfb.services.humanservice import HumanService  # noqa: E402
@@ -376,7 +390,8 @@ THIN = [n for n in vg if n.startswith(("mixamorig:LeftArm", "mixamorig:RightArm"
 e_pos = sum((v.co for v in eyes.data.vertices), Vector()) / len(eyes.data.vertices)
 cands = [v for v in mesh.vertices
          if (v.co - e_pos).length > 0.30 and z_min + H * 0.17 < v.co.z < z_min + H * 0.84
-         and weight_of(v, EXCL) < 0.15 and abs(v.co.x) < 0.30]
+         and weight_of(v, EXCL) < 0.15 and abs(v.co.x) < 0.30
+         and not (NUDE and BOIL and z_min + H * 0.40 < v.co.z < z_min + H * 0.565 and abs(v.co.x) < 0.25)]
 rng.shuffle(cands)
 picked = []
 for v in cands:
@@ -384,8 +399,10 @@ for v in cands:
     r = rng.uniform(0.038, 0.075) * (1.35 if 0.45 < z_f < 0.8 else 0.9)   # más grandes en torso/espalda
     if DOME:
         r = rng.uniform(0.016, 0.042) * (1.25 if 0.45 < z_f < 0.8 else 0.9)
+    if BOIL:   # pocos forúnculos grandes y muchos medianos/pequeños
+        r = (rng.uniform(0.032, 0.05) if rng.random() < 0.22 else rng.uniform(0.012, 0.026)) * (1.2 if 0.45 < z_f < 0.8 else 0.9)
     if weight_of(v, THIN) > 0.3:
-        r = min(r, 0.034 if not DOME else 0.022)                                                    # brazos y pantorrillas: granos pequeños
+        r = min(r, 0.034 if not (DOME or BOIL) else 0.022)                                                    # brazos y pantorrillas: granos pequeños
     if all((v.co - p[0].co).length > (r + p[1]) * 1.25 for p in picked):
         picked.append((v, r))
     if len(picked) >= N_PUST:
@@ -396,18 +413,18 @@ for zf, mode, xr, r in (() if DOME else ((0.66, "back", (-0.12, 0.12), 0.115), (
         picked.append((pv, r))
 # racimos: granos pequeños alrededor de los grandes
 for pv, r in list(picked):
-    if r < (0.034 if DOME else 0.055):
+    if r < (0.03 if BOIL else 0.034 if DOME else 0.055):
         continue
-    near = [v for v in cands if 1.1 * r < (v.co - pv.co).length < 1.8 * r and v.index != pv.index]
+    near = [v for v in cands if 1.1 * r < (v.co - pv.co).length < (2.4 if BOIL else 1.8) * r and v.index != pv.index]
     rng.shuffle(near)
-    for v in near[:rng.randint(1, 3)]:
-        r2 = r * rng.uniform(0.28, 0.45)
+    for v in near[:rng.randint(3, 7) if BOIL else rng.randint(1, 3)]:
+        r2 = r * (rng.uniform(0.2, 0.4) if BOIL else rng.uniform(0.28, 0.45))
         if all((v.co - p[0].co).length > (r2 + p[1]) * 1.1 for p in picked):
             picked.append((v, r2))
 
 # 5a) la piel se hincha con una campana suave alrededor de cada grano (oculta la unión)
 nrm0 = [v.normal.copy() for v in mesh.vertices]
-SWELL = 0.0 if DOME else 0.12
+SWELL = 0.06 if BOIL else 0.0 if DOME else 0.12   # forúnculo: la piel de alrededor se abulta (inflamación)
 for pv, r in picked:
     reach = r * 2.7
     c0 = pv.co.copy()
@@ -423,7 +440,7 @@ tree.balance()
 bvh = BVHTree.FromPolygons([v.co.copy() for v in mesh.vertices], [tuple(pl.vertices) for pl in mesh.polygons])
 
 # 5b) perfil (rho, z) por splines de Hermite: ápice -> bulbo -> cuello -> pie tangente a la piel
-K_SEG, S_ANG = 3, (16 if LITE else 32)          # 4 tramos x 3 muestras (+1) = 13 anillos; 24 segmentos angulares
+K_SEG, S_ANG = (2, 14) if BOIL else (3, (16 if LITE else 32))          # 4 tramos x 3 muestras (+1) = 13 anillos; 24 segmentos angulares
 N_SEG = 4
 N_RING = N_SEG * K_SEG + 1
 RIM_RING = 2 * K_SEG          # anillo del borde (cresta) en el perfil reventado
@@ -455,6 +472,40 @@ def profile_dome(R, Hh, nr, F):
     pts = [(0.0, Hh), (0.50 * R, 0.90 * Hh), (0.88 * R, 0.52 * Hh), (1.18 * R, 0.16 * Hh), (F, 0.0)]
     tans = [(0.55 * R, 0.0), (0.35 * R, -0.35 * Hh), (0.30 * R, -0.5 * Hh), (0.28 * R, -0.22 * Hh), (0.6 * (F - 1.18 * R) + 0.1 * R, 0.0)]
     return sample_profile(pts, tans)
+
+
+def profile_boil(R, Hh, nr, F):
+    """Forúnculo: cabeza de pus puntiaguda -> leve estrechamiento -> base inflamada ancha -> pie tangente a la piel."""
+    pts = [(0.0, Hh), (0.36 * R, 0.86 * Hh), (0.55 * R, 0.62 * Hh), (1.0 * R, 0.30 * Hh), (F, 0.0)]
+    tans = [(0.6 * R, 0.0), (0.3 * R, -0.45 * Hh), (0.35 * R, -0.25 * Hh), (0.45 * R, -0.3 * Hh), (0.6 * (F - 1.0 * R) + 0.1 * R, 0.0)]
+    return sample_profile(pts, tans)
+
+
+BOIL_V = [0.5, False]   # por grano: tono de la cabeza (0 amarillo cremoso -> 1 verdoso) y punta necrótica
+
+
+def col_boil(s, nz, vein):
+    t, black = BOIL_V
+    head = lerp3((0.88, 0.80, 0.46), (0.66, 0.66, 0.24), t)     # pus cremoso -> verdoso
+    rim = lerp3((0.74, 0.58, 0.26), (0.58, 0.52, 0.20), t)
+    stops = [(0.0, head), (0.24, head), (0.34, rim), (0.46, (0.60, 0.26, 0.20)), (0.62, (0.52, 0.16, 0.14)),
+             (0.85, (0.40, 0.17, 0.16)), (1.0, (0.33, 0.20, 0.18))]   # pie: se funde con la piel irritada
+    for (s0, c0), (s1, c1) in zip(stops, stops[1:]):
+        if s <= s1:
+            c = lerp3(c0, c1, (s - s0) / (s1 - s0))
+            break
+    else:
+        c = stops[-1][1]
+    if s < 0.13 and black:
+        c = lerp3(c, (0.10, 0.07, 0.03), 0.85)       # punta negra / necrótica
+    elif s < 0.13:
+        c = lerp3(c, (0.95, 0.90, 0.62), 0.5)        # pus blanco a punto de reventar
+    if s > 0.4:                                      # piel moteada, no plástico liso
+        c = lerp3(c, (0.30, 0.10, 0.12), max(0.0, 0.8 * nz))
+    if vein and s > 0.35:
+        c = lerp3(c, (0.30, 0.03, 0.10), 0.6)        # capilares violáceos
+    k = 1 + 0.16 * nz
+    return (c[0] * k, c[1] * k, c[2] * k, 1)
 
 
 DOME_T = [0.5]   # variación de tinte por grano (0 = tono piel, 1 = rojizo inflamado)
@@ -540,6 +591,11 @@ def col_burst(s, nz, vein):
         c = stops[-1][1]
     if 0.12 < s < 0.3 and nz * min(1.0, (s - 0.12) / 0.1) > 0.1:
         c = lerp3(c, (0.72, 0.60, 0.22), 0.5)       # restos de pus
+    if BOIL:
+        if s < 0.2:                                  # fondo del cráter: pus espeso verdoso con coágulos
+            c = lerp3((0.62, 0.56, 0.20), (0.22, 0.03, 0.04), max(0.0, min(1.0, 0.5 + 1.6 * nz)))
+        elif 0.3 < s < 0.55:                         # labio con costra parda-amarillenta
+            c = lerp3(c, (0.42, 0.28, 0.10), 0.55 + 0.4 * max(0.0, nz))
     k = 1 + 0.18 * nz
     return (c[0] * k, c[1] * k, c[2] * k, 1)
 
@@ -562,13 +618,18 @@ for pv, r in picked:
     tvec.normalize()
     bvec = n.cross(tvec)
     DOME_T[0] = rng.random() ** 1.5
-    burst_static = rng.random() < (0.10 if DOME else 0.28)
+    BOIL_V[0], BOIL_V[1] = rng.random() ** 1.3, rng.random() < 0.22
+    burst_static = rng.random() < (0.30 if BOIL else 0.10 if DOME else 0.28)
     R = r * rng.uniform(0.9, 1.0)
     Hh = R * (rng.uniform(0.42, 0.72) if DOME else rng.uniform(0.8, 1.15))
+    if BOIL:
+        Hh = R * rng.uniform(0.55, 0.95)
     nr = rng.uniform(0.62, 0.86)
     if FUNGUS:
         Hh = R * rng.uniform(1.1, 1.9)
     F = R * (rng.uniform(1.4, 1.6) if DOME else rng.uniform(1.55, 1.9))
+    if BOIL:
+        F = R * rng.uniform(1.6, 2.0)
     # el pie no puede salirse de la piel: probar 8 rayos y recortar F hasta donde todos aciertan cerca de la superficie
     def reach_ok(rho):
         for k_ in range(8):
@@ -583,7 +644,7 @@ for pv, r in picked:
     lean = rng.uniform(-0.12, 0.12)
     lean_dir = rng.uniform(0, 2 * math.pi)
     seedv = rng.random() * 40
-    prof_i, prof_b = (profile_fungus if FUNGUS else (profile_dome if DOME else profile_intact))(R, Hh, nr, F), profile_burst(R, Hh, nr, F)
+    prof_i, prof_b = (profile_boil if BOIL else profile_fungus if FUNGUS else (profile_dome if DOME else profile_intact))(R, Hh, nr, F), profile_burst(R, Hh, nr, F)
     base_idx = len(p_verts)
     for key, prof, store in (("i", prof_i, p_verts), ("b", prof_b, p_burst)):
         for ri, (rho, z) in enumerate(prof):
@@ -608,7 +669,7 @@ for pv, r in picked:
                 if key == "i":
                     nz_ = noise.noise(Vector((phi * 1.3, s * 3, seedv))) * sstep(0.08, 0.4, s)
                     vein = abs(noise.noise(Vector((math.cos(phi) * 3, math.sin(phi) * 3, s * 6 + seedv))) ) < 0.06
-                    _cc = col_burst(s, nz_, vein) if burst_static else (col_fungus if FUNGUS else (col_dome if DOME else col_intact))(s, nz_, vein)
+                    _cc = col_burst(s, nz_, vein) if burst_static else (col_boil if BOIL else col_fungus if FUNGUS else (col_dome if DOME else col_intact))(s, nz_, vein)
                     _dk = 1 - 0.38 * sstep(0.68, 1.0, s)          # sombra de contacto: oscurece el pie y esconde la unión con la piel
                     p_cols.append((_cc[0] * _dk, _cc[1] * _dk * 0.92, _cc[2] * _dk * 0.9, 1))
     # topología
@@ -682,6 +743,21 @@ for v in mesh.vertices:
         if d < rad * 1.4:
             val = max(val, 1 - sstep(rad * 0.35, rad * 1.4, d))
     irr.data[v.index].color = (val, val, val, 1)
+if RASH:
+    # placas de sarpullido: manchas grandes por ruido + halo amplio alrededor de cada grano; en la cara más leve
+    rash = mesh.color_attributes.new("Rash", "FLOAT_COLOR", "POINT")
+    pk = kdtree.KDTree(len(pust_info))
+    for i_, t_ in enumerate(pust_info):
+        pk.insert(t_[1], i_)
+    pk.balance()
+    for v in mesh.vertices:
+        nv = noise.noise(v.co * 3.2 + Vector((11.0, 3.0, 7.0))) + 0.5 * noise.noise(v.co * 9.0 + Vector((2.0, 5.0, 1.0)))
+        val = sstep(0.25, 0.6, nv)
+        for co_, i_, d_ in pk.find_range(v.co, 0.16):
+            val = max(val, 0.8 * (1 - sstep(pust_info[i_][0] * 1.2, pust_info[i_][0] * 3.0 + 0.02, d_)))
+        if (v.co - e_pos).length < 0.16:
+            val *= 0.55
+        rash.data[v.index].color = (val, val, val, 1)
 
 # ================================================================ 7. ropa rasgada (copia de la piel con offset)
 Z0 = z_min
@@ -830,8 +906,44 @@ def skin_material():
     # irritación roja/violácea alrededor de granos y tumores
     red = b.mix(b.ramp(b.noise(18.0, 6), [(0.3, (0.2, 0.2, 0.2, 1)), (0.8, (1, 1, 1, 1))]), (0.30, 0.07, 0.09, 1), (0.46, 0.12, 0.12, 1))
     col = b.mix(b.math("MULTIPLY", irr_f, 0.85), col, red)
+    papule = None
+    if RASH:
+        rash_f = b.node("ShaderNodeAttribute", attribute_name="Rash").outputs["Fac"]
+        # eritema: enrojecimiento a manchas dentro de la placa
+        blot = b.ramp(b.noise(11.0, 5), [(0.35, (0.3, 0.3, 0.3, 1)), (0.65, (1, 1, 1, 1))])
+        col = b.mix(b.math("MULTIPLY", b.math("MULTIPLY", rash_f, blot), 0.55), col, (0.40, 0.10, 0.09, 1))
+        # pápulas: celdas de Voronoi (solo algunas activas), rojas, con punto de pus en parte de ellas
+        vor = b.node("ShaderNodeTexVoronoi")
+        vor.inputs["Scale"].default_value = 150.0
+        vor.inputs["Randomness"].default_value = 1.0
+        b.L.new(b.tc.outputs["Object"], vor.inputs["Vector"])
+        sepc = b.node("ShaderNodeSeparateColor")
+        b.L.new(vor.outputs["Color"], sepc.inputs["Color"])
+        dense = b.math("MULTIPLY", rash_f, 1.1)
+        on = b.math("GREATER_THAN", dense, sepc.outputs["Red"])            # densidad de pápulas ~ intensidad del sarpullido
+        dome = b.ramp(vor.outputs["Distance"], [(0.0, (1, 1, 1, 1)), (0.42, (0, 0, 0, 1))])
+        papule = b.math("MULTIPLY", dome, on)
+        col = b.mix(b.math("MULTIPLY", papule, 0.9), col, (0.50, 0.06, 0.07, 1))
+        tip_on = b.math("MULTIPLY", on, b.math("GREATER_THAN", sepc.outputs["Green"], 0.55))
+        tip = b.math("MULTIPLY", b.ramp(vor.outputs["Distance"], [(0.0, (1, 1, 1, 1)), (0.16, (0, 0, 0, 1))]), tip_on)
+        col = b.mix(tip, col, (0.86, 0.80, 0.48, 1))
+        # descamación seca (escamas claras) y costras de rascado (pardo oscuro, alargadas)
+        flake = b.math("MULTIPLY", b.ramp(b.noise(70.0, 6, 0.7), [(0.6, (0, 0, 0, 1)), (0.7, (1, 1, 1, 1))]), rash_f)
+        col = b.mix(b.math("MULTIPLY", flake, 0.6), col, (0.62, 0.56, 0.48, 1))
+        scr = b.node("ShaderNodeTexWave")
+        scr.inputs["Scale"].default_value = 9.0
+        scr.inputs["Distortion"].default_value = 6.0
+        scr.inputs["Detail"].default_value = 3.0
+        b.L.new(b.tc.outputs["Object"], scr.inputs["Vector"])
+        scratch = b.ramp(scr.outputs["Fac"], [(0.0, (1, 1, 1, 1)), (0.05, (0, 0, 0, 1))])
+        smask = b.ramp(b.noise(5.0, 3), [(0.55, (0, 0, 0, 1)), (0.65, (1, 1, 1, 1))])
+        crust = b.math("MULTIPLY", b.math("MULTIPLY", scratch, smask), rash_f)
+        col = b.mix(crust, col, (0.20, 0.06, 0.04, 1))
+        papule = b.math("ADD", papule, b.math("MULTIPLY", crust, 0.5))
     # mugre hacia los pies
-    dirt = b.ramp(sep.outputs["Z"], [(-0.9, (1, 1, 1, 1)), (-0.15, (0, 0, 0, 1))])
+    # (las rampas de color recortan sus posiciones a 0..1: la altura se normaliza antes, si no queda un escalón recto)
+    zlo_ = min(v.co.z for v in mesh.vertices)
+    dirt = b.ramp(b.math("DIVIDE", b.math("SUBTRACT", sep.outputs["Z"], zlo_ + 0.05 * H), 0.35 * H), [(0.0, (1, 1, 1, 1)), (1.0, (0, 0, 0, 1))])
     dn = b.ramp(b.noise(9.0, 8), [(0.35, (0.4, 0.4, 0.4, 1)), (0.7, (1, 1, 1, 1))])
     col = b.mix(b.mix(1.0, dirt, dn, "MULTIPLY"), col, (0.10, 0.08, 0.06, 1))
     # sangre seca en manchas
@@ -844,7 +956,7 @@ def skin_material():
     mc = mouth_center_local
     mouth_m = dist_mask(b, mc, 0.035, 0.07)
     drip_x = b.ramp(b.math("ABSOLUTE", sep.outputs["X"]), [(0.0, (1, 1, 1, 1)), (0.05, (0, 0, 0, 1))])
-    drip_z = b.ramp(sep.outputs["Z"], [(mc[2] - 0.30, (0, 0, 0, 1)), (mc[2] - 0.02, (1, 1, 1, 1))])
+    drip_z = b.ramp(b.math("DIVIDE", b.math("SUBTRACT", sep.outputs["Z"], mc[2] - 0.30), 0.28), [(0.0, (0, 0, 0, 1)), (1.0, (1, 1, 1, 1))])
     drip = b.math("MULTIPLY", b.math("MULTIPLY", drip_x, drip_z), b.ramp(b.noise(22.0, 4), [(0.35, (0, 0, 0, 1)), (0.6, (1, 1, 1, 1))]))
     col = b.mix(b.math("MINIMUM", b.math("ADD", mouth_m, b.math("MULTIPLY", drip, 0.9)), 1.0), col, (0.20, 0.025, 0.03, 1))
     # AO horneado en el color (como los zombis de referencia): oscurece huecos
@@ -859,6 +971,13 @@ def skin_material():
     bump.inputs["Strength"].default_value = 0.12
     bump.inputs["Distance"].default_value = 0.01
     b.L.new(height, bump.inputs["Height"])
+    if papule is not None:   # relieve del sarpullido sobre los poros
+        bump2 = b.node("ShaderNodeBump")
+        bump2.inputs["Strength"].default_value = 0.55
+        bump2.inputs["Distance"].default_value = 0.003
+        b.L.new(papule, bump2.inputs["Height"])
+        b.L.new(bump.outputs["Normal"], bump2.inputs["Normal"])
+        bump = bump2
     b.L.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     # rugosidad: seca en general, húmeda (brillante) en sangre y baba
     rough = b.ramp(b.noise(30.0, 4), [(0.3, (0.26, 0.26, 0.26, 1)), (0.7, (0.62, 0.62, 0.62, 1))])   # piel más pulida/húmeda
@@ -982,6 +1101,17 @@ if LITE:   # decimar piel y ropa conservando bordes de UV
         bpy.ops.object.modifier_move_to_index(modifier=dm.name, index=0)
         bpy.ops.object.modifier_apply(modifier=dm.name)
     print("MUTANT: lite -> piel", sum(len(p.vertices) - 2 for p in body.data.polygons), "tris")
+if SKIN_RATIO < 1.0 and not LITE:   # presupuesto de triángulos: se decima la piel antes de hornear (normal procedural)
+    dm = body.modifiers.new("Decimate", "DECIMATE")
+    dm.decimate_type = "COLLAPSE"
+    dm.ratio = SKIN_RATIO
+    dm.delimit = {"UV"}
+    bpy.ops.object.select_all(action="DESELECT")
+    body.select_set(True)
+    bpy.context.view_layer.objects.active = body
+    bpy.ops.object.modifier_move_to_index(modifier=dm.name, index=0)
+    bpy.ops.object.modifier_apply(modifier=dm.name)
+    print("MUTANT: piel decimada ->", sum(len(p.vertices) - 2 for p in body.data.polygons), "tris")
 mouth_center_local = tuple(sum((v.co for v in mouth_obj.data.vertices), Vector()) / max(1, len(mouth_obj.data.vertices)))
 skin_m = skin_material()
 set_mat(body, skin_m)
@@ -993,7 +1123,7 @@ if DO_BAKE:
     if LITE:
         SZ = {"mutant_skin": (512, 512, 256), "mutant_pants": (256, 256, 128), "mutant_shirt": (256, 256, 128)}
     else:
-        SZ = {"mutant_skin": (2048, 1024, 512), "mutant_pants": (1024, 512, 256), "mutant_shirt": (1024, 512, 256)}
+        SZ = {"mutant_skin": (2048, 2048 if RASH else 1024, 512), "mutant_pants": (1024, 512, 256), "mutant_shirt": (1024, 512, 256)}
     for obj, tag in ((body, "mutant_skin"), (pants, "mutant_pants")) + (() if NUDE else ((shirt, "mutant_shirt"),)):
         final[obj] = bake_set(obj, obj.data.materials[0], tag, SZ[tag])
         print("MUTANT: horneado", tag)
@@ -1010,7 +1140,7 @@ if not LITE:   # grosor de tela en los bordes rasgados
         bpy.ops.object.modifier_move_to_index(modifier=so.name, index=0)
         bpy.ops.object.modifier_apply(modifier=so.name)
 if pust:
-    set_mat(pust, vertex_color_material("PustuleMat", 0.42 if DOME else 0.22, sss=0.35, coat=0.45 if DOME else 0.6))
+    set_mat(pust, vertex_color_material("PustuleMat", 0.42 if DOME else 0.38 if BOIL else 0.22, sss=0.35, coat=0.45 if DOME else 0.35 if BOIL else 0.6))
 set_mat(teeth, vertex_color_material("TeethMat", 0.45))
 set_mat(eyes, vertex_color_material("EyeMat", 0.12, coat=0.8))
 set_mat(mouth_obj, vertex_color_material("MouthMat", 0.35))

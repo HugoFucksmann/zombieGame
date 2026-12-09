@@ -8,7 +8,7 @@ extends Node
 
 signal repair_channel_completed(actor_id: StringName, structure_id: StringName, ok: bool, message: String)
 
-const DOOR_INTERACT_RADIUS: float = 2.8
+const DOOR_INTERACT_RADIUS: float = BaseInteractResolver.DOOR_INTERACT_RADIUS
 const REPAIR_CHANNEL_DURATION: float = BaseRepairChannelLogic.DEFAULT_DURATION
 const REPAIR_MAX_MOVE_DIST: float = BaseRepairChannelLogic.MAX_MOVE_DIST
 const REPAIR_MAX_TARGET_DIST: float = BaseRepairChannelLogic.MAX_TARGET_DIST
@@ -30,8 +30,7 @@ var _debris_root: Node3D
 var _player_node: Node3D
 var _highlighted_interact_id: StringName = &""
 var _highlighted_interact_kind: StringName = &""
-var _pending_supply_results: Dictionary = {} # request_id -> {"ok": bool, "consumed": int}
-var _req_seq: int = 0
+var _economy: BaseMaterialEconomy = BaseMaterialEconomy.new(grid)
 var _scaffold_sync_accum: float = 0.0
 var _bound_events: Array[Array] = []
 var _trap_ids: Dictionary = {} # StringName -> true
@@ -55,7 +54,7 @@ func _ready() -> void:
 
 	_bound_events = SignalBinder.bind([
 		[EventBus.damage_requested, _on_damage_requested],
-		[EventBus.supply_consume_resolved, _on_supply_consume_resolved],
+		[EventBus.supply_consume_resolved, _economy.on_supply_consume_resolved],
 		[EventBus.world_state_reset, _on_world_state_reset],
 	])
 	call_deferred("_sync_nav_graph")
@@ -201,25 +200,6 @@ func get_channel_snapshot(actor_id: StringName) -> Dictionary:
 	return _repair_channels.get_snapshot(actor_id)
 
 
-func find_nearest_door_id(world_pos: Vector3, max_dist: float = DOOR_INTERACT_RADIUS) -> StringName:
-	if _door_ids.is_empty():
-		return &""
-	var best_id: StringName = &""
-	var best_sq: float = max_dist * max_dist
-	for sid_var: Variant in _door_ids.keys():
-		if not grid.structures.has(sid_var):
-			continue
-		var rec: Dictionary = grid.structures[sid_var] as Dictionary
-		var door_pos: Vector3 = grid.get_structure_world_pos(rec) + Vector3(0.0, 1.0, 0.0)
-		if absf(world_pos.y - float(rec["level"]) * grid.config.level_height_m) > 1.8:
-			continue
-		var d_sq: float = SimLod.flat_distance_sq(world_pos, door_pos)
-		if d_sq <= best_sq:
-			best_sq = d_sq
-			best_id = sid_var as StringName
-	return best_id
-
-
 func find_nearest_scaffold_id(world_pos: Vector3, max_dist: float = DOOR_INTERACT_RADIUS) -> StringName:
 	return _scaffolds.find_nearest_scaffold_id(world_pos, _scaffold_ids, structures_3d, max_dist)
 
@@ -241,87 +221,9 @@ func resolve_interact_target(
 	look_dir: Vector3 = Vector3.ZERO,
 	aim_collider: Object = null
 ) -> Dictionary:
-	for sid_var: Variant in _scaffold_ids.keys():
-		var node3d: BaseStructure3D = structures_3d.get(sid_var, null) as BaseStructure3D
-		if node3d != null and node3d.is_world_pos_on_scaffold(player_pos):
-			return {"id": sid_var as StringName, "kind": &"scaffold_down"}
-
-	if aim_collider is Node:
-		var col_node := aim_collider as Node
-		var col_sid: StringName = col_node.get_meta(EntityTags.META_ENTITY_ID, &"") as StringName
-		if col_sid == &"":
-			col_sid = col_node.get_meta(EntityTags.META_STRUCTURE_REF, &"") as StringName
-		if col_sid != &"":
-			if _door_ids.has(col_sid) and grid.structures.has(col_sid):
-				var door_rec: Dictionary = grid.structures[col_sid] as Dictionary
-				var door_pos: Vector3 = grid.get_structure_world_pos(door_rec) + Vector3(0.0, 1.0, 0.0)
-				if absf(player_pos.y - float(door_rec["level"]) * grid.config.level_height_m) <= 1.8 and SimLod.flat_distance(player_pos, door_pos) <= DOOR_INTERACT_RADIUS + 0.6:
-					return {"id": col_sid, "kind": &"door"}
-			if _scaffold_ids.has(col_sid) and grid.structures.has(col_sid):
-				var scaf_node: BaseStructure3D = structures_3d.get(col_sid, null) as BaseStructure3D
-				if scaf_node != null:
-					var base_pos: Vector3 = scaf_node.global_position if scaf_node.is_inside_tree() else scaf_node.position
-					var rel: Vector3 = (player_pos - base_pos).rotated(Vector3.UP, -scaf_node.rotation.y)
-					if rel.z >= 0.0:
-						var ladder_pos: Vector3 = base_pos + Vector3(0.0, 0.0, 1.45).rotated(Vector3.UP, scaf_node.rotation.y)
-						if absf(player_pos.y - base_pos.y) <= 1.8 and (
-							SimLod.flat_distance(player_pos, ladder_pos) <= DOOR_INTERACT_RADIUS + 0.6
-							or SimLod.flat_distance(player_pos, base_pos) <= DOOR_INTERACT_RADIUS + 0.6
-						):
-							return {"id": col_sid, "kind": &"scaffold_up"}
-			return {"id": &"", "kind": &""}
-		if col_node.has_method("is_player_in_range"):
-			return {"id": &"", "kind": &""}
-
-	var dir_norm: Vector3 = look_dir.normalized() if look_dir.length_squared() > 0.0001 else Vector3.ZERO
-	if dir_norm == Vector3.ZERO:
-		return {"id": &"", "kind": &""}
-
-	var best_id: StringName = &""
-	var best_kind: StringName = &""
-	var best_score: float = 0.68
-
-	for sid_var: Variant in _door_ids.keys():
-		if not grid.structures.has(sid_var):
-			continue
-		var rec: Dictionary = grid.structures[sid_var] as Dictionary
-		if absf(player_pos.y - float(rec["level"]) * grid.config.level_height_m) > 1.8:
-			continue
-		var door_pos: Vector3 = grid.get_structure_world_pos(rec) + Vector3(0.0, 1.0, 0.0)
-		if SimLod.flat_distance_sq(player_pos, door_pos) > DOOR_INTERACT_RADIUS * DOOR_INTERACT_RADIUS:
-			continue
-		var to_door: Vector3 = (door_pos - look_origin).normalized()
-		var score: float = dir_norm.dot(to_door)
-		if score > best_score:
-			best_score = score
-			best_id = sid_var as StringName
-			best_kind = &"door"
-
-	for sid_var: Variant in _scaffold_ids.keys():
-		var snode: BaseStructure3D = structures_3d.get(sid_var, null) as BaseStructure3D
-		if snode == null or snode.piece_data == null or not snode.piece_data.scaffold_enabled:
-			continue
-		var base_pos: Vector3 = snode.global_position if snode.is_inside_tree() else snode.position
-		if absf(player_pos.y - base_pos.y) > 1.8:
-			continue
-		var rel: Vector3 = (player_pos - base_pos).rotated(Vector3.UP, -snode.rotation.y)
-		if rel.z < 0.0:
-			continue
-		var ladder_pos: Vector3 = base_pos + Vector3(0.0, 0.0, 1.45).rotated(Vector3.UP, snode.rotation.y)
-		if SimLod.flat_distance_sq(player_pos, ladder_pos) > DOOR_INTERACT_RADIUS * DOOR_INTERACT_RADIUS:
-			continue
-		var horiz_dist: float = SimLod.flat_distance(look_origin, ladder_pos)
-		var deck_y: float = maxf(1.2, snode.piece_data.scaffold_deck_y)
-		var target_y: float = clampf(look_origin.y + dir_norm.y * horiz_dist, base_pos.y + 0.35, base_pos.y + deck_y - 0.25)
-		var ladder_target: Vector3 = Vector3(ladder_pos.x, target_y, ladder_pos.z)
-		var diff: Vector3 = ladder_target - look_origin
-		var score: float = 1.0 if diff.length_squared() < 0.0001 else dir_norm.dot(diff.normalized())
-		if score > best_score:
-			best_score = score
-			best_id = sid_var as StringName
-			best_kind = &"scaffold_up"
-
-	return {"id": best_id, "kind": best_kind}
+	return BaseInteractResolver.resolve(
+		grid, _door_ids, _scaffold_ids, structures_3d, player_pos, look_origin, look_dir, aim_collider
+	)
 
 
 func damage_structure(
@@ -444,14 +346,14 @@ func _cmd_place(
 	var scrap_cost: int = int(costs.get("scrap", 0))
 	var alloy_cost: int = int(costs.get("alloy", 0))
 	if not free_cost:
-		var pay_res: Dictionary = _request_consume_materials(actor_id, scrap_cost, alloy_cost)
+		var pay_res: Dictionary = _economy.request_consume(actor_id, scrap_cost, alloy_cost)
 		if not bool(pay_res["ok"]):
 			return {"ok": false, "reason": str(pay_res["reason"]), "record": {}}
 	var rec: Dictionary = grid.place_structure(piece_id, cell, level, rot_steps, &"", unlocked_blueprints)
 	if rec.is_empty():
 		if not free_cost and actor_id != &"":
-			_grant_material_refund(actor_id, grid.config.material_item_id, scrap_cost)
-			_grant_material_refund(actor_id, grid.config.advanced_material_item_id, alloy_cost)
+			_economy.grant_refund(actor_id, grid.config.material_item_id, scrap_cost)
+			_economy.grant_refund(actor_id, grid.config.advanced_material_item_id, alloy_cost)
 		return {"ok": false, "reason": "No se pudo colocar la estructura", "record": {}}
 	_hazards.sync_debris_nodes(_debris_root, debris_nodes, grid)
 	_spawn_structure_node(rec)
@@ -467,14 +369,14 @@ func _cmd_repair(cmd: Dictionary, validation: Dictionary, actor_id: StringName, 
 	var scrap_cost: int = int(costs.get("scrap", 0))
 	var alloy_cost: int = int(costs.get("alloy", 0))
 	if not free_cost:
-		var pay_res: Dictionary = _request_consume_materials(actor_id, scrap_cost, alloy_cost)
+		var pay_res: Dictionary = _economy.request_consume(actor_id, scrap_cost, alloy_cost)
 		if not bool(pay_res["ok"]):
 			return {"ok": false, "reason": str(pay_res["reason"]), "cost": scrap_cost, "costs": costs}
 	var res: Dictionary = grid.repair_structure(sid)
 	if not bool(res["repaired"]):
 		if not free_cost and actor_id != &"":
-			_grant_material_refund(actor_id, grid.config.material_item_id, scrap_cost)
-			_grant_material_refund(actor_id, grid.config.advanced_material_item_id, alloy_cost)
+			_economy.grant_refund(actor_id, grid.config.material_item_id, scrap_cost)
+			_economy.grant_refund(actor_id, grid.config.advanced_material_item_id, alloy_cost)
 		return {"ok": false, "reason": "No se pudo reparar", "cost": scrap_cost, "costs": costs}
 	var node3d: BaseStructure3D = structures_3d.get(sid, null) as BaseStructure3D
 	if node3d != null:
@@ -498,8 +400,8 @@ func _cmd_demolish(cmd: Dictionary, actor_id: StringName) -> Dictionary:
 	EventBus.base_structure_destroyed.emit(sid, rec["piece_id"] as StringName, rec["cell"] as Vector2i, int(rec["level"]))
 	_sync_nav_graph()
 	if grant_refund and actor_id != &"":
-		_grant_material_refund(actor_id, grid.config.material_item_id, int(refunds.get("scrap", 0)))
-		_grant_material_refund(actor_id, grid.config.advanced_material_item_id, int(refunds.get("alloy", 0)))
+		_economy.grant_refund(actor_id, grid.config.material_item_id, int(refunds.get("scrap", 0)))
+		_economy.grant_refund(actor_id, grid.config.advanced_material_item_id, int(refunds.get("alloy", 0)))
 	return {"ok": true, "refund": int(refunds.get("scrap", 0)), "refunds": refunds, "record": rec}
 
 
@@ -511,8 +413,8 @@ func _cmd_salvage_debris(cmd: Dictionary, actor_id: StringName) -> Dictionary:
 	_hazards.despawn_debris_node(did, debris_nodes)
 	var refunds: Dictionary = res.get("refunds", {"scrap": 0, "alloy": 0}) as Dictionary
 	if actor_id != &"":
-		_grant_material_refund(actor_id, grid.config.material_item_id, int(refunds.get("scrap", 0)))
-		_grant_material_refund(actor_id, grid.config.advanced_material_item_id, int(refunds.get("alloy", 0)))
+		_economy.grant_refund(actor_id, grid.config.material_item_id, int(refunds.get("scrap", 0)))
+		_economy.grant_refund(actor_id, grid.config.advanced_material_item_id, int(refunds.get("alloy", 0)))
 	return {"ok": true, "refund": int(refunds.get("scrap", 0)), "refunds": refunds, "record": res["record"]}
 
 
@@ -688,42 +590,6 @@ func _cancel_channels_for_structure(structure_id: StringName, reason: String) ->
 		)
 
 
-func _request_consume_materials(actor_id: StringName, scrap_cost: int, alloy_cost: int) -> Dictionary:
-	if alloy_cost > 0:
-		var paid_alloy: Dictionary = _request_consume_supply(actor_id, grid.config.advanced_material_item_id, alloy_cost)
-		if not bool(paid_alloy["ok"]):
-			return {"ok": false, "reason": "Aleación insuficiente (%d requerida)" % alloy_cost}
-	if scrap_cost > 0:
-		var paid_scrap: Dictionary = _request_consume_supply(actor_id, grid.config.material_item_id, scrap_cost)
-		if not bool(paid_scrap["ok"]):
-			if alloy_cost > 0:
-				_grant_material_refund(actor_id, grid.config.advanced_material_item_id, alloy_cost)
-			return {"ok": false, "reason": "Chatarra insuficiente (%d requerida)" % scrap_cost}
-	return {"ok": true, "reason": ""}
-
-
-func _request_consume_supply(actor_id: StringName, item_id: StringName, amount: int) -> Dictionary:
-	_req_seq += 1
-	var req_id := StringName("basesup_%d" % _req_seq)
-	_pending_supply_results.erase(req_id)
-	EventBus.supply_consume_requested.emit(req_id, actor_id, item_id, amount, true)
-	var result: Dictionary = _pending_supply_results.get(req_id, {"ok": false, "consumed": 0}) as Dictionary
-	_pending_supply_results.erase(req_id)
-	return result
-
-
-func _grant_material_refund(actor_id: StringName, item_id: StringName, amount: int) -> void:
-	if amount <= 0 or actor_id == &"":
-		return
-	_req_seq += 1
-	var pickup_id := StringName("baserefund_%d" % _req_seq)
-	EventBus.loot_pickup_requested.emit(pickup_id, actor_id, item_id, amount)
-
-
-func _on_supply_consume_resolved(request_id: StringName, success: bool, consumed_amount: int) -> void:
-	_pending_supply_results[request_id] = {"ok": success, "consumed": consumed_amount}
-
-
 func _on_damage_requested(
 	target_id: StringName,
 	amount: float,
@@ -742,7 +608,7 @@ func _reset_runtime_state() -> void:
 	_clear_all_nodes()
 	_repair_channels.clear()
 	_hazards.reset()
-	_pending_supply_results.clear()
+	_economy.reset()
 	_scaffold_sync_accum = 0.0
 
 

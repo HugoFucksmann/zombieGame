@@ -49,6 +49,7 @@ Zombis y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esce
 - `humanoid_motion_driver.gd` (`HumanoidMotionDriver`): animación procedural sobre rig de pivotes.
 - `skeleton_pose_driver.gd` (`SkeletonPoseDriver`): cálculo de poses procedurales sobre `Skeleton3D` humanoide (usado en `scenes/dev/character_preview.gd`).
 - `skeletal_character_rig.gd` (`SkeletalCharacterRig`): cargador de modelos `.glb` con `Skeleton3D` y puntos de anclaje (`hand_mount`, `back_mount`, `flashlight_mount`, `muzzle`).
+- `skinned_bounds.gd` (`SkinnedBounds`): mide el punto más bajo (`lowest_y`) de una malla ya deformada por el esqueleto, para apoyar modelos en el suelo con la pose de animación.
 - `clip_selection_logic.gd` (`ClipSelectionLogic`): mapeo puro de velocidad, postura y dirección a nombres de clips de animación Mixamo.
 - `clip_motion_driver.gd` (`ClipMotionDriver`): reproducción manual de clips Mixamo sobre `Skeleton3D` (locomoción, recarga, melee, esquive y eventos de pisada).
 - `combat_stats_snapshot.gd` (`CombatStatsSnapshot`): parser unificado de `character_effective_stats_updated`, multiplicadores por categoría de arma (`fire_rate_mult`, `magazine_size_mult`, `max_range_mult`, `pellets_bonus`, `headshot_damage_mult`, `ranged_pierce_count`), perks situacionales/velocidad de curación y delta de vida máxima.
