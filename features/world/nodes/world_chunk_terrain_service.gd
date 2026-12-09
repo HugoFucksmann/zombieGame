@@ -6,6 +6,7 @@ extends Node3D
 ## - Consulta y persiste deltas de botín/obstáculos en `WorldChunkService` si está enlazado.
 
 signal survivor_rescue_requested(chunk_coord: Vector2i, encounter_key: StringName, survivor_profile: Dictionary)
+signal crate_open_requested(crate: WorldLootCrate3D)
 
 const CRATE_WAKE_INTERVAL_SEC: float = 0.20
 const CRATE_WAKE_RADIUS_M: float = 12.0
@@ -178,12 +179,22 @@ func _on_world_chunk_loaded(
 		crate.name = String(loot_key)
 		crate.position = spot["pos"] as Vector3
 		crate.rotation.y = float(spot["yaw"])
-		var bundle: Array[Dictionary] = WorldChunkLayoutLogic.roll_loot_bundle(
-			chunk_seed, loot_key, int(spot["tier"])
-		)
-		crate.configure(chunk_coord, loot_key, bundle, taken)
-		crate.loot_searched.connect(_on_crate_loot_searched)
+		var bundle: Array[Dictionary] = []
+		var already_searched: bool = false
+		if not taken and _chunk_service != null:
+			var rem_state: Dictionary = _chunk_service.get_loot_remainder(chunk_coord, loot_key)
+			if bool(rem_state.get("has_remainder", false)):
+				bundle = rem_state["items"] as Array[Dictionary]
+				already_searched = true
+		if not taken and not already_searched:
+			bundle = WorldChunkLayoutLogic.roll_loot_bundle(
+				chunk_seed, loot_key, int(spot["tier"])
+			)
+		crate.configure(chunk_coord, loot_key, bundle, taken, already_searched)
+		crate.loot_searched.connect(_on_crate_loot_searched.bind(crate))
+		crate.loot_remainder_changed.connect(_on_crate_loot_remainder_changed)
 		crate.loot_emptied.connect(_on_crate_loot_emptied)
+		crate.loot_open_requested.connect(_on_crate_loot_open_requested)
 		chunk_root.add_child(crate)
 		crate.set_process(false)
 		crates_in_chunk.append(crate)
@@ -501,14 +512,28 @@ func _dispose_chunk_node(node: Node) -> void:
 	node.queue_free()
 
 
-func _on_crate_loot_searched(coord: Vector2i, loot_key: StringName) -> void:
-	if _chunk_service != null:
+func _on_crate_loot_searched(coord: Vector2i, loot_key: StringName, crate: WorldLootCrate3D = null) -> void:
+	if _chunk_service == null:
+		return
+	if crate != null and is_instance_valid(crate):
+		_chunk_service.set_loot_remainder(coord, loot_key, crate.search_logic.get_remaining_items())
+	else:
 		_chunk_service.mark_loot_taken(coord, loot_key)
+
+
+func _on_crate_loot_remainder_changed(coord: Vector2i, loot_key: StringName, remaining_items: Array[Dictionary]) -> void:
+	if _chunk_service != null:
+		_chunk_service.set_loot_remainder(coord, loot_key, remaining_items)
 
 
 func _on_crate_loot_emptied(coord: Vector2i, loot_key: StringName) -> void:
 	if _chunk_service != null:
 		_chunk_service.mark_loot_taken(coord, loot_key)
+
+
+func _on_crate_loot_open_requested(crate: WorldLootCrate3D) -> void:
+	if crate != null and is_instance_valid(crate):
+		crate_open_requested.emit(crate)
 
 
 func _on_encounter_rescue_completed(coord: Vector2i, encounter_key: StringName, survivor_profile: Dictionary) -> void:

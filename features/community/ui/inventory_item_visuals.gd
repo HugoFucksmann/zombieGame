@@ -6,6 +6,7 @@ extends RefCounted
 
 const SRC_BACKPACK: StringName = &"backpack"
 const SRC_STASH: StringName = &"stash"
+const SRC_WORLD_CRATE: StringName = &"world_crate"
 const SRC_EQUIPPED: StringName = &"equipped"
 const NO_CELL: Vector2i = Vector2i(-1, -1)
 

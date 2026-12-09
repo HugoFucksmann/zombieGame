@@ -3,13 +3,12 @@ extends Node
 
 ## Gestor de pantallas modales de sistema de `GameSandbox` (`scenes/`):
 ## Menú principal, creador de personaje, game over, opciones, modal de confirmación
-## y acciones del menú de pausa (guardar/cargar/reiniciar/salir).
+## y acciones del menú de pausa (guardar/cargar/salir).
 
 signal main_character_confirmed(display_name: String, skin_id: StringName, rolled_stats: Dictionary)
 signal load_succeeded()
 signal settings_changed()
 
-const CONFIRM_RESTART: StringName = &"restart_match"
 const CONFIRM_MAIN_MENU: StringName = &"return_main_menu"
 const CONFIRM_QUIT: StringName = &"quit_app"
 const CONFIRM_DISCARD_OPTIONS: StringName = &"discard_options"
@@ -329,11 +328,7 @@ func _wire_signals() -> void:
 		)
 		_pause_panel.quick_save_requested.connect(func() -> void:
 			if _save != null:
-				if _save.save_game(SaveAutosaveLogic.SLOT_QUICKSAVE):
-					refresh_pause_load_state("Guardado rápido listo")
-				else:
-					refresh_pause_load_state()
-					_pause_panel.show_load_error("Error al guardar")
+				_save.save_game(SaveAutosaveLogic.SLOT_QUICKSAVE)
 		)
 		_pause_panel.quick_load_requested.connect(func() -> void:
 			if _save != null:
@@ -347,16 +342,6 @@ func _wire_signals() -> void:
 		)
 		_pause_panel.options_requested.connect(func() -> void:
 			_options_panel.open_options()
-		)
-		_pause_panel.restart_requested.connect(func() -> void:
-			_confirm_modal.open_confirm(
-				CONFIRM_RESTART,
-				"REINICIAR PARTIDA",
-				"Se perderá el progreso no guardado de la sesión actual.",
-				"REINICIAR",
-				"CANCELAR [ESC]",
-				true
-			)
 		)
 		_pause_panel.main_menu_requested.connect(func() -> void:
 			_confirm_modal.open_confirm(
@@ -476,10 +461,8 @@ func _execute_save_to_slot(slot_name: String) -> void:
 		return
 	var ok: bool = _save.save_game(slot_name)
 	if ok:
-		var disp: String = SaveAutosaveLogic.get_slot_display_name(slot_name)
 		if _save_slots_modal != null:
 			_save_slots_modal.close_silent()
-		refresh_pause_load_state("Partida guardada (%s)" % disp)
 		_restore_underlying_focus()
 	elif _save_slots_modal != null and _save_slots_modal.visible:
 		_save_slots_modal.show_error("No se pudo guardar en '%s'." % slot_name)
@@ -536,7 +519,7 @@ func _on_confirm_modal_accepted(action_id: StringName) -> void:
 			elif _game_over_panel != null and _game_over_panel.visible:
 				show_game_over()
 			_restore_underlying_focus()
-		CONFIRM_RESTART, CONFIRM_MAIN_MENU:
+		CONFIRM_MAIN_MENU:
 			get_tree().paused = false
 			get_tree().reload_current_scene()
 		CONFIRM_QUIT:

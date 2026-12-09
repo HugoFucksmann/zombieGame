@@ -71,7 +71,7 @@ func on_loot_pickup_requested(pickup_id: StringName, char_id: StringName, pickup
 	if added > 0:
 		var rec: Dictionary = _svc.roster.members.get(char_id, {})
 		EventBus.character_loadout_updated.emit(char_id, CommunitySupplyLogic.build_loadout_snapshot(inv, rec))
-		_emit_supply_counts(char_id, pickup_type)
+		emit_supply_counts(char_id, pickup_type)
 	EventBus.loot_pickup_resolved.emit(pickup_id, int(res["remaining"]))
 
 
@@ -94,12 +94,12 @@ func on_supply_consume_requested(
 		if int(res["from_backpack"]) > 0 and inv != null:
 			var rec: Dictionary = _svc.roster.members.get(target_cid, {})
 			EventBus.character_loadout_updated.emit(target_cid, CommunitySupplyLogic.build_loadout_snapshot(inv, rec))
-		_emit_supply_counts(target_cid, item_id)
+		emit_supply_counts(target_cid, item_id)
 		_svc.roster_changed.emit()
 	EventBus.supply_consume_resolved.emit(request_id, ok, consumed)
 
 
-func _emit_supply_counts(char_id: StringName, item_id: StringName) -> void:
+func emit_supply_counts(char_id: StringName, item_id: StringName) -> void:
 	if item_id != &"mat_scrap" and item_id != &"mat_alloy":
 		return
 	var inv: CharacterInventoryLogic = _svc.get_inventory(char_id)

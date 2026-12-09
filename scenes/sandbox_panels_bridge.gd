@@ -8,6 +8,8 @@ extends RefCounted
 var _inventory_panel: InventoryOverlayPanel
 var _community_panel: CommunityPanel
 var _progression_panel: ProgressionPanel
+var _active_crate: WorldLootCrate3D
+var _active_crate_grid: GridInventoryLogic
 
 
 func bind(
@@ -26,6 +28,175 @@ func bind(
 	_bind_inventory_panel(community, menu_router)
 	_bind_community_panel(community, menu_router, on_refresh)
 	_bind_progression_panel(progression, on_refresh)
+
+
+func open_world_crate(crate: WorldLootCrate3D, community: CommunityService) -> bool:
+	if _inventory_panel == null or crate == null or not is_instance_valid(crate) or community == null:
+		return false
+	_active_crate = crate
+	_active_crate_grid = GridInventoryLogic.new(6, 6, 6)
+
+	var active_cid: StringName = community.roster.active_char_id
+	var inv: CharacterInventoryLogic = community.get_inventory(active_cid)
+	var templates: Dictionary = community.get_item_templates()
+	var resolved_ammo_id: StringName = &"ammo_pistol"
+	if inv != null:
+		var ranged_id: StringName = inv.get_equipped_ranged_id()
+		if ranged_id != &"":
+			var mapped_ammo: StringName = inv.get_ammo_item_id_for_weapon(ranged_id)
+			if mapped_ammo != &"":
+				resolved_ammo_id = mapped_ammo
+
+	var crate_id_gen := IdGenerator.new()
+	var had_generic_ammo: bool = false
+	for entry: Dictionary in crate.search_logic.get_remaining_items():
+		var raw_id: StringName = entry.get("item_id", &"") as StringName
+		var amt: int = int(entry.get("amount", 0))
+		if raw_id == &"" or amt <= 0:
+			continue
+		var concrete_id: StringName = raw_id
+		if raw_id == &"ammo":
+			concrete_id = resolved_ammo_id
+			had_generic_ammo = true
+		if not templates.has(concrete_id):
+			continue
+		var tmpl: Resource = templates[concrete_id] as Resource
+		var max_stack: int = GameDataCatalog.get_item_max_stack(tmpl)
+		if max_stack > 1:
+			_active_crate_grid.add_stackable(concrete_id, amt, templates, crate_id_gen)
+		else:
+			for _i: int in amt:
+				var mag: int = (tmpl as RangedWeaponData).magazine_size if tmpl is RangedWeaponData else 0
+				var inst := ItemInstanceLogic.new(crate_id_gen.next_id(&"crt"), concrete_id, 1, mag)
+				_active_crate_grid.add_item(inst, templates)
+
+	if had_generic_ammo:
+		_sync_active_crate_remainder()
+	_inventory_panel.set_world_crate_mode(_active_crate_grid)
+	return true
+
+
+func close_world_crate() -> void:
+	_active_crate = null
+	_active_crate_grid = null
+
+
+func get_active_crate() -> WorldLootCrate3D:
+	return _active_crate
+
+
+func withdraw_crate_item(
+	char_id: StringName,
+	instance_id: StringName,
+	target_cell: Vector2i,
+	community: CommunityService
+) -> bool:
+	if _active_crate_grid == null or community == null:
+		return false
+	var target_cid: StringName = char_id if char_id != &"" else community.roster.active_char_id
+	var inv: CharacterInventoryLogic = community.get_inventory(target_cid)
+	if inv == null:
+		return false
+	var res: Dictionary = _transfer_crate_item_to_backpack(inv, instance_id, target_cell, community)
+	if not bool(res.get("ok", false)):
+		EventBus.system_notification.emit("La mochila no tiene espacio libre para ese ítem")
+		return false
+	_sync_active_crate_remainder()
+	community.publish_inventory(target_cid, inv)
+	community.notify_supply_changed(target_cid, res["item_id"] as StringName)
+	return true
+
+
+func take_all_crate_items(char_id: StringName, community: CommunityService) -> int:
+	if _active_crate_grid == null or community == null:
+		return 0
+	var target_cid: StringName = char_id if char_id != &"" else community.roster.active_char_id
+	var inv: CharacterInventoryLogic = community.get_inventory(target_cid)
+	if inv == null:
+		return 0
+	var had_items_initially: bool = not _active_crate_grid.items.is_empty()
+	var moved_count: int = 0
+	var touched_supplies: Dictionary = {}
+	for inst_id: StringName in _active_crate_grid.items.keys().duplicate():
+		var res: Dictionary = _transfer_crate_item_to_backpack(inv, inst_id, InventoryItemVisuals.NO_CELL, community)
+		if bool(res.get("ok", false)):
+			moved_count += 1
+			var iid: StringName = res["item_id"] as StringName
+			if iid != &"":
+				touched_supplies[iid] = true
+	if moved_count > 0:
+		_sync_active_crate_remainder()
+		community.publish_inventory(target_cid, inv)
+		for sup_id: StringName in touched_supplies.keys():
+			community.notify_supply_changed(target_cid, sup_id)
+		if not _active_crate_grid.items.is_empty():
+			EventBus.system_notification.emit("Mochila llena: el resto quedó en la caja")
+	elif had_items_initially:
+		EventBus.system_notification.emit("La mochila no tiene espacio libre")
+	return moved_count
+
+
+func _transfer_crate_item_to_backpack(
+	inv: CharacterInventoryLogic,
+	instance_id: StringName,
+	target_cell: Vector2i,
+	community: CommunityService
+) -> Dictionary:
+	if _active_crate_grid == null or inv == null or community == null:
+		return {"ok": false, "item_id": &""}
+	var crate_inst: ItemInstanceLogic = _active_crate_grid.items.get(instance_id, null) as ItemInstanceLogic
+	if crate_inst == null:
+		return {"ok": false, "item_id": &""}
+	var templates: Dictionary = inv.templates
+	var max_stack: int = crate_inst.get_max_stack(templates)
+	var taken_id: StringName = crate_inst.item_id
+
+	if max_stack > 1:
+		var moved: int = 0
+		if target_cell.x >= 0 and target_cell.y >= 0:
+			var merge_target: ItemInstanceLogic = inv.backpack.get_item_at(target_cell)
+			if merge_target != null:
+				if merge_target.item_id == crate_inst.item_id and merge_target.stack_count < max_stack:
+					moved = mini(max_stack - merge_target.stack_count, crate_inst.stack_count)
+					merge_target.stack_count += moved
+			else:
+				var batch: int = mini(max_stack, crate_inst.stack_count)
+				var new_stack := ItemInstanceLogic.new(community.id_gen.next_id(&"itm"), crate_inst.item_id, batch)
+				if inv.backpack.add_item(new_stack, templates, target_cell):
+					moved = batch
+		else:
+			moved = inv.backpack.add_stackable(crate_inst.item_id, crate_inst.stack_count, templates, community.id_gen)
+
+		if moved <= 0:
+			return {"ok": false, "item_id": &""}
+		crate_inst.stack_count -= moved
+		if crate_inst.stack_count <= 0:
+			_active_crate_grid.remove_item(instance_id, templates)
+		return {"ok": true, "item_id": taken_id}
+
+	var copy_inst := ItemInstanceLogic.new(community.id_gen.next_id(&"itm"), crate_inst.item_id, 1, crate_inst.mag_ammo)
+	if not inv.backpack.add_item(copy_inst, templates, target_cell):
+		return {"ok": false, "item_id": &""}
+	_active_crate_grid.remove_item(instance_id, templates)
+	return {"ok": true, "item_id": taken_id}
+
+
+func _sync_active_crate_remainder() -> void:
+	if _active_crate == null or not is_instance_valid(_active_crate) or _active_crate_grid == null:
+		return
+	var totals_order: Array[StringName] = []
+	var totals_by_id: Dictionary = {}
+	for inst: ItemInstanceLogic in _active_crate_grid.items.values():
+		if inst == null or inst.item_id == &"" or inst.stack_count <= 0:
+			continue
+		if not totals_by_id.has(inst.item_id):
+			totals_order.append(inst.item_id)
+			totals_by_id[inst.item_id] = 0
+		totals_by_id[inst.item_id] = int(totals_by_id[inst.item_id]) + inst.stack_count
+	var remaining: Array[Dictionary] = []
+	for iid: StringName in totals_order:
+		remaining.append({"item_id": iid, "amount": int(totals_by_id[iid])})
+	_active_crate.apply_container_remaining_items(remaining)
 
 
 func refresh(community: CommunityService, progression: ProgressionService, active_lvl: int) -> void:
@@ -113,6 +284,12 @@ func _bind_inventory_panel(community: CommunityService, menu_router: MenuRouter)
 	)
 	_inventory_panel.stash_move_requested.connect(func(iid: StringName, cell: Vector2i) -> void:
 		community.move_stash_item(iid, cell)
+	)
+	_inventory_panel.crate_withdraw_requested.connect(func(cid: StringName, iid: StringName, cell: Vector2i) -> void:
+		withdraw_crate_item(cid, iid, cell, community)
+	)
+	_inventory_panel.crate_take_all_requested.connect(func(cid: StringName) -> void:
+		take_all_crate_items(cid, community)
 	)
 	_inventory_panel.close_requested.connect(func() -> void:
 		menu_router.close_window(&"inventory")

@@ -14,6 +14,7 @@ signal mod_detach_requested(char_id: StringName, slot_idx: int, mod_slot_type: i
 signal medicine_use_requested(char_id: StringName, instance_id: StringName)
 signal stash_deposit_requested(char_id: StringName, instance_id: StringName, target_cell: Vector2i)
 signal stash_withdraw_requested(char_id: StringName, instance_id: StringName, target_cell: Vector2i)
+signal crate_withdraw_requested(char_id: StringName, instance_id: StringName, target_cell: Vector2i)
 
 var _quick_item_label: Label
 var _quick_actions_row: HBoxContainer
@@ -51,6 +52,9 @@ func perform_quick_action(
 	if src_kind == InventoryItemVisuals.SRC_STASH:
 		stash_withdraw_requested.emit(char_id, inst_id, InventoryItemVisuals.NO_CELL)
 		return
+	if src_kind == InventoryItemVisuals.SRC_WORLD_CRATE:
+		crate_withdraw_requested.emit(char_id, inst_id, InventoryItemVisuals.NO_CELL)
+		return
 	var inst: ItemInstanceLogic = inv.backpack.items.get(inst_id, null) as ItemInstanceLogic
 	if inst == null:
 		return
@@ -80,13 +84,16 @@ func refresh_by_id(
 	in_base: bool,
 	show_stash_mode: bool,
 	inst_id: StringName,
-	src_kind: StringName
+	src_kind: StringName,
+	crate_grid: GridInventoryLogic = null
 ) -> void:
 	var inst: ItemInstanceLogic = null
 	if src_kind == InventoryItemVisuals.SRC_BACKPACK and inv != null:
 		inst = inv.backpack.items.get(inst_id, null) as ItemInstanceLogic
 	elif src_kind == InventoryItemVisuals.SRC_STASH and base_stash != null:
 		inst = base_stash.grid.items.get(inst_id, null) as ItemInstanceLogic
+	elif src_kind == InventoryItemVisuals.SRC_WORLD_CRATE and crate_grid != null:
+		inst = crate_grid.items.get(inst_id, null) as ItemInstanceLogic
 	elif src_kind == InventoryItemVisuals.SRC_EQUIPPED and inv != null:
 		inst = find_equipped_instance(inv, inst_id)
 	refresh_instance(char_id, inv, in_base, show_stash_mode, inst, src_kind)
@@ -119,6 +126,11 @@ func refresh_instance(
 	if src_kind == InventoryItemVisuals.SRC_STASH and in_base:
 		_add_quick_icon_btn(&"tab_inventory", "Mover a mochila", true, func() -> void:
 			stash_withdraw_requested.emit(char_id, inst.instance_id, InventoryItemVisuals.NO_CELL)
+		)
+		return
+	if src_kind == InventoryItemVisuals.SRC_WORLD_CRATE:
+		_add_quick_icon_btn(&"tab_inventory", "Mover a mochila", true, func() -> void:
+			crate_withdraw_requested.emit(char_id, inst.instance_id, InventoryItemVisuals.NO_CELL)
 		)
 		return
 

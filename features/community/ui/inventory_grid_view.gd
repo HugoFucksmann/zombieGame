@@ -169,7 +169,9 @@ func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
 	var target_cell: Vector2i = _compute_target_cell(at_position, d)
 	var valid: bool = false
 
-	if src == source_kind:
+	if source_kind == InventoryItemVisuals.SRC_WORLD_CRATE:
+		valid = false
+	elif src == source_kind:
 		var inst_id: StringName = StringName(str(d.get("instance_id", "")))
 		var inst: ItemInstanceLogic = grid_logic.items.get(inst_id, null) as ItemInstanceLogic
 		if inst != null:
@@ -180,10 +182,10 @@ func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
 				valid = true
 			else:
 				valid = grid_logic.can_place_at(target_cell, item_sz, inst_id)
-	elif src == InventoryItemVisuals.SRC_BACKPACK or src == InventoryItemVisuals.SRC_STASH:
+	elif src == InventoryItemVisuals.SRC_BACKPACK or src == InventoryItemVisuals.SRC_STASH or src == InventoryItemVisuals.SRC_WORLD_CRATE:
 		var item_id: StringName = StringName(str(d.get("item_id", "")))
 		var tmpl: Resource = templates.get(item_id, null) as Resource
-		if source_kind == InventoryItemVisuals.SRC_STASH and not GameDataCatalog.can_store_item_in_stash(tmpl):
+		if source_kind == InventoryItemVisuals.SRC_STASH and (src == InventoryItemVisuals.SRC_WORLD_CRATE or not GameDataCatalog.can_store_item_in_stash(tmpl)):
 			valid = false
 		else:
 			var max_stack: int = GameDataCatalog.get_item_max_stack(tmpl)
@@ -206,7 +208,7 @@ func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
 
 func _drop_data(at_position: Vector2, data: Variant) -> void:
 	_clear_hover()
-	if grid_logic == null or locked_override or not (data is Dictionary):
+	if grid_logic == null or locked_override or source_kind == InventoryItemVisuals.SRC_WORLD_CRATE or not (data is Dictionary):
 		return
 	var d := data as Dictionary
 	var src: StringName = StringName(str(d.get("source", "")))
@@ -218,7 +220,7 @@ func _drop_data(at_position: Vector2, data: Variant) -> void:
 		if inst != null and grid_logic.find_merge_target_at(inst, _pos_to_cell(at_position), templates) != null:
 			target_cell = _pos_to_cell(at_position)
 		item_move_requested.emit(source_kind, inst_id, target_cell)
-	elif src == InventoryItemVisuals.SRC_BACKPACK or src == InventoryItemVisuals.SRC_STASH:
+	elif src == InventoryItemVisuals.SRC_BACKPACK or src == InventoryItemVisuals.SRC_STASH or src == InventoryItemVisuals.SRC_WORLD_CRATE:
 		var inst_id: StringName = StringName(str(d.get("instance_id", "")))
 		grid_transfer_requested.emit(src, source_kind, inst_id, target_cell)
 	elif src == &"armor_slot":

@@ -18,6 +18,11 @@ func _ready() -> void:
 	player.position = Vector3(0.0, 0.1, 0.0)
 	add_child(player)
 
+	var vfx_service := CombatVfxService.new()
+	vfx_service.name = "CombatVfxService"
+	add_child(vfx_service)
+	vfx_service.bind_player(player)
+
 	var projectile_service := CombatProjectileService.new()
 	projectile_service.name = "CombatProjectileService"
 	add_child(projectile_service)

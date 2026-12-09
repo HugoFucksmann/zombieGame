@@ -100,6 +100,19 @@ func _process(_delta: float) -> void:
 			_sync_hud_visibility()
 		else:
 			_sync_interact_suppression()
+		if _game_started and _menu_router != null and _menu_router.is_open(&"inventory") and _inventory_panel != null:
+			if _inventory_panel.get_container_mode() == InventoryOverlayPanel.CONTAINER_WORLD_CRATE:
+				var active_crate: WorldLootCrate3D = _panels_bridge.get_active_crate()
+				var max_r_sq: float = pow(WorldLootCrate3D.INTERACT_RADIUS + 0.6, 2.0)
+				var still_valid: bool = (
+					active_crate != null
+					and is_instance_valid(active_crate)
+					and active_crate.is_inside_tree()
+					and _player != null
+					and SimLod.flat_distance_sq(_player.global_position, active_crate.global_position) <= max_r_sq
+				)
+				if not still_valid:
+					_menu_router.close_window(&"inventory")
 		return
 	var next_focus: bool = _is_looking_at_stash()
 	if next_focus != _stash_focused:
@@ -332,6 +345,9 @@ func _wire_signals() -> void:
 				_inventory_panel.set_container_mode(false)
 		)
 
+	if _world_terrain != null:
+		_world_terrain.crate_open_requested.connect(_on_world_crate_open_requested)
+
 	if _reticle_hud != null:
 		_reticle_hud.radial_system_action_requested.connect(_on_radial_system_action)
 
@@ -420,7 +436,24 @@ func _on_pause_opened() -> void:
 		_system_menus.refresh_pause_load_state()
 
 
+func _on_world_crate_open_requested(crate: WorldLootCrate3D) -> void:
+	if not _game_started or crate == null or not is_instance_valid(crate):
+		return
+	if _build_controller != null and _build_controller.active:
+		return
+	if _menu_router.has_open_window():
+		return
+	if _reticle_hud != null and _reticle_hud.is_radial_open():
+		return
+	if _panels_bridge.open_world_crate(crate, _community):
+		_menu_router.open_window(&"inventory")
+
+
 func _on_menu_closed() -> void:
+	if _inventory_panel != null and not _menu_router.is_open(&"inventory"):
+		if _inventory_panel.is_container_mode():
+			_inventory_panel.set_container_mode(false)
+		_panels_bridge.close_world_crate()
 	_sync_hud_visibility()
 	refresh_all()
 

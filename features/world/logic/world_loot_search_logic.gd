@@ -23,7 +23,8 @@ var items: Array[Dictionary] = [] # [{"item_id": StringName, "amount": int}]
 func configure(
 	p_items: Array[Dictionary],
 	already_taken: bool,
-	p_search_duration_sec: float = 1.4
+	p_search_duration_sec: float = 1.4,
+	already_searched: bool = false
 ) -> void:
 	search_duration_sec = maxf(0.1, p_search_duration_sec)
 	progress_sec = 0.0
@@ -31,12 +32,31 @@ func configure(
 	if already_taken:
 		is_searched = true
 		return
-	is_searched = false
-	for entry: Dictionary in p_items:
+	is_searched = already_searched
+	set_remaining_items(p_items)
+
+
+func set_remaining_items(p_items: Array[Dictionary]) -> bool:
+	items.clear()
+	for entry_var: Variant in p_items:
+		if not (entry_var is Dictionary):
+			continue
+		var entry := entry_var as Dictionary
 		var iid := StringName(str(entry.get("item_id", "")))
 		var amt: int = int(entry.get("amount", 0))
 		if iid != &"" and amt > 0:
 			items.append({"item_id": iid, "amount": amt})
+	return items.is_empty()
+
+
+func get_remaining_items() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for entry: Dictionary in items:
+		out.append({
+			"item_id": entry["item_id"] as StringName,
+			"amount": int(entry["amount"]),
+		})
+	return out
 
 
 func is_empty() -> bool:

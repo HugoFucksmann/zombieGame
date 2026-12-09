@@ -105,6 +105,12 @@ func set_leader(leader: Node3D) -> void:
 	_leader_node = leader
 
 
+func get_live_mag_ammo() -> int:
+	if _combat != null and _combat.ranged_data != null:
+		return _combat.mag_ammo
+	return -1
+
+
 func reset_after_load() -> void:
 	_steering.cancel_vault()
 	collision_mask = 1 | 4 | EntityTags.LAYER_BALLISTIC_TRANSPARENT

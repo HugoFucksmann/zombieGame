@@ -10,7 +10,6 @@ signal quick_load_requested()
 signal save_slots_requested()
 signal load_slots_requested()
 signal options_requested()
-signal restart_requested()
 signal main_menu_requested()
 signal quit_requested()
 
@@ -20,7 +19,6 @@ var _load_btn: UiHorrorMenuButton
 var _save_slots_btn: UiHorrorMenuButton
 var _load_slots_btn: UiHorrorMenuButton
 var _options_btn: UiHorrorMenuButton
-var _restart_btn: UiHorrorMenuButton
 var _main_menu_btn: UiHorrorMenuButton
 var _quit_btn: UiHorrorMenuButton
 var _save_chip: HBoxContainer
@@ -67,7 +65,6 @@ func _rewire_focus() -> void:
 		_save_slots_btn,
 		_load_slots_btn,
 		_options_btn,
-		_restart_btn,
 		_main_menu_btn,
 		_quit_btn,
 	])
@@ -176,10 +173,6 @@ func _build_ui() -> void:
 	nav_v.add_child(_options_btn)
 
 	nav_v.add_child(UiChrome.make_divider_rule(0.18, Color.WHITE))
-
-	_restart_btn = UiHorrorMenuButton.new("REINICIAR", &"action_restart", false, "", 38.0)
-	_restart_btn.pressed.connect(func() -> void: restart_requested.emit())
-	nav_v.add_child(_restart_btn)
 
 	_main_menu_btn = UiHorrorMenuButton.new("MENÚ PRINCIPAL", &"action_home", false, "", 38.0)
 	_main_menu_btn.pressed.connect(func() -> void: main_menu_requested.emit())

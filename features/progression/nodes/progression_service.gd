@@ -176,7 +176,6 @@ func export_state() -> Dictionary:
 
 func import_state(data: Dictionary) -> void:
 	profiles.clear()
-	_equipment_cache.clear()
 	active_char_id = StringName(str(data.get("active_char_id", "")))
 
 	var raw_profiles: Variant = data.get("profiles", {})
@@ -193,6 +192,8 @@ func import_state(data: Dictionary) -> void:
 			p_dict["char_id"] = str(k)
 		var prog: CharacterProgressionLogic = CharacterProgressionLogic.from_dict(p_dict, _get_config(), _get_skill_tree())
 		if prog != null and prog.char_id != &"":
+			if _equipment_cache.has(prog.char_id):
+				prog.set_equipment_bonuses(_equipment_cache[prog.char_id])
 			profiles[prog.char_id] = prog
 
 	for cid: StringName in profiles.keys():

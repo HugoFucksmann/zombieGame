@@ -459,6 +459,11 @@ func _test_loot_search_hold_cancel_and_remainder() -> void:
 	logic.configure([{"item_id": &"ammo", "amount": 5}], true, 1.4)
 	assert_true(logic.is_searched and logic.is_empty(), "already_taken initializes crate as searched and empty")
 
+	# Caja ya registrada previamente con sobrante guardado en chunk
+	logic.configure([{"item_id": &"mat_scrap", "amount": 3}], false, 1.4, true)
+	assert_true(logic.is_searched and not logic.is_empty(), "already_searched initializes crate open with persisted remainder")
+	assert_eq(logic.step_interaction(0.016, true, true, true), WorldLootSearchLogic.RESULT_COLLECT_REMAINDER, "reopening remainder chest opens immediately")
+
 
 func _test_chunk_terrain_service_and_crate_integration() -> void:
 	var base_loaded_conns: int = EventBus.get_signal_connection_list(&"world_chunk_loaded").size()
@@ -521,21 +526,27 @@ func _test_chunk_terrain_service_and_crate_integration() -> void:
 	assert_false(first_crate.search_logic.is_searched, "fresh crate starts unsearched")
 	assert_false(first_crate.search_logic.is_empty(), "fresh crate starts populated")
 
-	# Simular retención completa y despacho real hacia CommunityService
+	# Simular retención completa y flujo contenedor (lo que sobra queda persistido en el chunk)
 	var tracked_items: Array = first_crate.search_logic.items.duplicate(true)
+	assert_true(not tracked_items.is_empty(), "fresh crate carries non-empty rolled loot")
+	var opened_crates: Array[WorldLootCrate3D] = []
+	var open_cb := func(c: WorldLootCrate3D) -> void:
+		opened_crates.append(c)
+	terrain.crate_open_requested.connect(open_cb)
+
 	var step_res: StringName = first_crate.search_logic.step_interaction(1.5, true, false, true)
 	assert_eq(step_res, WorldLootSearchLogic.RESULT_SEARCH_COMPLETED, "completing hold triggers RESULT_SEARCH_COMPLETED")
 	first_crate.loot_searched.emit(first_crate.chunk_coord, first_crate.loot_key)
-	first_crate._dispatch_loot_to_player(player)
+	first_crate.loot_open_requested.emit(first_crate)
 
-	assert_true(world_chunks.is_loot_taken(target_coord, first_crate.loot_key), "loot_searched marks chunk loot delta immediately")
-	assert_true(first_crate.search_logic.is_empty(), "CommunityService resolves loot pickup and empties crate")
-	var inv: CharacterInventoryLogic = comm.get_inventory(c1)
-	assert_true(inv != null and not tracked_items.is_empty(), "inventory exists for active survivor")
-	var first_entry: Dictionary = tracked_items[0] as Dictionary
-	var first_item_id: StringName = first_entry["item_id"] as StringName
-	if first_item_id != &"ammo":
-		assert_true(inv.backpack.get_total_count(first_item_id) >= int(first_entry["amount"]), "picked up crate item lands in survivor backpack")
+	assert_eq(opened_crates.size(), 1, "searching crate requests container UI open")
+	assert_false(world_chunks.is_loot_taken(target_coord, first_crate.loot_key), "loot_searched keeps crate non-taken until player takes everything")
+	var rem_after_search: Dictionary = world_chunks.get_loot_remainder(target_coord, first_crate.loot_key)
+	assert_true(bool(rem_after_search.get("has_remainder", false)), "loot_searched stores initial crate contents as remainder")
+
+	# Simular retirada parcial: queda mat_scrap x3 dentro de la caja
+	first_crate.apply_container_remaining_items([{"item_id": &"mat_scrap", "amount": 3}])
+	assert_false(world_chunks.is_loot_taken(target_coord, first_crate.loot_key), "partial loot keeps crate active in chunk delta")
 
 	# Marcar un obstáculo destruido y descargar/recargar chunk (2,0)
 	var destroyed_obs_name: StringName = StringName(first_obs.name)
@@ -553,8 +564,23 @@ func _test_chunk_terrain_service_and_crate_integration() -> void:
 	var reloaded_chunk: Node3D = terrain.get_node("Chunk_2_0") as Node3D
 	var reloaded_crate: WorldLootCrate3D = reloaded_chunk.get_node_or_null(String(saved_loot_key)) as WorldLootCrate3D
 	assert_true(reloaded_crate != null, "reloaded chunk keeps deterministic crate node")
-	assert_true(reloaded_crate.search_logic.is_searched and reloaded_crate.search_logic.is_empty(), "reloaded crate respects persisted loot delta")
+	assert_true(reloaded_crate.search_logic.is_searched and not reloaded_crate.search_logic.is_empty(), "reloaded crate keeps open state with remaining items")
+	assert_eq(reloaded_crate.search_logic.items.size(), 1, "reloaded crate restores exact remainder count")
+	assert_eq(reloaded_crate.search_logic.items[0]["item_id"] as StringName, &"mat_scrap", "reloaded crate restores exact remaining item_id")
+	assert_eq(int(reloaded_crate.search_logic.items[0]["amount"]), 3, "reloaded crate restores exact remaining amount")
 	assert_true(reloaded_chunk.get_node_or_null(String(destroyed_obs_name)) == null, "reloaded chunk omits destroyed obstacle")
+
+	# Vaciar lo restante marca el botín como tomado definitivamente incluso tras recargar el chunk
+	reloaded_crate.apply_container_remaining_items([])
+	assert_true(world_chunks.is_loot_taken(target_coord, saved_loot_key), "emptying container marks crate taken in chunk delta")
+	player.global_position = Vector3(450.0, 0.0, 0.0)
+	world_chunks.step_streaming_now(true)
+	player.global_position = Vector3(128.0, 0.0, 0.0)
+	world_chunks.step_streaming_now(true)
+	var final_chunk: Node3D = terrain.get_node("Chunk_2_0") as Node3D
+	var final_crate: WorldLootCrate3D = final_chunk.get_node_or_null(String(saved_loot_key)) as WorldLootCrate3D
+	assert_true(final_crate != null and final_crate.search_logic.is_searched and final_crate.search_logic.is_empty(), "reloaded emptied crate stays empty")
+	terrain.crate_open_requested.disconnect(open_cb)
 
 	EventBus.world_state_reset.emit()
 	assert_eq(terrain.get_loaded_chunk_node_count(), 0, "world_state_reset clears all terrain chunk nodes")

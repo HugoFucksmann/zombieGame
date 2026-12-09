@@ -6,6 +6,10 @@ extends Control
 ## - Layout unificado sin modelo 3D: Equipo + Armamento (izq) | Mochila (+ Baúl opcional) (der).
 ## - Texto mínimo: íconos vectoriales, keycaps, tooltips al hover y barra rápida icónica.
 
+const CONTAINER_NONE: StringName = &""
+const CONTAINER_STASH: StringName = &"stash"
+const CONTAINER_WORLD_CRATE: StringName = &"world_crate"
+
 signal backpack_move_requested(char_id: StringName, instance_id: StringName, target_cell: Vector2i)
 signal armor_equip_requested(char_id: StringName, instance_id: StringName)
 signal armor_unequip_requested(char_id: StringName, slot_key: int, target_cell: Vector2i)
@@ -20,15 +24,18 @@ signal medicine_use_requested(char_id: StringName, instance_id: StringName)
 signal stash_deposit_requested(char_id: StringName, instance_id: StringName, target_cell: Vector2i)
 signal stash_withdraw_requested(char_id: StringName, instance_id: StringName, target_cell: Vector2i)
 signal stash_move_requested(instance_id: StringName, target_cell: Vector2i)
+signal crate_withdraw_requested(char_id: StringName, instance_id: StringName, target_cell: Vector2i)
+signal crate_take_all_requested(char_id: StringName)
 signal close_requested()
 
 var _active_char_id: StringName = &""
-var _show_stash_mode: bool = false
+var _container_mode: StringName = CONTAINER_NONE
 var _selected_item_id: StringName = &""
 var _selected_item_source: StringName = InventoryItemVisuals.SRC_BACKPACK
 
 var _last_inv: CharacterInventoryLogic
 var _last_stash: BaseStashLogic
+var _last_crate_grid: GridInventoryLogic
 var _last_in_base: bool = true
 
 var _window_frame: PanelContainer
@@ -42,6 +49,9 @@ var _grid_size_badge: Label
 var _backpack_grid_view: InventoryGridView
 var _stash_grid_view: InventoryGridView
 var _stash_side_box: VBoxContainer
+var _container_header_row: HBoxContainer
+var _container_size_badge: Label
+var _crate_take_all_btn: Button
 var _quick_bar: InventoryQuickBar
 
 
@@ -192,7 +202,7 @@ func _build() -> void:
 	bp_col.add_child(_quick_bar)
 	_connect_quick_bar_signals()
 
-	# Contenedor Baúl 10x8 (cuando se abre desde BaseStashChest3D con [E])
+	# Contenedor lateral: Baúl 10x8 o Caja de botín del mundo con [E]
 	_stash_side_box = VBoxContainer.new()
 	_stash_side_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_stash_side_box.add_theme_constant_override("separation", 5)
@@ -200,7 +210,9 @@ func _build() -> void:
 	_content_row.add_child(_stash_side_box)
 
 	var stash_hdr_info: Dictionary = _make_compact_grid_header(&"slot_stash", "Baúl de base", "10×8")
-	_stash_side_box.add_child(stash_hdr_info["row"] as HBoxContainer)
+	_container_header_row = stash_hdr_info["row"] as HBoxContainer
+	_container_size_badge = stash_hdr_info["badge"] as Label
+	_stash_side_box.add_child(_container_header_row)
 
 	var stash_scroll := ScrollContainer.new()
 	stash_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -211,6 +223,23 @@ func _build() -> void:
 	_stash_grid_view = InventoryGridView.new()
 	stash_scroll.add_child(_stash_grid_view)
 	_connect_grid_signals(_stash_grid_view)
+
+	_crate_take_all_btn = UiChrome.make_icon_button(
+		&"tab_inventory",
+		"Tomar todo lo que entre en la mochila (el resto queda en la caja)",
+		Vector2(128.0, 26.0),
+		true
+	)
+	_crate_take_all_btn.text = "TOMAR TODO"
+	_crate_take_all_btn.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_crate_take_all_btn.add_theme_font_size_override("font_size", 10)
+	_crate_take_all_btn.add_theme_constant_override("h_separation", 6)
+	_crate_take_all_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_crate_take_all_btn.visible = false
+	_crate_take_all_btn.pressed.connect(func() -> void:
+		crate_take_all_requested.emit(_active_char_id)
+	)
+	_stash_side_box.add_child(_crate_take_all_btn)
 
 
 func _on_visibility_changed() -> void:
@@ -253,12 +282,24 @@ func _make_compact_grid_header(icon_id: StringName, tip_text: String, badge_text
 
 
 func set_container_mode(show_stash: bool) -> void:
-	_show_stash_mode = show_stash
+	_container_mode = CONTAINER_STASH if show_stash else CONTAINER_NONE
+	if _container_mode != CONTAINER_WORLD_CRATE:
+		_last_crate_grid = null
+	_apply_right_pane_mode()
+
+
+func set_world_crate_mode(crate_grid: GridInventoryLogic) -> void:
+	_last_crate_grid = crate_grid
+	_container_mode = CONTAINER_WORLD_CRATE if crate_grid != null else CONTAINER_NONE
 	_apply_right_pane_mode()
 
 
 func is_container_mode() -> bool:
-	return _show_stash_mode
+	return _container_mode != CONTAINER_NONE
+
+
+func get_container_mode() -> StringName:
+	return _container_mode
 
 
 func _connect_paper_doll_signals() -> void:
@@ -293,7 +334,7 @@ func _connect_paper_doll_signals() -> void:
 		if inst != null and _last_inv != null and _quick_bar != null:
 			_selected_item_id = inst.instance_id
 			_selected_item_source = InventoryItemVisuals.SRC_EQUIPPED
-			_quick_bar.refresh_instance(_active_char_id, _last_inv, _last_in_base, _show_stash_mode, inst, InventoryItemVisuals.SRC_EQUIPPED)
+			_quick_bar.refresh_instance(_active_char_id, _last_inv, _last_in_base, _container_mode == CONTAINER_STASH, inst, InventoryItemVisuals.SRC_EQUIPPED)
 	)
 
 
@@ -328,6 +369,9 @@ func _connect_quick_bar_signals() -> void:
 	_quick_bar.stash_withdraw_requested.connect(func(char_id: StringName, inst_id: StringName, target_cell: Vector2i) -> void:
 		stash_withdraw_requested.emit(char_id, inst_id, target_cell)
 	)
+	_quick_bar.crate_withdraw_requested.connect(func(char_id: StringName, inst_id: StringName, target_cell: Vector2i) -> void:
+		crate_withdraw_requested.emit(char_id, inst_id, target_cell)
+	)
 
 
 func _connect_grid_signals(grid_view: InventoryGridView) -> void:
@@ -335,14 +379,17 @@ func _connect_grid_signals(grid_view: InventoryGridView) -> void:
 		_selected_item_id = inst_id
 		_selected_item_source = src_kind
 		if _quick_bar != null:
-			_quick_bar.refresh_by_id(_active_char_id, _last_inv, _last_stash, _last_in_base, _show_stash_mode, inst_id, src_kind)
+			_quick_bar.refresh_by_id(_active_char_id, _last_inv, _last_stash, _last_in_base, _container_mode == CONTAINER_STASH, inst_id, src_kind, _last_crate_grid)
 	)
 	grid_view.item_quick_action.connect(func(inst_id: StringName, src_kind: StringName) -> void:
 		if _quick_bar != null:
 			_quick_bar.perform_quick_action(_active_char_id, _last_inv, inst_id, src_kind)
 	)
 	grid_view.item_transfer_requested.connect(func(inst_id: StringName, src_kind: StringName) -> void:
-		if not _last_in_base or not _show_stash_mode:
+		if src_kind == InventoryItemVisuals.SRC_WORLD_CRATE and _container_mode == CONTAINER_WORLD_CRATE:
+			crate_withdraw_requested.emit(_active_char_id, inst_id, InventoryItemVisuals.NO_CELL)
+			return
+		if not _last_in_base or _container_mode != CONTAINER_STASH:
 			return
 		if src_kind == InventoryItemVisuals.SRC_BACKPACK:
 			stash_deposit_requested.emit(_active_char_id, inst_id, InventoryItemVisuals.NO_CELL)
@@ -369,17 +416,24 @@ func _connect_grid_signals(grid_view: InventoryGridView) -> void:
 			stash_deposit_requested.emit(_active_char_id, inst_id, target_cell)
 		elif from_kind == InventoryItemVisuals.SRC_STASH and to_kind == InventoryItemVisuals.SRC_BACKPACK:
 			stash_withdraw_requested.emit(_active_char_id, inst_id, target_cell)
+		elif from_kind == InventoryItemVisuals.SRC_WORLD_CRATE and to_kind == InventoryItemVisuals.SRC_BACKPACK:
+			crate_withdraw_requested.emit(_active_char_id, inst_id, target_cell)
 	)
 
 
 func _apply_right_pane_mode() -> void:
 	if _stash_side_box == null or _window_frame == null:
 		return
-	_stash_side_box.visible = _show_stash_mode
+	var has_container: bool = (_container_mode != CONTAINER_NONE)
+	_stash_side_box.visible = has_container
 	if _container_badge != null:
-		_container_badge.visible = _show_stash_mode
+		_container_badge.visible = has_container
+		_container_badge.tooltip_text = "Caja de botín [E]" if _container_mode == CONTAINER_WORLD_CRATE else "Baúl de base [E]"
+	if _crate_take_all_btn != null:
+		_crate_take_all_btn.visible = (_container_mode == CONTAINER_WORLD_CRATE)
+		_crate_take_all_btn.disabled = (_last_crate_grid == null or _last_crate_grid.items.is_empty())
 
-	var bp_cell: float = 32.0 if _show_stash_mode else 38.0
+	var bp_cell: float = 32.0 if has_container else 38.0
 	if _last_inv != null:
 		_backpack_grid_view.configure(
 			InventoryItemVisuals.SRC_BACKPACK,
@@ -392,8 +446,46 @@ func _apply_right_pane_mode() -> void:
 		)
 	var bp_scroll: Control = _backpack_grid_view.get_parent() as Control
 	if bp_scroll != null:
-		var bp_h: float = 244.0 if _show_stash_mode else 266.0
+		var bp_h: float = 244.0 if has_container else 266.0
 		bp_scroll.custom_minimum_size = Vector2(bp_cell * float(GridInventoryLogic.DEFAULT_COLUMNS) + 14.0, bp_h)
+
+	var stash_scroll: Control = _stash_grid_view.get_parent() as Control if _stash_grid_view != null else null
+	if _container_mode == CONTAINER_WORLD_CRATE and _last_crate_grid != null and _last_inv != null:
+		var crate_cell: float = 34.0
+		_stash_grid_view.configure(
+			InventoryItemVisuals.SRC_WORLD_CRATE,
+			_last_crate_grid,
+			_last_inv.templates,
+			_active_char_id,
+			crate_cell,
+			false,
+			_selected_item_id
+		)
+		if _container_header_row != null:
+			_container_header_row.tooltip_text = "Caja de botín"
+		if _container_size_badge != null:
+			_container_size_badge.text = "%d×%d" % [_last_crate_grid.columns, _last_crate_grid.unlocked_rows]
+		if stash_scroll != null:
+			stash_scroll.custom_minimum_size = Vector2(
+				crate_cell * float(_last_crate_grid.columns) + 14.0,
+				crate_cell * float(_last_crate_grid.max_rows) + 14.0
+			)
+	elif _last_stash != null and _last_inv != null:
+		_stash_grid_view.configure(
+			InventoryItemVisuals.SRC_STASH,
+			_last_stash.grid,
+			_last_inv.templates,
+			_active_char_id,
+			30.0,
+			not _last_in_base,
+			_selected_item_id
+		)
+		if _container_header_row != null:
+			_container_header_row.tooltip_text = "Baúl de base"
+		if _container_size_badge != null:
+			_container_size_badge.text = "10×8"
+		if stash_scroll != null:
+			stash_scroll.custom_minimum_size = Vector2(304.0, 244.0)
 
 
 func refresh(
@@ -433,21 +525,21 @@ func refresh(
 	if _grid_size_badge != null:
 		_grid_size_badge.text = "%d×%d" % [inv.backpack.columns, inv.backpack.unlocked_rows]
 
-	if base_stash != null:
-		_stash_grid_view.configure(InventoryItemVisuals.SRC_STASH, base_stash.grid, inv.templates, _active_char_id, 30.0, not in_base, _selected_item_id)
-
 	_apply_right_pane_mode()
 	if _quick_bar != null:
-		_quick_bar.refresh_by_id(_active_char_id, _last_inv, _last_stash, _last_in_base, _show_stash_mode, _selected_item_id, _selected_item_source)
+		_quick_bar.refresh_by_id(_active_char_id, _last_inv, _last_stash, _last_in_base, _container_mode == CONTAINER_STASH, _selected_item_id, _selected_item_source, _last_crate_grid)
 
 
 func _sync_selected_item_source() -> void:
 	if _selected_item_id == &"" or _last_inv == null:
 		return
-	var stash_visible: bool = _show_stash_mode and _last_stash != null
+	var stash_visible: bool = (_container_mode == CONTAINER_STASH) and _last_stash != null
+	var crate_visible: bool = (_container_mode == CONTAINER_WORLD_CRATE) and _last_crate_grid != null
 	if _selected_item_source == InventoryItemVisuals.SRC_BACKPACK and _last_inv.backpack.items.has(_selected_item_id):
 		return
 	if _selected_item_source == InventoryItemVisuals.SRC_STASH and stash_visible and _last_stash.grid.items.has(_selected_item_id):
+		return
+	if _selected_item_source == InventoryItemVisuals.SRC_WORLD_CRATE and crate_visible and _last_crate_grid.items.has(_selected_item_id):
 		return
 	if _selected_item_source == InventoryItemVisuals.SRC_EQUIPPED and InventoryQuickBar.find_equipped_instance(_last_inv, _selected_item_id) != null:
 		return
@@ -456,6 +548,8 @@ func _sync_selected_item_source() -> void:
 		_selected_item_source = InventoryItemVisuals.SRC_BACKPACK
 	elif stash_visible and _last_stash.grid.items.has(_selected_item_id):
 		_selected_item_source = InventoryItemVisuals.SRC_STASH
+	elif crate_visible and _last_crate_grid.items.has(_selected_item_id):
+		_selected_item_source = InventoryItemVisuals.SRC_WORLD_CRATE
 	elif InventoryQuickBar.find_equipped_instance(_last_inv, _selected_item_id) != null:
 		_selected_item_source = InventoryItemVisuals.SRC_EQUIPPED
 	else:

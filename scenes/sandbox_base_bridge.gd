@@ -33,6 +33,7 @@ func setup(
 	_player = player
 	_wire_build_controller()
 	_community.base_zone_changed.connect(_on_base_zone_changed)
+	_community.base_stash_chest_emergency_deploy_requested.connect(_on_emergency_chest_deploy_requested)
 	_bound_events = SignalBinder.bind([
 		[EventBus.character_effective_stats_updated, _on_character_effective_stats_updated],
 		[EventBus.character_switched, _on_character_switched],
@@ -109,6 +110,45 @@ func _wire_build_controller() -> void:
 func _on_base_zone_changed(_placed: bool, _base_pos: Vector3) -> void:
 	sync_chest_and_zone()
 	zone_synced.emit()
+
+
+func _on_emergency_chest_deploy_requested(world_pos: Vector3) -> void:
+	if _base == null or _community == null:
+		return
+	var chest_item: StringName = GameDataCatalog.BASE_STASH_CHEST_ITEM_ID
+	var existing_ids: Array[StringName] = _base.grid.find_structure_ids_by_piece(chest_item)
+	if not existing_ids.is_empty():
+		var existing_pos: Vector3 = _base.grid.get_structure_world_pos(_base.grid.get_structure(existing_ids[0]))
+		_community.set_base_zone(true, existing_pos, true)
+		return
+
+	if _base.grid.structures.is_empty():
+		_base.set_base_center(world_pos, false)
+
+	var placed_pos: Vector3 = _try_deploy_emergency_chest_around(world_pos)
+	if placed_pos == Vector3.INF and _base.grid.base_center.distance_squared_to(world_pos) > 0.01:
+		placed_pos = _try_deploy_emergency_chest_around(_base.grid.base_center)
+	if placed_pos == Vector3.INF:
+		placed_pos = world_pos
+
+	_community.set_base_zone(true, placed_pos, true)
+	EventBus.system_notification.emit("Mochilas llenas: Cofre Base desplegado en el suelo")
+
+
+func _try_deploy_emergency_chest_around(anchor_pos: Vector3) -> Vector3:
+	var chest_item: StringName = GameDataCatalog.BASE_STASH_CHEST_ITEM_ID
+	var origin_cell: Vector2i = BasePlacementRulesLogic.world_to_cell(anchor_pos, _base.grid.base_center, _base.grid.config)
+	var actor_id: StringName = _community.roster.active_char_id
+	for radius: int in range(0, 6):
+		for dx: int in range(-radius, radius + 1):
+			for dz: int in range(-radius, radius + 1):
+				if radius > 0 and absi(dx) != radius and absi(dz) != radius:
+					continue
+				var cand := Vector2i(origin_cell.x + dx, origin_cell.y + dz)
+				var res: Dictionary = _base.build_structure(chest_item, cand, 0, 0, actor_id, [], true)
+				if bool(res.get("ok", false)):
+					return _base.grid.get_structure_world_pos(res.get("record", {}) as Dictionary)
+	return Vector3.INF
 
 
 func _on_character_effective_stats_updated(char_id: StringName, eff_stats: Dictionary) -> void:

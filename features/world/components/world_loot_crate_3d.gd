@@ -7,6 +7,8 @@ extends StaticBody3D
 ## - Una vez abierta, si la mochila no tuvo espacio para todo, se recoge el sobrante al instante con [E].
 
 signal loot_searched(chunk_coord: Vector2i, loot_key: StringName)
+signal loot_open_requested(crate: WorldLootCrate3D)
+signal loot_remainder_changed(chunk_coord: Vector2i, loot_key: StringName, remaining_items: Array[Dictionary])
 signal loot_emptied(chunk_coord: Vector2i, loot_key: StringName)
 
 const INTERACT_RADIUS: float = 2.6
@@ -47,20 +49,18 @@ var _prompt_label: Label3D
 var _bar_root: Node3D
 var _bar_fill: MeshInstance3D
 var _in_range: bool = false
-var _pending_requests: Dictionary = {} # pickup_id -> item_id
-var _req_seq: int = 0
-var _bound_events: Array[Array] = []
 
 
 func configure(
 	p_chunk_coord: Vector2i,
 	p_loot_key: StringName,
 	p_items: Array[Dictionary],
-	already_taken: bool
+	already_taken: bool,
+	already_searched: bool = false
 ) -> void:
 	chunk_coord = p_chunk_coord
 	loot_key = p_loot_key
-	search_logic.configure(p_items, already_taken, SEARCH_DURATION_SEC)
+	search_logic.configure(p_items, already_taken, SEARCH_DURATION_SEC, already_searched)
 	_refresh_visual_state()
 
 
@@ -69,14 +69,6 @@ func _ready() -> void:
 	collision_mask = 0
 	_build_visuals()
 	_refresh_visual_state()
-	_bound_events = SignalBinder.bind([
-		[EventBus.loot_pickup_resolved, _on_loot_pickup_resolved],
-	])
-
-
-func _exit_tree() -> void:
-	SignalBinder.unbind(_bound_events)
-	_bound_events.clear()
 
 
 func _process(delta: float) -> void:
@@ -96,11 +88,21 @@ func _process(delta: float) -> void:
 	if state_res == WorldLootSearchLogic.RESULT_SEARCH_COMPLETED:
 		loot_searched.emit(chunk_coord, loot_key)
 		_refresh_visual_state()
-		_dispatch_loot_to_player(player)
+		loot_open_requested.emit(self)
 	elif state_res == WorldLootSearchLogic.RESULT_COLLECT_REMAINDER:
-		_dispatch_loot_to_player(player)
+		_refresh_visual_state()
+		loot_open_requested.emit(self)
 
 	_update_prompt_ui(state_res)
+
+
+func apply_container_remaining_items(remaining: Array[Dictionary]) -> void:
+	var is_now_empty: bool = search_logic.set_remaining_items(remaining)
+	_refresh_visual_state()
+	if is_now_empty:
+		loot_emptied.emit(chunk_coord, loot_key)
+	else:
+		loot_remainder_changed.emit(chunk_coord, loot_key, search_logic.get_remaining_items())
 
 
 func _find_nearest_player_in_range() -> Node3D:
@@ -115,40 +117,6 @@ func _find_nearest_player_in_range() -> Node3D:
 		if SimLod.flat_distance_sq(p3.global_position, global_position) <= r_sq:
 			return p3
 	return null
-
-
-func _dispatch_loot_to_player(player: Node3D) -> void:
-	if player == null or not player.has_meta(EntityTags.META_ENTITY_ID):
-		return
-	if not _pending_requests.is_empty():
-		return
-	var char_id: StringName = player.get_meta(EntityTags.META_ENTITY_ID) as StringName
-	if char_id == &"":
-		return
-	var bundle: Array = search_logic.items.duplicate(true)
-	for entry_var: Variant in bundle:
-		var entry := entry_var as Dictionary
-		if entry.is_empty():
-			continue
-		var item_id: StringName = entry["item_id"] as StringName
-		var amount: int = int(entry["amount"])
-		if amount <= 0:
-			continue
-		_req_seq += 1
-		var pickup_id := StringName("wlc_%s_%d" % [String(loot_key), _req_seq])
-		_pending_requests[pickup_id] = item_id
-		EventBus.loot_pickup_requested.emit(pickup_id, char_id, item_id, amount)
-
-
-func _on_loot_pickup_resolved(pickup_id: StringName, remaining_amount: int) -> void:
-	if not _pending_requests.has(pickup_id):
-		return
-	var item_id: StringName = _pending_requests[pickup_id] as StringName
-	_pending_requests.erase(pickup_id)
-	var emptied_now: bool = search_logic.apply_resolved_item(item_id, remaining_amount)
-	if emptied_now and _pending_requests.is_empty():
-		loot_emptied.emit(chunk_coord, loot_key)
-	_refresh_visual_state()
 
 
 func _refresh_visual_state() -> void:
@@ -175,7 +143,7 @@ func _update_prompt_ui(state_res: StringName) -> void:
 		return
 
 	if search_logic.is_searched:
-		_prompt_label.text = "[E] RECOGER"
+		_prompt_label.text = "[E] ABRIR CAJA"
 		_prompt_label.modulate = Color(0.94, 0.86, 0.58, 1.0)
 		_prompt_label.visible = true
 		_bar_root.visible = false

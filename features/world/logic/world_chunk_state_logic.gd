@@ -41,8 +41,12 @@ func mark_loot_taken(coord: Vector2i, loot_key: StringName, total_world_hours: f
 		return
 	var rec: Dictionary = _get_or_create_record(WorldChunkGridLogic.chunk_key(coord))
 	var looted: Dictionary = rec.get("looted", {}) as Dictionary
-	looted[String(loot_key)] = total_world_hours
+	var lk: String = String(loot_key)
+	looted[lk] = total_world_hours
 	rec["looted"] = looted
+	var rem_var: Variant = rec.get("loot_remainders", {})
+	if rem_var is Dictionary:
+		(rem_var as Dictionary).erase(lk)
 
 
 func is_loot_taken(
@@ -66,6 +70,63 @@ func is_loot_taken(
 		looted.erase(lk)
 		return false
 	return true
+
+
+func set_loot_remainder(
+	coord: Vector2i,
+	loot_key: StringName,
+	items: Array[Dictionary],
+	total_world_hours: float
+) -> void:
+	if loot_key == &"":
+		return
+	var sanitized: Array[Dictionary] = _sanitize_loot_items(items)
+	if sanitized.is_empty():
+		mark_loot_taken(coord, loot_key, total_world_hours)
+		return
+	var rec: Dictionary = _get_or_create_record(WorldChunkGridLogic.chunk_key(coord))
+	var lk: String = String(loot_key)
+	var looted_var: Variant = rec.get("looted", {})
+	if looted_var is Dictionary:
+		(looted_var as Dictionary).erase(lk)
+	var rem_dict: Dictionary = rec.get("loot_remainders", {}) as Dictionary
+	rem_dict[lk] = {
+		"hours": total_world_hours,
+		"items": sanitized,
+	}
+	rec["loot_remainders"] = rem_dict
+
+
+func get_loot_remainder(
+	coord: Vector2i,
+	loot_key: StringName,
+	total_world_hours: float,
+	respawn_hours: float = 0.0
+) -> Dictionary:
+	var key: String = WorldChunkGridLogic.chunk_key(coord)
+	if not _chunk_deltas.has(key):
+		return {"has_remainder": false, "items": []}
+	var rec: Dictionary = _chunk_deltas[key] as Dictionary
+	var rem_var: Variant = rec.get("loot_remainders", {})
+	if not (rem_var is Dictionary):
+		return {"has_remainder": false, "items": []}
+	var rem_dict: Dictionary = rem_var as Dictionary
+	var lk: String = String(loot_key)
+	if not rem_dict.has(lk):
+		return {"has_remainder": false, "items": []}
+	var entry_var: Variant = rem_dict[lk]
+	if not (entry_var is Dictionary):
+		rem_dict.erase(lk)
+		return {"has_remainder": false, "items": []}
+	var entry := entry_var as Dictionary
+	if respawn_hours > 0.0 and total_world_hours - float(entry.get("hours", 0.0)) >= respawn_hours:
+		rem_dict.erase(lk)
+		return {"has_remainder": false, "items": []}
+	var clean_items: Array[Dictionary] = _sanitize_loot_items(entry.get("items", []))
+	return {
+		"has_remainder": true,
+		"items": clean_items,
+	}
 
 
 func mark_spawner_cleared(coord: Vector2i, spawner_key: StringName, total_world_hours: float) -> void:
@@ -167,8 +228,27 @@ func _get_or_create_record(key: String) -> Dictionary:
 			"first_visited_hours": 0.0,
 			"last_visited_hours": 0.0,
 			"looted": {},
+			"loot_remainders": {},
 			"cleared_spawners": {},
 			"destroyed_obstacles": [],
 			"resolved_encounters": {},
 		}
-	return _chunk_deltas[key] as Dictionary
+	var rec: Dictionary = _chunk_deltas[key] as Dictionary
+	if not (rec.get("loot_remainders", null) is Dictionary):
+		rec["loot_remainders"] = {}
+	return rec
+
+
+static func _sanitize_loot_items(raw_items: Variant) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not (raw_items is Array):
+		return out
+	for entry_var: Variant in (raw_items as Array):
+		if not (entry_var is Dictionary):
+			continue
+		var entry := entry_var as Dictionary
+		var iid := StringName(str(entry.get("item_id", "")))
+		var amt: int = int(entry.get("amount", 0))
+		if iid != &"" and amt > 0:
+			out.append({"item_id": iid, "amount": amt})
+	return out

@@ -124,6 +124,14 @@ func is_loot_taken(coord: Vector2i, loot_key: StringName) -> bool:
 	return state_logic.is_loot_taken(coord, loot_key, _total_world_hours, config.loot_respawn_hours)
 
 
+func set_loot_remainder(coord: Vector2i, loot_key: StringName, items: Array[Dictionary]) -> void:
+	state_logic.set_loot_remainder(coord, loot_key, items, _total_world_hours)
+
+
+func get_loot_remainder(coord: Vector2i, loot_key: StringName) -> Dictionary:
+	return state_logic.get_loot_remainder(coord, loot_key, _total_world_hours, config.loot_respawn_hours)
+
+
 func mark_spawner_cleared(coord: Vector2i, spawner_key: StringName) -> void:
 	state_logic.mark_spawner_cleared(coord, spawner_key, _total_world_hours)
 

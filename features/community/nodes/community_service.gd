@@ -9,6 +9,7 @@ extends Node
 
 signal roster_changed()
 signal base_zone_changed(placed: bool, base_pos: Vector3)
+signal base_stash_chest_emergency_deploy_requested(world_pos: Vector3)
 
 const MAX_SWITCH_DISTANCE: float = 25.0
 const BASE_ZONE_RADIUS: float = 22.0
@@ -197,6 +198,11 @@ func use_medicine_item(char_id: StringName, med_instance_id: StringName) -> bool
 	return _supply.use_medicine_item(char_id, med_instance_id)
 
 
+func notify_supply_changed(char_id: StringName, item_id: StringName) -> void:
+	if _supply != null:
+		_supply.emit_supply_counts(char_id, item_id)
+
+
 func can_switch_to(target_char_id: StringName) -> Dictionary:
 	return _squad.can_switch_to(roster, target_char_id, _player_node, is_player_in_base(), MAX_SWITCH_DISTANCE)
 
@@ -223,6 +229,7 @@ func switch_to_character(target_char_id: StringName) -> bool:
 	var old_pos: Vector3 = _player_node.global_position if _player_node != null else Vector3.ZERO
 	var had_companion_node: bool = _squad.has_companion_node(target_char_id)
 	var target_companion_pos: Vector3 = _squad.get_node_position(target_char_id, old_pos)
+	var live_companion_mag: int = _squad.get_live_mag_ammo(target_char_id)
 
 	var res: Dictionary = roster.switch_active(target_char_id)
 	if not res["changed"]:
@@ -230,6 +237,13 @@ func switch_to_character(target_char_id: StringName) -> bool:
 
 	var prev_id: StringName = res["previous"]
 	var new_id: StringName = res["current"]
+
+	if live_companion_mag >= 0:
+		var new_inv: CharacterInventoryLogic = get_inventory(new_id)
+		if new_inv != null:
+			var cur_r_id: StringName = new_inv.get_equipped_ranged_id()
+			if cur_r_id != &"":
+				new_inv.sync_ammo(cur_r_id, live_companion_mag, new_inv.get_reserve(cur_r_id))
 
 	if _player_node != null and had_companion_node:
 		_player_node.global_position = target_companion_pos
@@ -424,7 +438,9 @@ func kill_member_permanently(char_id: StringName) -> void:
 					)
 		else:
 			var fallback_pos: Vector3 = _player_node.global_position if _player_node != null else base_position
-			set_base_zone(true, fallback_pos, true)
+			base_stash_chest_emergency_deploy_requested.emit(fallback_pos)
+			if not base_placed:
+				set_base_zone(true, fallback_pos, true)
 
 	if new_active != &"" and new_active != char_id:
 		if _player_node != null:

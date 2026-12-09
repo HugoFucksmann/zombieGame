@@ -34,6 +34,15 @@ func get_node_position(char_id: StringName, fallback: Vector3) -> Vector3:
 	return fallback
 
 
+func get_live_mag_ammo(char_id: StringName) -> int:
+	if not nodes.has(char_id):
+		return -1
+	var comp := nodes[char_id] as CompanionFollower3D
+	if comp == null or not is_instance_valid(comp):
+		return -1
+	return comp.get_live_mag_ammo()
+
+
 func can_switch_to(
 	roster: CommunityRosterLogic,
 	target_char_id: StringName,

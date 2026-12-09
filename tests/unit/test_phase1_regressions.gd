@@ -8,6 +8,10 @@ func run() -> void:
 	_test_permadeath_transfer_no_respawn_and_scaffold_cleanup()
 	_test_companion_zero_ammo_consumption_and_switch_continuity()
 	_test_combat_projectile_service_and_menus_smoke()
+	_test_world_crate_container_partial_loot_and_save()
+	_test_emergency_chest_deploy_when_backpacks_full()
+	_test_progression_import_preserves_equipment_modifiers()
+	_test_combat_test_range_vfx_and_pause_restart_removed()
 
 
 func _mount_root(root_name: String) -> Node3D:
@@ -307,10 +311,14 @@ func _test_companion_zero_ammo_consumption_and_switch_continuity() -> void:
 	assert_eq(inv2.get_reserve_ammo(&"pistol"), 24, "companion shooting and reloading consumes ZERO inventory reserve ammo")
 	assert_eq(inv1.get_reserve_ammo(&"pistol"), 30, "active player reserve ammo remains untouched")
 
-	# Relevo hacia acompañante y de vuelta preserva reservas reales de ambos
+	# Relevo hacia acompañante y de vuelta preserva reservas reales y cargador vivo de ambos
 	comm.set_base_zone(true, Vector3.ZERO, false)
 	assert_true(comm.toggle_companion(c2, true), "equips c2 as companion for switch continuity check")
+	var comp_node2: CompanionFollower3D = comm._squad.nodes.get(c2, null) as CompanionFollower3D
+	assert_true(comp_node2 != null, "spawns live CompanionFollower3D for c2")
+	comp_node2._combat.mag_ammo = 5
 	assert_true(comm.switch_to_character(c2), "switches control to c2")
+	assert_eq(player._arsenal.get_mag(&"pistol"), 5, "newly controlled c2 preserves companion live magazine count")
 	assert_eq(player._arsenal.get_reserve(&"pistol"), 24, "newly controlled c2 inherits real 24 reserve rounds")
 	assert_true(comm.switch_to_character(c1), "switches control back to c1")
 	assert_eq(player._arsenal.get_reserve(&"pistol"), 30, "returning to c1 keeps exact 30 reserve rounds")
@@ -377,3 +385,158 @@ func _test_combat_projectile_service_and_menus_smoke() -> void:
 	assert_eq(EventBus.get_signal_connection_list(&"projectile_spawn_requested").size(), base_proj_conns, "zero leaked projectile_spawn_requested")
 	assert_eq(EventBus.get_signal_connection_list(&"projectile_mid_hit").size(), base_mid_conns, "zero leaked projectile_mid_hit")
 	assert_eq(EventBus.get_signal_connection_list(&"world_state_reset").size(), base_rst_conns, "zero leaked world_state_reset")
+
+
+func _test_world_crate_container_partial_loot_and_save() -> void:
+	var root: Node3D = _mount_root("TestPhase1CrateContainerRoot")
+	var comm := CommunityService.new()
+	var prog := ProgressionService.new()
+	var chunks := WorldChunkService.new()
+	chunks.streaming_enabled = false
+	var terrain := WorldChunkTerrainService.new()
+	terrain.bind_chunk_service(chunks)
+	var inv_panel := InventoryOverlayPanel.new()
+	var menu_router := MenuRouter.new()
+	var bridge := SandboxPanelsBridge.new()
+
+	root.add_child(prog)
+	root.add_child(comm)
+	root.add_child(terrain)
+	root.add_child(chunks)
+	root.add_child(menu_router)
+	root.add_child(inv_panel)
+	bridge.bind(comm, prog, menu_router, inv_panel, null, null, Callable())
+
+	var c1: StringName = comm.recruit_survivor("Looter", &"survivor_01", StatUpgradeLogic.roll_all_stats(), Color.WHITE)
+	prog.register_character(c1, {})
+	var inv: CharacterInventoryLogic = comm.get_inventory(c1)
+	var tmpls: Dictionary = comm.get_item_templates()
+
+	# Dejar exactamente 1 celda 1x1 libre en la mochila (bloqueando todo lo demás con vendas)
+	for iid: StringName in inv.backpack.items.keys().duplicate():
+		inv.backpack.remove_item(iid, tmpls)
+	var total_cells: int = inv.backpack.columns * inv.backpack.unlocked_rows
+	for _i: int in (total_cells - 1):
+		inv.backpack.add_item(ItemInstanceLogic.new(comm.id_gen.next_id(&"blk"), &"med_bandage", 1), tmpls)
+
+	var crate := WorldLootCrate3D.new()
+	root.add_child(crate)
+	crate.configure(Vector2i(1, 0), &"crate_1_0_00", [
+		{"item_id": &"shotgun", "amount": 1}, # 3x1 no entra
+		{"item_id": &"mat_scrap", "amount": 4}, # 1x1 sí entra en la celda libre
+	], false, true)
+	crate.loot_remainder_changed.connect(terrain._on_crate_loot_remainder_changed)
+	crate.loot_emptied.connect(terrain._on_crate_loot_emptied)
+
+	assert_true(bridge.open_world_crate(crate, comm), "SandboxPanelsBridge opens world crate in container mode")
+	assert_eq(inv_panel.get_container_mode(), InventoryOverlayPanel.CONTAINER_WORLD_CRATE, "InventoryOverlayPanel activates world crate container pane")
+
+	var moved: int = bridge.take_all_crate_items(c1, comm)
+	assert_eq(moved, 1, "take_all transfers only what fits into backpack")
+	assert_eq(inv.backpack.get_total_count(&"mat_scrap"), 4, "fitting mat_scrap stack transfers to backpack")
+	assert_eq(crate.search_logic.items.size(), 1, "unfitting shotgun remains inside world crate")
+	assert_eq(crate.search_logic.items[0]["item_id"] as StringName, &"shotgun", "exact unfitting item remains in crate")
+
+	# Verificar persistencia de resto por export/import de WorldChunkService
+	var exported: Dictionary = chunks.export_state()
+	var chunks2 := WorldChunkService.new()
+	chunks2.streaming_enabled = false
+	root.add_child(chunks2)
+	chunks2.import_state(exported)
+	assert_false(chunks2.is_loot_taken(Vector2i(1, 0), &"crate_1_0_00"), "saved partial crate is not marked taken")
+	var rem_saved: Dictionary = chunks2.get_loot_remainder(Vector2i(1, 0), &"crate_1_0_00")
+	assert_true(bool(rem_saved.get("has_remainder", false)), "saved partial crate restores remainder entry")
+	assert_eq((rem_saved["items"] as Array).size(), 1, "saved partial crate restores exact remaining item count")
+
+	_unmount_root(root)
+
+
+func _test_emergency_chest_deploy_when_backpacks_full() -> void:
+	var root: Node3D = _mount_root("TestPhase1EmergencyChestRoot")
+	var comm := CommunityService.new()
+	var prog := ProgressionService.new()
+	var base_svc := BaseService.new()
+	var build_ctrl := BaseBuildController.new()
+	var chest_3d := BaseStashChest3D.new()
+	var player := PlayerCombatController.new()
+	var bridge := SandboxBaseBridge.new()
+
+	root.add_child(prog)
+	root.add_child(comm)
+	root.add_child(base_svc)
+	root.add_child(build_ctrl)
+	root.add_child(chest_3d)
+	root.add_child(player)
+	root.add_child(bridge)
+
+	player.global_position = Vector3(6.0, 0.1, 4.0)
+	comm.bind_player_node(player)
+	base_svc.bind_player_node(player)
+	build_ctrl.bind_services(base_svc, player)
+	bridge.setup(comm, prog, base_svc, build_ctrl, chest_3d, player)
+
+	var stats: Dictionary = StatUpgradeLogic.roll_all_stats()
+	var c1: StringName = comm.recruit_survivor("Portador", &"survivor_01", stats, Color.WHITE)
+	var c2: StringName = comm.recruit_survivor("Lleno", &"survivor_02", stats, Color.BLUE)
+	prog.register_character(c1, stats)
+	prog.register_character(c2, stats)
+
+	assert_true(comm.grant_stash_chest_to_character(c1), "c1 receives portable base stash chest")
+	# Llenar toda la mochila de c2 para impedir que reciba el cofre 2x3
+	var inv2: CharacterInventoryLogic = comm.get_inventory(c2)
+	var tmpls: Dictionary = comm.get_item_templates()
+	var fill_guard: int = 0
+	while inv2.backpack.add_item(ItemInstanceLogic.new(comm.id_gen.next_id(&"full"), &"med_bandage", 1), tmpls) and fill_guard < 128:
+		fill_guard += 1
+
+	comm.kill_member_permanently(c1)
+	assert_eq(base_svc.grid.count_structures_by_piece(GameDataCatalog.BASE_STASH_CHEST_ITEM_ID), 1, "full backpacks trigger registered base_stash_chest deployment in BaseService")
+	assert_true(comm.base_placed, "emergency chest deploy activates base_placed")
+	assert_false(comm.has_stash_chest_in_inventory(c2), "full survivor did not swallow chest without room")
+
+	_unmount_root(root)
+
+
+func _test_progression_import_preserves_equipment_modifiers() -> void:
+	var root: Node3D = _mount_root("TestPhase1ProgImportOrderRoot")
+	var comm := CommunityService.new()
+	var prog := ProgressionService.new()
+	root.add_child(comm)
+	root.add_child(prog)
+
+	var stats: Dictionary = StatUpgradeLogic.roll_all_stats()
+	var cid: StringName = comm.recruit_survivor("Blindado", &"survivor_01", stats, Color.WHITE)
+	prog.register_character(cid, stats)
+	var inv: CharacterInventoryLogic = comm.get_inventory(cid)
+	var eq_inst := ItemInstanceLogic.new(comm.id_gen.next_id(&"eq"), &"eq_body_vest", 1)
+	inv.backpack.add_item(eq_inst, comm.get_item_templates())
+	assert_true(comm.equip_armor_item(cid, eq_inst.instance_id), "equips body vest granting armor_flat bonus")
+
+	var expected_armor: float = float(prog.get_effective_stats(cid).get("armor_flat", 0.0))
+	assert_true(expected_armor > 0.0, "equipped vest applies positive armor_flat before save")
+
+	var saved_comm: Dictionary = comm.export_state()
+	var saved_prog: Dictionary = prog.export_state()
+
+	# Simular carga con Community importando ANTES que Progression
+	EventBus.world_state_reset.emit()
+	comm.import_state(saved_comm)
+	prog.import_state(saved_prog)
+
+	var loaded_armor: float = float(prog.get_effective_stats(cid).get("armor_flat", 0.0))
+	assert_near(loaded_armor, expected_armor, 0.001, "ProgressionService preserves cached equipment modifiers when Community imports first")
+
+	_unmount_root(root)
+
+
+func _test_combat_test_range_vfx_and_pause_restart_removed() -> void:
+	var root: Node3D = _mount_root("TestPhase1PauseAndRangeRoot")
+	var pause_panel := PauseMenuPanel.new()
+	root.add_child(pause_panel)
+	assert_false(pause_panel.has_signal(&"restart_requested"), "PauseMenuPanel removes deprecated restart_requested signal")
+
+	var range_scene := CombatTestRange.new()
+	root.add_child(range_scene)
+	assert_true(range_scene.get_node_or_null("CombatVfxService") is CombatVfxService, "CombatTestRange instantiates CombatVfxService")
+
+	_unmount_root(root)
