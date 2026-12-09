@@ -55,6 +55,7 @@ signal world_state_reset()
 # --- Mundo y Atmósfera ---
 signal world_time_updated(time_of_day_hours: float, phase_id: StringName, day_count: int)
 signal weather_changed(weather_id: StringName, visibility_factor: float)
+signal world_region_changed(zone_id: StringName, danger_tier: int)
 signal world_chunk_loaded(chunk_coord: Vector2i, world_origin: Vector3, chunk_size_m: float, zone_id: StringName, danger_tier: int, chunk_seed: int, is_first_visit: bool)
 signal world_chunk_lod_changed(chunk_coord: Vector2i, lod_tier: int)
 signal world_chunk_unloaded(chunk_coord: Vector2i)

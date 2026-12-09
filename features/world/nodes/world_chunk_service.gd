@@ -17,6 +17,11 @@ var base_center: Vector3 = Vector3.ZERO
 var streaming_enabled: bool = true
 
 var _total_world_hours: float = 0.0
+var _last_region_chunk: Vector2i = Vector2i.ZERO
+var _has_region_chunk: bool = false
+var _region_dirty: bool = true
+var _last_emitted_zone_id: StringName = &""
+var _last_emitted_danger_tier: int = -1
 var _bound_events: Array[Array] = []
 
 
@@ -49,6 +54,7 @@ func _exit_tree() -> void:
 func _process(_delta: float) -> void:
 	if streaming_enabled:
 		step_streaming_now(false)
+		_sync_current_region(false)
 
 
 func step_streaming_now(force_full_step: bool = false) -> Dictionary:
@@ -79,7 +85,31 @@ func step_streaming_now(force_full_step: bool = false) -> Dictionary:
 			is_first_visit
 		)
 
+	_sync_current_region(force_full_step)
 	return diff
+
+
+func get_current_region_info() -> Dictionary:
+	var coord: Vector2i = get_chunk_coord_at(_resolve_anchor_position())
+	return WorldRegionLogic.evaluate_chunk(coord, config, base_center, base_placed)
+
+
+func _sync_current_region(force_emit: bool = false) -> void:
+	if config == null:
+		return
+	var cur_coord: Vector2i = get_chunk_coord_at(_resolve_anchor_position())
+	if not force_emit and not _region_dirty and _has_region_chunk and cur_coord == _last_region_chunk:
+		return
+	_last_region_chunk = cur_coord
+	_has_region_chunk = true
+	_region_dirty = false
+	var info: Dictionary = WorldRegionLogic.evaluate_chunk(cur_coord, config, base_center, base_placed)
+	var next_zone: StringName = info["zone_id"] as StringName
+	var next_tier: int = int(info["danger_tier"])
+	if force_emit or next_zone != _last_emitted_zone_id or next_tier != _last_emitted_danger_tier:
+		_last_emitted_zone_id = next_zone
+		_last_emitted_danger_tier = next_tier
+		EventBus.world_region_changed.emit(next_zone, next_tier)
 
 
 func get_chunk_coord_at(world_pos: Vector3) -> Vector2i:
@@ -117,6 +147,7 @@ func export_state() -> Dictionary:
 func import_state(data: Dictionary) -> void:
 	grid_logic.reset()
 	state_logic.from_dict(data)
+	_region_dirty = true
 	if is_inside_tree() and streaming_enabled:
 		step_streaming_now(true)
 
@@ -128,6 +159,9 @@ func _on_world_time_updated(time_of_day_hours: float, _phase_id: StringName, day
 func _on_base_zone_changed(placed: bool, p_base_center: Vector3, _safe_radius_m: float) -> void:
 	base_placed = placed
 	base_center = p_base_center if placed else Vector3.ZERO
+	_region_dirty = true
+	if is_inside_tree() and streaming_enabled:
+		_sync_current_region(false)
 
 
 func _on_world_state_reset() -> void:
@@ -136,6 +170,11 @@ func _on_world_state_reset() -> void:
 	base_placed = false
 	base_center = Vector3.ZERO
 	_total_world_hours = 0.0
+	_last_region_chunk = Vector2i.ZERO
+	_has_region_chunk = false
+	_region_dirty = true
+	_last_emitted_zone_id = &""
+	_last_emitted_danger_tier = -1
 
 
 func _resolve_anchor_position() -> Vector3:

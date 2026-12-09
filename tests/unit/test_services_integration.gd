@@ -9,6 +9,7 @@ func run() -> void:
 	_test_community_service_lifecycle_and_events()
 	_test_full_save_service_multi_module_roundtrip()
 	_test_menu_router_windows_and_pause()
+	_test_hud_compass_base_beacon_and_world_region()
 
 
 func _mount_root(root_name: String) -> Node3D:
@@ -287,6 +288,7 @@ func _test_full_save_service_multi_module_roundtrip() -> void:
 	assert_eq(zombies.sim.records.size(), 2, "restores spawned zombies in ZombieService")
 	assert_true(zombies.sim.records.has(z_c) and zombies.sim.records.has(z_t), "restores exact zombie IDs")
 	assert_near((zombies.sim.records[z_c] as ZombieRecord).hp, expected_zc_hp, 0.01, "restores damaged zombie HP")
+	assert_eq(zombies.sim.player_level, p1_restored.level, "syncs restored player level into ZombieService threat context")
 
 	assert_near(world.logic.time_of_day_hours, 14.5, 0.01, "restores world time_of_day_hours")
 	assert_eq(world.logic.current_weather, WorldAtmosphereConfigData.WEATHER_HEAVY_FOG, "restores world weather_id")
@@ -380,3 +382,48 @@ func _test_menu_router_windows_and_pause() -> void:
 		tree.paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_unmount_root(root)
+
+
+func _test_hud_compass_base_beacon_and_world_region() -> void:
+	var base_region_conns: int = EventBus.get_signal_connection_list(&"world_region_changed").size()
+	var base_zone_conns: int = EventBus.get_signal_connection_list(&"base_zone_changed").size()
+	var root: Node3D = _mount_root("TestHudNavRoot")
+
+	var player_stub := Node3D.new()
+	player_stub.position = Vector3.ZERO
+	root.add_child(player_stub)
+
+	var hud := WeaponReticleHud.new()
+	hud.visible = true
+	root.add_child(hud)
+	hud._player_node = player_stub
+
+	# Base placed 50m to the East (+X -> bearing 90 deg)
+	EventBus.base_zone_changed.emit(true, Vector3(50.0, 0.0, 0.0), 22.0)
+	assert_true(hud._compass_bar.has_base_beacon, "base_zone_changed(true) activates compass base beacon")
+	assert_near(hud._compass_bar.base_bearing_deg, 90.0, 0.5, "computes east bearing toward base")
+	assert_near(hud._compass_bar.base_distance_m, 50.0, 0.5, "computes flat distance toward base")
+
+	# World time + region readout formatting
+	EventBus.world_time_updated.emit(12.0, &"day", 3)
+	EventBus.world_region_changed.emit(WorldRegionLogic.ZONE_INDUSTRIAL, 4)
+	assert_true(hud._world_clock.visible, "world_clock becomes visible on time/region update")
+	assert_true(hud._world_clock.text.contains("Industrial · P4"), "world_clock includes region name and danger tier")
+	assert_true(hud._world_clock.text.contains("D3"), "world_clock keeps day readout alongside region")
+
+	# World reset clears base beacon and clock/region state
+	EventBus.world_state_reset.emit()
+	assert_false(hud._compass_bar.has_base_beacon, "world_state_reset hides compass base beacon")
+	assert_false(hud._world_clock.visible, "world_state_reset hides world_clock")
+
+	_unmount_root(root)
+	assert_eq(
+		EventBus.get_signal_connection_list(&"world_region_changed").size(),
+		base_region_conns,
+		"WeaponReticleHud disconnects world_region_changed cleanly"
+	)
+	assert_eq(
+		EventBus.get_signal_connection_list(&"base_zone_changed").size(),
+		base_zone_conns,
+		"WeaponReticleHud disconnects base_zone_changed cleanly"
+	)

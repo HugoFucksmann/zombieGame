@@ -1,13 +1,21 @@
 class_name HudWorldClockLabel
 extends Label
 
-## Lectura compacta superior de día, hora, fase del día y clima para el HUD de combate.
+## Lectura compacta superior de día, hora, fase del día, clima y zona actual para el HUD de combate.
+
+const ZONE_CAMP_PERIMETER: StringName = &"camp_perimeter"
+const ZONE_SUBURB: StringName = &"suburb"
+const ZONE_INDUSTRIAL: StringName = &"industrial"
+const ZONE_WILDERNESS: StringName = &"wilderness"
 
 var _has_world_state: bool = false
 var _world_day: int = 1
 var _world_hours: float = 17.5
 var _world_phase: StringName = &"dusk"
 var _world_weather: StringName = WorldAtmosphereConfigData.WEATHER_GROUND_MIST
+var _has_region: bool = false
+var _zone_id: StringName = &""
+var _danger_tier: int = 0
 
 
 func _init() -> void:
@@ -29,7 +37,15 @@ func update_time(time_of_day_hours: float, phase_id: StringName, day_count: int)
 
 func update_weather(weather_id: StringName) -> void:
 	_world_weather = weather_id
-	if _has_world_state:
+	if _has_world_state or _has_region:
+		_refresh_view()
+
+
+func update_region(zone_id: StringName, danger_tier: int) -> void:
+	_has_region = (zone_id != &"")
+	_zone_id = zone_id
+	_danger_tier = maxi(0, danger_tier)
+	if _has_world_state or _has_region:
 		_refresh_view()
 
 
@@ -39,18 +55,26 @@ func reset() -> void:
 	_world_hours = 17.5
 	_world_phase = &"dusk"
 	_world_weather = WorldAtmosphereConfigData.WEATHER_GROUND_MIST
+	_has_region = false
+	_zone_id = &""
+	_danger_tier = 0
 	visible = false
 
 
 func _refresh_view() -> void:
-	if not _has_world_state:
+	if not _has_world_state and not _has_region:
 		visible = false
 		return
-	var total_mins: int = int(floorf(fposmod(_world_hours, 24.0) * 60.0))
-	var hh: int = total_mins / 60
-	var mm: int = total_mins % 60
-	var weather_lbl: String = _format_weather_label(_world_weather)
-	text = "D%d · %02d:%02d · %s" % [_world_day, hh, mm, weather_lbl]
+	var parts: Array[String] = []
+	if _has_world_state:
+		var total_mins: int = int(floorf(fposmod(_world_hours, 24.0) * 60.0))
+		var hh: int = total_mins / 60
+		var mm: int = total_mins % 60
+		var weather_lbl: String = _format_weather_label(_world_weather)
+		parts.append("D%d · %02d:%02d · %s" % [_world_day, hh, mm, weather_lbl])
+	if _has_region:
+		parts.append(format_region_label(_zone_id, _danger_tier))
+	text = "  ·  ".join(parts)
 	var phase_col := Color(0.82, 0.84, 0.82, 0.84)
 	if _world_phase == &"night":
 		phase_col = Color(0.68, 0.78, 0.92, 0.86)
@@ -58,6 +82,21 @@ func _refresh_view() -> void:
 		phase_col = Color(0.88, 0.78, 0.68, 0.86)
 	add_theme_color_override("font_color", phase_col)
 	visible = true
+
+
+static func format_region_label(zone_id: StringName, danger_tier: int) -> String:
+	var tier: int = maxi(0, danger_tier)
+	match zone_id:
+		ZONE_CAMP_PERIMETER:
+			return "Campamento"
+		ZONE_SUBURB:
+			return "Suburbio · P%d" % maxi(1, tier)
+		ZONE_INDUSTRIAL:
+			return "Industrial · P%d" % maxi(1, tier)
+		ZONE_WILDERNESS:
+			return "Yermo · P%d" % maxi(1, tier)
+		_:
+			return "Peligro %d" % tier if tier > 0 else "Zona segura"
 
 
 static func _format_weather_label(weather_id: StringName) -> String:

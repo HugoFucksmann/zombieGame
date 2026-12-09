@@ -14,6 +14,7 @@ func run() -> void:
 	_test_loot_search_hold_cancel_and_remainder()
 	_test_chunk_terrain_service_and_crate_integration()
 	_test_initial_spawn_clear_without_active_base()
+	_test_world_region_changed_events_and_cleanup()
 
 
 func _make_test_config() -> WorldStreamConfigData:
@@ -642,5 +643,59 @@ func _test_initial_spawn_clear_without_active_base() -> void:
 	if root.get_parent() != null:
 		root.get_parent().remove_child(root)
 	root.free()
+
+
+func _test_world_region_changed_events_and_cleanup() -> void:
+	var base_region_conns: int = EventBus.get_signal_connection_list(&"world_region_changed").size()
+	var root := Node3D.new()
+	root.name = "TestWorldRegionRoot"
+	root.process_mode = Node.PROCESS_MODE_DISABLED
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		tree.root.add_child(root)
+
+	var player := Node3D.new()
+	player.position = Vector3(16.0, 0.0, 16.0)
+	root.add_child(player)
+
+	var chunks := WorldChunkService.new(_make_test_config())
+	chunks.follow_target = player
+	chunks.streaming_enabled = true
+	root.add_child(chunks)
+
+	var regions: Array[Dictionary] = []
+	var reg_cb := func(zone_id: StringName, danger_tier: int) -> void:
+		regions.append({"zone": zone_id, "tier": danger_tier})
+	EventBus.world_region_changed.connect(reg_cb)
+
+	# Force initial emission from origin chunk (no base placed -> suburb tier >= 1)
+	chunks.step_streaming_now(true)
+	assert_true(regions.size() >= 1, "emits initial world_region_changed")
+	assert_eq(regions[-1]["zone"], WorldRegionLogic.ZONE_SUBURB, "starts in suburb before base is placed")
+
+	# Moving far into industrial triggers transition without redundant duplicates on same-tier ticks
+	player.global_position = Vector3(260.0, 0.0, 0.0)
+	chunks._process(0.016)
+	assert_eq(regions[-1]["zone"], WorldRegionLogic.ZONE_INDUSTRIAL, "updates region to industrial on chunk cross")
+	var count_before_idle: int = regions.size()
+	chunks._process(0.016)
+	assert_eq(regions.size(), count_before_idle, "does not re-emit world_region_changed when zone and tier are unchanged")
+
+	# Placing portable base at current location transitions immediately to camp_perimeter (tier 0)
+	EventBus.base_zone_changed.emit(true, player.global_position, 22.0)
+	assert_eq(regions[-1]["zone"], WorldRegionLogic.ZONE_CAMP_PERIMETER, "placing base switches region to camp_perimeter")
+	assert_eq(int(regions[-1]["tier"]), 0, "camp_perimeter reports danger_tier 0")
+
+	EventBus.world_region_changed.disconnect(reg_cb)
+	EventBus.world_state_reset.emit()
+	if root.get_parent() != null:
+		root.get_parent().remove_child(root)
+	root.free()
+
+	assert_eq(
+		EventBus.get_signal_connection_list(&"world_region_changed").size(),
+		base_region_conns,
+		"WorldChunkService leaves zero leaked world_region_changed listeners"
+	)
 
 

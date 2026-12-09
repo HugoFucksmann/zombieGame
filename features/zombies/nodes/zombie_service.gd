@@ -552,6 +552,9 @@ func import_state(data: Dictionary) -> void:
 	_env_phase_id = sim.env_phase_id
 	_env_weather_id = sim.env_weather_id
 	_env_visibility_factor = sim.env_visibility_factor
+	if not _player_levels.is_empty():
+		var active_lvl: int = int(_player_levels.get(_active_char_id, sim.player_level))
+		sim.set_threat_context(maxi(_world_day, sim.world_day), active_lvl, _max_player_level)
 	_world_day = sim.world_day
 	_resolve_variant_indices()
 

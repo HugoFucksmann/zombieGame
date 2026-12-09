@@ -24,6 +24,9 @@ var _radial_bridge: HudRadialBridge = HudRadialBridge.new()
 var _feedback: HudFeedbackLogic = HudFeedbackLogic.new()
 var _bound_events: Array[Array] = []
 var _weapon_name_to_id: Dictionary = {} # String -> StringName
+var _player_node: Node3D
+var _base_placed: bool = false
+var _base_pos: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
@@ -65,6 +68,7 @@ func set_radial_context(
 func bind_player(player: PlayerCombatController) -> void:
 	if player == null:
 		return
+	_player_node = player
 	_radial_bridge.bind_player(player)
 	if not player.hud_updated.is_connected(_on_combat_hud_updated):
 		player.hud_updated.connect(_on_combat_hud_updated)
@@ -117,16 +121,16 @@ func _build_hud_layers() -> void:
 	_compass_bar.offset_left = -165
 	_compass_bar.offset_top = 10
 	_compass_bar.offset_right = 165
-	_compass_bar.offset_bottom = 34
+	_compass_bar.offset_bottom = 38
 	_compass_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_compass_bar)
 
 	_world_clock = HudWorldClockLabel.new()
 	_world_clock.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_world_clock.offset_left = -165
-	_world_clock.offset_top = 36
-	_world_clock.offset_right = 165
-	_world_clock.offset_bottom = 52
+	_world_clock.offset_left = -230
+	_world_clock.offset_top = 40
+	_world_clock.offset_right = 230
+	_world_clock.offset_bottom = 58
 	add_child(_world_clock)
 
 	var bottom_left := VBoxContainer.new()
@@ -204,6 +208,8 @@ func _get_event_bindings() -> Array[Array]:
 		[EventBus.character_died_permanently, _on_character_died_permanently],
 		[EventBus.world_time_updated, _on_world_time_updated],
 		[EventBus.weather_changed, _on_weather_changed],
+		[EventBus.world_region_changed, _on_world_region_changed],
+		[EventBus.base_zone_changed, _on_base_zone_changed],
 		[EventBus.horde_proximity_updated, _on_horde_proximity_updated],
 		[EventBus.world_state_reset, _on_world_state_reset],
 	]
@@ -219,15 +225,17 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	var cam: Camera3D = get_viewport().get_camera_3d()
-	if cam != null and _compass_bar != null:
-		var fwd: Vector3 = -cam.global_basis.z
-		fwd.y = 0.0
-		if fwd.length_squared() > 0.001:
-			var next_yaw: float = fposmod(rad_to_deg(atan2(fwd.x, -fwd.z)), 360.0)
-			if absf(next_yaw - _last_compass_yaw) > 0.12:
-				_last_compass_yaw = next_yaw
-				_compass_bar.yaw_deg = next_yaw
-				_compass_bar.queue_redraw()
+	if _compass_bar != null:
+		if cam != null:
+			var fwd: Vector3 = -cam.global_basis.z
+			fwd.y = 0.0
+			if fwd.length_squared() > 0.001:
+				var next_yaw: float = fposmod(rad_to_deg(atan2(fwd.x, -fwd.z)), 360.0)
+				if absf(next_yaw - _last_compass_yaw) > 0.12:
+					_last_compass_yaw = next_yaw
+					_compass_bar.yaw_deg = next_yaw
+					_compass_bar.queue_redraw()
+		_sync_compass_base_beacon(cam)
 
 	var is_reloading: bool = _reticle_canvas != null and _reticle_canvas.is_reloading
 	var reticle_dirty: bool = _feedback.step(delta, is_reloading)
@@ -263,6 +271,25 @@ func _sync_reticle_feedback() -> void:
 	_reticle_canvas.queue_redraw()
 
 
+func _sync_compass_base_beacon(cam: Camera3D) -> void:
+	if _compass_bar == null:
+		return
+	if not _base_placed:
+		_compass_bar.set_base_beacon(false)
+		return
+	var ref_pos: Vector3 = Vector3.ZERO
+	if _player_node != null and is_instance_valid(_player_node):
+		ref_pos = _player_node.global_position
+	elif cam != null:
+		ref_pos = cam.global_position
+	var dx: float = _base_pos.x - ref_pos.x
+	var dz: float = _base_pos.z - ref_pos.z
+	var dist_sq: float = dx * dx + dz * dz
+	var dist: float = sqrt(dist_sq)
+	var bearing: float = fposmod(rad_to_deg(atan2(dx, -dz)), 360.0) if dist_sq > 0.01 else _compass_bar.yaw_deg
+	_compass_bar.set_base_beacon(true, bearing, dist)
+
+
 func _on_world_time_updated(time_of_day_hours: float, phase_id: StringName, day_count: int) -> void:
 	if _world_clock != null:
 		_world_clock.update_time(time_of_day_hours, phase_id, day_count)
@@ -271,6 +298,18 @@ func _on_world_time_updated(time_of_day_hours: float, phase_id: StringName, day_
 func _on_weather_changed(weather_id: StringName, _visibility_factor: float) -> void:
 	if _world_clock != null:
 		_world_clock.update_weather(weather_id)
+
+
+func _on_world_region_changed(zone_id: StringName, danger_tier: int) -> void:
+	if _world_clock != null:
+		_world_clock.update_region(zone_id, danger_tier)
+
+
+func _on_base_zone_changed(placed: bool, p_base_pos: Vector3, _safe_radius_m: float) -> void:
+	_base_placed = placed
+	_base_pos = p_base_pos if placed else Vector3.ZERO
+	var cam: Camera3D = get_viewport().get_camera_3d() if get_viewport() != null else null
+	_sync_compass_base_beacon(cam)
 
 
 func _on_horde_proximity_updated(intensity: float) -> void:
@@ -320,6 +359,10 @@ func _on_world_state_reset() -> void:
 	_radial_bridge.reset()
 	_squad_row.clear_all()
 	_feedback.reset()
+	_base_placed = false
+	_base_pos = Vector3.ZERO
+	if _compass_bar != null:
+		_compass_bar.set_base_beacon(false)
 	if _world_clock != null:
 		_world_clock.reset()
 	if _banner_overlay != null:
