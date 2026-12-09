@@ -44,7 +44,8 @@ func _on_projectile_spawn_requested(
 	max_range: float,
 	exclude_rids: Array[RID]
 ) -> void:
-	var scene_root: Node = get_tree().current_scene
+	var tree: SceneTree = get_tree()
+	var scene_root: Node = tree.current_scene if tree != null and tree.current_scene != null else get_parent()
 	if scene_root == null:
 		return
 	var rw: RangedWeaponData = _ranged_catalog.get(weapon_id, null) as RangedWeaponData

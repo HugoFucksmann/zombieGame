@@ -133,7 +133,8 @@ func can_place(
 			return {"ok": false, "reason": "Borde ya ocupado"}
 	else:
 		var world_pos: Vector3 = cell_to_world(cell, level)
-		if not is_within_build_radius(world_pos):
+		var skip_radius_check: bool = piece.is_chest and structures.is_empty()
+		if not skip_radius_check and not is_within_build_radius(world_pos):
 			return {"ok": false, "reason": "Fuera del perímetro de construcción"}
 		if occupied_cells.has(cell_key(cell, level)):
 			return {"ok": false, "reason": "Celda ya ocupada"}

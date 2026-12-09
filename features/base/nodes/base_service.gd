@@ -19,7 +19,13 @@ var grid: BaseGridLogic = BaseGridLogic.new()
 var structures_3d: Dictionary = {} # StringName (structure_id) -> BaseStructure3D
 var debris_nodes: Dictionary = {} # StringName (debris_id) -> Node3D
 var ghost_preview: BaseGhostPreview3D
-var interact_suppressed: bool = false
+var interact_suppressed: bool = false:
+	set(v):
+		if interact_suppressed == v:
+			return
+		interact_suppressed = v
+		if interact_suppressed:
+			_set_highlighted_interact(&"", &"")
 
 var _repair_channels: BaseRepairChannelLogic = BaseRepairChannelLogic.new()
 var _scaffolds: BaseScaffoldCoordinator = BaseScaffoldCoordinator.new()
@@ -55,6 +61,8 @@ func _ready() -> void:
 	_bound_events = SignalBinder.bind([
 		[EventBus.damage_requested, _on_damage_requested],
 		[EventBus.supply_consume_resolved, _economy.on_supply_consume_resolved],
+		[EventBus.character_died_permanently, _on_character_died_permanently],
+		[EventBus.character_switched, _on_character_switched],
 		[EventBus.world_state_reset, _on_world_state_reset],
 	])
 	call_deferred("_sync_nav_graph")
@@ -205,7 +213,16 @@ func find_nearest_scaffold_id(world_pos: Vector3, max_dist: float = DOOR_INTERAC
 
 
 func has_active_interact_target() -> bool:
-	return _highlighted_interact_id != &""
+	return not interact_suppressed and _highlighted_interact_id != &""
+
+
+func set_base_center(p_center: Vector3, sync_nav: bool = true) -> void:
+	if grid.base_center.distance_squared_to(p_center) <= 0.0001:
+		grid.base_center = p_center
+		return
+	grid.base_center = p_center
+	if sync_nav:
+		_sync_nav_graph()
 
 
 func resolve_interact_target(
@@ -389,6 +406,9 @@ func _cmd_demolish(cmd: Dictionary, actor_id: StringName) -> Dictionary:
 	_cancel_channels_for_structure(sid, "Estructura demolida")
 	_despawn_structure_node(sid)
 	var rec: Dictionary = res["record"] as Dictionary
+	var dem_piece: BasePieceData = grid.get_piece(rec.get("piece_id", &"") as StringName)
+	if dem_piece != null and dem_piece.is_chest and grid.structures.is_empty() and grid.debris.is_empty():
+		grid.base_center = Vector3.ZERO
 	var refunds: Dictionary = res.get("refunds", {"scrap": int(res["refund"]), "alloy": 0}) as Dictionary
 	EventBus.base_structure_destroyed.emit(sid, rec["piece_id"] as StringName, rec["cell"] as Vector2i, int(rec["level"]))
 	_sync_nav_graph()
@@ -603,6 +623,21 @@ func _reset_runtime_state() -> void:
 	_hazards.reset()
 	_economy.reset()
 	_scaffold_sync_accum = 0.0
+
+
+func _on_character_died_permanently(dead_id: StringName, _community_id: StringName) -> void:
+	if dead_id == &"":
+		return
+	for sid_var: Variant in _scaffold_ids.keys():
+		grid.remove_scaffold_occupant(sid_var as StringName, dead_id)
+	cancel_repair_channel(dead_id, "Personaje fallecido")
+
+
+func _on_character_switched(new_char_id: StringName, prev_char_id: StringName) -> void:
+	if prev_char_id != &"" and prev_char_id != new_char_id:
+		cancel_repair_channel(prev_char_id, "Cambio de personaje")
+	if not _scaffold_ids.is_empty():
+		_scaffolds.sync_live_occupants(get_tree(), grid, _scaffold_ids, structures_3d)
 
 
 func _on_world_state_reset() -> void:

@@ -128,7 +128,8 @@ func _ready() -> void:
 		reticle_hud,
 		_base_stash_chest,
 		_base,
-		_build_controller
+		_build_controller,
+		_world_terrain
 	)
 	_ui.main_character_confirmed.connect(_on_main_character_confirmed)
 	_base_bridge.zone_synced.connect(_on_base_zone_synced)

@@ -78,6 +78,7 @@ static func build_chunk_layout(
 			"pos": pos,
 			"size": size_vec,
 			"yaw": yaw,
+			"footprint_r": footprint_r,
 			"material_kind": spec["material_kind"] as StringName,
 		})
 

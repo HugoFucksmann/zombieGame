@@ -15,6 +15,16 @@ const BAR_WIDTH: float = 0.88
 
 var chunk_coord: Vector2i = Vector2i.ZERO
 var loot_key: StringName = &""
+var interact_allowed: bool = true:
+	set(v):
+		if interact_allowed == v:
+			return
+		interact_allowed = v
+		if not interact_allowed:
+			if _prompt_label != null:
+				_prompt_label.visible = false
+			if _bar_root != null:
+				_bar_root.visible = false
 var search_logic: WorldLootSearchLogic = WorldLootSearchLogic.new()
 
 static var _shared_ready: bool = false
@@ -72,7 +82,8 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	var player: Node3D = _find_nearest_player_in_range()
 	var can_interact: bool = (
-		player != null
+		interact_allowed
+		and player != null
 		and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 		and not EntityTags.is_actor_dead(player)
 	)
@@ -151,7 +162,7 @@ func _refresh_visual_state() -> void:
 func _update_prompt_ui(state_res: StringName) -> void:
 	if _prompt_label == null or _bar_root == null:
 		return
-	if not _in_range:
+	if not _in_range or not interact_allowed:
 		_prompt_label.visible = false
 		_bar_root.visible = false
 		return

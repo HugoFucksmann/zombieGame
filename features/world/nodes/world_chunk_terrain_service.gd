@@ -8,6 +8,8 @@ extends Node3D
 const CRATE_WAKE_INTERVAL_SEC: float = 0.20
 const CRATE_WAKE_RADIUS_M: float = 12.0
 
+var interact_suppressed: bool = false
+
 var _chunk_service: WorldChunkService
 var _base_placed: bool = false
 var _base_center: Vector3 = Vector3.ZERO
@@ -18,6 +20,7 @@ var _chunk_nodes: Dictionary = {} # String ("cx,cz") -> Node3D
 var _chunk_crates: Dictionary = {} # String ("cx,cz") -> Array[WorldLootCrate3D]
 var _chunk_origins: Dictionary = {} # String ("cx,cz") -> Vector3
 var _chunk_sizes: Dictionary = {} # String ("cx,cz") -> float
+var _nearby_crates: Array[WorldLootCrate3D] = []
 var _crate_wake_accum: float = 0.0
 var _bound_events: Array[Array] = []
 
@@ -55,6 +58,13 @@ func get_loaded_chunk_node_count() -> int:
 
 func has_chunk_node(coord: Vector2i) -> bool:
 	return _chunk_nodes.has(WorldChunkGridLogic.chunk_key(coord))
+
+
+func set_interact_suppressed(suppressed: bool) -> void:
+	if interact_suppressed == suppressed:
+		return
+	interact_suppressed = suppressed
+	_sync_crate_interact_focus(_resolve_player_node())
 
 
 func _ready() -> void:
@@ -174,37 +184,103 @@ func _on_world_chunk_loaded(
 
 func _process(delta: float) -> void:
 	if _chunk_crates.is_empty():
+		_nearby_crates.clear()
 		return
-	_crate_wake_accum += delta
-	if _crate_wake_accum < CRATE_WAKE_INTERVAL_SEC:
-		return
-	_crate_wake_accum = 0.0
-
 	var player_node: Node3D = _resolve_player_node()
-	if player_node == null:
-		return
-	var p_pos: Vector3 = player_node.global_position
-	var wake_sq: float = CRATE_WAKE_RADIUS_M * CRATE_WAKE_RADIUS_M
-	for key_var: Variant in _chunk_crates.keys():
-		var key: String = str(key_var)
-		var crates: Array[WorldLootCrate3D] = _chunk_crates[key]
-		if crates.is_empty():
-			continue
-		var origin: Vector3 = _chunk_origins.get(key, Vector3.ZERO) as Vector3
-		var sz: float = float(_chunk_sizes.get(key, 64.0))
-		var margin: float = CRATE_WAKE_RADIUS_M + 2.0
-		var chunk_near: bool = (
-			p_pos.x >= origin.x - margin
-			and p_pos.x <= origin.x + sz + margin
-			and p_pos.z >= origin.z - margin
-			and p_pos.z <= origin.z + sz + margin
-		)
-		for crate: WorldLootCrate3D in crates:
-			if not is_instance_valid(crate):
+	_crate_wake_accum += delta
+	if _crate_wake_accum >= CRATE_WAKE_INTERVAL_SEC:
+		_crate_wake_accum = 0.0
+		if player_node == null or not is_instance_valid(player_node):
+			for old_c: WorldLootCrate3D in _nearby_crates:
+				if is_instance_valid(old_c):
+					old_c.interact_allowed = false
+					old_c.set_process(false)
+			_nearby_crates.clear()
+			return
+		var p_pos: Vector3 = player_node.global_position
+		var wake_sq: float = CRATE_WAKE_RADIUS_M * CRATE_WAKE_RADIUS_M
+		var next_nearby: Array[WorldLootCrate3D] = []
+		for key_var: Variant in _chunk_crates.keys():
+			var key: String = str(key_var)
+			var crates: Array[WorldLootCrate3D] = _chunk_crates[key]
+			if crates.is_empty():
 				continue
-			var want_active: bool = chunk_near and (SimLod.flat_distance_sq(crate.global_position, p_pos) <= wake_sq)
-			if crate.is_processing() != want_active:
-				crate.set_process(want_active)
+			var origin: Vector3 = _chunk_origins.get(key, Vector3.ZERO) as Vector3
+			var sz: float = float(_chunk_sizes.get(key, 64.0))
+			var margin: float = CRATE_WAKE_RADIUS_M + 2.0
+			var chunk_near: bool = (
+				p_pos.x >= origin.x - margin
+				and p_pos.x <= origin.x + sz + margin
+				and p_pos.z >= origin.z - margin
+				and p_pos.z <= origin.z + sz + margin
+			)
+			for crate: WorldLootCrate3D in crates:
+				if not is_instance_valid(crate):
+					continue
+				var want_active: bool = chunk_near and (SimLod.flat_distance_sq(crate.global_position, p_pos) <= wake_sq)
+				if want_active:
+					next_nearby.append(crate)
+				elif crate.interact_allowed:
+					crate.interact_allowed = false
+				if crate.is_processing() != want_active:
+					crate.set_process(want_active)
+		_nearby_crates = next_nearby
+	_sync_crate_interact_focus(player_node)
+
+
+func _sync_crate_interact_focus(player_node: Node3D) -> void:
+	if _nearby_crates.is_empty():
+		return
+	var winner: WorldLootCrate3D = null
+	if not interact_suppressed and player_node != null and is_instance_valid(player_node) and not EntityTags.is_actor_dead(player_node):
+		winner = _elect_winning_crate(player_node)
+	for crate: WorldLootCrate3D in _nearby_crates:
+		if not is_instance_valid(crate):
+			continue
+		var allowed: bool = (crate == winner)
+		if crate.interact_allowed != allowed:
+			crate.interact_allowed = allowed
+
+
+func _elect_winning_crate(player_node: Node3D) -> WorldLootCrate3D:
+	var p_pos: Vector3 = player_node.global_position
+	var r_sq: float = WorldLootCrate3D.INTERACT_RADIUS * WorldLootCrate3D.INTERACT_RADIUS
+
+	for crate: WorldLootCrate3D in _nearby_crates:
+		if not is_instance_valid(crate) or not crate.is_inside_tree():
+			continue
+		if crate.search_logic.search_active and SimLod.flat_distance_sq(crate.global_position, p_pos) <= r_sq:
+			return crate
+
+	var vp: Viewport = get_viewport() if is_inside_tree() else null
+	var cam: Camera3D = vp.get_camera_3d() if vp != null else null
+	var has_cam: bool = cam != null
+	var cam_origin: Vector3 = Vector3.ZERO
+	var cam_dir: Vector3 = Vector3.FORWARD
+	if has_cam:
+		var center: Vector2 = vp.get_visible_rect().size * 0.5
+		cam_origin = cam.project_ray_origin(center)
+		cam_dir = cam.project_ray_normal(center).normalized()
+
+	var best_crate: WorldLootCrate3D = null
+	var best_score: float = -INF
+	for crate: WorldLootCrate3D in _nearby_crates:
+		if not is_instance_valid(crate):
+			continue
+		var c_pos: Vector3 = crate.global_position if crate.is_inside_tree() else crate.position
+		var d_sq: float = SimLod.flat_distance_sq(c_pos, p_pos)
+		if d_sq > r_sq:
+			continue
+		var non_empty_bonus: float = 0.0 if (crate.search_logic.is_empty() and crate.search_logic.is_searched) else 10.0
+		var score: float = non_empty_bonus - d_sq
+		if has_cam:
+			var aim_pt: Vector3 = c_pos + Vector3(0.0, 0.30, 0.0)
+			var to_c: Vector3 = (aim_pt - cam_origin).normalized()
+			score = non_empty_bonus + cam_dir.dot(to_c) * 2.5 - d_sq * 0.15
+		if score > best_score:
+			best_score = score
+			best_crate = crate
+	return best_crate
 
 
 func _resolve_player_node() -> Node3D:
@@ -218,6 +294,9 @@ func _resolve_player_node() -> Node3D:
 
 func _on_world_chunk_unloaded(chunk_coord: Vector2i) -> void:
 	var key: String = WorldChunkGridLogic.chunk_key(chunk_coord)
+	if _chunk_crates.has(key):
+		for crate: WorldLootCrate3D in (_chunk_crates[key] as Array):
+			_nearby_crates.erase(crate)
 	_chunk_crates.erase(key)
 	_chunk_origins.erase(key)
 	_chunk_sizes.erase(key)
@@ -233,6 +312,56 @@ func _on_base_zone_changed(placed: bool, p_base_center: Vector3, safe_radius_m: 
 	_base_center = p_base_center if placed else Vector3.ZERO
 	if _chunk_service == null and placed and safe_radius_m > 0.0:
 		_safe_camp_radius_m = safe_radius_m
+	if placed:
+		_prune_loaded_chunks_for_base()
+
+
+func _prune_loaded_chunks_for_base() -> void:
+	var active_safe_r: float = _safe_camp_radius_m
+	if _chunk_service != null and _chunk_service.config != null:
+		active_safe_r = _chunk_service.config.safe_camp_radius_m
+	if active_safe_r <= 0.0:
+		return
+	var safe_clear_r: float = active_safe_r + 3.0
+	var check_margin: float = safe_clear_r + 12.0
+	for key_var: Variant in _chunk_nodes.keys():
+		var key: String = str(key_var)
+		var origin: Vector3 = _chunk_origins.get(key, Vector3.ZERO) as Vector3
+		var sz: float = float(_chunk_sizes.get(key, 64.0))
+		if (
+			_base_center.x < origin.x - check_margin
+			or _base_center.x > origin.x + sz + check_margin
+			or _base_center.z < origin.z - check_margin
+			or _base_center.z > origin.z + sz + check_margin
+		):
+			continue
+		var chunk_root: Node3D = _chunk_nodes.get(key, null) as Node3D
+		if chunk_root != null and is_instance_valid(chunk_root):
+			for child: Node in chunk_root.get_children():
+				if child.is_in_group(EntityTags.GROUP_HIGH_OBSTACLE) or child.is_in_group(EntityTags.GROUP_CLIMBABLE_OBSTACLE):
+					var c3 := child as Node3D
+					if c3 == null:
+						continue
+					var fp_r: float = float(c3.get_meta(&"footprint_r", 2.5))
+					var min_r: float = safe_clear_r + fp_r
+					if SimLod.flat_distance_sq(c3.position, _base_center) < min_r * min_r:
+						chunk_root.remove_child(c3)
+						c3.queue_free()
+		if _chunk_crates.has(key):
+			var kept: Array[WorldLootCrate3D] = []
+			var loot_min_r: float = safe_clear_r + 2.5
+			var loot_min_sq: float = loot_min_r * loot_min_r
+			for crate: WorldLootCrate3D in (_chunk_crates[key] as Array):
+				if not is_instance_valid(crate):
+					continue
+				if not crate.search_logic.is_searched and SimLod.flat_distance_sq(crate.position, _base_center) < loot_min_sq:
+					_nearby_crates.erase(crate)
+					if crate.get_parent() != null:
+						crate.get_parent().remove_child(crate)
+					crate.queue_free()
+				else:
+					kept.append(crate)
+			_chunk_crates[key] = kept
 
 
 func _on_world_state_reset() -> void:
@@ -243,6 +372,8 @@ func _on_world_state_reset() -> void:
 	_chunk_crates.clear()
 	_chunk_origins.clear()
 	_chunk_sizes.clear()
+	_nearby_crates.clear()
+	interact_suppressed = false
 	_base_placed = false
 	_base_center = Vector3.ZERO
 	_initial_spawn_clear_center = Vector3.ZERO
@@ -314,6 +445,7 @@ func _build_obstacle(parent: Node3D, obs: Dictionary) -> void:
 	body.position = pos + Vector3(0.0, size_vec.y * 0.5, 0.0)
 	body.rotation.y = yaw
 	body.add_to_group(EntityTags.GROUP_CLIMBABLE_OBSTACLE if climbable else EntityTags.GROUP_HIGH_OBSTACLE)
+	body.set_meta(&"footprint_r", float(obs.get("footprint_r", 2.5)))
 	if kind != &"":
 		body.set_meta(EntityTags.META_OBSTACLE_KIND, kind)
 	parent.add_child(body)

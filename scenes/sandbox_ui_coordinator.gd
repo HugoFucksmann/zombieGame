@@ -19,6 +19,7 @@ var _base_stash_chest: BaseStashChest3D
 
 var _base: BaseService
 var _build_controller: BaseBuildController
+var _world_terrain: WorldChunkTerrainService
 
 var _hud_overlay: SandboxHudOverlay
 var _build_hud: BaseBuildHud
@@ -49,7 +50,8 @@ func setup(
 	p_reticle_hud: WeaponReticleHud,
 	p_base_stash_chest: BaseStashChest3D,
 	p_base: BaseService = null,
-	p_build_controller: BaseBuildController = null
+	p_build_controller: BaseBuildController = null,
+	p_world_terrain: WorldChunkTerrainService = null
 ) -> void:
 	_community = p_community
 	_progression = p_progression
@@ -60,6 +62,7 @@ func setup(
 	_base_stash_chest = p_base_stash_chest
 	_base = p_base
 	_build_controller = p_build_controller
+	_world_terrain = p_world_terrain
 
 	_build_layers_and_panels()
 	_wire_signals()
@@ -69,7 +72,7 @@ func setup(
 		_system_menus.update_main_menu_continue_state()
 	if _hud_overlay != null:
 		_hud_overlay.sync_settings()
-	_sync_base_interact_suppression()
+	_sync_interact_suppression()
 
 
 func _notification(what: int) -> void:
@@ -84,15 +87,26 @@ func is_game_over_visible() -> bool:
 
 
 func _process(_delta: float) -> void:
-	if not _game_started or (_menu_router != null and _menu_router.has_open_window()) or (_reticle_hud != null and _reticle_hud.is_radial_open()):
+	var build_active: bool = _build_controller != null and _build_controller.active
+	var blocked: bool = (
+		not _game_started
+		or build_active
+		or (_menu_router != null and _menu_router.has_open_window())
+		or (_reticle_hud != null and _reticle_hud.is_radial_open())
+	)
+	if blocked:
 		if _stash_focused:
 			_stash_focused = false
 			_sync_hud_visibility()
+		else:
+			_sync_interact_suppression()
 		return
 	var next_focus: bool = _is_looking_at_stash()
 	if next_focus != _stash_focused:
 		_stash_focused = next_focus
 		_sync_hud_visibility()
+	else:
+		_sync_interact_suppression()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -142,6 +156,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event.is_action_pressed(InputActions.INTERACT):
 		if _reticle_hud != null and _reticle_hud.is_radial_open():
+			return
+		var build_active: bool = _build_controller != null and _build_controller.active
+		if build_active:
 			return
 		if _menu_router.is_open(&"inventory") and _inventory_panel.is_container_mode():
 			_menu_router.close_active()
@@ -417,15 +434,21 @@ func _sync_hud_visibility() -> void:
 		_hud_overlay.sync_visibility(in_live_play, menu_open, show_stash_prompt, build_active)
 	if _build_hud != null:
 		_build_hud.set_gameplay_visible(in_live_play, menu_open, build_active)
-	_sync_base_interact_suppression()
+	_sync_interact_suppression()
 
 
-func _sync_base_interact_suppression() -> void:
-	if _base == null:
-		return
+func _sync_interact_suppression() -> void:
 	var menu_open: bool = _menu_router != null and _menu_router.has_open_window()
 	var radial_open: bool = _reticle_hud != null and _reticle_hud.is_radial_open()
-	_base.interact_suppressed = not _game_started or menu_open or radial_open
+	var build_active: bool = _build_controller != null and _build_controller.active
+	var global_blocked: bool = not _game_started or menu_open or radial_open or build_active
+	var base_has_target: bool = _base != null and _base.has_active_interact_target()
+	if _base != null:
+		_base.interact_suppressed = global_blocked or _stash_focused
+	if _base_stash_chest != null:
+		_base_stash_chest.set_prompt_suppressed(global_blocked or (base_has_target and not _stash_focused))
+	if _world_terrain != null:
+		_world_terrain.set_interact_suppressed(global_blocked or _stash_focused or base_has_target)
 
 
 func _is_looking_at_stash() -> bool:

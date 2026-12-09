@@ -373,6 +373,18 @@ func try_place_current() -> Dictionary:
 		if needs_custom_commit
 		else ([] as Array[Dictionary])
 	)
+	var rebased_center: bool = false
+	var prev_base_center: Vector3 = _base_service.grid.base_center
+	if (
+		piece != null
+		and piece.is_chest
+		and _base_service.grid.structures.is_empty()
+		and _base_service.grid.debris.is_empty()
+	):
+		var anchor_pos: Vector3 = _last_aim_result.get("world_pos", _base_service.grid.cell_to_world(cell, level)) as Vector3
+		_base_service.set_base_center(anchor_pos, false)
+		cell = Vector2i.ZERO
+		rebased_center = true
 	var res: Dictionary = _base_service.build_structure(
 		piece_id,
 		cell,
@@ -391,6 +403,8 @@ func try_place_current() -> Dictionary:
 			if not bool(custom_place_commit_handler.call(piece_id, world_pos, sid)):
 				_base_service.demolish_structure(sid, actor_id, false)
 				_base_service.restore_debris_records(saved_debris)
+				if rebased_center and _base_service.grid.structures.is_empty() and _base_service.grid.debris.is_empty():
+					_base_service.set_base_center(prev_base_center, true)
 				_refresh_material_cache()
 				var fail_item_msg: String = "No se pudo colocar %s desde la mochila" % piece.display_name
 				action_feedback.emit(fail_item_msg, true)
@@ -400,6 +414,8 @@ func try_place_current() -> Dictionary:
 		var pname: String = piece.display_name if piece != null else String(piece_id)
 		action_feedback.emit("%s colocado" % pname, false)
 	else:
+		if rebased_center and _base_service.grid.structures.is_empty() and _base_service.grid.debris.is_empty():
+			_base_service.set_base_center(prev_base_center, false)
 		_refresh_material_cache()
 		action_feedback.emit(str(res.get("reason", "No se pudo construir")), true)
 	refresh_aim()

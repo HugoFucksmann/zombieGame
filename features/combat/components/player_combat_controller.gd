@@ -450,6 +450,9 @@ func _on_character_switched(new_active_id: StringName, previous_active_id: Strin
 
 func _on_character_died_permanently(dead_id: StringName, _community_id: StringName) -> void:
 	_roster_state.erase_member(dead_id)
+	if dead_id == entity_id:
+		velocity = Vector3.ZERO
+		dodge.active_timer = 0.0
 
 
 func _on_character_loadout_updated(char_id: StringName, loadout: Dictionary) -> void:

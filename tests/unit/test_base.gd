@@ -1511,7 +1511,7 @@ func _test_chest_area_inspection_and_far_portable_nav() -> void:
 	assert_true(bool(far_place["ok"]), "places portable chest cleanly at (300, 0, -200)")
 
 	# 2) BaseService sincroniza nav_graph con ancla dinámica al construir lejos del origen (300, 0, -200)
-	var far_cell := Vector2i(150, -100)
+	var far_cell := Vector2i.ZERO
 	base_svc.build_structure(&"base_wall", far_cell, 0, 0, cid, [], true)
 	base_svc.build_structure(&"base_wall", far_cell + Vector2i(-1, 0), 0, 0, cid, [], true)
 	base_svc.build_structure(&"base_wall", far_cell + Vector2i(1, 0), 0, 0, cid, [], true)

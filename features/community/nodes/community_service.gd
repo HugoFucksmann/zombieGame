@@ -233,6 +233,7 @@ func switch_to_character(target_char_id: StringName) -> bool:
 
 	if _player_node != null and had_companion_node:
 		_player_node.global_position = target_companion_pos
+		EntityTags.reset_actor_velocity(_player_node)
 
 	_emit_active_character_sync(new_id, prev_id)
 	_sync_companions_3d(prev_id, old_pos)
@@ -427,17 +428,60 @@ func kill_member_permanently(char_id: StringName) -> void:
 
 	if new_active != &"" and new_active != char_id:
 		if _player_node != null:
-			var respawn_fallback: Vector3 = (
-				base_position + Vector3(0.0, 0.1, 0.0) if base_placed else _player_node.global_position
-			)
-			_player_node.global_position = _squad.get_node_position(new_active, respawn_fallback)
+			if _squad.has_companion_node(new_active):
+				_player_node.global_position = _squad.get_node_position(new_active, _player_node.global_position)
+			elif base_placed:
+				_player_node.global_position = _compute_safe_base_transfer_pos()
+			EntityTags.reset_actor_velocity(_player_node)
 		_emit_active_character_sync(new_active, char_id)
+	else:
+		EntityTags.reset_actor_velocity(_player_node)
 
 	if roster.get_alive_count() > 0:
 		EventBus.system_notification.emit("%s ha muerto permanentemente" % dead_name)
 	_sync_companions_3d()
 	EventBus.expedition_squad_changed.emit(roster.community_id, roster.active_char_id, roster.companion_ids)
 	roster_changed.emit()
+
+
+func _compute_safe_base_transfer_pos() -> Vector3:
+	var fallback: Vector3 = base_position + Vector3(1.9, 0.1, 0.0)
+	if _player_node == null or not _player_node.is_inside_tree():
+		return fallback
+	var world_3d: World3D = _player_node.get_world_3d()
+	var space_state: PhysicsDirectSpaceState3D = world_3d.direct_space_state if world_3d != null else null
+	if space_state == null:
+		return fallback
+
+	var exclude_rids: Array[RID] = []
+	if _player_node is CollisionObject3D:
+		var prid: RID = (_player_node as CollisionObject3D).get_rid()
+		if prid.is_valid():
+			exclude_rids.append(prid)
+
+	var probe_shape := SphereShape3D.new()
+	probe_shape.radius = 0.42
+	var offsets: Array[Vector3] = [
+		Vector3(1.9, 0.0, 0.0),
+		Vector3(-1.9, 0.0, 0.0),
+		Vector3(0.0, 0.0, 1.9),
+		Vector3(0.0, 0.0, -1.9),
+		Vector3(1.35, 0.0, 1.35),
+		Vector3(-1.35, 0.0, 1.35),
+		Vector3(1.35, 0.0, -1.35),
+		Vector3(-1.35, 0.0, -1.35),
+	]
+	for off: Vector3 in offsets:
+		var cand: Vector3 = base_position + off + Vector3(0.0, 0.08, 0.0)
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = probe_shape
+		q.transform = Transform3D(Basis.IDENTITY, cand + Vector3(0.0, 0.85, 0.0))
+		q.collision_mask = EntityTags.MASK_ACTOR_MOVE_ENV
+		q.collide_with_areas = false
+		q.exclude = exclude_rids
+		if space_state.intersect_shape(q, 1).is_empty():
+			return cand
+	return fallback
 
 
 func _sync_companions_3d(swapped_prev_id: StringName = &"", swapped_prev_pos: Vector3 = Vector3.ZERO) -> void:

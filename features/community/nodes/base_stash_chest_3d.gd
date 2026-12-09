@@ -9,6 +9,7 @@ signal player_proximity_changed(in_range: bool)
 const INTERACT_RADIUS: float = 2.8
 
 var active: bool = true
+var prompt_suppressed: bool = false
 var structure_id: StringName = &""
 
 var _prompt_label: Label3D
@@ -28,20 +29,25 @@ func _process(_delta: float) -> void:
 	if not active:
 		if _in_range:
 			_in_range = false
-			if _prompt_label != null:
-				_prompt_label.visible = false
+			_update_prompt_visibility()
 			player_proximity_changed.emit(false)
 		return
 	var now_in_range: bool = _compute_player_in_range()
 	if now_in_range != _in_range:
 		_in_range = now_in_range
-		if _prompt_label != null:
-			_prompt_label.visible = _in_range
+		_update_prompt_visibility()
 		player_proximity_changed.emit(_in_range)
 
 
 func is_player_in_range() -> bool:
 	return active and _in_range
+
+
+func set_prompt_suppressed(suppressed: bool) -> void:
+	if prompt_suppressed == suppressed:
+		return
+	prompt_suppressed = suppressed
+	_update_prompt_visibility()
 
 
 func set_chest_active(
@@ -73,11 +79,15 @@ func _apply_active_state() -> void:
 	if _col_shape != null:
 		_col_shape.disabled = not active
 	if not active:
-		if _prompt_label != null:
-			_prompt_label.visible = false
 		if _in_range:
 			_in_range = false
 			player_proximity_changed.emit(false)
+	_update_prompt_visibility()
+
+
+func _update_prompt_visibility() -> void:
+	if _prompt_label != null:
+		_prompt_label.visible = active and _in_range and not prompt_suppressed
 
 
 func _compute_player_in_range() -> bool:
