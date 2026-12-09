@@ -1,0 +1,114 @@
+class_name WeaponModelRegistry
+extends RefCounted
+
+## Registro de modelos `.glb` que reemplazan al arma procedural de un `weapon_id`.
+## `HumanoidRigBuilder` lo consulta al construir las armas de mano/espalda.
+##
+## Especificación (`Dictionary`): `path` (res://...glb), `length` (m), `grip_t` (0..1, desde atrás),
+## `heavy_forward` (melee: la cabeza pesada apunta adelante) y `flip` (invierte el sentido detectado).
+
+static var _overrides: Dictionary = {}
+static var _scene_cache: Dictionary = {}
+
+
+static func set_override(weapon_id: StringName, spec: Dictionary) -> void:
+	_overrides[weapon_id] = spec
+
+
+static func clear_override(weapon_id: StringName) -> void:
+	_overrides.erase(weapon_id)
+
+
+static func clear_all() -> void:
+	_overrides.clear()
+
+
+static func has_override(weapon_id: StringName) -> bool:
+	return _overrides.has(weapon_id)
+
+
+static func get_muzzle_z(weapon_id: StringName) -> float:
+	var spec: Dictionary = _overrides.get(weapon_id, {})
+	if spec.is_empty():
+		return -0.52
+	return -WeaponModelFitLogic.muzzle_distance(float(spec.get("length", 0.9)), float(spec.get("grip_t", 0.3)))
+
+
+## Devuelve el modelo ya orientado y escalado, o `null` si no hay override o no carga.
+static func build_for(weapon_id: StringName) -> Node3D:
+	var spec: Dictionary = _overrides.get(weapon_id, {})
+	return build_model(spec) if not spec.is_empty() else null
+
+
+static func build_model(spec: Dictionary) -> Node3D:
+	var path: String = str(spec.get("path", ""))
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return null
+	var scene: PackedScene = _scene_cache.get(path, null) as PackedScene
+	if scene == null:
+		scene = load(path) as PackedScene
+		if scene == null:
+			return null
+		_scene_cache[path] = scene
+	var inst: Node3D = scene.instantiate() as Node3D
+	if inst == null:
+		return null
+	var holder := Node3D.new()
+	holder.name = "WeaponModel"
+	holder.add_child(inst)  # antes de medir: `measure` usa el padre de `inst` como referencia
+	var bounds: Dictionary = measure(inst)
+	if not bool(bounds["valid"]):
+		holder.queue_free()
+		return null
+	holder.transform = WeaponModelFitLogic.compute_fit(
+		bounds["aabb"] as AABB,
+		bounds["centroid"] as Vector3,
+		float(spec.get("length", 0.9)),
+		float(spec.get("grip_t", 0.3)),
+		bool(spec.get("heavy_forward", false)),
+		bool(spec.get("flip", false))
+	)
+	return holder
+
+
+## AABB y centroide (media de vértices) de todas las mallas bajo `root`, en el espacio de `root`.
+static func measure(root: Node3D) -> Dictionary:
+	var result := {"valid": false, "aabb": AABB(), "centroid": Vector3.ZERO}
+	var sum: Vector3 = Vector3.ZERO
+	var count: int = 0
+	var box: AABB = AABB()
+	var first: bool = true
+	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var xf: Transform3D = _relative_transform(root, mi)
+		var part: AABB = xf * mi.mesh.get_aabb()
+		box = part if first else box.merge(part)
+		first = false
+		for s: int in mi.mesh.get_surface_count():
+			var verts: Variant = mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+			if verts == null:
+				continue
+			var pts: PackedVector3Array = verts as PackedVector3Array
+			var stride: int = maxi(1, pts.size() / 2000)
+			for i: int in range(0, pts.size(), stride):
+				sum += xf * pts[i]
+				count += 1
+	if count > 0:
+		result["valid"] = true
+		result["aabb"] = box
+		result["centroid"] = sum / float(count)
+	return result
+
+
+## Transformación de `node` en el espacio del padre de `root` (incluye la propia transformación de `root`).
+static func _relative_transform(root: Node3D, node: Node3D) -> Transform3D:
+	var xf: Transform3D = Transform3D.IDENTITY
+	var stop: Node = root.get_parent()
+	var cur: Node = node
+	while cur != null and cur != stop:
+		if cur is Node3D:
+			xf = (cur as Node3D).transform * xf
+		cur = cur.get_parent()
+	return xf

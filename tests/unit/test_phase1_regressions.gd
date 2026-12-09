@@ -286,7 +286,7 @@ func _test_companion_zero_ammo_consumption_and_switch_continuity() -> void:
 	comm.publish_inventory(c1, inv1)
 	comm.publish_inventory(c2, inv2)
 
-	var pistol_res: int = inv2.get_reserve_ammo(&"pistol")
+	var pistol_res: int = inv2.get_reserve(&"pistol")
 	assert_eq(pistol_res, 24, "companion starts with exact 24 pistol reserve rounds")
 
 	# Simular disparo y recarga completa de CompanionCombatExecutor sin tocar la mochila del acompañante
@@ -308,8 +308,8 @@ func _test_companion_zero_ammo_consumption_and_switch_continuity() -> void:
 	assert_true(exec.try_start_reload(), "companion starts infinite-reserve reload")
 	exec.tick_timers(c2, 5.0)
 	assert_eq(exec.mag_ammo, exec.ranged_runtime.effective_magazine_size, "companion reloads full magazine")
-	assert_eq(inv2.get_reserve_ammo(&"pistol"), 24, "companion shooting and reloading consumes ZERO inventory reserve ammo")
-	assert_eq(inv1.get_reserve_ammo(&"pistol"), 30, "active player reserve ammo remains untouched")
+	assert_eq(inv2.get_reserve(&"pistol"), 24, "companion shooting and reloading consumes ZERO inventory reserve ammo")
+	assert_eq(inv1.get_reserve(&"pistol"), 30, "active player reserve ammo remains untouched")
 
 	# Relevo hacia acompañante y de vuelta preserva reservas reales y cargador vivo de ambos
 	comm.set_base_zone(true, Vector3.ZERO, false)
@@ -318,7 +318,7 @@ func _test_companion_zero_ammo_consumption_and_switch_continuity() -> void:
 	assert_true(comp_node2 != null, "spawns live CompanionFollower3D for c2")
 	comp_node2._combat.mag_ammo = 5
 	assert_true(comm.switch_to_character(c2), "switches control to c2")
-	assert_eq(player._arsenal.get_mag(&"pistol"), 5, "newly controlled c2 preserves companion live magazine count")
+	assert_eq(player._arsenal.active_ranged().current_ammo, 5, "newly controlled c2 preserves companion live magazine count")
 	assert_eq(player._arsenal.get_reserve(&"pistol"), 24, "newly controlled c2 inherits real 24 reserve rounds")
 	assert_true(comm.switch_to_character(c1), "switches control back to c1")
 	assert_eq(player._arsenal.get_reserve(&"pistol"), 30, "returning to c1 keeps exact 30 reserve rounds")
@@ -412,12 +412,14 @@ func _test_world_crate_container_partial_loot_and_save() -> void:
 	var inv: CharacterInventoryLogic = comm.get_inventory(c1)
 	var tmpls: Dictionary = comm.get_item_templates()
 
-	# Dejar exactamente 1 celda 1x1 libre en la mochila (bloqueando todo lo demás con vendas)
+	# Dejar exactamente 1 celda 1x1 libre en la mochila (bloqueando todo lo demás con pilas llenas de chatarra 1x1)
 	for iid: StringName in inv.backpack.items.keys().duplicate():
 		inv.backpack.remove_item(iid, tmpls)
 	var total_cells: int = inv.backpack.columns * inv.backpack.unlocked_rows
+	# Pilas completas: add_item fusiona apilables, así que una pila parcial no ocuparía una celda cada una.
+	var blk_stack: int = GameDataCatalog.get_item_max_stack(tmpls[&"mat_scrap"] as Resource)
 	for _i: int in (total_cells - 1):
-		inv.backpack.add_item(ItemInstanceLogic.new(comm.id_gen.next_id(&"blk"), &"med_bandage", 1), tmpls)
+		inv.backpack.add_item(ItemInstanceLogic.new(comm.id_gen.next_id(&"blk"), &"mat_scrap", blk_stack), tmpls)
 
 	var crate := WorldLootCrate3D.new()
 	root.add_child(crate)
@@ -431,9 +433,10 @@ func _test_world_crate_container_partial_loot_and_save() -> void:
 	assert_true(bridge.open_world_crate(crate, comm), "SandboxPanelsBridge opens world crate in container mode")
 	assert_eq(inv_panel.get_container_mode(), InventoryOverlayPanel.CONTAINER_WORLD_CRATE, "InventoryOverlayPanel activates world crate container pane")
 
+	var scrap_before: int = inv.backpack.get_total_count(&"mat_scrap")
 	var moved: int = bridge.take_all_crate_items(c1, comm)
 	assert_eq(moved, 1, "take_all transfers only what fits into backpack")
-	assert_eq(inv.backpack.get_total_count(&"mat_scrap"), 4, "fitting mat_scrap stack transfers to backpack")
+	assert_eq(inv.backpack.get_total_count(&"mat_scrap") - scrap_before, 4, "fitting mat_scrap stack transfers to backpack")
 	assert_eq(crate.search_logic.items.size(), 1, "unfitting shotgun remains inside world crate")
 	assert_eq(crate.search_logic.items[0]["item_id"] as StringName, &"shotgun", "exact unfitting item remains in crate")
 
@@ -510,10 +513,10 @@ func _test_progression_import_preserves_equipment_modifiers() -> void:
 	var inv: CharacterInventoryLogic = comm.get_inventory(cid)
 	var eq_inst := ItemInstanceLogic.new(comm.id_gen.next_id(&"eq"), &"eq_body_vest", 1)
 	inv.backpack.add_item(eq_inst, comm.get_item_templates())
-	assert_true(comm.equip_armor_item(cid, eq_inst.instance_id), "equips body vest granting armor_flat bonus")
+	assert_true(comm.equip_armor_item(cid, eq_inst.instance_id), "equips body vest granting damage_reduction bonus")
 
-	var expected_armor: float = float(prog.get_effective_stats(cid).get("armor_flat", 0.0))
-	assert_true(expected_armor > 0.0, "equipped vest applies positive armor_flat before save")
+	var expected_armor: float = float(prog.get_effective_stats(cid).get("damage_reduction", 0.0))
+	assert_true(expected_armor > 0.0, "equipped vest applies positive damage_reduction before save")
 
 	var saved_comm: Dictionary = comm.export_state()
 	var saved_prog: Dictionary = prog.export_state()
@@ -523,7 +526,7 @@ func _test_progression_import_preserves_equipment_modifiers() -> void:
 	comm.import_state(saved_comm)
 	prog.import_state(saved_prog)
 
-	var loaded_armor: float = float(prog.get_effective_stats(cid).get("armor_flat", 0.0))
+	var loaded_armor: float = float(prog.get_effective_stats(cid).get("damage_reduction", 0.0))
 	assert_near(loaded_armor, expected_armor, 0.001, "ProgressionService preserves cached equipment modifiers when Community imports first")
 
 	_unmount_root(root)

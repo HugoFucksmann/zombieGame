@@ -15,7 +15,7 @@ func _test_audio_cue_logic_mapping_and_throttling() -> void:
 	# Mapeo por categoría de arma a distancia
 	assert_eq(logic.resolve_shot_cue_id(&"pistol"), AudioCueLogic.CUE_SHOT_PISTOL, "pistol maps to pistol shot cue")
 	assert_eq(logic.resolve_shot_cue_id(&"smg"), AudioCueLogic.CUE_SHOT_SMG, "smg maps to smg shot cue")
-	assert_eq(logic.resolve_shot_cue_id(&"rifle"), AudioCueLogic.CUE_SHOT_RIFLE, "rifle maps to rifle shot cue")
+	assert_eq(logic.resolve_shot_cue_id(&"assault_rifle"), AudioCueLogic.CUE_SHOT_RIFLE, "rifle maps to rifle shot cue")
 	assert_eq(logic.resolve_shot_cue_id(&"shotgun"), AudioCueLogic.CUE_SHOT_SHOTGUN, "shotgun maps to shotgun shot cue")
 	assert_eq(logic.resolve_shot_cue_id(&"crossbow"), AudioCueLogic.CUE_SHOT_CROSSBOW, "crossbow maps to crossbow shot cue")
 	assert_eq(logic.resolve_shot_cue_id(&"unknown_gun"), AudioCueLogic.CUE_SHOT_GENERIC, "unknown weapon falls back to generic shot cue")
@@ -98,9 +98,9 @@ func _test_audio_service_integration_and_cleanup() -> void:
 	svc.bind_player(player)
 	svc.set_gameplay_active(true)
 
-	EventBus.shot_fired.emit(&"p1", Vector3.ZERO, Vector3.FORWARD, &"rifle", 40.0, 35.0, 1)
+	EventBus.shot_fired.emit(&"p1", Vector3.ZERO, Vector3.FORWARD, &"assault_rifle", 40.0, 35.0, 1)
 	EventBus.shot_fired.emit(&"p2", Vector3.ZERO, Vector3.FORWARD, &"crossbow", 45.0, 78.0, 1)
-	EventBus.mid_hitscan_requested.emit(&"p1", Vector3(0.0, 1.0, -5.0), Vector3.FORWARD, &"rifle", 35.0, 35.0, 1)
+	EventBus.mid_hitscan_requested.emit(&"p1", Vector3(0.0, 1.0, -5.0), Vector3.FORWARD, &"assault_rifle", 35.0, 35.0, 1)
 	EventBus.skill_unlocked.emit(&"p1", &"start_raider", 1)
 	EventBus.stat_upgraded.emit(&"p1", StatDefinitionData.STAT_MAX_HP, 2)
 	player.emit_signal("dodge_performed", &"p1", Vector3.BACK)

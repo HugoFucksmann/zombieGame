@@ -1377,12 +1377,14 @@ func _test_phase_b_hud_ownership_rollback_and_save_roundtrip() -> void:
 	)
 	var place_ok: Dictionary = build_ctrl.try_place_current()
 	var placed_ok: bool = bool(place_ok.get("ok", false))
-	assert_true(placed_ok, "places chest at (4, -3)")
+	assert_true(placed_ok, "places stash chest on the ground")
 	if placed_ok:
 		var chest_sid: StringName = (place_ok["record"] as Dictionary)["id"] as StringName
 		var chest_struct_node: BaseStructure3D = base_svc.structures_3d[chest_sid] as BaseStructure3D
 		assert_eq(chest_struct_node.get_child_count(), 0, "BaseStructure3D omits duplicate mesh/collider for chest")
-		assert_false(bool(base_svc.grid.can_place(&"base_spikes", Vector2i(4, -3), 0)["ok"]), "chest occupies ground cell preventing overlapping trap")
+		# El cofre recentra la base sobre sí mismo: la celda ocupada es la del registro, no una fija.
+		var chest_cell: Vector2i = (place_ok["record"] as Dictionary)["cell"] as Vector2i
+		assert_false(bool(base_svc.grid.can_place(&"base_spikes", chest_cell, 0)["ok"]), "chest occupies ground cell preventing overlapping trap")
 		assert_false(chest_3d._col_shape.disabled, "BaseStashChest3D enables collision after placement")
 		assert_near(zombies.sim.safe_zone_radius, CommunityService.BASE_ZONE_RADIUS, 0.01, "placing chest activates zombie safe_zone_radius")
 		assert_near(zombies.sim.safe_zone_center.x, 8.0, 0.05, "placing chest syncs zombie safe_zone_center X")

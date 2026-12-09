@@ -112,12 +112,12 @@ func _test_shot_fired_and_mid_hitscan_separation() -> void:
 	var z_mid := zs.sim.spawn_zombie(&"zm_sep_1", &"common", Vector3(0.0, 0.0, -60.0))
 	z_mid.lod_tier = SimLod.Tier.MID
 
-	var shot_events: int = 0
-	var mid_req_events: int = 0
+	# Las lambdas capturan enteros por valor: los contadores van en un Dictionary compartido.
+	var counters: Dictionary = {"shot": 0, "mid": 0}
 	var shot_cb := func(_sid: StringName, _o: Vector3, _d: Vector3, _w: StringName, _r: float, _dmg: float, _rem: int) -> void:
-		shot_events += 1
+		counters["shot"] = int(counters["shot"]) + 1
 	var mid_cb := func(_sid: StringName, _o: Vector3, _d: Vector3, _w: StringName, _r: float, _dmg: float, _rem: int) -> void:
-		mid_req_events += 1
+		counters["mid"] = int(counters["mid"]) + 1
 	EventBus.shot_fired.connect(shot_cb)
 	EventBus.mid_hitscan_requested.connect(mid_cb)
 
@@ -126,8 +126,8 @@ func _test_shot_fired_and_mid_hitscan_separation() -> void:
 	assert_near(z_mid.hp, z_mid.max_hp, 0.01, "shot_fired alone does not hit MID zombies")
 
 	# CombatBallisticsUtils.resolve_hitscan_ray emite mid_hitscan_requested (sin reemitir shot_fired)
-	shot_events = 0
-	mid_req_events = 0
+	counters["shot"] = 0
+	counters["mid"] = 0
 	var space_state: PhysicsDirectSpaceState3D = root.get_world_3d().direct_space_state
 	var ray_res: Dictionary = CombatBallisticsUtils.resolve_hitscan_ray(
 		space_state,
@@ -141,8 +141,8 @@ func _test_shot_fired_and_mid_hitscan_separation() -> void:
 		true,
 		0
 	)
-	assert_eq(shot_events, 0, "resolve_hitscan_ray does not emit shot_fired")
-	assert_eq(mid_req_events, 1, "resolve_hitscan_ray emits mid_hitscan_requested for MID segment")
+	assert_eq(int(counters["shot"]), 0, "resolve_hitscan_ray does not emit shot_fired")
+	assert_eq(int(counters["mid"]), 1, "resolve_hitscan_ray emits mid_hitscan_requested for MID segment")
 	assert_true(bool(ray_res["mid_hit"]), "resolve_hitscan_ray registers MID hit through mid_hitscan_requested")
 	assert_true(z_mid.hp < z_mid.max_hp, "ZombieService applies damage to MID zombie on mid_hitscan_requested")
 

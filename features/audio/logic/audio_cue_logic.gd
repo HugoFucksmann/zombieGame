@@ -51,7 +51,7 @@ func resolve_shot_cue_id(weapon_id: StringName) -> StringName:
 			return CUE_SHOT_SMG
 		RangedWeaponData.WeaponCategory.SHOTGUN:
 			return CUE_SHOT_SHOTGUN
-		RangedWeaponData.WeaponCategory.ASSAULT_RIFLE, RangedWeaponData.WeaponCategory.SNIPER_RIFLE:
+		RangedWeaponData.WeaponCategory.ASSAULT_RIFLE, RangedWeaponData.WeaponCategory.SNIPER:
 			return CUE_SHOT_RIFLE
 		RangedWeaponData.WeaponCategory.BOW_CROSSBOW:
 			return CUE_SHOT_CROSSBOW

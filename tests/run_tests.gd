@@ -31,6 +31,8 @@ func _run_all() -> void:
 		"res://tests/unit/test_phase2_regressions.gd",
 		"res://tests/unit/test_audio_logic.gd",
 		"res://tests/unit/test_phase3_regressions.gd",
+		"res://tests/unit/test_weapon_model_fit.gd",
+		"res://tests/unit/test_asset_test_catalog.gd",
 	]
 
 	var total_passed: int = 0

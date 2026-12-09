@@ -43,7 +43,7 @@ func _test_companion_loadout_preserves_mag_and_reload_state() -> void:
 		"slot_mag_ammo": [12],
 		"slot_effective_stats": [{"magazine_size": 12, "reload_time": 1.2}],
 		"reserve_ammo": {&"pistol": 30},
-		"medkits": 2,
+		"total_medicines": 2,
 	}
 	exec.apply_loadout(pistol_loadout, {})
 	assert_eq(exec.mag_ammo, 12, "initial companion pistol loadout loads 12 rounds")
@@ -64,7 +64,7 @@ func _test_companion_loadout_preserves_mag_and_reload_state() -> void:
 		"slot_mag_ammo": [12], # El snapshot de inventario trae el valor estático de mochila
 		"slot_effective_stats": [{"magazine_size": 14, "reload_time": 1.2}],
 		"reserve_ammo": {&"pistol": 42},
-		"medkits": 3,
+		"total_medicines": 3,
 	}
 	exec.apply_loadout(refresh_loadout, {})
 	assert_eq(exec.mag_ammo, 4, "loadout refresh with same ranged weapon preserves live mag_ammo")
@@ -83,7 +83,7 @@ func _test_companion_loadout_preserves_mag_and_reload_state() -> void:
 		"slot_mag_ammo": [6],
 		"slot_effective_stats": [{"magazine_size": 6, "reload_time": 1.6}],
 		"reserve_ammo": {&"shotgun": 18},
-		"medkits": 3,
+		"total_medicines": 3,
 	}
 	exec.apply_loadout(shotgun_loadout, {})
 	assert_false(exec.is_reloading, "switching to a different ranged weapon cancels previous reload")
