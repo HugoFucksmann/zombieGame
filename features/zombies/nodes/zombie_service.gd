@@ -71,7 +71,7 @@ func _ready() -> void:
 		[EventBus.melee_outcome_triggered, combat.on_melee_outcome_triggered],
 		[EventBus.damage_requested, combat.on_damage_requested],
 		[EventBus.entity_slow_requested, _on_entity_slow_requested],
-		[EventBus.shot_fired, combat.on_shot_fired],
+		[EventBus.mid_hitscan_requested, combat.on_shot_fired],
 		[EventBus.projectile_segment_stepped, combat.on_projectile_segment_stepped],
 		[EventBus.aim_state_changed, combat.on_aim_state_changed],
 		[EventBus.character_effective_stats_updated, combat.on_character_effective_stats_updated],

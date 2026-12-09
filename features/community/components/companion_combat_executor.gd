@@ -218,6 +218,15 @@ func perform_shot(
 	if ranged_data.uses_projectile:
 		var bolt_dir: Vector3 = CombatBallisticsUtils.compute_gravity_compensated_direction(fire_origin, aim_pt)
 		bolt_dir = CombatBallisticsUtils.add_spread_jitter(bolt_dir, spread_rad, 0.8, 0.003, 0.5, rng)
+		EventBus.shot_fired.emit(
+			char_id,
+			fire_origin,
+			bolt_dir,
+			ranged_data.weapon_id,
+			max_range,
+			dmg,
+			1 + pierce_count
+		)
 		EventBus.projectile_spawn_requested.emit(
 			char_id,
 			fire_origin,
@@ -228,6 +237,16 @@ func perform_shot(
 			exclude_rids
 		)
 		return true
+
+	EventBus.shot_fired.emit(
+		char_id,
+		fire_origin,
+		dir,
+		ranged_data.weapon_id,
+		max_range,
+		dmg,
+		1 + pierce_count
+	)
 
 	for _p: int in pellet_count:
 		var spread_dir: Vector3 = CombatBallisticsUtils.add_spread_jitter(dir, spread_rad, 1.4, 0.008, 0.5, rng)

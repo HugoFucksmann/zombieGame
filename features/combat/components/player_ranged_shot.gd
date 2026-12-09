@@ -33,10 +33,21 @@ static func fire(
 		var seg: Dictionary = _resolve_aim_segment(
 			space_state, camera_rig, spread_rad, chest_pos, muzzle_pos, max_range, exclude_rids
 		)
+		var bolt_origin: Vector3 = seg["origin"] as Vector3
+		var bolt_dir: Vector3 = seg["direction"] as Vector3
+		EventBus.shot_fired.emit(
+			shooter_id,
+			bolt_origin,
+			bolt_dir,
+			weapon.data.weapon_id,
+			max_range,
+			shot_damage,
+			1 + pierce_count
+		)
 		EventBus.projectile_spawn_requested.emit(
 			shooter_id,
-			seg["origin"] as Vector3,
-			seg["direction"] as Vector3,
+			bolt_origin,
+			bolt_dir,
 			weapon.data.weapon_id,
 			shot_damage,
 			max_range,
@@ -46,14 +57,26 @@ static func fire(
 
 	CombatImpactVfx.spawn_muzzle_flash(scene_root, muzzle_pos, facing_forward)
 
-	for _p: int in pellet_count:
+	for p_idx: int in pellet_count:
 		var seg: Dictionary = _resolve_aim_segment(
 			space_state, camera_rig, spread_rad, chest_pos, muzzle_pos, max_range, exclude_rids
 		)
+		var seg_origin: Vector3 = seg["origin"] as Vector3
+		var seg_dir: Vector3 = seg["direction"] as Vector3
+		if p_idx == 0:
+			EventBus.shot_fired.emit(
+				shooter_id,
+				seg_origin,
+				seg_dir,
+				weapon.data.weapon_id,
+				max_range,
+				shot_damage,
+				1 + pierce_count
+			)
 		var ray_res: Dictionary = CombatBallisticsUtils.resolve_hitscan_ray(
 			space_state,
-			seg["origin"] as Vector3,
-			seg["direction"] as Vector3,
+			seg_origin,
+			seg_dir,
 			max_range,
 			exclude_rids,
 			shooter_id,

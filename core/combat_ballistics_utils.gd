@@ -152,7 +152,7 @@ static func resolve_hitscan_ray(
 				mid_state["hits"] = int(mid_state["hits"]) + 1
 				mid_state["pos"] = mid_pos
 		EventBus.mid_shot_hit.connect(mid_cb)
-		EventBus.shot_fired.emit(shooter_id, mid_origin, dir_norm, weapon_id, effective_mid_range, damage, remaining_hits)
+		EventBus.mid_hitscan_requested.emit(shooter_id, mid_origin, dir_norm, weapon_id, effective_mid_range, damage, remaining_hits)
 		EventBus.mid_shot_hit.disconnect(mid_cb)
 		var mid_hits: int = int(mid_state["hits"])
 		if mid_hits > 0:
