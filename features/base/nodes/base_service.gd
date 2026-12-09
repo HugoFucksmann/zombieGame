@@ -208,13 +208,6 @@ func has_active_interact_target() -> bool:
 	return _highlighted_interact_id != &""
 
 
-func get_highlighted_interact() -> Dictionary:
-	return {
-		"id": _highlighted_interact_id,
-		"kind": _highlighted_interact_kind,
-	}
-
-
 func resolve_interact_target(
 	player_pos: Vector3,
 	look_origin: Vector3 = Vector3.ZERO,

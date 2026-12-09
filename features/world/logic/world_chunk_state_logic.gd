@@ -25,15 +25,6 @@ func get_discovered_count() -> int:
 	return count
 
 
-func get_discovered_coords() -> Array[Vector2i]:
-	var coords: Array[Vector2i] = []
-	for key_var: Variant in _chunk_deltas.keys():
-		var rec := _chunk_deltas[key_var] as Dictionary
-		if rec != null and bool(rec.get("visited", false)):
-			coords.append(WorldChunkGridLogic.parse_chunk_key(str(key_var)))
-	return coords
-
-
 func mark_chunk_visited(coord: Vector2i, total_world_hours: float) -> bool:
 	var key: String = WorldChunkGridLogic.chunk_key(coord)
 	var rec: Dictionary = _get_or_create_record(key)

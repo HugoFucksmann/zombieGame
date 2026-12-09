@@ -40,10 +40,6 @@ const FPS_CAPS: Array[int] = [60, 120, 144, 0]
 static var _current: Dictionary = DEFAULT_SETTINGS.duplicate(true)
 
 
-static func get_all() -> Dictionary:
-	return _current.duplicate(true)
-
-
 static func load_settings() -> Dictionary:
 	var out: Dictionary = DEFAULT_SETTINGS.duplicate(true)
 	var cfg := ConfigFile.new()

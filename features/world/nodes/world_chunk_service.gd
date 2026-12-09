@@ -46,12 +46,6 @@ func _exit_tree() -> void:
 	_bound_events.clear()
 
 
-func bind_follow_target(p_target: Node3D, restream_now: bool = true) -> void:
-	follow_target = p_target
-	if restream_now and is_inside_tree() and streaming_enabled:
-		step_streaming_now(true)
-
-
 func _process(_delta: float) -> void:
 	if streaming_enabled:
 		step_streaming_now(false)
@@ -90,10 +84,6 @@ func step_streaming_now(force_full_step: bool = false) -> Dictionary:
 
 func get_chunk_coord_at(world_pos: Vector3) -> Vector2i:
 	return WorldChunkGridLogic.world_pos_to_chunk(world_pos, config.chunk_size_m)
-
-
-func get_chunk_info(coord: Vector2i) -> Dictionary:
-	return WorldRegionLogic.evaluate_chunk(coord, config, base_center, base_placed)
 
 
 func mark_loot_taken(coord: Vector2i, loot_key: StringName) -> void:

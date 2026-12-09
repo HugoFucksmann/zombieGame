@@ -77,16 +77,6 @@ static func make_keycap_hint(key_text: String, action_text: String) -> HBoxConta
 	return row
 
 
-static func make_footer_bar(hints: Array[Dictionary]) -> HBoxContainer:
-	var bar := HBoxContainer.new()
-	bar.alignment = BoxContainer.ALIGNMENT_END
-	bar.add_theme_constant_override("separation", 18)
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for item: Dictionary in hints:
-		bar.add_child(make_keycap_hint(str(item.get("key", "")), str(item.get("label", ""))))
-	return bar
-
-
 static func make_left_footer_bar(hints: Array[Dictionary]) -> HBoxContainer:
 	var bar := HBoxContainer.new()
 	bar.alignment = BoxContainer.ALIGNMENT_BEGIN
@@ -154,7 +144,6 @@ static func make_menu_fog_layer(
 		base_veil_alpha
 	)
 	return rect
-
 
 
 static func make_divider_rule(alpha: float = 0.35, base_color: Color = UiPalette.SECTION_LINE) -> ColorRect:
@@ -270,7 +259,6 @@ static func draw_tactical_slot(
 		)
 
 
-
 static func make_smoky_panel_layer(
 	base_col: Color = UiPalette.SMOKY_PANEL_DARK,
 	fade_start: float = 0.56,
@@ -286,22 +274,6 @@ static func make_smoky_panel_layer(
 		fade_end,
 		smoke_strength,
 		UiPalette.SMOKY_PANEL_TINT
-	)
-	return rect
-
-
-static func make_horror_atmosphere_layer(
-	vignette_strength: float = 0.62,
-	crimson_tint: float = 0.0
-) -> ColorRect:
-	var rect := ColorRect.new()
-	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rect.material = UiShaders.make_horror_atmosphere_material(
-		vignette_strength,
-		UiPalette.HORROR_FOG_COLD,
-		0.024,
-		crimson_tint
 	)
 	return rect
 

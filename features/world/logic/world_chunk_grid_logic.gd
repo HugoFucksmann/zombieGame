@@ -75,14 +75,6 @@ func get_loaded_count() -> int:
 	return active_chunks.size()
 
 
-func get_loaded_coords() -> Array[Vector2i]:
-	var coords: Array[Vector2i] = []
-	for key_var: Variant in active_chunks.keys():
-		if key_var is Vector2i:
-			coords.append(key_var as Vector2i)
-	return coords
-
-
 func update_anchor(anchor_world_pos: Vector3) -> bool:
 	var safe_size: float = maxf(8.0, config.chunk_size_m)
 	if not has_anchor:

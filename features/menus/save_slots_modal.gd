@@ -190,10 +190,6 @@ func refresh_slots(slots_data: Array[Dictionary]) -> void:
 		focus_default()
 
 
-func get_mode() -> int:
-	return _mode
-
-
 func show_error(message: String) -> void:
 	if _error_label == null:
 		return

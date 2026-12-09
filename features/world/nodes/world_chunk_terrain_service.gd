@@ -39,13 +39,6 @@ func bind_chunk_service(p_service: WorldChunkService) -> void:
 			_safe_camp_radius_m = _chunk_service.config.safe_camp_radius_m
 
 
-func set_safe_camp_zone(p_base_center: Vector3, p_safe_radius_m: float, p_placed: bool = true) -> void:
-	_base_placed = p_placed and p_safe_radius_m > 0.0
-	_base_center = p_base_center if _base_placed else Vector3.ZERO
-	if p_safe_radius_m > 0.0:
-		_safe_camp_radius_m = p_safe_radius_m
-
-
 func set_initial_spawn_clear_zone(p_center: Vector3, p_radius_m: float) -> void:
 	_initial_spawn_clear_center = p_center
 	_initial_spawn_clear_radius_m = maxf(0.0, p_radius_m)

@@ -23,10 +23,6 @@ func _init(p_skeleton: Skeleton3D) -> void:
 		_bone_ids[StringName(skeleton.get_bone_name(i))] = i
 
 
-func has_bone(bone: StringName) -> bool:
-	return _bone_ids.has(bone)
-
-
 func clear() -> void:
 	_deltas.clear()
 	_root_offset = Vector3.ZERO
@@ -38,10 +34,6 @@ func add_rotation(bone: StringName, axis: Vector3, angle: float) -> void:
 	var idx: int = _bone_ids[bone]
 	var current: Basis = _deltas.get(idx, Basis.IDENTITY)
 	_deltas[idx] = Basis(axis, angle) * current
-
-
-func set_root_offset(offset: Vector3) -> void:
-	_root_offset = offset
 
 
 ## Escribe las poses de todos los huesos a partir de los deltas acumulados desde la última `clear()`.

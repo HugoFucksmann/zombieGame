@@ -77,16 +77,6 @@ func _process(delta: float) -> void:
 		)
 
 
-func set_fog_profile(fog_intensity: float, base_veil_alpha: float, crimson_tint: float = 0.0) -> void:
-	if _fog_overlay == null:
-		return
-	var mat := _fog_overlay.material as ShaderMaterial
-	if mat != null:
-		mat.set_shader_parameter("fog_intensity", fog_intensity)
-		mat.set_shader_parameter("base_veil_alpha", base_veil_alpha)
-		mat.set_shader_parameter("crimson_tint", crimson_tint)
-
-
 func _build_scene() -> void:
 	var base_fill := ColorRect.new()
 	base_fill.set_anchors_preset(Control.PRESET_FULL_RECT)

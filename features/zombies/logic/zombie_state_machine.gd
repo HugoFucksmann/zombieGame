@@ -35,30 +35,3 @@ static func can_detect(state: AiState) -> bool:
 
 static func is_in_air_crossing(state: AiState) -> bool:
 	return state == AiState.VAULTING or state == AiState.CROSSING
-
-
-static func state_name(state: AiState) -> String:
-	match state:
-		AiState.IDLE:
-			return "Inactivo"
-		AiState.WANDER:
-			return "Deambulando"
-		AiState.INVESTIGATE:
-			return "Investigando"
-		AiState.CHASE:
-			return "Persiguiendo"
-		AiState.ATTACK:
-			return "Atacando"
-		AiState.KNOCKED_DOWN:
-			return "Derribado"
-		AiState.GETTING_UP:
-			return "Levantándose"
-		AiState.DEAD:
-			return "Muerto"
-		AiState.VAULTING:
-			return "Saltando"
-		AiState.CROSSING:
-			return "Cruzando"
-		AiState.PIT_TRAPPED:
-			return "En foso"
-	return "?"

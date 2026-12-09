@@ -137,10 +137,6 @@ func close_immediately() -> void:
 	visible = false
 
 
-func get_current_settings() -> Dictionary:
-	return _draft.duplicate(true)
-
-
 func set_settings(values: Dictionary) -> void:
 	for k: String in GameSettings.DEFAULT_SETTINGS.keys():
 		if values.has(k):

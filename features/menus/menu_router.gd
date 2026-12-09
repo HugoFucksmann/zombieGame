@@ -132,10 +132,6 @@ func has_open_window() -> bool:
 	return _active_id != &""
 
 
-func get_active_window_id() -> StringName:
-	return _active_id
-
-
 func get_active_kind() -> int:
 	if _active_id == &"" or not _entries.has(_active_id):
 		return -1

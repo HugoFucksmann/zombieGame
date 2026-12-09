@@ -227,10 +227,6 @@ func get_contact_cell(edge: Dictionary, contact_side: int) -> Vector2i:
 	return cc + Vector2i(-1, 0) if contact_side < 0 else cc
 
 
-func get_far_cell(edge: Dictionary, contact_side: int) -> Vector2i:
-	return get_contact_cell(edge, -contact_side)
-
-
 ## Distancia perpendicular y tangencial (metros) de `world_pos` respecto al centro de `edge`.
 func edge_local_offsets(world_pos: Vector3, edge: Dictionary) -> Vector2:
 	var ep: Vector3 = edge_to_world(edge, world_pos.y)

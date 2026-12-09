@@ -308,13 +308,6 @@ static func load_deployables() -> Array[DeployableItemData]:
 	return result
 
 
-static func load_deployable_map() -> Dictionary:
-	var result: Dictionary = {}
-	for dep: DeployableItemData in load_deployables():
-		result[dep.item_id] = dep
-	return result
-
-
 static func load_base_config() -> BaseConfigData:
 	var cfg := load(BASE_CONFIG_PATH) as BaseConfigData
 	return cfg if cfg != null else BaseConfigData.new()
@@ -434,13 +427,6 @@ static func get_skin_ids() -> Array[StringName]:
 	for entry: Dictionary in SURVIVOR_SKINS:
 		ids.append(entry["id"] as StringName)
 	return ids
-
-
-static func get_skin_label(skin_id: StringName) -> String:
-	for entry: Dictionary in SURVIVOR_SKINS:
-		if entry["id"] == skin_id:
-			return str(entry.get("label", String(skin_id)))
-	return String(skin_id).capitalize()
 
 
 static func get_skin_tint(skin_id: StringName) -> Color:

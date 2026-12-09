@@ -65,18 +65,6 @@ func _init(
 	_graph_logic = SkillTreeGraphLogic.new(skill_tree)
 
 
-func get_xp_logic() -> XpLevelLogic:
-	return _xp_logic
-
-
-func get_stat_logic() -> StatUpgradeLogic:
-	return _stat_logic
-
-
-func get_graph_logic() -> SkillTreeGraphLogic:
-	return _graph_logic
-
-
 func get_max_level() -> int:
 	return _xp_logic.get_max_level()
 
@@ -91,10 +79,6 @@ func set_equipment_bonuses(bonuses: Dictionary) -> void:
 
 func add_xp(amount: int) -> bool:
 	return _xp_logic.add_xp(amount)
-
-
-func get_all_skill_nodes() -> Array[SkillNodeData]:
-	return _graph_logic.get_all_nodes()
 
 
 func get_starting_skill_id() -> StringName:

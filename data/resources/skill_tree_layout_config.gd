@@ -20,7 +20,3 @@ static func get_default() -> SkillTreeLayoutConfig:
 	if _default_instance == null:
 		_default_instance = SkillTreeLayoutConfig.new()
 	return _default_instance
-
-
-func get_outer_hex_radius() -> float:
-	return float(hex_ring_radii[hex_ring_radii.size() - 1]) if not hex_ring_radii.is_empty() else arm_radius

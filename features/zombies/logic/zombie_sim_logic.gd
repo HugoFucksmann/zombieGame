@@ -96,10 +96,6 @@ func set_environment_perception(phase_id: StringName, weather_id: StringName, vi
 	_refresh_environment_perception()
 
 
-func get_environment_perception() -> Dictionary:
-	return _env_perception.duplicate()
-
-
 func sync_base_nav_edges(
 	p_base_center: Vector3,
 	p_cell_size_m: float,

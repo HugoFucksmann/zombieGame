@@ -4,11 +4,9 @@ extends RefCounted
 ## Fábrica cacheada de shaders nativos 2D (`canvas_item`) para la estética horror AA:
 ## - Paneles ahumados con disolución orgánica en humo hacia la escena 3D.
 ## - Atmósfera horror (viñeta, niebla en movimiento, grano sutil).
-## - Vida sutil sobre capturas/fondos del menú principal.
 
 static var _smoky_panel_shader: Shader
 static var _atmosphere_shader: Shader
-static var _backdrop_motion_shader: Shader
 static var _damage_vignette_shader: Shader
 static var _menu_fog_shader: Shader
 
@@ -146,59 +144,6 @@ void fragment() {
 	mat.set_shader_parameter("fog_tint", fog_tint)
 	mat.set_shader_parameter("grain_strength", grain_strength)
 	mat.set_shader_parameter("crimson_tint", crimson_tint)
-	return mat
-
-
-static func make_horror_backdrop_material(
-	ember_pos: Vector2 = Vector2(0.79, 0.77),
-	ember_radius: float = 0.24
-) -> ShaderMaterial:
-	if _backdrop_motion_shader == null:
-		_backdrop_motion_shader = Shader.new()
-		_backdrop_motion_shader.code = """
-shader_type canvas_item;
-
-uniform vec2 ember_pos = vec2(0.79, 0.77);
-uniform float ember_radius = 0.24;
-
-float hash21(vec2 p) {
-	p = fract(p * vec2(127.1, 311.7));
-	p += dot(p, p + 19.19);
-	return fract(p.x * p.y);
-}
-
-float noise2(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(
-		mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
-		mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
-		f.y
-	);
-}
-
-void fragment() {
-	vec2 drift_uv = UV + vec2(sin(TIME * 0.14) * 0.0018, cos(TIME * 0.11) * 0.0012);
-	vec4 tex = texture(TEXTURE, clamp(drift_uv, vec2(0.0), vec2(1.0)));
-
-	float mist = noise2(vec2(UV.x * 4.5 - TIME * 0.032, UV.y * 3.0 + TIME * 0.01));
-	float mist_band = smoothstep(0.35, 0.85, mist) * smoothstep(0.15, 0.85, UV.x) * 0.07;
-
-	float flicker = 0.90 + 0.10 * sin(TIME * 5.7) * cos(TIME * 3.1);
-	float d_ember = length((UV - ember_pos) * vec2(1.55, 1.0));
-	float ember = (1.0 - smoothstep(0.0, ember_radius, d_ember)) * 0.14 * flicker;
-
-	vec3 col = tex.rgb;
-	col += vec3(0.18, 0.26, 0.30) * mist_band;
-	col += vec3(0.95, 0.42, 0.12) * ember;
-	COLOR = vec4(col, tex.a);
-}
-"""
-	var mat := ShaderMaterial.new()
-	mat.shader = _backdrop_motion_shader
-	mat.set_shader_parameter("ember_pos", ember_pos)
-	mat.set_shader_parameter("ember_radius", ember_radius)
 	return mat
 
 

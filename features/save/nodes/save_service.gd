@@ -64,10 +64,6 @@ func register_section(
 	}
 
 
-func unregister_section(section_id: StringName) -> void:
-	_sections.erase(section_id)
-
-
 func can_autosave() -> bool:
 	if _is_loading or not tracking_playtime or not autosave.enabled:
 		return false

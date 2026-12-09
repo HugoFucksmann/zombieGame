@@ -177,10 +177,6 @@ func has_stash_chest_in_inventory(char_id: StringName = &"") -> bool:
 	return _chest.has_in_inventory(char_id)
 
 
-func find_stash_chest_owner_id(preferred_char_id: StringName = &"") -> StringName:
-	return _chest.find_owner_id(preferred_char_id)
-
-
 func grant_stash_chest_to_character(char_id: StringName = &"") -> bool:
 	return _chest.grant_to_character(char_id)
 

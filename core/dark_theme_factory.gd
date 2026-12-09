@@ -141,21 +141,6 @@ static func make_recessed_panel_style(content_margin: int = 10) -> StyleBoxFlat:
 	return make_sub_panel_style(content_margin, UiPalette.PANEL_RECESSED_BG, UiPalette.BORDER_RECESSED)
 
 
-static func make_alert_panel_style(content_margin: int = 10, danger: bool = true) -> StyleBoxFlat:
-	var bg: Color = UiPalette.ALERT_DANGER_BG if danger else UiPalette.ALERT_WARN_BG
-	var brd: Color = UiPalette.STATUS_DANGER if danger else UiPalette.STATUS_WARN
-	return make_sub_panel_style(content_margin, bg, Color(brd.r, brd.g, brd.b, 0.72))
-
-
-static func make_dark_glass_style(
-	bg_alpha: float = 0.82,
-	border_col: Color = UiPalette.BORDER_SUB,
-	margins: int = 12
-) -> StyleBoxFlat:
-	var bg := Color(UiPalette.PANEL_DARK_GLASS.r, UiPalette.PANEL_DARK_GLASS.g, UiPalette.PANEL_DARK_GLASS.b, bg_alpha)
-	return make_flat_style(bg, border_col, margins, UiPalette.CORNER_RADIUS_PANEL, UiPalette.BORDER_THICKNESS)
-
-
 static func make_transparent_glass_style(
 	bg_alpha: float = 0.34,
 	border_alpha: float = 0.42,
@@ -196,7 +181,6 @@ static func make_button_style(is_accent: bool, state: String) -> StyleBoxFlat:
 		sb.shadow_size = 4
 		sb.shadow_offset = Vector2(0.0, 2.0)
 	return sb
-
 
 
 static func get_survival_theme() -> Theme:
