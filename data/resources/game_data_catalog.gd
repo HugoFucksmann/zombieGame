@@ -170,6 +170,43 @@ const SURVIVOR_SKINS: Array[Dictionary] = [
 		"tint": Color(0.24, 0.44, 0.48, 1.0),
 		"model": "res://assets/models_v3/characters/woman_rigged.glb",
 	},
+	# Personajes MPFB texturizados (versión `_opt` ~17-21k tris; el tinte solo afecta al maniquí del diorama).
+	{
+		"id": &"survivor_07",
+		"label": "Fortachón",
+		"tint": Color(0.20, 0.20, 0.18, 1.0),
+		"model": "res://assets/models_v3/characters/survivor_male_strong_opt.glb",
+	},
+	{
+		"id": &"survivor_08",
+		"label": "Flaco",
+		"tint": Color(0.42, 0.40, 0.34, 1.0),
+		"model": "res://assets/models_v3/characters/survivor_male_ragged_opt.glb",
+	},
+	{
+		"id": &"survivor_09",
+		"label": "Barbudo",
+		"tint": Color(0.55, 0.46, 0.20, 1.0),
+		"model": "res://assets/models_v3/characters/survivor_male_fat_opt.glb",
+	},
+	{
+		"id": &"survivor_10",
+		"label": "Mostaza",
+		"tint": Color(0.50, 0.38, 0.14, 1.0),
+		"model": "res://assets/models_v3/characters/survivor_female_a_opt.glb",
+	},
+	{
+		"id": &"survivor_11",
+		"label": "Medianoche",
+		"tint": Color(0.16, 0.22, 0.30, 1.0),
+		"model": "res://assets/models_v3/characters/survivor_female_b_opt.glb",
+	},
+	{
+		"id": &"survivor_12",
+		"label": "Castaña",
+		"tint": Color(0.40, 0.14, 0.12, 1.0),
+		"model": "res://assets/models_v3/characters/survivor_female_c_opt.glb",
+	},
 ]
 
 

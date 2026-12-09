@@ -13,6 +13,7 @@ Ciclos de día/noche, clima dinámico de niebla nativa por altura, capa suave ra
   - `WorldRegionLogic`: clasificación determinista de zona/bioma (`camp_perimeter`, `suburb`, `industrial`, `wilderness`), nivel de peligro y presupuestos de mutados/botín.
   - `WorldChunkStateLogic`: persistencia dispersa solo por deltas por chunk visitado/modificado (botín recogido, spawners limpiados con enfriamiento, obstáculos destruidos y encuentros de supervivientes resueltos).
   - `WorldChunkLayoutLogic`: generador puro y determinista de obstáculos, puntos de botín y encuentros de supervivientes por chunk según zona/peligro, respetando el radio seguro del campamento, la exclusión opcional de spawn inicial y exponiendo `sample_ground_y` como punto único para relieve futuro.
+  - `WorldChunkLayoutLogic.roll_loot_bundle`: contenido determinista de cada caja (munición/medicina, rarezas por nivel de peligro, chatarra `mat_scrap` con 72 % y aleación `mat_alloy` con `12 % + 10 % por nivel` hasta 50 %, necesaria para muro alto y trampa de fuego).
   - `WorldLootSearchLogic`: máquina de estados pura de apertura por retención (cancelación al soltar/salir de rango y reapertura instantánea del contenedor si quedan ítems sobrantes).
   - `WorldSurvivorEncounterLogic`: generador determinista y máquina de estados pura de rescate por retención (`[E]`) para supervivientes varados, respetando el cupo comunitario antes de completar.
 - `components/`:

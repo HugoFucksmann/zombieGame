@@ -25,6 +25,10 @@ const BASE_MODELS: Array[Dictionary] = [
 	{"label": "Mutado Necrófago", "path": "res://assets/models_v3/zombies/mutant_derm_ghoul.glb", "lib": "scary_zombie"},
 	{"label": "Mutado Sonriente", "path": "res://assets/models_v3/zombies/mutant_derm_grinner.glb", "lib": "scary_zombie"},
 	{"label": "Mutado Largo Purulento", "path": "res://assets/models_v3/zombies/mutant_long_boil.glb", "lib": "scary_zombie"},
+	# Modelos externos (Sketchfab) riggeados con tools/blender/rig_auto.py; revisar licencia antes de usar en el juego.
+	{"label": "Externo Creepy", "path": "res://assets/models_v3/zombies/mutant_ext_creepy.glb", "lib": "scary_zombie"},
+	{"label": "Externo Creepy Oscuro", "path": "res://assets/models_v3/zombies/mutant_ext_creepy_dark.glb", "lib": "scary_zombie"},
+	{"label": "Externo Cuchillas", "path": "res://assets/models_v3/zombies/mutant_ext_blade.glb", "lib": "scary_zombie"},
 ]
 
 const LIB_NAMES: Array[String] = [

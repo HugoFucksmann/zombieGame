@@ -14,7 +14,7 @@ Combate y cámara en 3.ª persona cercana: movimiento, esquive, sigilo, melee, a
 - `components/`: `PlayerCombatController` (`export_state`/`import_state`, señales locales `dodge_performed`, `stance_updated`, `hud_updated`), `PlayerWeaponCoordinator`, `PlayerVisualRig` (extiende `HumanoidActorVisual3D`), `CombatCameraRig`, `HealthComponent`, `PlayerMeleeStrike`, `PlayerRangedShot`, `ShotTracer`, `MeleeSlashVfx`, `CrossbowBoltProjectile`, `CombatImpactVfx`, `CombatTargetDummy`.
 - `nodes/`: `CombatVfxService` (`bind_player`), `CombatProjectileService`.
 - `ui/`: `CombatHudFactory` (fábrica compartida de etiquetas con contorno e íconos HUD), `WeaponReticleHud` (`bind_player`, orquestador del HUD y `sync_settings()` con `GameSettings`), `HudWorldClockLabel` (reloj día/hora/fase/clima y zona/nivel de peligro), `HudRadialBridge` (puente entre rueda radial, captura de ratón y despacho de acciones), `HudReticleCanvas` (solo visible al apuntar con clic derecho, arco de progreso de recarga, bloom por retroceso y confirmación de baja), `HudCompassBar` (brújula con baliza direccional hacia la base), `SquadPortraitRow` (retratos fijos en esquina inferior izquierda con badge vectorial de orden y pulso crítico + stamina), `HudLoadoutPanel` (bloque inferior derecho sin cajas con munición, silueta y micro-barra de recarga), `HudRadialWheel` (rueda multi-anillo expandible accesible con ratón y teclado vía `Q` / `Clic central`), `HudBannerOverlay` (cola FIFO con fade suave).
-- `scenes/`: `combat_test_range.tscn` / `combat_test_range.gd` (campo de tiro aislado con blancos y coberturas).
+- `scenes/`: `combat_test_range.tscn` / `combat_test_range.gd` (`CombatTestRange`: campo de tiro aislado con blancos y coberturas).
 
 ## Eventos (`EventBus`)
 

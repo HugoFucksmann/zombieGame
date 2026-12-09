@@ -33,6 +33,13 @@ func _run_all() -> void:
 		"res://tests/unit/test_phase3_regressions.gd",
 		"res://tests/unit/test_weapon_model_fit.gd",
 		"res://tests/unit/test_asset_test_catalog.gd",
+		"res://tests/unit/test_mutant_swarm_logic.gd",
+		"res://tests/unit/test_base_economy_and_hazards.gd",
+		"res://tests/unit/test_container_loot_logic.gd",
+		"res://tests/unit/test_progression_serializer.gd",
+		"res://tests/unit/test_data_integrity.gd",
+		"res://tests/unit/test_ui_widgets.gd",
+		"res://tests/unit/test_base_build_rules.gd",
 	]
 
 	var total_passed: int = 0

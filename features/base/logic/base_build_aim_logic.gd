@@ -7,6 +7,8 @@ extends RefCounted
 const MAX_AIM_DISTANCE: float = 12.0
 const MIN_AIM_DISTANCE: float = 1.2
 const CHEST_SURFACE_HEIGHT_TOL_M: float = 0.25
+## La base nace al desplegar el cofre del alijo: hasta entonces solo se puede colocar el cofre.
+const ANCHOR_REQUIRED_REASON: String = "Colocá primero el cofre del alijo para fundar la base"
 
 
 static func evaluate_aim_hit(
@@ -25,7 +27,8 @@ static func evaluate_aim_hit(
 	rot_steps_hint: int = -1,
 	available_alloy: int = 0,
 	lock_rotation: bool = false,
-	p_has_required_item: bool = true
+	p_has_required_item: bool = true,
+	p_base_anchored: bool = true
 ) -> Dictionary:
 	if grid == null:
 		return {"has_target": false}
@@ -114,6 +117,9 @@ static func evaluate_aim_hit(
 			surface_valid = false
 			surface_reason = "Superficie elevada o bloqueada para el cofre"
 
+	if can_build and piece != null and not piece.is_chest and not p_base_anchored:
+		can_build = false
+		reason = ANCHOR_REQUIRED_REASON
 	if can_build and piece != null and piece.requires_inventory_item_id != &"" and not p_has_required_item:
 		can_build = false
 		reason = "Necesitás llevar %s en la mochila" % piece.display_name

@@ -91,9 +91,9 @@ func _test_audio_service_integration_and_cleanup() -> void:
 
 	var player := Node3D.new()
 	player.add_user_signal("dodge_performed")
-	player.global_position = Vector3(2.0, 0.0, -3.0)
 	var svc := AudioService.new()
 	root.add_child(player)
+	player.global_position = Vector3(2.0, 0.0, -3.0)
 	root.add_child(svc)
 	svc.bind_player(player)
 	svc.set_gameplay_active(true)

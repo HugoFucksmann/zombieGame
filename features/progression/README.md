@@ -17,7 +17,7 @@ Progresión por personaje: tirada inicial configurable desde `ProgressionConfigD
 
 - `logic/`: `XpLevelLogic`, `StatUpgradeLogic` (delega tirada configurable a `StatDefinitionData` + mejoras), `SkillTreeGraphLogic`, `EffectiveStatsCalculator`, `ProgressionSerializer` (`to_dict`/`from_dict`), `CharacterProgressionLogic` (fachada).
 - `nodes/`: `ProgressionService` (`export_state`/`import_state`).
-- `ui/`: `ProgressionPanel`, `SkillTreeCanvas` (orquestador 360° con contador y controles integrados), `SkillTreeCamera`, `SkillTreePalette`, `SkillTreeIconMapper`, `SkillTreeSubRingDetector`, `SkillTreeRenderCache`, `SkillTreeRenderer`, `SkillNodeInspector` (flotante), `ProgressionAttributesView`.
+- `ui/`: `ProgressionPanel`, `SkillTreeCanvas` (orquestador 360° con contador y controles integrados), `SkillTreeCamera`, `SkillTreePalette`, `SkillTreeIconMapper`, `SkillTreeVectorIcons` (íconos vectoriales de nodos), `SkillTreeSubRingDetector`, `SkillTreeRenderCache`, `SkillTreeRenderer`, `SkillNodeInspector` (flotante), `ProgressionAttributesView`.
 
 ## Eventos (`EventBus`)
 

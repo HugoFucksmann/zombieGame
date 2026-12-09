@@ -348,13 +348,14 @@ func _test_channeled_repair_cancel_and_debris_salvage() -> void:
 		if rebuild_ok:
 			var w2_id: StringName = (rebuild["record"] as Dictionary)["id"] as StringName
 
-			# Destruir de nuevo y limpiar escombros con [X] sin devolución de materiales
+			# Destruir de nuevo y recuperar escombros con [X]: devuelve la mitad de la chatarra
 			base_svc.damage_structure(w2_id, 999.0, &"z1")
 			var deb_id: StringName = base_svc.grid.debris.keys()[0] as StringName
 			var bp0: int = comm.get_inventory(c1).backpack.get_total_count(&"mat_scrap")
 			var salv: Dictionary = base_svc.salvage_debris(deb_id, c1)
-			assert_true(bool(salv.get("ok", false)) and int(salv.get("refund", -1)) == 0, "salvage_debris clears debris with 0 scrap refund")
-			assert_eq(comm.get_inventory(c1).backpack.get_total_count(&"mat_scrap"), bp0, "clearing debris leaves backpack scrap unchanged")
+			var scrap_refund: int = int(salv.get("refund", -1))
+			assert_true(bool(salv.get("ok", false)) and scrap_refund > 0, "salvage_debris clears debris and refunds scrap (debris_refund_ratio 0.5)")
+			assert_eq(comm.get_inventory(c1).backpack.get_total_count(&"mat_scrap"), bp0 + scrap_refund, "salvaging debris adds the refund to the backpack scrap")
 			assert_eq(base_svc.debris_nodes.size(), 0, "clearing debris removes 3D debris node")
 
 	# 2. Canalización de reparación: completa en 1.6 s, cancela por movimiento y cancela por daño
@@ -440,8 +441,8 @@ func _test_alloy_rollback_base_center_and_structure_pooling() -> void:
 	})
 	assert_eq(g_deb.debris.size(), 1, "from_dict restores debris even when structures is non-array")
 	var deb_refunds: Dictionary = g_deb.compute_debris_refunds(&"bdeb_9")
-	assert_eq(int(deb_refunds["scrap"]), 0, "debris refunds 0 scrap when debris_refund_ratio is 0")
-	assert_eq(int(deb_refunds["alloy"]), 0, "debris refunds 0 alloy when debris_refund_ratio is 0")
+	assert_eq(int(deb_refunds["scrap"]), 3, "debris refunds the recorded scrap when debris_refund_ratio > 0")
+	assert_eq(int(deb_refunds["alloy"]), 1, "debris refunds the recorded alloy when debris_refund_ratio > 0")
 
 	var base_loot_conns: int = EventBus.get_signal_connection_list(&"loot_pickup_requested").size()
 	var base_rst_conns: int = EventBus.get_signal_connection_list(&"world_state_reset").size()

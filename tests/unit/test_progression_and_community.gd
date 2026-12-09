@@ -173,7 +173,10 @@ func _test_progression_7_stats_dr_and_skill_tree() -> void:
 
 
 func _test_catalog_skins_equipment_mods_medicines_ammo() -> void:
-	assert_eq(GameDataCatalog.SURVIVOR_SKINS.size(), 6, "6 optional cosmetic skins defined")
+	assert_eq(GameDataCatalog.SURVIVOR_SKINS.size(), 12, "12 optional cosmetic skins defined")
+	assert_eq(GameDataCatalog.get_skin_model_path(&"survivor_07"), "res://assets/models_v3/characters/survivor_male_strong_opt.glb", "maps survivor_07 to MPFB strong model")
+	for skin_entry: Dictionary in GameDataCatalog.SURVIVOR_SKINS:
+		assert_true(ResourceLoader.exists(str(skin_entry["model"])), "skin model exists: %s" % skin_entry["id"])
 	assert_eq(GameDataCatalog.get_skin_model_path(&"survivor_01"), "res://assets/models_v3/characters/breacher_rigged.glb", "maps survivor_01 to breacher model")
 	assert_eq(GameDataCatalog.get_skin_model_path(&"survivor_06"), "res://assets/models_v3/characters/woman_rigged.glb", "maps survivor_06 to woman model")
 	assert_eq(GameDataCatalog.get_skin_model_path(&"unknown_skin"), GameDataCatalog.DEFAULT_CHARACTER_MODEL_PATH, "falls back to default character model")

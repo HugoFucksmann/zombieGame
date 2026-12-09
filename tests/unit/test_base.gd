@@ -187,7 +187,7 @@ func _test_base_data_catalog_and_placement_rules() -> void:
 	assert_eq(cfg.max_structure_count, 350, "base config technical max_structure_count is 350")
 	assert_near(cfg.repair_cost_ratio, 0.35, 0.001, "base config repair_cost_ratio is 0.35")
 	assert_near(cfg.demolish_refund_ratio, 0.0, 0.001, "base config demolish_refund_ratio is 0.0 (no demolish refund)")
-	assert_near(cfg.debris_refund_ratio, 0.0, 0.001, "base config debris_refund_ratio is 0.0 (no debris refund)")
+	assert_near(cfg.debris_refund_ratio, 0.5, 0.001, "base config debris_refund_ratio is 0.5 (salvaging debris returns half the cost)")
 	assert_eq(cfg.advanced_material_item_id, &"mat_alloy", "base config advanced material is mat_alloy")
 
 	var pieces: Dictionary = GameDataCatalog.load_base_piece_map()

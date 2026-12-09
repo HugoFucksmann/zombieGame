@@ -53,6 +53,15 @@ func _init(
 	_on_focus_info = p_on_focus_info
 
 
+## Rompe los ciclos de referencia (el builder guarda lambdas que lo capturan a él mismo).
+## Debe llamarse al destruir el panel dueño; luego el builder no se puede reutilizar.
+func release() -> void:
+	_sync_callbacks.clear()
+	_on_changed = Callable()
+	_on_focus_info = Callable()
+	_tab_focus_controls.clear()
+
+
 func get_tab_first_focus(tab_idx: int) -> Control:
 	if tab_idx < 0 or tab_idx >= _tab_focus_controls.size():
 		return null

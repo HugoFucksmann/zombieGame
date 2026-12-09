@@ -90,6 +90,32 @@ for _n, (_h, _t, _p) in B.items():
     if _p and (Vector(B[_p][1]) - Vector(_h)).length < 0.12:
         B[_n] = (B[_p][1], _t, _p)
 
+# Piernas y pies medidos sobre la malla. El reposo del pie imita al de Mixamo (X Bot: pie ~39° hacia abajo, dedos planos; aun así en Godot 39°/20° dejan las puntas hacia arriba y ~5° se ve natural),
+# porque las animaciones retargeteadas parten de ese reposo; con otro ángulo los pies quedan apuntando hacia arriba.
+_PITCH = math.radians(float(arg("--foot-pitch", "5")))
+_FOOT_Z, _TOE_Z = 0.10, 0.015
+
+
+def _mean_y(z0, z1, side):
+    ys = [v.co.y for v in mesh.data.vertices if z0 <= v.co.z < z1 and 0.4 * leg_x < v.co.x * side < 1.8 * leg_x]
+    return sum(ys) / len(ys) if ys else None
+
+
+for _side, _s in (("Left", 1), ("Right", -1)):
+    _hip_y, _knee_y, _ank_y = _mean_y(0.85, 0.95, _s), _mean_y(0.45, 0.55, _s), _mean_y(0.14, 0.25, _s)
+    _toe_y = min(v.co.y for v in mesh.data.vertices if v.co.z < 0.06 and 0.4 * leg_x < v.co.x * _s < 1.8 * leg_x)
+    if None in (_hip_y, _knee_y, _ank_y):
+        continue
+    _x = B[f"{_side}UpperLeg"][0][0]
+    _ball_y = _ank_y - 0.105
+    _ball_z = max(_TOE_Z, _FOOT_Z - 0.105 * math.tan(_PITCH))
+    _toe_tail_y = min(_toe_y, _ball_y - 0.06)
+    B[f"{_side}UpperLeg"] = ((_x, _hip_y, 0.92), (_x, _knee_y, 0.50), "Hips")
+    B[f"{_side}LowerLeg"] = ((_x, _knee_y, 0.50), (_x, _ank_y, _FOOT_Z), f"{_side}UpperLeg")
+    B[f"{_side}Foot"] = ((_x, _ank_y, _FOOT_Z), (_x, _ball_y, _ball_z), f"{_side}LowerLeg")
+    B[f"{_side}Toes"] = ((_x, _ball_y, _ball_z), (_x, _toe_tail_y, _ball_z), f"{_side}Foot")
+    print("LEG", _side, "hip_y", round(_hip_y, 3), "knee_y", round(_knee_y, 3), "ank_y", round(_ank_y, 3), "ball_y", round(_ball_y, 3), "toe_y", round(_toe_y, 3))
+
 arm_data = bpy.data.armatures.new("Skeleton")
 arm = bpy.data.objects.new("Skeleton", arm_data)
 scene.collection.objects.link(arm)
@@ -140,6 +166,24 @@ for v in mesh.data.vertices:
         for w, n in ws:
             mesh.vertex_groups[n].add([v.index], w / tot, "REPLACE")
 print("FALLBACK_WEIGHTS", FALLBACK)
+
+# Vértices coincidentes (costuras UV/normales del GLB importado) reciben pesos independientes y se abren al animar:
+# se copian los pesos del primero de cada grupo a todos sus gemelos.
+_groups = {}
+for v in mesh.data.vertices:
+    _groups.setdefault((round(v.co.x, 4), round(v.co.y, 4), round(v.co.z, 4)), []).append(v.index)
+_welded = 0
+for _idxs in _groups.values():
+    if len(_idxs) < 2:
+        continue
+    _ref = {mesh.vertex_groups[g.group].name: g.weight for g in mesh.data.vertices[_idxs[0]].groups}
+    for _i in _idxs[1:]:
+        for g in list(mesh.data.vertices[_i].groups):
+            mesh.vertex_groups[g.group].remove([_i])
+        for _n, _w in _ref.items():
+            mesh.vertex_groups[_n].add([_i], _w, "REPLACE")
+    _welded += len(_idxs) - 1
+print("WELDED_WEIGHTS", _welded)
 
 # normaliza y limita a 4 influencias (glTF)
 bpy.context.view_layer.objects.active = mesh

@@ -151,6 +151,13 @@ func _revert_draft_in_place() -> void:
 	_draft.merge(_committed.duplicate(true), true)
 
 
+func _exit_tree() -> void:
+	if _form_builder != null:
+		_form_builder.release()
+		_form_builder = null
+	_sync_callbacks.clear()
+
+
 func _build_ui() -> void:
 	var veil := ColorRect.new()
 	veil.set_anchors_preset(Control.PRESET_FULL_RECT)

@@ -89,6 +89,16 @@ func count_structures_by_piece(piece_id: StringName) -> int:
 	return total
 
 
+## `true` si la base ya tiene su cofre de alijo colocado (ancla que funda la base).
+func has_stash_anchor() -> bool:
+	for sid_var: Variant in structures.keys():
+		var rec: Dictionary = structures[sid_var] as Dictionary
+		var piece: BasePieceData = get_piece(rec.get("piece_id", &"") as StringName)
+		if piece != null and piece.is_chest:
+			return true
+	return false
+
+
 func find_structure_ids_by_piece(piece_id: StringName) -> Array[StringName]:
 	var ids: Array[StringName] = []
 	for sid_var: Variant in structures.keys():

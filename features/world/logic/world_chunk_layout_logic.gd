@@ -9,6 +9,11 @@ const MAT_CONCRETE: StringName = &"concrete"
 const MAT_RUST: StringName = &"rust"
 const MAT_WOOD: StringName = &"wood"
 
+## Probabilidad de que una caja contenga aleación (`mat_alloy`): base + por nivel de peligro, con tope.
+const ALLOY_BASE_CHANCE: float = 0.12
+const ALLOY_CHANCE_PER_TIER: float = 0.10
+const ALLOY_MAX_CHANCE: float = 0.50
+
 const RARE_LOOT_POOL: Array[StringName] = [
 	&"mod_red_dot",
 	&"mod_suppressor",
@@ -163,6 +168,15 @@ static func roll_loot_bundle(
 		items.append({
 			"item_id": &"mat_scrap",
 			"amount": rng.randi_range(3 + tier, 7 + tier * 2),
+		})
+
+	# Aleación (piezas avanzadas de base: muro alto, trampa de fuego): escasa y creciente con el peligro.
+	# Se tira al final para no alterar el resto de la tirada determinista de la caja.
+	var alloy_chance: float = clampf(ALLOY_BASE_CHANCE + float(tier - 1) * ALLOY_CHANCE_PER_TIER, ALLOY_BASE_CHANCE, ALLOY_MAX_CHANCE)
+	if rng.randf() < alloy_chance:
+		items.append({
+			"item_id": &"mat_alloy",
+			"amount": rng.randi_range(1, 1 + tier / 2),
 		})
 
 	return items

@@ -274,7 +274,8 @@ func refresh_aim() -> Dictionary:
 		hint_rot,
 		get_available_alloy(),
 		manual_rot_locked,
-		has_req_item
+		has_req_item,
+		_base_service.grid.has_stash_anchor()
 	)
 	if (
 		bool(_last_aim_result.get("has_target", false))
@@ -299,6 +300,23 @@ func refresh_aim() -> Dictionary:
 		else:
 			_last_aim_result["area_valid"] = false
 			_last_aim_result["area_inspected"] = false
+	elif (
+		bool(_last_aim_result.get("has_target", false))
+		and bool(_last_aim_result.get("can_build", false))
+		and sel_piece != null
+		and space_state_ref != null
+	):
+		var obstruction: Dictionary = BaseObstructionInspector.inspect_placement_area(
+			space_state_ref,
+			_last_aim_result["world_pos"] as Vector3,
+			int(_last_aim_result.get("rot_steps", rot_steps)),
+			sel_piece,
+			_base_service.grid,
+			_collect_chest_inspect_exclude_rids()
+		)
+		if not bool(obstruction.get("ok", false)):
+			_last_aim_result["can_build"] = false
+			_last_aim_result["reason"] = str(obstruction.get("reason", BaseObstructionInspector.OBSTRUCTED_REASON))
 	if not manual_rot_locked and bool(_last_aim_result.get("has_target", false)):
 		rot_steps = int(_last_aim_result.get("rot_steps", rot_steps))
 	_sync_ghost_preview()
@@ -326,6 +344,16 @@ func try_place_current() -> Dictionary:
 	var eff_rot: int = int(_last_aim_result.get("rot_steps", rot_steps))
 	var piece_id: StringName = get_selected_piece_id()
 	var piece: BasePieceData = _base_service.grid.get_piece(piece_id)
+	if piece != null and not piece.is_chest:
+		if not _base_service.grid.has_stash_anchor():
+			action_feedback.emit(BaseBuildAimLogic.ANCHOR_REQUIRED_REASON, true)
+			return {"ok": false, "reason": BaseBuildAimLogic.ANCHOR_REQUIRED_REASON}
+		if (
+			not bool(_last_aim_result.get("can_build", true))
+			and str(_last_aim_result.get("reason", "")) == BaseObstructionInspector.OBSTRUCTED_REASON
+		):
+			action_feedback.emit(BaseObstructionInspector.OBSTRUCTED_REASON, true)
+			return {"ok": false, "reason": BaseObstructionInspector.OBSTRUCTED_REASON}
 	if piece != null and piece.requires_inventory_item_id != &"" and not _has_required_item(piece.requires_inventory_item_id):
 		var missing_msg: String = "Necesitás llevar %s en la mochila" % piece.display_name
 		action_feedback.emit(missing_msg, true)
