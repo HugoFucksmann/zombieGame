@@ -69,7 +69,7 @@ func _test_state_machine_hysteresis_kiting_and_melee() -> void:
 	)
 	assert_eq(state, CompanionStateMachine.AiState.COMBAT_RANGED, "exits KITING back to COMBAT_RANGED past margin")
 
-	# Entra a melee cerca del zombi y mantiene histéresis antes de volver a distancia
+	# Entra a melee cerca del mutado y mantiene histéresis antes de volver a distancia
 	state = CompanionStateMachine.resolve_next_state(
 		state, true, 2.0, true, true, 5, 20, false, 1.8, 6.5, 45.0, 0.0, EntityTags.ORDER_FOLLOW, cfg
 	)
@@ -103,7 +103,7 @@ func _test_threat_scoring_leader_defense_and_los() -> void:
 	var winner: Dictionary = CompanionTacticsLogic.select_best_threat(
 		self_pos, leader_pos, candidates, &"", 40.0, cfg
 	)
-	assert_eq(winner.get("id", &""), &"z_leader_threat", "prioritizes zombie with clear LOS threatening leader over closer blocked zombie")
+	assert_eq(winner.get("id", &""), &"z_leader_threat", "prioritizes mutant with clear LOS threatening leader over closer blocked mutant")
 
 
 func _test_threat_scoring_attacker_priority_and_shared_targets() -> void:
@@ -116,7 +116,7 @@ func _test_threat_scoring_attacker_priority_and_shared_targets() -> void:
 		{"id": &"z_attacker", "pos": Vector3(0.0, 0.0, -9.0), "has_los": true, "is_attacking": true},
 	]
 	var w1: Dictionary = CompanionTacticsLogic.select_best_threat(self_pos, leader_pos, cands, &"", 40.0, cfg)
-	assert_eq(w1.get("id", &""), &"z_attacker", "attacking zombie is prioritized over a closer chaser")
+	assert_eq(w1.get("id", &""), &"z_attacker", "attacking mutant is prioritized over a closer chaser")
 
 	# Si otros compañeros ya fijaron al más cercano, se reparte hacia otro de distancia parecida
 	var cands2: Array[Dictionary] = [
@@ -124,7 +124,7 @@ func _test_threat_scoring_attacker_priority_and_shared_targets() -> void:
 		{"id": &"z_b", "pos": Vector3(4.0, 0.0, -6.0), "has_los": true, "claimed_by": 0},
 	]
 	var w2: Dictionary = CompanionTacticsLogic.select_best_threat(self_pos, leader_pos, cands2, &"", 40.0, cfg)
-	assert_eq(w2.get("id", &""), &"z_b", "spreads targets away from zombies already claimed by allies")
+	assert_eq(w2.get("id", &""), &"z_b", "spreads targets away from mutants already claimed by allies")
 	# El propio objetivo fijado no se penaliza (no cambia de blanco por culpa de sí mismo)
 	var w3: Dictionary = CompanionTacticsLogic.select_best_threat(self_pos, leader_pos, cands2, &"z_a", 40.0, cfg)
 	assert_eq(w3.get("id", &""), &"z_a", "keeps its own current target despite claims")
@@ -150,7 +150,7 @@ func _test_tactical_movement_and_friendly_fire_sidestep() -> void:
 		cfg
 	)
 	var kite_dir: Vector3 = kite_plan["desired_dir"] as Vector3
-	assert_true(kite_dir.z > 0.3, "kiting retreats away from zombie in front (-Z -> +Z)")
+	assert_true(kite_dir.z > 0.3, "kiting retreats away from mutant in front (-Z -> +Z)")
 
 	var ff_plan: Dictionary = CompanionTacticsLogic.compute_tactical_movement(
 		CompanionStateMachine.AiState.COMBAT_RANGED,

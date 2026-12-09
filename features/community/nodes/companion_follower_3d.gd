@@ -525,8 +525,8 @@ func _refresh_threat_target(space_state: PhysicsDirectSpaceState3D, exclude_rids
 
 
 func _is_threat_valid(node: Node3D) -> bool:
-	# Un zombi muerto sale del grupo `zombie` aunque su cuerpo siga visible en la animación de muerte
-	return node != null and is_instance_valid(node) and node.is_inside_tree() and node.visible and node.is_in_group(EntityTags.GROUP_ZOMBIE)
+	# Un mutado muerto sale del grupo `mutant` aunque su cuerpo siga visible en la animación de muerte
+	return node != null and is_instance_valid(node) and node.is_inside_tree() and node.visible and node.is_in_group(EntityTags.GROUP_MUTANT)
 
 
 func _on_damage_requested(target_id: StringName, amount: float, source_id: StringName, hit_pos: Vector3, is_melee: bool, _weapon_id: StringName = &"") -> void:

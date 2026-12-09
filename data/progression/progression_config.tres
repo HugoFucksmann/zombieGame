@@ -11,10 +11,10 @@ xp_base = 220
 xp_step_per_level = 130
 xp_quad_per_level = 30
 xp_by_entity_type = {
-&"zombie_common": 30,
-&"zombie_crawler": 35,
-&"zombie_long": 50,
-&"zombie_tank": 130
+&"mutant_common": 30,
+&"mutant_crawler": 35,
+&"mutant_long": 50,
+&"mutant_tank": 130
 }
 stat_roll_min = 7
 stat_roll_max = 15

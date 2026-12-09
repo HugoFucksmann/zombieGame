@@ -31,7 +31,7 @@ var _save_slots_modal: SaveSlotsModal
 var _confirm_modal: ConfirmDialogModal
 
 var _current_day: int = 1
-var _zombies_killed: int = 0
+var _mutants_killed: int = 0
 var _survivors_lost: int = 0
 var _pending_slot_name: String = ""
 var _latest_valid_slot: String = SaveAutosaveLogic.SLOT_QUICKSAVE
@@ -198,7 +198,7 @@ func show_game_over() -> void:
 	if _game_over_panel == null:
 		return
 	var playtime: float = _save.playtime_sec if _save != null else 0.0
-	_game_over_panel.set_run_summary(_current_day, playtime, _zombies_killed, _survivors_lost)
+	_game_over_panel.set_run_summary(_current_day, playtime, _mutants_killed, _survivors_lost)
 	var all_valid: Array[Dictionary] = _save.list_saves() if _save != null else []
 	var latest: Dictionary = _save.get_latest_save() if _save != null else {}
 	if not latest.is_empty():
@@ -545,7 +545,7 @@ func _on_world_time_updated(_hours: float, _phase_id: StringName, day_count: int
 
 func _on_entity_died(_entity_id: StringName, entity_type: StringName, _pos: Vector3) -> void:
 	if not EntityTags.NON_XP_TYPES.has(entity_type):
-		_zombies_killed += 1
+		_mutants_killed += 1
 
 
 func _on_character_died_permanently(_char_id: StringName, _community_id: StringName) -> void:
@@ -554,7 +554,7 @@ func _on_character_died_permanently(_char_id: StringName, _community_id: StringN
 
 func _on_world_state_reset() -> void:
 	_current_day = 1
-	_zombies_killed = 0
+	_mutants_killed = 0
 	_survivors_lost = 0
 
 

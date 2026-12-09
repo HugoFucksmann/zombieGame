@@ -23,7 +23,7 @@ static func validate_command(
 				return {"ok": false, "action": action, "reason": str(check["reason"])}
 			var piece: BasePieceData = grid.get_piece(piece_id)
 			if BasePlacementRulesLogic.would_overlap_actor(cell, level, piece, actor_positions, grid.base_center, grid.config, 0.45, rot_steps):
-				return {"ok": false, "action": action, "reason": "No podés construir sobre un superviviente o zombi"}
+				return {"ok": false, "action": action, "reason": "No podés construir sobre un superviviente o mutado"}
 			return {
 				"ok": true,
 				"action": action,

@@ -57,9 +57,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if key == KEY_M:
 		_spawn_live_mutants()
 	elif key == KEY_N:
-		var zombies: Object = _sandbox.get("_zombies") as Object
-		if zombies != null:
-			zombies.call("_clear_all_zombies")
+		var mutants: Object = _sandbox.get("_mutants") as Object
+		if mutants != null:
+			mutants.call("_clear_all_mutants")
 
 
 func _boot() -> void:
@@ -220,15 +220,15 @@ func _build_zone(zone: Dictionary, z_start: float) -> float:
 
 
 func _spawn_live_mutants() -> void:
-	var zombies: Object = _sandbox.get("_zombies") as Object
+	var mutants: Object = _sandbox.get("_mutants") as Object
 	var player: Node3D = get_tree().get_first_node_in_group(EntityTags.GROUP_PLAYER) as Node3D
-	if zombies == null or player == null:
+	if mutants == null or player == null:
 		return
 	for i: int in 6:
 		var angle: float = TAU * float(i) / 6.0
 		var pos: Vector3 = player.global_position + Vector3(cos(angle), 0.0, sin(angle)) * 16.0
 		pos.y = 0.1
-		zombies.call("spawn_zombie", MUTANT_ARCHETYPES[i % MUTANT_ARCHETYPES.size()], pos)
+		mutants.call("spawn_mutant", MUTANT_ARCHETYPES[i % MUTANT_ARCHETYPES.size()], pos)
 	EventBus.system_notification.emit("6 mutantes invocados alrededor")
 
 

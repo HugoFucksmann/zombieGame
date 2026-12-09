@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="MutantArchetypeData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://data/resources/mutant_archetype_data.gd" id="1_za"]
+[ext_resource type="Script" path="res://data/resources/mutant_variant_data.gd" id="2_zv"]
+[ext_resource type="Resource" path="res://data/mutants/variants/variant_mutant_thin.tres" id="3_v_thin"]
+[ext_resource type="Resource" path="res://data/mutants/variants/variant_mutant_derm_thin.tres" id="4_v_dthin"]
+[ext_resource type="Resource" path="res://data/mutants/variants/variant_mutant_derm_ghoul.tres" id="5_v_ghoul"]
+[ext_resource type="Resource" path="res://data/mutants/variants/variant_mutant_v2_host.tres" id="6_v_host"]
+
+[resource]
+script = ExtResource("1_za")
+archetype_id = &"common"
+display_name = "Mutado Común"
+entity_type = &"mutant_common"
+max_hp = 100.0
+walk_speed = 1.45
+chase_speed = 3.85
+crawl_speed_mult = 0.34
+attack_damage = 14.0
+attack_range = 1.75
+attack_cooldown = 1.45
+sight_range = 16.0
+proximity_sense_range = 4.0
+hearing_sensitivity = 1.0
+knockdown_duration = 1.75
+getup_duration = 0.85
+knockdown_resistance = 0.0
+dismember_resistance = 0.0
+instant_kill_resistance = 0.0
+can_flank = true
+can_sidestep = true
+can_vault = true
+pressure_weight = 1.0
+immune_to_fall_knockdown = false
+body_radius = 0.36
+body_height = 1.75
+xp_reward = 30
+base_color = Color(0.42, 0.50, 0.36, 1.0)
+clip_profile = &"common"
+visual_scale = 1.0
+variants = Array[ExtResource("2_zv")]([
+ExtResource("3_v_thin"),
+ExtResource("4_v_dthin"),
+ExtResource("5_v_ghoul"),
+ExtResource("6_v_host")
+])

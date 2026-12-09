@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Verificación con física real del avance de zombis MID/FAR (`ZombieLightMoveBlocker` + `ZombieSimLogic.move_blocker`):
+## Verificación con física real del avance de mutados MID/FAR (`MutantLightMoveBlocker` + `MutantSimLogic.move_blocker`):
 ##   godot --headless --script res://tests/physics/mid_move_check.gd
 ## Una valla salteable debe cruzarse; un muro largo no; un muro corto se rodea.
 
@@ -22,13 +22,13 @@ func _run() -> void:
 	await physics_frame
 	var space: PhysicsDirectSpaceState3D = root_node.get_world_3d().direct_space_state
 
-	var arch := ZombieArchetypeData.new()
+	var arch := MutantArchetypeData.new()
 	arch.archetype_id = &"common"
 	arch.walk_speed = 1.5
 	arch.chase_speed = 4.0
-	var sim := ZombieSimLogic.new(5)
+	var sim := MutantSimLogic.new(5)
 	sim.register_archetype(arch)
-	sim.move_blocker = func(a: Vector3, b: Vector3) -> Vector3: return ZombieLightMoveBlocker.resolve(space, a, b)
+	sim.move_blocker = func(a: Vector3, b: Vector3) -> Vector3: return MutantLightMoveBlocker.resolve(space, a, b)
 	var los_ok := func(_a: Vector3, _b: Vector3) -> bool: return true
 
 	# Observador lejos: todos quedan en MID
@@ -40,8 +40,8 @@ func _run() -> void:
 		&"z_long": Vector3(-40.0, 0.05, -70.0),
 	}
 	for id: StringName in specs.keys():
-		var z := sim.spawn_zombie(id, &"common", specs[id] as Vector3)
-		z.ai_state = ZombieStateMachine.AiState.CHASE
+		var z := sim.spawn_mutant(id, &"common", specs[id] as Vector3)
+		z.ai_state = MutantStateMachine.AiState.CHASE
 		z.target_id = &"p1"
 		z.target_pos = Vector3(z.position.x, 0.0, 0.0)
 		z.alert_timer = 120.0
@@ -52,15 +52,15 @@ func _run() -> void:
 	# Un único objetivo por carril no existe: usamos el último; fijamos target_pos a mano en cada paso
 	for _i: int in 400:
 		for id2: StringName in specs.keys():
-			var zr: ZombieRecord = sim.records[id2] as ZombieRecord
+			var zr: MutantRecord = sim.records[id2] as MutantRecord
 			zr.alert_timer = 120.0
 			zr.target_pos = Vector3(zr.position.x if id2 != &"z_short" else 40.0, 0.0, 0.0)
 		var one: Array[Dictionary] = []
 		sim.step_all(0.1, observer, one, los_ok)
 
-	var zf: ZombieRecord = sim.records[&"z_fence"] as ZombieRecord
-	var zs: ZombieRecord = sim.records[&"z_short"] as ZombieRecord
-	var zl: ZombieRecord = sim.records[&"z_long"] as ZombieRecord
+	var zf: MutantRecord = sim.records[&"z_fence"] as MutantRecord
+	var zs: MutantRecord = sim.records[&"z_short"] as MutantRecord
+	var zl: MutantRecord = sim.records[&"z_long"] as MutantRecord
 	_check(zf.position.z > -19.0, "MID cruza la valla salteable (z=%.2f)" % zf.position.z)
 	_check(zs.position.z > -19.0, "MID rodea el muro corto (z=%.2f)" % zs.position.z)
 	_check(zl.position.z < -60.5, "MID no atraviesa un muro larguísimo (z=%.2f)" % zl.position.z)

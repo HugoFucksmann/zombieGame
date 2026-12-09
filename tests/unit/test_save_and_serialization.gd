@@ -10,7 +10,7 @@ func run() -> void:
 	_test_character_inventory_json_roundtrip()
 	_test_community_roster_json_roundtrip()
 	_test_character_progression_json_roundtrip()
-	_test_zombie_record_and_sim_json_roundtrip()
+	_test_mutant_record_and_sim_json_roundtrip()
 	_test_save_envelope_and_repository_backup_recovery()
 	_test_save_service_priority_order_and_reset()
 	_test_rejects_v1_save_without_modifying_file()
@@ -172,40 +172,40 @@ func _test_character_progression_json_roundtrip() -> void:
 	assert_eq(empty_restored.available_skill_points, 1, "empty level-1 save keeps 1 skill point")
 
 
-func _test_zombie_record_and_sim_json_roundtrip() -> void:
-	var sim := ZombieSimLogic.new(42)
-	var arch := ZombieArchetypeData.new()
+func _test_mutant_record_and_sim_json_roundtrip() -> void:
+	var sim := MutantSimLogic.new(42)
+	var arch := MutantArchetypeData.new()
 	arch.archetype_id = &"common"
 	arch.max_hp = 110.0
 	sim.register_archetype(arch)
 	sim.safe_zone_center = Vector3(1.0, 0.0, 2.0)
 	sim.safe_zone_radius = 22.0
 
-	var z1 := sim.spawn_zombie(&"zombie_000001", &"common", Vector3(12.5, 0.05, -18.0), 3)
+	var z1 := sim.spawn_mutant(&"mutant_000001", &"common", Vector3(12.5, 0.05, -18.0), 3)
 	z1.hp = 55.0
 	z1.is_dismembered = true
-	z1.ai_state = ZombieStateMachine.AiState.CHASE
+	z1.ai_state = MutantStateMachine.AiState.CHASE
 	z1.target_id = &"c1"
 	z1.target_pos = Vector3(2.0, 0.0, -4.0)
 
-	var z_dead := sim.spawn_zombie(&"zombie_000002", &"common", Vector3(20.0, 0.0, -20.0), 0)
-	sim.apply_damage(z_dead.zombie_id, 500.0, &"c1")
+	var z_dead := sim.spawn_mutant(&"mutant_000002", &"common", Vector3(20.0, 0.0, -20.0), 0)
+	sim.apply_damage(z_dead.mutant_id, 500.0, &"c1")
 
 	var raw_sim: Dictionary = _json_roundtrip(sim.to_dict(false))
-	var restored_sim := ZombieSimLogic.new(42)
+	var restored_sim := MutantSimLogic.new(42)
 	restored_sim.register_archetype(arch)
 	restored_sim.from_dict(raw_sim)
 
 	assert_near(restored_sim.safe_zone_radius, 22.0, 0.01, "preserves safe_zone_radius")
 	assert_near(restored_sim.safe_zone_center.z, 2.0, 0.01, "preserves safe_zone_center")
-	assert_eq(restored_sim.records.size(), 1, "skips dead zombies by default on save")
-	var rz1: ZombieRecord = restored_sim.records.get(&"zombie_000001", null) as ZombieRecord
-	assert_true(rz1 != null, "restores living zombie record")
-	assert_near(rz1.hp, 55.0, 0.01, "preserves zombie HP")
+	assert_eq(restored_sim.records.size(), 1, "skips dead mutants by default on save")
+	var rz1: MutantRecord = restored_sim.records.get(&"mutant_000001", null) as MutantRecord
+	assert_true(rz1 != null, "restores living mutant record")
+	assert_near(rz1.hp, 55.0, 0.01, "preserves mutant HP")
 	assert_true(rz1.is_dismembered, "preserves dismembered flag")
-	assert_eq(rz1.ai_state, ZombieStateMachine.AiState.CHASE, "preserves AI chase state")
+	assert_eq(rz1.ai_state, MutantStateMachine.AiState.CHASE, "preserves AI chase state")
 	assert_eq(rz1.target_id, &"c1", "preserves chase target_id")
-	assert_near(rz1.position.x, 12.5, 0.01, "preserves zombie position")
+	assert_near(rz1.position.x, 12.5, 0.01, "preserves mutant position")
 
 
 func _clean_test_save_dir() -> void:
@@ -268,9 +268,9 @@ func _test_save_service_priority_order_and_reset() -> void:
 
 	var call_order: Array[String] = []
 	svc.register_section(
-		&"zombies",
+		&"mutants",
 		func() -> Dictionary: return {"count": 4},
-		func(d: Dictionary) -> void: call_order.append("zombies:" + str(int(d.get("count", 0)))),
+		func(d: Dictionary) -> void: call_order.append("mutants:" + str(int(d.get("count", 0)))),
 		40
 	)
 	svc.register_section(
@@ -292,7 +292,7 @@ func _test_save_service_priority_order_and_reset() -> void:
 	assert_eq(call_order.size(), 3, "invokes all 3 section importers")
 	assert_eq(call_order[0], "prog:3", "priority 10 (progression) runs first")
 	assert_eq(call_order[1], "comm:7", "priority 20 (community) runs second")
-	assert_eq(call_order[2], "zombies:4", "priority 40 (zombies) runs third")
+	assert_eq(call_order[2], "mutants:4", "priority 40 (mutants) runs third")
 	assert_near(svc.playtime_sec, 95.5, 0.01, "restores playtime_sec from envelope")
 
 	svc.repository.delete_slot("svc_slot")

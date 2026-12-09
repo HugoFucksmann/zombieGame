@@ -5,13 +5,13 @@ extends RefCounted
 ## - Grupos de escena y claves de metadato (`META_*`).
 ## - Propiedades de contrato esperadas en actores aliados (`GROUP_PLAYER` / `GROUP_COMPANION`):
 ##   `is_dead: bool`, `stealth_visibility_mult: float`, `aim_forward_dir: Vector3`.
-## - Tipos de entidad que viajan en `EventBus.entity_died` (TYPE_ZOMBIE_* coincide con ZombieArchetypeData).
+## - Tipos de entidad que viajan en `EventBus.entity_died` (TYPE_MUTANT_* coincide con MutantArchetypeData).
 
 # Grupos de escena
 const GROUP_PLAYER: StringName = &"player"
-const GROUP_ZOMBIE: StringName = &"zombie"
+const GROUP_MUTANT: StringName = &"mutant"
 const GROUP_COMPANION: StringName = &"companion_actor"
-## Obstáculo que los zombis/compañeros pueden superar (vallas, barricadas, vehículos).
+## Obstáculo que los mutados/compañeros pueden superar (vallas, barricadas, vehículos).
 ## La ALTURA no se declara: la sonda (`ObstacleProbeUtils`) la mide. Ver `core/README.md`.
 const GROUP_CLIMBABLE_OBSTACLE: StringName = &"climbable_obstacle"
 ## Legado: equivale a `GROUP_CLIMBABLE_OBSTACLE`. Se mantiene para no romper escenas existentes.
@@ -21,10 +21,10 @@ const GROUP_BASE_STRUCTURE: StringName = &"base_structure"
 const GROUP_HAZARD_TRAP: StringName = &"hazard_trap"
 const GROUP_TRANSIENT_FX: StringName = &"combat_transient_fx"
 
-# Capas/máscaras físicas compartidas (1=Suelo/Muros, 2=Aliados, 4=Zombis, 8=Blancos, 16=Reja pasante a tiros/LOS)
+# Capas/máscaras físicas compartidas (1=Suelo/Muros, 2=Aliados, 4=Mutados, 8=Blancos, 16=Reja pasante a tiros/LOS)
 const LAYER_WORLD_SOLID: int = 1
 const LAYER_ALLY: int = 2
-const LAYER_ZOMBIE: int = 4
+const LAYER_MUTANT: int = 4
 const LAYER_TARGET_DUMMY: int = 8
 const LAYER_BALLISTIC_TRANSPARENT: int = 16
 const MASK_SOLID_ENV: int = LAYER_WORLD_SOLID
@@ -34,12 +34,12 @@ const MASK_ACTOR_MOVE_ENV: int = LAYER_WORLD_SOLID | LAYER_BALLISTIC_TRANSPARENT
 const META_ENTITY_ID: StringName = &"entity_id"
 # Metadato auxiliar de referencia de estructura para puntería de construcción (ej. marco de puerta abierta) sin recibir disparos.
 const META_STRUCTURE_REF: StringName = &"structure_id_ref"
-# Metadato (bool) de un actor zombi: true si ya está alerta (investiga, persigue o ataca). Lo publica el
-# módulo de zombis y lo leen otros módulos (p. ej. acompañantes) para no disparar a zombis que no los notaron.
+# Metadato (bool) de un actor mutado: true si ya está alerta (investiga, persigue o ataca). Lo publica el
+# módulo de mutados y lo leen otros módulos (p. ej. acompañantes) para no disparar a mutados que no los notaron.
 const META_ALERTED: StringName = &"alerted"
-# Metadato (bool) de un actor zombi: true si está en pleno ataque (ventana de golpe o recién golpeando).
+# Metadato (bool) de un actor mutado: true si está en pleno ataque (ventana de golpe o recién golpeando).
 const META_ATTACKING: StringName = &"attacking"
-# Metadato (StringName) de un acompañante: ID del zombi que tiene fijado como objetivo (evita que todos disparen al mismo).
+# Metadato (StringName) de un acompañante: ID del mutado que tiene fijado como objetivo (evita que todos disparen al mismo).
 const META_THREAT_ID: StringName = &"threat_id"
 # Metadato opcional de un obstáculo (StaticBody3D): su tipo, para sonido y reacciones al chocar.
 const META_OBSTACLE_KIND: StringName = &"obstacle_kind"
@@ -58,10 +58,10 @@ const TYPE_PLAYER: StringName = &"player"
 const TYPE_SURVIVOR: StringName = &"survivor"
 const TYPE_COMPANION: StringName = &"companion"
 const TYPE_TARGET_DUMMY: StringName = &"target_dummy"
-const TYPE_ZOMBIE_COMMON: StringName = &"zombie_common"
-const TYPE_ZOMBIE_TANK: StringName = &"zombie_tank"
-const TYPE_ZOMBIE_CRAWLER: StringName = &"zombie_crawler"
-const TYPE_ZOMBIE_LONG: StringName = &"zombie_long"
+const TYPE_MUTANT_COMMON: StringName = &"mutant_common"
+const TYPE_MUTANT_TANK: StringName = &"mutant_tank"
+const TYPE_MUTANT_CRAWLER: StringName = &"mutant_crawler"
+const TYPE_MUTANT_LONG: StringName = &"mutant_long"
 const TYPE_BASE_STRUCTURE: StringName = &"base_structure"
 const SOURCE_HIGH_WALL_COLLAPSE: StringName = &"high_wall_collapse"
 

@@ -40,22 +40,22 @@ func _test_entity_tags_find_actor_by_id_and_allied_lookup() -> void:
 	companion.add_to_group(EntityTags.GROUP_COMPANION)
 	companion.set_meta(EntityTags.META_ENTITY_ID, &"comp_elena")
 
-	var zombie := Node3D.new()
-	zombie.add_to_group(EntityTags.GROUP_ZOMBIE)
-	zombie.set_meta(EntityTags.META_ENTITY_ID, &"z_99")
+	var mutant := Node3D.new()
+	mutant.add_to_group(EntityTags.GROUP_MUTANT)
+	mutant.set_meta(EntityTags.META_ENTITY_ID, &"z_99")
 
 	root.add_child(player)
 	root.add_child(companion)
-	root.add_child(zombie)
+	root.add_child(mutant)
 
 	var tree: SceneTree = root.get_tree()
 	assert_eq(EntityTags.find_actor_by_id(tree, &"lead_hero"), player, "finds player node by META_ENTITY_ID")
 	assert_eq(EntityTags.find_actor_by_id(tree, &"comp_elena"), companion, "finds companion node by META_ENTITY_ID")
-	assert_true(EntityTags.find_actor_by_id(tree, &"z_99") == null, "default allied groups ignore zombie node")
-	assert_eq(EntityTags.find_actor_by_id(tree, &"z_99", [EntityTags.GROUP_ZOMBIE]), zombie, "custom group lookup finds zombie node")
+	assert_true(EntityTags.find_actor_by_id(tree, &"z_99") == null, "default allied groups ignore mutant node")
+	assert_eq(EntityTags.find_actor_by_id(tree, &"z_99", [EntityTags.GROUP_MUTANT]), mutant, "custom group lookup finds mutant node")
 	assert_true(EntityTags.is_allied_actor_id(tree, &"lead_hero"), "is_allied_actor_id true for player")
 	assert_true(EntityTags.is_allied_actor_id(tree, &"comp_elena"), "is_allied_actor_id true for companion")
-	assert_false(EntityTags.is_allied_actor_id(tree, &"z_99"), "is_allied_actor_id false for zombie")
+	assert_false(EntityTags.is_allied_actor_id(tree, &"z_99"), "is_allied_actor_id false for mutant")
 
 	_unmount_root(root)
 
@@ -98,18 +98,18 @@ func _test_shot_fired_and_mid_hitscan_separation() -> void:
 	var base_shot_conns: int = EventBus.get_signal_connection_list(&"shot_fired").size()
 
 	var root: Node3D = _mount_root("TestPhase1ShotMidSeparationRoot")
-	var zs := ZombieService.new()
+	var zs := MutantService.new()
 	root.add_child(zs)
 
-	var arch := ZombieArchetypeData.new()
+	var arch := MutantArchetypeData.new()
 	arch.archetype_id = &"common"
-	arch.entity_type = EntityTags.TYPE_ZOMBIE_COMMON
+	arch.entity_type = EntityTags.TYPE_MUTANT_COMMON
 	arch.max_hp = 200.0
 	arch.body_height = 1.8
 	arch.instant_kill_resistance = 1.0
 	zs.sim.register_archetype(arch)
 
-	var z_mid := zs.sim.spawn_zombie(&"zm_sep_1", &"common", Vector3(0.0, 0.0, -60.0))
+	var z_mid := zs.sim.spawn_mutant(&"zm_sep_1", &"common", Vector3(0.0, 0.0, -60.0))
 	z_mid.lod_tier = SimLod.Tier.MID
 
 	# Las lambdas capturan enteros por valor: los contadores van en un Dictionary compartido.
@@ -121,9 +121,9 @@ func _test_shot_fired_and_mid_hitscan_separation() -> void:
 	EventBus.shot_fired.connect(shot_cb)
 	EventBus.mid_hitscan_requested.connect(mid_cb)
 
-	# shot_fired por sí solo no ejecuta raycasts MID sobre ZombieService
+	# shot_fired por sí solo no ejecuta raycasts MID sobre MutantService
 	EventBus.shot_fired.emit(&"p1", Vector3(0.0, 1.0, -50.0), Vector3(0.0, 0.0, -1.0), &"rifle", 40.0, 35.0, 1)
-	assert_near(z_mid.hp, z_mid.max_hp, 0.01, "shot_fired alone does not hit MID zombies")
+	assert_near(z_mid.hp, z_mid.max_hp, 0.01, "shot_fired alone does not hit MID mutants")
 
 	# CombatBallisticsUtils.resolve_hitscan_ray emite mid_hitscan_requested (sin reemitir shot_fired)
 	counters["shot"] = 0
@@ -144,13 +144,13 @@ func _test_shot_fired_and_mid_hitscan_separation() -> void:
 	assert_eq(int(counters["shot"]), 0, "resolve_hitscan_ray does not emit shot_fired")
 	assert_eq(int(counters["mid"]), 1, "resolve_hitscan_ray emits mid_hitscan_requested for MID segment")
 	assert_true(bool(ray_res["mid_hit"]), "resolve_hitscan_ray registers MID hit through mid_hitscan_requested")
-	assert_true(z_mid.hp < z_mid.max_hp, "ZombieService applies damage to MID zombie on mid_hitscan_requested")
+	assert_true(z_mid.hp < z_mid.max_hp, "MutantService applies damage to MID mutant on mid_hitscan_requested")
 
 	EventBus.shot_fired.disconnect(shot_cb)
 	EventBus.mid_hitscan_requested.disconnect(mid_cb)
 
 	_unmount_root(root)
-	assert_eq(EventBus.get_signal_connection_list(&"mid_hitscan_requested").size(), base_mid_conns, "zero leaked mid_hitscan_requested on ZombieService exit")
+	assert_eq(EventBus.get_signal_connection_list(&"mid_hitscan_requested").size(), base_mid_conns, "zero leaked mid_hitscan_requested on MutantService exit")
 	assert_eq(EventBus.get_signal_connection_list(&"shot_fired").size(), base_shot_conns, "zero leaked shot_fired")
 
 

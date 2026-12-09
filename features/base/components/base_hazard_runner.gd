@@ -27,7 +27,7 @@ func step_traps(
 		return wear_events
 
 	var target_nodes: Array[Node] = []
-	for group_name: StringName in [EntityTags.GROUP_ZOMBIE, EntityTags.GROUP_PLAYER, EntityTags.GROUP_COMPANION]:
+	for group_name: StringName in [EntityTags.GROUP_MUTANT, EntityTags.GROUP_PLAYER, EntityTags.GROUP_COMPANION]:
 		for node: Node in tree.get_nodes_in_group(group_name):
 			var n3 := node as Node3D
 			if n3 == null or not is_instance_valid(n3) or not n3.visible:
@@ -55,7 +55,7 @@ func step_pits(
 	grid: BaseGridLogic,
 	pit_ids: Dictionary,
 	structures_3d: Dictionary,
-	zombie_cooldown: float,
+	mutant_cooldown: float,
 	player_cooldown: float
 ) -> bool:
 	if not _pit_cooldowns.is_empty():
@@ -82,11 +82,11 @@ func step_pits(
 	if active_pits.is_empty():
 		return false
 
-	var zombies: Array[Node3D] = []
-	for z_var: Variant in tree.get_nodes_in_group(EntityTags.GROUP_ZOMBIE):
+	var mutants: Array[Node3D] = []
+	for z_var: Variant in tree.get_nodes_in_group(EntityTags.GROUP_MUTANT):
 		var zn := z_var as Node3D
 		if zn != null and is_instance_valid(zn) and zn.visible and not EntityTags.is_actor_dead(zn):
-			zombies.append(zn)
+			mutants.append(zn)
 	var allies: Array[Node3D] = []
 	for grp: StringName in [EntityTags.GROUP_PLAYER, EntityTags.GROUP_COMPANION]:
 		for a_var: Variant in tree.get_nodes_in_group(grp):
@@ -109,7 +109,7 @@ func step_pits(
 		var center: Vector3 = grid.get_structure_world_pos(rec)
 		var pit_node: BaseStructure3D = structures_3d.get(pid, null) as BaseStructure3D
 
-		for zn: Node3D in zombies:
+		for zn: Node3D in mutants:
 			if not grid.structures.has(pid) or grid.is_pit_exhausted(grid.structures[pid] as Dictionary):
 				break
 			var zpos: Vector3 = zn.global_position if zn.is_inside_tree() else zn.position
@@ -122,7 +122,7 @@ func step_pits(
 			if _pit_cooldowns.has(ck):
 				continue
 
-			_pit_cooldowns[ck] = piece.pit_trap_sec + zombie_cooldown
+			_pit_cooldowns[ck] = piece.pit_trap_sec + mutant_cooldown
 			EventBus.pit_trap_triggered.emit(
 				pid, zid, center, piece.pit_trap_sec, piece.pit_tank_trap_sec, piece.pit_player_damage
 			)
@@ -132,7 +132,7 @@ func step_pits(
 					pit_node.set_pit_exhausted(true)
 				nav_dirty = true
 
-		# Si un zombi colmató el foso en este mismo tick, pasa a ser transitable sin dañar aliados
+		# Si un mutado colmató el foso en este mismo tick, pasa a ser transitable sin dañar aliados
 		if not grid.structures.has(pid) or grid.is_pit_exhausted(grid.structures[pid] as Dictionary):
 			continue
 

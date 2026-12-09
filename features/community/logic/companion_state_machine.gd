@@ -73,7 +73,7 @@ static func resolve_next_state(
 	var kite_exit: float = kite_enter + config.kite_hysteresis_margin
 	var has_any_ammo: bool = has_ranged_weapon and (mag_ammo > 0 or reserve_ammo > 0 or is_reloading)
 
-	# Defensa melee inmediata si el zombi está encima (o dentro del margen defensivo en sigilo)
+	# Defensa melee inmediata si el mutado está encima (o dentro del margen defensivo en sigilo)
 	if threat_dist <= stealth_defense_range:
 		return AiState.COMBAT_MELEE
 

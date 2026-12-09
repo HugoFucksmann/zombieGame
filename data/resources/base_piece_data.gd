@@ -19,7 +19,7 @@ enum PlacementSlot {
 @export var scrap_cost: int = 6
 @export var advanced_cost: int = 0
 @export var blocks_movement: bool = true
-@export var blocks_zombies: bool = true
+@export var blocks_mutants: bool = true
 @export var allows_vision_and_shot: bool = false
 @export var is_door: bool = false
 @export var is_fence: bool = false

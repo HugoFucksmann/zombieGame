@@ -88,7 +88,7 @@ func set_edges(
 			"is_door": bool(raw.get("is_door", false)),
 			"is_open": bool(raw.get("is_open", false)),
 			"is_half_wall": bool(raw.get("is_half_wall", false)),
-			"blocks_zombies": bool(raw.get("blocks_zombies", true)) and not bool(raw.get("is_open", false)),
+			"blocks_mutants": bool(raw.get("blocks_mutants", true)) and not bool(raw.get("is_open", false)),
 			"allow_stacking": bool(raw.get("allow_stacking", false)),
 			"climb_wear_per_cross": float(raw.get("climb_wear_per_cross", 0.0)),
 		}
@@ -144,7 +144,7 @@ func find_best_pit_exit_pos(pit_center: Vector3, target_pos: Vector3) -> Vector3
 	for dir: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		var nb: Vector2i = pit_cell + dir
 		var edge: Dictionary = get_edge_between(pit_cell, nb)
-		if not edge.is_empty() and bool(edge.get("blocks_zombies", true)) and not bool(edge.get("is_open", false)):
+		if not edge.is_empty() and bool(edge.get("blocks_mutants", true)) and not bool(edge.get("is_open", false)):
 			continue
 		if is_pit_cell(nb):
 			continue
@@ -560,7 +560,7 @@ func _is_edge_free(a: Vector2i, b: Vector2i) -> bool:
 	var e: Dictionary = get_edge_between(a, b)
 	if e.is_empty():
 		return true
-	return not bool(e["blocks_zombies"]) and not bool(e["is_half_wall"])
+	return not bool(e["blocks_mutants"]) and not bool(e["is_half_wall"])
 
 
 func _edge_traversal_cost(
@@ -581,7 +581,7 @@ func _edge_traversal_cost(
 		return step_cost + pit_extra
 	if bool(e["is_half_wall"]):
 		return step_cost + half_wall_extra + pit_extra
-	if bool(e["blocks_zombies"]):
+	if bool(e["blocks_mutants"]):
 		return step_cost + maxf(0.4, float(e["hp"]) / ref_break_dps) + pit_extra
 	return step_cost + pit_extra
 

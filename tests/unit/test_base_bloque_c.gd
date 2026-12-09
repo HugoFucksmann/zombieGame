@@ -52,7 +52,7 @@ func _test_catalog_eight_pieces_and_no_ramp() -> void:
 	assert_true(pit != null and not pit.is_edge_piece(), "base_pit is a CELL piece")
 	assert_eq(pit.tier, 2, "base_pit is tier 2")
 	assert_true(pit.is_pit and pit.pit_max_falls == 8, "base_pit supports 8 falls before exhaustion")
-	assert_near(pit.pit_trap_sec, 4.0, 0.001, "base_pit traps standard zombies for 4.0s")
+	assert_near(pit.pit_trap_sec, 4.0, 0.001, "base_pit traps standard mutants for 4.0s")
 	assert_near(pit.pit_tank_trap_sec, 1.8, 0.001, "base_pit releases tanks faster (1.8s)")
 
 	var fire := pieces[&"base_fire_trap"] as BasePieceData
@@ -64,7 +64,7 @@ func _test_catalog_eight_pieces_and_no_ramp() -> void:
 
 func _test_high_wall_pressure_scaffold_melee_and_collapse() -> void:
 	# 1. Umbral de presión U(4.0) = 4 * U_reja (12.0) y cruce de escalador sobre Muro alto
-	assert_near(ZombieBarrierPressureLogic.compute_threshold(4.0, 3.0), 12.0, 0.001, "4m high wall pressure threshold is 12.0")
+	assert_near(MutantBarrierPressureLogic.compute_threshold(4.0, 3.0), 12.0, 0.001, "4m high wall pressure threshold is 12.0")
 
 	var grid := BaseGridLogic.new()
 	var hw_edge_rec: Dictionary = grid.place_structure(&"base_high_wall", Vector2i(0, 0), 0, 0)
@@ -78,51 +78,51 @@ func _test_high_wall_pressure_scaffold_melee_and_collapse() -> void:
 	var targets: Array[Dictionary] = [{"id": &"p1", "pos": Vector3(0.0, 0.05, 0.2)}]
 	nav.update_target_fields(targets, 3.85, 18.0)
 
-	var common_arch := load("res://data/zombies/common_zombie.tres") as ZombieArchetypeData
-	var tank_arch := load("res://data/zombies/tank_zombie.tres") as ZombieArchetypeData
-	var cfg := load("res://data/zombies/horde_config.tres") as ZombieHordeConfigData
+	var common_arch := load("res://data/mutants/common_mutant.tres") as MutantArchetypeData
+	var tank_arch := load("res://data/mutants/tank_mutant.tres") as MutantArchetypeData
+	var cfg := load("res://data/mutants/horde_config.tres") as MutantHordeConfigData
 	var archs: Dictionary = {&"common": common_arch, &"tank": tank_arch}
-	var pressure := ZombieBarrierPressureLogic.new()
+	var pressure := MutantBarrierPressureLogic.new()
 
 	var recs: Dictionary = {}
 	# 2 atacantes + 4 tanques en cola (4 * 3 = 12.0) + 1 común en cola (1.0) = 13.0 >= 12.0
 	for i: int in range(3):
-		var rc := ZombieRecord.new()
-		rc.zombie_id = StringName("hc_%d" % i)
+		var rc := MutantRecord.new()
+		rc.mutant_id = StringName("hc_%d" % i)
 		rc.archetype_id = &"common"
 		rc.lod_tier = SimLod.Tier.NEAR
-		rc.ai_state = ZombieStateMachine.AiState.CHASE
+		rc.ai_state = MutantStateMachine.AiState.CHASE
 		rc.target_id = &"p1"
 		rc.target_pos = Vector3(0.0, 0.05, 0.2)
 		rc.position = Vector3(-0.2 + float(i) * 0.2, 0.05, -1.65)
-		recs[rc.zombie_id] = rc
+		recs[rc.mutant_id] = rc
 	for t: int in range(4):
-		var rt := ZombieRecord.new()
-		rt.zombie_id = StringName("ht_%d" % t)
+		var rt := MutantRecord.new()
+		rt.mutant_id = StringName("ht_%d" % t)
 		rt.archetype_id = &"tank"
 		rt.lod_tier = SimLod.Tier.NEAR
-		rt.ai_state = ZombieStateMachine.AiState.CHASE
+		rt.ai_state = MutantStateMachine.AiState.CHASE
 		rt.target_id = &"p1"
 		rt.target_pos = Vector3(0.0, 0.05, 0.2)
 		rt.position = Vector3(-0.3 + float(t) * 0.2, 0.05, -2.05)
-		recs[rt.zombie_id] = rt
+		recs[rt.mutant_id] = rt
 
 	pressure.step_barriers(0.1, recs, nav, archs, cfg)
 	var fstate: Dictionary = pressure.get_face_state(hw_edge_id, -1)
 	assert_true(bool(fstate.get("pile_active", false)), "pressure >= 12.0 activates pile on 4m high wall")
 	var crossings: Array[Dictionary] = pressure.step_barriers(cfg.pressure_cross_interval_sec + 0.05, recs, nav, archs, cfg)
 	assert_eq(crossings.size(), 1, "active 4m high wall pile launches a climber")
-	assert_true(String(crossings[0]["zombie_id"]).begins_with("hc_"), "can_vault climber crosses 4m high wall rather than tank")
+	assert_true(String(crossings[0]["mutant_id"]).begins_with("hc_"), "can_vault climber crosses 4m high wall rather than tank")
 
 	# 2. Andamio [E], capacidad 2, inmunidad melee desde suelo y colapso con 50% vida sin mitigar
 	var root: Node3D = _mount_root("TestHighWallRoot")
 	var base_svc := BaseService.new()
-	var zombies := ZombieService.new()
+	var mutants := MutantService.new()
 	var player := PlayerCombatController.new()
 	var comp := CompanionFollower3D.new()
 	root.add_child(player)
 	root.add_child(comp)
-	root.add_child(zombies)
+	root.add_child(mutants)
 	root.add_child(base_svc)
 	base_svc.bind_player_node(player)
 
@@ -145,11 +145,11 @@ func _test_high_wall_pressure_scaffold_melee_and_collapse() -> void:
 	assert_true(bool(toggle_up.get("ok", false)) and bool(toggle_up.get("on_scaffold", false)), "toggle_scaffold climbs player onto rear deck")
 	assert_near(player.global_position.y, 2.75, 0.2, "player stands at rear scaffold deck height (2.75m)")
 
-	# Zombi justo debajo no debe alcanzar cuerpo a cuerpo al jugador en andamio
-	var z_id: StringName = zombies.spawn_zombie(&"common", Vector3(player.global_position.x, 0.05, player.global_position.z))
-	var zrec := zombies.sim.records[z_id] as ZombieRecord
+	# Mutado justo debajo no debe alcanzar cuerpo a cuerpo al jugador en andamio
+	var z_id: StringName = mutants.spawn_mutant(&"common", Vector3(player.global_position.x, 0.05, player.global_position.z))
+	var zrec := mutants.sim.records[z_id] as MutantRecord
 	zrec.lod_tier = SimLod.Tier.NEAR
-	zrec.ai_state = ZombieStateMachine.AiState.CHASE
+	zrec.ai_state = MutantStateMachine.AiState.CHASE
 	zrec.target_id = player.entity_id
 	zrec.target_pos = player.global_position
 	zrec.alert_timer = 7.0
@@ -161,15 +161,15 @@ func _test_high_wall_pressure_scaffold_melee_and_collapse() -> void:
 		"flashlight_on": false,
 	}]
 	assert_true(
-		ZombiePerceptionLogic.live_target_pos_in_reach(zrec, common_arch, live_targets, Callable()) == null,
+		MutantPerceptionLogic.live_target_pos_in_reach(zrec, common_arch, live_targets, Callable()) == null,
 		"live_target_pos_in_reach ignores elevated player on scaffold"
 	)
-	ZombieAiLogic.step_zombie(
+	MutantAiLogic.step_mutant(
 		zrec, common_arch, 0.05, live_targets, false, Callable(),
-		zombies.sim.records, zombies.sim.spatial_grid, zombies.sim.aim_focuses,
-		zombies.sim.config, zombies.sim._rng, true, Vector3.ZERO, 0.0, Callable()
+		mutants.sim.records, mutants.sim.spatial_grid, mutants.sim.aim_focuses,
+		mutants.sim.config, mutants.sim._rng, true, Vector3.ZERO, 0.0, Callable()
 	)
-	assert_true(zrec.ai_state != ZombieStateMachine.AiState.ATTACK, "ground zombie does not swing melee at scaffolded player above")
+	assert_true(zrec.ai_state != MutantStateMachine.AiState.ATTACK, "ground mutant does not swing melee at scaffolded player above")
 
 	# Destruir el muro con jugador encima (incluso con DR/invulnerable): cae al suelo y pierde 50% de HP actual
 	player.health_component.logic.set_damage_reduction(0.70)
@@ -191,42 +191,42 @@ func _test_high_wall_pressure_scaffold_melee_and_collapse() -> void:
 func _test_pit_nav_detour_trap_exhaust_and_repair() -> void:
 	var root: Node3D = _mount_root("TestPitRoot")
 	var base_svc := BaseService.new()
-	var zombies := ZombieService.new()
+	var mutants := MutantService.new()
 	var player := PlayerCombatController.new()
 	root.add_child(player)
-	root.add_child(zombies)
+	root.add_child(mutants)
 	root.add_child(base_svc)
 
 	var pit_res: Dictionary = base_svc.build_structure(&"base_pit", Vector2i(0, 0), 0, 0, &"", [], true)
 	assert_true(bool(pit_res["ok"]), "places base_pit cell trap")
 	var pit_id: StringName = (pit_res["record"] as Dictionary)["id"] as StringName
 
-	assert_true(zombies.sim.nav_graph.has_data(), "ZombieService nav_graph detects pit cell data without edges")
-	assert_true(zombies.sim.nav_graph.is_pit_cell(Vector2i.ZERO), "pit cell registers in BaseNavGraphLogic")
+	assert_true(mutants.sim.nav_graph.has_data(), "MutantService nav_graph detects pit cell data without edges")
+	assert_true(mutants.sim.nav_graph.is_pit_cell(Vector2i.ZERO), "pit cell registers in BaseNavGraphLogic")
 
-	var common_id: StringName = zombies.spawn_zombie(&"common", Vector3(0.0, 0.05, 0.0))
-	var tank_id: StringName = zombies.spawn_zombie(&"tank", Vector3(0.2, 0.05, 0.1))
-	var crec := zombies.sim.records[common_id] as ZombieRecord
-	var trec := zombies.sim.records[tank_id] as ZombieRecord
+	var common_id: StringName = mutants.spawn_mutant(&"common", Vector3(0.0, 0.05, 0.0))
+	var tank_id: StringName = mutants.spawn_mutant(&"tank", Vector3(0.2, 0.05, 0.1))
+	var crec := mutants.sim.records[common_id] as MutantRecord
+	var trec := mutants.sim.records[tank_id] as MutantRecord
 	crec.lod_tier = SimLod.Tier.NEAR
 	crec.target_id = player.entity_id
 	crec.target_pos = Vector3(0.0, 0.05, 6.0)
 	trec.lod_tier = SimLod.Tier.NEAR
 	trec.target_id = player.entity_id
 	trec.target_pos = Vector3(0.0, 0.05, 6.0)
-	zombies._near_pool.sync_with_sim(0.016, zombies.sim, zombies._all_variants)
+	mutants._near_pool.sync_with_sim(0.016, mutants.sim, mutants._all_variants)
 
 	player.global_position = Vector3(10.0, 0.0, 10.0)
 	base_svc._step_pits(0.05)
 
-	assert_eq(crec.ai_state, ZombieStateMachine.AiState.PIT_TRAPPED, "common zombie entering pit enters PIT_TRAPPED")
-	assert_near(crec.state_timer, 4.0, 0.05, "common zombie pit trap duration is 4.0s")
-	assert_eq(trec.ai_state, ZombieStateMachine.AiState.PIT_TRAPPED, "tank zombie entering pit enters PIT_TRAPPED")
+	assert_eq(crec.ai_state, MutantStateMachine.AiState.PIT_TRAPPED, "common mutant entering pit enters PIT_TRAPPED")
+	assert_near(crec.state_timer, 4.0, 0.05, "common mutant pit trap duration is 4.0s")
+	assert_eq(trec.ai_state, MutantStateMachine.AiState.PIT_TRAPPED, "tank mutant entering pit enters PIT_TRAPPED")
 	assert_near(trec.state_timer, 1.8, 0.05, "tank exits pit faster (1.8s)")
 	assert_true(crec.pit_exit_pos.distance_squared_to(Vector3.ZERO) > 1.0, "pit selects neighboring exit cell toward goal")
 
 	# Actor visual se hunde y quita mask de desplazamiento mientras sigue disparable
-	var c_actor: ZombieActor3D = zombies._near_pool.active_actors.get(common_id, null) as ZombieActor3D
+	var c_actor: MutantActor3D = mutants._near_pool.active_actors.get(common_id, null) as MutantActor3D
 	if c_actor != null:
 		c_actor.step_physics(0.1)
 		assert_eq(c_actor.collision_mask, 0, "PIT_TRAPPED actor clears movement collision mask")
@@ -234,30 +234,30 @@ func _test_pit_nav_detour_trap_exhaust_and_repair() -> void:
 		assert_true(c_actor._visual_pivot.position.y < -0.1, "PIT_TRAPPED actor visually sinks into pit")
 
 	# Completar tiempo atrapado -> sale a pit_exit_pos
-	var common_arch: ZombieArchetypeData = zombies.sim.get_archetype(&"common")
+	var common_arch: MutantArchetypeData = mutants.sim.get_archetype(&"common")
 	for _s: int in range(42):
-		ZombieAiLogic.step_zombie(
+		MutantAiLogic.step_mutant(
 			crec, common_arch, 0.1, [], false, Callable(),
-			zombies.sim.records, zombies.sim.spatial_grid, zombies.sim.aim_focuses,
-			zombies.sim.config, zombies.sim._rng, true, Vector3.ZERO, 0.0, Callable()
+			mutants.sim.records, mutants.sim.spatial_grid, mutants.sim.aim_focuses,
+			mutants.sim.config, mutants.sim._rng, true, Vector3.ZERO, 0.0, Callable()
 		)
-		if crec.ai_state != ZombieStateMachine.AiState.PIT_TRAPPED:
+		if crec.ai_state != MutantStateMachine.AiState.PIT_TRAPPED:
 			break
-	assert_true(crec.ai_state != ZombieStateMachine.AiState.PIT_TRAPPED, "zombie exits PIT_TRAPPED after timer expires")
-	assert_true(crec.position.is_equal_approx(crec.pit_exit_pos), "zombie moves to neighbor exit cell after pit trap")
-	assert_true(crec.pit_cooldown_timer > 0.5, "zombie gets brief pit cooldown on exit")
+	assert_true(crec.ai_state != MutantStateMachine.AiState.PIT_TRAPPED, "mutant exits PIT_TRAPPED after timer expires")
+	assert_true(crec.position.is_equal_approx(crec.pit_exit_pos), "mutant moves to neighbor exit cell after pit trap")
+	assert_true(crec.pit_cooldown_timer > 0.5, "mutant gets brief pit cooldown on exit")
 
 	# Completar 8 caídas -> foso se vuelve transitable hasta repararlo
 	for _f: int in range(6):
 		base_svc.grid.record_pit_fall(pit_id)
 	assert_true(base_svc.grid.is_pit_exhausted(base_svc.grid.get_structure(pit_id)), "8 pit falls exhaust the pit")
 	base_svc._sync_nav_graph()
-	assert_false(zombies.sim.nav_graph.is_pit_cell(Vector2i.ZERO), "exhausted pit clears nav penalty")
+	assert_false(mutants.sim.nav_graph.is_pit_cell(Vector2i.ZERO), "exhausted pit clears nav penalty")
 
 	var rep_pit: Dictionary = base_svc.repair_structure(pit_id, &"", true)
 	assert_true(bool(rep_pit.get("ok", false)), "repairing exhausted pit resets falls")
 	assert_false(base_svc.grid.is_pit_exhausted(base_svc.grid.get_structure(pit_id)), "repaired pit is active again")
-	assert_true(zombies.sim.nav_graph.is_pit_cell(Vector2i.ZERO), "repaired pit restores nav cell penalty")
+	assert_true(mutants.sim.nav_graph.is_pit_cell(Vector2i.ZERO), "repaired pit restores nav cell penalty")
 
 	# Jugador caminando sobre foso recibe daño leve y slow
 	player.global_position = Vector3(0.0, 0.0, 0.0)
@@ -274,8 +274,8 @@ func _test_fire_trap_aoe_no_propagation() -> void:
 	var base_rst_conns: int = EventBus.get_signal_connection_list(&"world_state_reset").size()
 	var root: Node3D = _mount_root("TestFireTrapRoot")
 	var base_svc := BaseService.new()
-	var zombies := ZombieService.new()
-	root.add_child(zombies)
+	var mutants := MutantService.new()
+	root.add_child(mutants)
 	root.add_child(base_svc)
 
 	var wall_res: Dictionary = base_svc.build_structure(&"base_wall", Vector2i(0, 0), 0, 0, &"", [], true)
@@ -287,13 +287,13 @@ func _test_fire_trap_aoe_no_propagation() -> void:
 	var fire_id: StringName = (fire_res["record"] as Dictionary)["id"] as StringName
 	var fire_hp0: float = float(base_svc.grid.get_structure(fire_id)["hp"])
 
-	var z_near: StringName = zombies.spawn_zombie(&"common", Vector3(1.1, 0.0, 0.0))
-	var z_far: StringName = zombies.spawn_zombie(&"common", Vector3(2.2, 0.0, 0.0))
-	var r_near := zombies.sim.records[z_near] as ZombieRecord
-	var r_far := zombies.sim.records[z_far] as ZombieRecord
+	var z_near: StringName = mutants.spawn_mutant(&"common", Vector3(1.1, 0.0, 0.0))
+	var z_far: StringName = mutants.spawn_mutant(&"common", Vector3(2.2, 0.0, 0.0))
+	var r_near := mutants.sim.records[z_near] as MutantRecord
+	var r_far := mutants.sim.records[z_far] as MutantRecord
 	r_near.lod_tier = SimLod.Tier.NEAR
 	r_far.lod_tier = SimLod.Tier.NEAR
-	zombies._near_pool.sync_with_sim(0.016, zombies.sim, zombies._all_variants)
+	mutants._near_pool.sync_with_sim(0.016, mutants.sim, mutants._all_variants)
 
 	var near_hp0: float = r_near.hp
 	var far_hp0: float = r_far.hp
@@ -395,17 +395,17 @@ func _test_channeled_repair_cancel_and_debris_salvage() -> void:
 
 
 func _test_horde_proximity_intensity_and_hud() -> void:
-	var sim := ZombieSimLogic.new(12)
+	var sim := MutantSimLogic.new(12)
 	for i: int in range(4):
-		sim.spawn_zombie(StringName("hp_%d" % i), &"common", Vector3(float(i) * 1.5, 0.05, 0.0))
-	assert_near(sim.compute_horde_proximity_intensity(Vector3.ZERO), 0.0, 0.001, "fewer than 5 nearby zombies gives zero horde intensity")
+		sim.spawn_mutant(StringName("hp_%d" % i), &"common", Vector3(float(i) * 1.5, 0.05, 0.0))
+	assert_near(sim.compute_horde_proximity_intensity(Vector3.ZERO), 0.0, 0.001, "fewer than 5 nearby mutants gives zero horde intensity")
 
-	sim.spawn_zombie(&"hp_4", &"common", Vector3(2.0, 0.05, 2.0))
+	sim.spawn_mutant(&"hp_4", &"common", Vector3(2.0, 0.05, 2.0))
 	var int_5: float = sim.compute_horde_proximity_intensity(Vector3.ZERO)
-	assert_true(int_5 > 0.2, "5 nearby zombies activates horde proximity pulse")
+	assert_true(int_5 > 0.2, "5 nearby mutants activates horde proximity pulse")
 
 	for j: int in range(5, 18):
-		sim.spawn_zombie(StringName("hp_%d" % j), &"common", Vector3(float(j % 4), 0.05, 1.0))
+		sim.spawn_mutant(StringName("hp_%d" % j), &"common", Vector3(float(j % 4), 0.05, 1.0))
 	assert_near(sim.compute_horde_proximity_intensity(Vector3.ZERO), 1.0, 0.001, "dense horde clamps proximity intensity at 1.0")
 
 	var fb := HudFeedbackLogic.new()
@@ -587,13 +587,13 @@ func _test_modular_helpers_and_pit_exhaustion_same_tick() -> void:
 	assert_eq(int(hud_snap["scrap_count"]), 12, "BaseBuildHudLogic preserves scrap count")
 	assert_eq(int(hud_snap["alloy_count"]), 3, "BaseBuildHudLogic preserves alloy count")
 
-	# 3. Foso colmatado por un zombi en el mismo tick no daña a aliado parado encima
+	# 3. Foso colmatado por un mutado en el mismo tick no daña a aliado parado encima
 	var root: Node3D = _mount_root("TestPitSameTickExhaustRoot")
 	var base_svc := BaseService.new()
-	var zombies := ZombieService.new()
+	var mutants := MutantService.new()
 	var player := PlayerCombatController.new()
 	root.add_child(player)
-	root.add_child(zombies)
+	root.add_child(mutants)
 	root.add_child(base_svc)
 
 	var pit_res: Dictionary = base_svc.build_structure(&"base_pit", Vector2i(0, 0), 0, 0, &"", [], true)
@@ -602,10 +602,10 @@ func _test_modular_helpers_and_pit_exhaustion_same_tick() -> void:
 		base_svc.grid.record_pit_fall(pit_id)
 	assert_false(base_svc.grid.is_pit_exhausted(base_svc.grid.get_structure(pit_id)), "pit remains active on 7/8 falls")
 
-	var zid: StringName = zombies.spawn_zombie(&"common", Vector3(0.0, 0.05, 0.0))
-	var zrec := zombies.sim.records[zid] as ZombieRecord
+	var zid: StringName = mutants.spawn_mutant(&"common", Vector3(0.0, 0.05, 0.0))
+	var zrec := mutants.sim.records[zid] as MutantRecord
 	zrec.lod_tier = SimLod.Tier.NEAR
-	zombies._near_pool.sync_with_sim(0.016, zombies.sim, zombies._all_variants)
+	mutants._near_pool.sync_with_sim(0.016, mutants.sim, mutants._all_variants)
 
 	player.global_position = Vector3(0.0, 0.0, 0.0)
 	var p_hp0: float = player.health_component.logic.current_hp

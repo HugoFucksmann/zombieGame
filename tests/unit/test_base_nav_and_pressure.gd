@@ -28,19 +28,19 @@ func _unmount_root(root: Node) -> void:
 	root.free()
 
 
-func _load_common_arch() -> ZombieArchetypeData:
-	var a := load("res://data/zombies/common_zombie.tres") as ZombieArchetypeData
-	return a if a != null else ZombieArchetypeData.new()
+func _load_common_arch() -> MutantArchetypeData:
+	var a := load("res://data/mutants/common_mutant.tres") as MutantArchetypeData
+	return a if a != null else MutantArchetypeData.new()
 
 
-func _load_tank_arch() -> ZombieArchetypeData:
-	var a := load("res://data/zombies/tank_zombie.tres") as ZombieArchetypeData
-	return a if a != null else ZombieArchetypeData.new()
+func _load_tank_arch() -> MutantArchetypeData:
+	var a := load("res://data/mutants/tank_mutant.tres") as MutantArchetypeData
+	return a if a != null else MutantArchetypeData.new()
 
 
-func _load_horde_config() -> ZombieHordeConfigData:
-	var c := load("res://data/zombies/horde_config.tres") as ZombieHordeConfigData
-	return c if c != null else ZombieHordeConfigData.new()
+func _load_horde_config() -> MutantHordeConfigData:
+	var c := load("res://data/mutants/horde_config.tres") as MutantHordeConfigData
+	return c if c != null else MutantHordeConfigData.new()
 
 
 func _test_nav_graph_door_cost_target_selection_and_elevated_mapping() -> void:
@@ -85,18 +85,18 @@ func _test_nav_graph_door_cost_target_selection_and_elevated_mapping() -> void:
 	assert_true(cost_open < cost_sealed, "open door route has lower cost than closer target behind solid wall")
 
 	# Percepción elige al jugador de menor costo de ruta (aunque p_sealed esté más cerca en línea recta)
-	var common_arch: ZombieArchetypeData = _load_common_arch()
-	var horde_cfg: ZombieHordeConfigData = _load_horde_config()
-	var rec := ZombieRecord.new()
-	rec.zombie_id = &"z_nav"
+	var common_arch: MutantArchetypeData = _load_common_arch()
+	var horde_cfg: MutantHordeConfigData = _load_horde_config()
+	var rec := MutantRecord.new()
+	rec.mutant_id = &"z_nav"
 	rec.position = z_pos
 	rec.yaw = PI # mirando hacia +Z
 	var records: Dictionary = {&"z_nav": rec}
 	for _i: int in range(12):
-		ZombiePerceptionLogic.step_perception(
+		MutantPerceptionLogic.step_perception(
 			rec, common_arch, 0.15, targets, records, true, Callable(), horde_cfg, {}, nav
 		)
-	assert_eq(rec.target_id, &"p_open_high", "zombie targets lower route-cost player through open door instead of closer walled player")
+	assert_eq(rec.target_id, &"p_open_high", "mutant targets lower route-cost player through open door instead of closer walled player")
 
 	var nav_res: Dictionary = nav.query_navigation(z_pos, &"p_open_high", t_open_elevated["pos"] as Vector3)
 	assert_true(bool(nav_res["has_path"]), "nav graph provides path toward open-door player")
@@ -119,7 +119,7 @@ func _test_max_two_attackers_and_queue_overflow() -> void:
 	grid.place_structure(&"base_wall", Vector2i(0, 0), 0, 2)
 	grid.place_structure(&"base_wall", Vector2i(0, 0), 0, 3)
 
-	var sim := ZombieSimLogic.new(77)
+	var sim := MutantSimLogic.new(77)
 	sim.config = _load_horde_config()
 	sim.register_archetype(_load_common_arch())
 	sim.register_archetype(_load_tank_arch())
@@ -135,9 +135,9 @@ func _test_max_two_attackers_and_queue_overflow() -> void:
 	var z_ids: Array[StringName] = []
 	for i: int in range(5):
 		var zid := StringName("zq_%d" % i)
-		var r: ZombieRecord = sim.spawn_zombie(zid, &"common", Vector3(-0.4 + float(i) * 0.2, 0.05, -1.65))
+		var r: MutantRecord = sim.spawn_mutant(zid, &"common", Vector3(-0.4 + float(i) * 0.2, 0.05, -1.65))
 		r.lod_tier = SimLod.Tier.NEAR
-		r.ai_state = ZombieStateMachine.AiState.CHASE
+		r.ai_state = MutantStateMachine.AiState.CHASE
 		r.target_id = &"p1"
 		r.target_pos = Vector3(0.0, 0.05, 0.2)
 		r.alert_timer = 7.0
@@ -157,24 +157,24 @@ func _test_max_two_attackers_and_queue_overflow() -> void:
 	var queued: int = 0
 	var in_attack_state: int = 0
 	for zid: StringName in z_ids:
-		var r := sim.records[zid] as ZombieRecord
-		if r.barrier_role == ZombieRecord.BarrierRole.ATTACKER:
+		var r := sim.records[zid] as MutantRecord
+		if r.barrier_role == MutantRecord.BarrierRole.ATTACKER:
 			attackers += 1
-		elif r.barrier_role == ZombieRecord.BarrierRole.QUEUED:
+		elif r.barrier_role == MutantRecord.BarrierRole.QUEUED:
 			queued += 1
-		if r.ai_state == ZombieStateMachine.AiState.ATTACK:
+		if r.ai_state == MutantStateMachine.AiState.ATTACK:
 			in_attack_state += 1
 
-	assert_eq(attackers, 2, "only 2 zombies hold ATTACKER slot per barrier contact cell")
-	assert_eq(queued, 3, "overflowing zombies wait in QUEUED role on contact cell")
+	assert_eq(attackers, 2, "only 2 mutants hold ATTACKER slot per barrier contact cell")
+	assert_eq(queued, 3, "overflowing mutants wait in QUEUED role on contact cell")
 	assert_eq(in_attack_state, 2, "only the 2 active attackers enter ATTACK state")
 	assert_true(fence_damage_total > 0.0, "active barrier attackers deal damage to the fence")
 
 
 func _test_pressure_threshold_hysteresis_tank_weight_and_crossing() -> void:
 	# Verificación de umbral cuadrático U(h) = U_reja * (h / 2)^2
-	assert_near(ZombieBarrierPressureLogic.compute_threshold(2.0, 3.0), 3.0, 0.001, "2m fence threshold equals U_reja")
-	assert_near(ZombieBarrierPressureLogic.compute_threshold(4.0, 3.0), 12.0, 0.001, "4m high wall threshold equals 4x fence threshold")
+	assert_near(MutantBarrierPressureLogic.compute_threshold(2.0, 3.0), 3.0, 0.001, "2m fence threshold equals U_reja")
+	assert_near(MutantBarrierPressureLogic.compute_threshold(4.0, 3.0), 12.0, 0.001, "4m high wall threshold equals 4x fence threshold")
 
 	var grid := BaseGridLogic.new()
 	var fence_rec: Dictionary = grid.place_structure(&"base_fence", Vector2i(0, 0), 0, 0)
@@ -188,23 +188,23 @@ func _test_pressure_threshold_hysteresis_tank_weight_and_crossing() -> void:
 	var targets: Array[Dictionary] = [{"id": &"p1", "pos": Vector3(0.0, 0.05, 0.2)}]
 	nav.update_target_fields(targets, 3.85, 18.0)
 
-	var common_arch: ZombieArchetypeData = _load_common_arch()
-	var tank_arch: ZombieArchetypeData = _load_tank_arch()
-	var cfg: ZombieHordeConfigData = _load_horde_config()
+	var common_arch: MutantArchetypeData = _load_common_arch()
+	var tank_arch: MutantArchetypeData = _load_tank_arch()
+	var cfg: MutantHordeConfigData = _load_horde_config()
 	var archs: Dictionary = {&"common": common_arch, &"tank": tank_arch}
-	var pressure := ZombieBarrierPressureLogic.new()
+	var pressure := MutantBarrierPressureLogic.new()
 
 	var recs: Dictionary = {}
 	for i: int in range(4): # 2 atacantes + 2 en cola -> presión 2.0 (< 3.0)
-		var r := ZombieRecord.new()
-		r.zombie_id = StringName("zc_%d" % i)
+		var r := MutantRecord.new()
+		r.mutant_id = StringName("zc_%d" % i)
 		r.archetype_id = &"common"
 		r.lod_tier = SimLod.Tier.NEAR
-		r.ai_state = ZombieStateMachine.AiState.CHASE
+		r.ai_state = MutantStateMachine.AiState.CHASE
 		r.target_id = &"p1"
 		r.target_pos = Vector3(0.0, 0.05, 0.2)
 		r.position = Vector3(-0.3 + float(i) * 0.2, 0.05, -1.65)
-		recs[r.zombie_id] = r
+		recs[r.mutant_id] = r
 
 	pressure.step_barriers(0.1, recs, nav, archs, cfg)
 	var f0: Dictionary = pressure.get_face_state(fence_id, -1)
@@ -212,11 +212,11 @@ func _test_pressure_threshold_hysteresis_tank_weight_and_crossing() -> void:
 	assert_false(bool(f0.get("pile_active", true)), "pile stays inactive below threshold 3.0")
 
 	# Sumamos 3er común en cola -> presión 3.0 >= 3.0 -> se activa pila
-	var r4 := ZombieRecord.new()
-	r4.zombie_id = &"zc_4"
+	var r4 := MutantRecord.new()
+	r4.mutant_id = &"zc_4"
 	r4.archetype_id = &"common"
 	r4.lod_tier = SimLod.Tier.NEAR
-	r4.ai_state = ZombieStateMachine.AiState.CHASE
+	r4.ai_state = MutantStateMachine.AiState.CHASE
 	r4.target_id = &"p1"
 	r4.target_pos = Vector3(0.0, 0.05, 0.2)
 	r4.position = Vector3(0.0, 0.05, -1.9)
@@ -243,11 +243,11 @@ func _test_pressure_threshold_hysteresis_tank_weight_and_crossing() -> void:
 
 	# Peso del Tanque = 3: 1 Tanque solo en cola detrás de 2 comunes dispara la pila (= 3.0) y empuja 1 común a CROSSING
 	recs.erase(&"zc_2")
-	var r_tank := ZombieRecord.new()
-	r_tank.zombie_id = &"zt_0"
+	var r_tank := MutantRecord.new()
+	r_tank.mutant_id = &"zt_0"
 	r_tank.archetype_id = &"tank"
 	r_tank.lod_tier = SimLod.Tier.NEAR
-	r_tank.ai_state = ZombieStateMachine.AiState.CHASE
+	r_tank.ai_state = MutantStateMachine.AiState.CHASE
 	r_tank.target_id = &"p1"
 	r_tank.target_pos = Vector3(0.0, 0.05, 0.2)
 	r_tank.position = Vector3(0.15, 0.05, -2.05) # más atrás -> queda en cola (peso 3.0)
@@ -259,29 +259,29 @@ func _test_pressure_threshold_hysteresis_tank_weight_and_crossing() -> void:
 	assert_true(bool(ft.get("pile_active", false)), "queued Tank immediately activates pile")
 
 	var crossings: Array[Dictionary] = pressure.step_barriers(cfg.pressure_cross_interval_sec + 0.05, recs, nav, archs, cfg)
-	assert_eq(crossings.size(), 1, "active pile launches 1 zombie into CROSSING per cross interval")
-	var crossed_id: StringName = crossings[0]["zombie_id"] as StringName
+	assert_eq(crossings.size(), 1, "active pile launches 1 mutant into CROSSING per cross interval")
+	var crossed_id: StringName = crossings[0]["mutant_id"] as StringName
 	assert_true(crossed_id != &"zt_0", "2m fence crossing selects eligible common climber rather than 1.1m-cap tank")
-	assert_eq((recs[crossed_id] as ZombieRecord).ai_state, ZombieStateMachine.AiState.CROSSING, "launched zombie enters CROSSING state")
+	assert_eq((recs[crossed_id] as MutantRecord).ai_state, MutantStateMachine.AiState.CROSSING, "launched mutant enters CROSSING state")
 
 
 func _test_crossing_state_collision_and_knockdown() -> void:
 	var root: Node3D = _mount_root("TestCrossingActorRoot")
-	var actor := ZombieActor3D.new()
+	var actor := MutantActor3D.new()
 	root.add_child(actor)
 
-	var common_arch: ZombieArchetypeData = _load_common_arch()
-	var tank_arch: ZombieArchetypeData = _load_tank_arch()
-	var cfg: ZombieHordeConfigData = _load_horde_config()
-	var v := ZombieVariantData.new()
+	var common_arch: MutantArchetypeData = _load_common_arch()
+	var tank_arch: MutantArchetypeData = _load_tank_arch()
+	var cfg: MutantHordeConfigData = _load_horde_config()
+	var v := MutantVariantData.new()
 
-	var rec_c := ZombieRecord.new()
-	rec_c.zombie_id = &"zc_cross"
+	var rec_c := MutantRecord.new()
+	rec_c.mutant_id = &"zc_cross"
 	rec_c.archetype_id = &"common"
 	rec_c.position = Vector3(0.0, 0.05, -1.5)
 	rec_c.target_id = &"p1"
-	ZombieVaultLogic.start_crossing(rec_c, common_arch, Vector3(0.0, 0.05, 0.2), 2.0, cfg, 1.0)
-	assert_eq(rec_c.ai_state, ZombieStateMachine.AiState.CROSSING, "start_crossing sets AiState.CROSSING")
+	MutantVaultLogic.start_crossing(rec_c, common_arch, Vector3(0.0, 0.05, 0.2), 2.0, cfg, 1.0)
+	assert_eq(rec_c.ai_state, MutantStateMachine.AiState.CROSSING, "start_crossing sets AiState.CROSSING")
 
 	actor.activate(rec_c, common_arch, v)
 	actor.step_physics(0.016)
@@ -290,24 +290,24 @@ func _test_crossing_state_collision_and_knockdown() -> void:
 
 	var finished: bool = false
 	for _i: int in range(20):
-		if ZombieVaultLogic.step_crossing(rec_c, 0.1, cfg):
+		if MutantVaultLogic.step_crossing(rec_c, 0.1, cfg):
 			finished = true
 			break
 	assert_true(finished, "step_crossing completes trajectory across barrier")
 	assert_true(rec_c.position.is_equal_approx(Vector3(0.0, 0.05, 0.2)), "CROSSING lands at opposite ground point")
-	assert_eq(rec_c.ai_state, ZombieStateMachine.AiState.KNOCKED_DOWN, "common zombie enters KNOCKED_DOWN on CROSSING landing")
-	assert_near(rec_c.state_timer, 2.0, 0.01, "common zombie remains knocked down for 2.0 s after crossing")
+	assert_eq(rec_c.ai_state, MutantStateMachine.AiState.KNOCKED_DOWN, "common mutant enters KNOCKED_DOWN on CROSSING landing")
+	assert_near(rec_c.state_timer, 2.0, 0.01, "common mutant remains knocked down for 2.0 s after crossing")
 
-	var rec_t := ZombieRecord.new()
-	rec_t.zombie_id = &"zt_cross"
+	var rec_t := MutantRecord.new()
+	rec_t.mutant_id = &"zt_cross"
 	rec_t.archetype_id = &"tank"
 	rec_t.position = Vector3(0.0, 0.05, -1.5)
 	rec_t.target_id = &"p1"
-	ZombieVaultLogic.start_crossing(rec_t, tank_arch, Vector3(0.0, 0.05, 0.2), 1.0, cfg, 1.0)
+	MutantVaultLogic.start_crossing(rec_t, tank_arch, Vector3(0.0, 0.05, 0.2), 1.0, cfg, 1.0)
 	for _j: int in range(20):
-		if ZombieVaultLogic.step_crossing(rec_t, 0.1, cfg):
+		if MutantVaultLogic.step_crossing(rec_t, 0.1, cfg):
 			break
-	assert_eq(rec_t.ai_state, ZombieStateMachine.AiState.CHASE, "tank immune to fall knockdown resumes CHASE upright after crossing")
+	assert_eq(rec_t.ai_state, MutantStateMachine.AiState.CHASE, "tank immune to fall knockdown resumes CHASE upright after crossing")
 
 	_unmount_root(root)
 
@@ -318,45 +318,45 @@ func _test_half_wall_immediate_rollover_and_wear_integration() -> void:
 	var root: Node3D = _mount_root("TestHalfWallIntegrationRoot")
 
 	var base_svc := BaseService.new()
-	var zombies := ZombieService.new()
+	var mutants := MutantService.new()
 	var player := Node3D.new()
 	player.add_to_group(EntityTags.GROUP_PLAYER)
 	player.set_meta(EntityTags.META_ENTITY_ID, &"p1")
 	player.position = Vector3(0.0, 0.05, 1.2)
 
 	root.add_child(base_svc)
-	root.add_child(zombies)
+	root.add_child(mutants)
 	root.add_child(player)
 
 	var build_res: Dictionary = base_svc.build_structure(&"base_half_wall", Vector2i(0, 0), 0, 0, &"", [], true)
 	assert_true(bool(build_res["ok"]), "builds Medio muro at cell (0,0) North border")
 	var hw_id: StringName = (build_res["record"] as Dictionary)["id"] as StringName
 	var hw_max_hp: float = float((build_res["record"] as Dictionary)["max_hp"])
-	assert_true(zombies.sim.nav_graph.has_edges(), "BaseService syncs base_half_wall edge to ZombieService nav_graph")
+	assert_true(mutants.sim.nav_graph.has_edges(), "BaseService syncs base_half_wall edge to MutantService nav_graph")
 
-	var zid: StringName = zombies.spawn_zombie(&"common", Vector3(0.0, 0.05, -1.55))
-	var zrec := zombies.sim.records[zid] as ZombieRecord
+	var zid: StringName = mutants.spawn_mutant(&"common", Vector3(0.0, 0.05, -1.55))
+	var zrec := mutants.sim.records[zid] as MutantRecord
 	zrec.lod_tier = SimLod.Tier.NEAR
-	zrec.ai_state = ZombieStateMachine.AiState.CHASE
+	zrec.ai_state = MutantStateMachine.AiState.CHASE
 	zrec.target_id = &"p1"
 	zrec.target_pos = player.global_position
 	zrec.alert_timer = 7.0
 	zrec.awareness = 1.0
 	zrec.yaw = PI
 
-	# Primer tick: el zombi cruza inmediatamente el medio muro y le aplica desgaste por cruce
-	zombies._physics_process(0.05)
-	assert_eq(zrec.ai_state, ZombieStateMachine.AiState.CROSSING, "zombie approaching Medio muro rolls over immediately into CROSSING")
+	# Primer tick: el mutado cruza inmediatamente el medio muro y le aplica desgaste por cruce
+	mutants._physics_process(0.05)
+	assert_eq(zrec.ai_state, MutantStateMachine.AiState.CROSSING, "mutant approaching Medio muro rolls over immediately into CROSSING")
 	var hw_after: Dictionary = base_svc.grid.get_structure(hw_id)
 	assert_near(float(hw_after["hp"]), hw_max_hp - 6.0, 0.01, "crossing Medio muro applies climb_wear_per_cross damage")
 
 	# Completar cruce y verificar caída de 2 s del otro lado
 	for _k: int in range(12):
-		zombies._physics_process(0.1)
-		if zrec.ai_state == ZombieStateMachine.AiState.KNOCKED_DOWN:
+		mutants._physics_process(0.1)
+		if zrec.ai_state == MutantStateMachine.AiState.KNOCKED_DOWN:
 			break
-	assert_true(zrec.position.z > -0.5, "zombie lands on far side of Medio muro")
-	assert_eq(zrec.ai_state, ZombieStateMachine.AiState.KNOCKED_DOWN, "zombie enters KNOCKED_DOWN after Medio muro rollover")
+	assert_true(zrec.position.z > -0.5, "mutant lands on far side of Medio muro")
+	assert_eq(zrec.ai_state, MutantStateMachine.AiState.KNOCKED_DOWN, "mutant enters KNOCKED_DOWN after Medio muro rollover")
 	assert_true(zrec.state_timer > 1.5, "knockdown timer preserves ~2.0 s stun after rollover")
 
 	_unmount_root(root)

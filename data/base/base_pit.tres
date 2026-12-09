@@ -6,7 +6,7 @@
 script = ExtResource("1_bp")
 piece_id = &"base_pit"
 display_name = "Foso"
-description = "Trampa de celda (-2 m visual). Atrapa zombis 4 s (8 caídas máx.); los tanques salen antes."
+description = "Trampa de celda (-2 m visual). Atrapa mutados 4 s (8 caídas máx.); los tanques salen antes."
 category = &"trap"
 tier = 2
 placement_slot = 0
@@ -15,7 +15,7 @@ max_hp = 200.0
 scrap_cost = 10
 advanced_cost = 0
 blocks_movement = false
-blocks_zombies = false
+blocks_mutants = false
 allows_vision_and_shot = true
 is_door = false
 is_fence = false

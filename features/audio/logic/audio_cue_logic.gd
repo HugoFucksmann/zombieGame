@@ -151,8 +151,8 @@ func build_entity_death_cue(
 		or entity_type == EntityTags.TYPE_SURVIVOR
 		or entity_type == EntityTags.TYPE_COMPANION
 	)
-	var cue_id: StringName = &"sfx_ally_death" if is_ally else &"sfx_zombie_death"
-	if not is_ally and not _try_consume_cooldown(&"zombie_death", now_ms, ENTITY_DEATH_COOLDOWN_MS):
+	var cue_id: StringName = &"sfx_ally_death" if is_ally else &"sfx_mutant_death"
+	if not is_ally and not _try_consume_cooldown(&"mutant_death", now_ms, ENTITY_DEATH_COOLDOWN_MS):
 		return {}
 	return _make_cue(cue_id, BUS_SFX, true, position, 0.0)
 

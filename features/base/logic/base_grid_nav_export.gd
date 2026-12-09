@@ -54,7 +54,7 @@ static func export_nav_edges(grid: BaseGridLogic, level: int = 0, anchor_cell: V
 		var is_door: bool = piece.is_door if piece != null else false
 		var is_open: bool = bool(rec.get("is_open", false)) if is_door else false
 		var is_half: bool = piece.is_half_wall if piece != null else false
-		var blocks_z: bool = (piece.blocks_zombies and not is_open) if piece != null else true
+		var blocks_z: bool = (piece.blocks_mutants and not is_open) if piece != null else true
 		out.append({
 			"structure_id": rec["id"],
 			"piece_id": rec["piece_id"],
@@ -68,7 +68,7 @@ static func export_nav_edges(grid: BaseGridLogic, level: int = 0, anchor_cell: V
 			"is_door": is_door,
 			"is_open": is_open,
 			"is_half_wall": is_half,
-			"blocks_zombies": blocks_z,
+			"blocks_mutants": blocks_z,
 			"allow_stacking": blocks_z and not is_door and not is_half,
 			"climb_wear_per_cross": piece.climb_wear_per_cross if piece != null else 0.0,
 		})

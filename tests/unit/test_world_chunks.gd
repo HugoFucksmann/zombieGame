@@ -8,7 +8,7 @@ func run() -> void:
 	_test_chunk_grid_hysteresis_and_budgets()
 	_test_region_zones_and_budgets()
 	_test_chunk_state_deltas_and_respawn()
-	_test_zombie_chunk_director_lifecycle()
+	_test_mutant_chunk_director_lifecycle()
 	_test_world_chunk_service_and_save_integration()
 	_test_chunk_layout_determinism_and_safe_zone()
 	_test_loot_search_hold_cancel_and_remainder()
@@ -35,20 +35,20 @@ func _make_test_config() -> WorldStreamConfigData:
 	return cfg
 
 
-func _make_horde_config() -> ZombieHordeConfigData:
-	var hcfg := ZombieHordeConfigData.new()
+func _make_horde_config() -> MutantHordeConfigData:
+	var hcfg := MutantHordeConfigData.new()
 	hcfg.chunk_population_enabled = true
-	hcfg.chunk_max_total_zombies = 160
-	hcfg.chunk_base_zombie_count = 2
-	hcfg.chunk_zombies_per_danger_tier = 1
+	hcfg.chunk_max_total_mutants = 160
+	hcfg.chunk_base_mutant_count = 2
+	hcfg.chunk_mutants_per_danger_tier = 1
 	hcfg.chunk_respawn_hours = 12.0
 	return hcfg
 
 
-func _make_common_arch() -> ZombieArchetypeData:
-	var arch := ZombieArchetypeData.new()
+func _make_common_arch() -> MutantArchetypeData:
+	var arch := MutantArchetypeData.new()
 	arch.archetype_id = &"common"
-	arch.entity_type = EntityTags.TYPE_ZOMBIE_COMMON
+	arch.entity_type = EntityTags.TYPE_MUTANT_COMMON
 	arch.max_hp = 80.0
 	return arch
 
@@ -102,7 +102,7 @@ func _test_region_zones_and_budgets() -> void:
 	assert_eq(camp["zone_id"], WorldRegionLogic.ZONE_CAMP_PERIMETER, "active portable base marks its chunk as camp perimeter")
 	assert_eq(int(camp["danger_tier"]), 0, "camp perimeter has danger_tier=0")
 	assert_true(bool(camp["is_safe_zone"]), "camp perimeter is safe zone")
-	assert_eq(int(camp["suggested_zombie_budget"]), 0, "camp perimeter suggests zero zombies")
+	assert_eq(int(camp["suggested_mutant_budget"]), 0, "camp perimeter suggests zero mutants")
 
 	var origin_with_far_base: Dictionary = WorldRegionLogic.evaluate_chunk(Vector2i(0, 0), cfg, Vector3(128.0, 0.0, 0.0), true)
 	assert_eq(origin_with_far_base["zone_id"], WorldRegionLogic.ZONE_SUBURB, "origin chunk reverts to suburb when portable base is elsewhere")
@@ -152,18 +152,18 @@ func _test_chunk_state_deltas_and_respawn() -> void:
 	assert_eq(restored.get_discovered_count(), 0, "empty payload resets chunk state cleanly")
 
 
-func _test_zombie_chunk_director_lifecycle() -> void:
-	var hcfg: ZombieHordeConfigData = _make_horde_config()
-	var sim := ZombieSimLogic.new(404)
+func _test_mutant_chunk_director_lifecycle() -> void:
+	var hcfg: MutantHordeConfigData = _make_horde_config()
+	var sim := MutantSimLogic.new(404)
 	sim.register_archetype(_make_common_arch())
 	sim.safe_zone_center = Vector3.ZERO
 	sim.safe_zone_radius = 22.0
 
-	var director := ZombieChunkDirectorLogic.new()
+	var director := MutantChunkDirectorLogic.new()
 	var safe_spawns: Array[Dictionary] = director.on_chunk_loaded(
 		Vector2i(0, 0), Vector3.ZERO, 64.0, WorldRegionLogic.ZONE_CAMP_PERIMETER, 0, 100, 1.0, hcfg, sim
 	)
-	assert_true(safe_spawns.is_empty(), "danger_tier=0 spawns zero zombies")
+	assert_true(safe_spawns.is_empty(), "danger_tier=0 spawns zero mutants")
 
 	var chunk_coord := Vector2i(2, 0)
 	var chunk_origin := Vector3(128.0, 0.0, 0.0)
@@ -177,33 +177,33 @@ func _test_zombie_chunk_director_lifecycle() -> void:
 		var sp: Dictionary = spawns1[i]
 		var zid := StringName("zd_%d" % i)
 		spawned_ids.append(zid)
-		sim.spawn_zombie(zid, sp["archetype_id"] as StringName, sp["pos"] as Vector3, 0, str(sp["chunk_key"]))
+		sim.spawn_mutant(zid, sp["archetype_id"] as StringName, sp["pos"] as Vector3, 0, str(sp["chunk_key"]))
 
-	# Recargar el mismo chunk con sus zombis vivos no duplica
+	# Recargar el mismo chunk con sus mutados vivos no duplica
 	var spawns_dup: Array[Dictionary] = director.on_chunk_loaded(
 		chunk_coord, chunk_origin, 64.0, WorldRegionLogic.ZONE_SUBURB, 2, 777, 2.0, hcfg, sim
 	)
 	assert_true(spawns_dup.is_empty(), "reloading chunk with alive horde does not duplicate spawns")
 
-	# Matar un zombi reduce remaining_quota; al descargar se conserva el zombi alertado y se reciclan los tranquilos
+	# Matar un mutado reduce remaining_quota; al descargar se conserva el mutado alertado y se reciclan los tranquilos
 	var killed_id: StringName = spawned_ids[0]
-	var killed_rec: ZombieRecord = sim.records[killed_id] as ZombieRecord
+	var killed_rec: MutantRecord = sim.records[killed_id] as MutantRecord
 	killed_rec.is_dead = true
-	director.on_zombie_died(killed_rec, 2.5)
+	director.on_mutant_died(killed_rec, 2.5)
 	var st_after_kill: Dictionary = director.get_chunk_state(chunk_coord)
-	assert_eq(int(st_after_kill["remaining_quota"]), spawns1.size() - 1, "killing chunk zombie decrements remaining_quota")
+	assert_eq(int(st_after_kill["remaining_quota"]), spawns1.size() - 1, "killing chunk mutant decrements remaining_quota")
 
 	var alerted_id: StringName = spawned_ids[1]
-	var alerted_rec: ZombieRecord = sim.records[alerted_id] as ZombieRecord
-	alerted_rec.ai_state = ZombieStateMachine.AiState.CHASE
+	var alerted_rec: MutantRecord = sim.records[alerted_id] as MutantRecord
+	alerted_rec.ai_state = MutantStateMachine.AiState.CHASE
 	alerted_rec.alert_timer = 10.0
 	alerted_rec.lod_tier = SimLod.Tier.MID
 
 	var recycled: Array[StringName] = director.on_chunk_unloaded(chunk_coord, sim, {})
-	assert_true(recycled.has(killed_id), "unloading chunk recycles dead zombie record")
-	assert_false(recycled.has(alerted_id), "unloading chunk preserves alerted zombie")
+	assert_true(recycled.has(killed_id), "unloading chunk recycles dead mutant record")
+	assert_false(recycled.has(alerted_id), "unloading chunk preserves alerted mutant")
 	for rz: StringName in recycled:
-		sim.remove_zombie(rz)
+		sim.remove_mutant(rz)
 
 	# Al volver antes del respawn solo repone la cuota restante (descontando el ya muerto y el alertado vivo)
 	var spawns_return: Array[Dictionary] = director.on_chunk_loaded(
@@ -218,7 +218,7 @@ func _test_zombie_chunk_director_lifecycle() -> void:
 	assert_true(spawns_respawn.size() >= 1, "passing chunk_respawn_hours replenishes chunk quota")
 
 	var saved_dir: Dictionary = director.to_dict()
-	var restored_dir := ZombieChunkDirectorLogic.new()
+	var restored_dir := MutantChunkDirectorLogic.new()
 	restored_dir.from_dict(saved_dir)
 	assert_eq(
 		int(restored_dir.get_chunk_state(chunk_coord).get("remaining_quota", -1)),
@@ -242,7 +242,7 @@ func _test_world_chunk_service_and_save_integration() -> void:
 	var prog := ProgressionService.new()
 	var comm := CommunityService.new()
 	var player := PlayerCombatController.new()
-	var zombies := ZombieService.new()
+	var mutants := MutantService.new()
 	var world_atmo := WorldAtmosphereService.new()
 	var world_chunks := WorldChunkService.new(_make_test_config())
 	var save_svc := SaveService.new()
@@ -255,7 +255,7 @@ func _test_world_chunk_service_and_save_integration() -> void:
 	root.add_child(prog)
 	root.add_child(comm)
 	root.add_child(player)
-	root.add_child(zombies)
+	root.add_child(mutants)
 	root.add_child(world_atmo)
 	root.add_child(world_chunks)
 	root.add_child(save_svc)
@@ -264,7 +264,7 @@ func _test_world_chunk_service_and_save_integration() -> void:
 	save_svc.register_section(&"progression", Callable(prog, "export_state"), Callable(prog, "import_state"), 10)
 	save_svc.register_section(&"community", Callable(comm, "export_state"), Callable(comm, "import_state"), 20)
 	save_svc.register_section(&"player", Callable(player, "export_state"), Callable(player, "import_state"), 30)
-	save_svc.register_section(&"zombies", Callable(zombies, "export_state"), Callable(zombies, "import_state"), 40)
+	save_svc.register_section(&"mutants", Callable(mutants, "export_state"), Callable(mutants, "import_state"), 40)
 	save_svc.register_section(&"world", Callable(world_atmo, "export_state"), Callable(world_atmo, "import_state"), 50)
 	save_svc.register_section(&"world_chunks", Callable(world_chunks, "export_state"), Callable(world_chunks, "import_state"), 55)
 
@@ -273,26 +273,26 @@ func _test_world_chunk_service_and_save_integration() -> void:
 	prog.register_character(c1, stats)
 
 	assert_false(world_chunks.base_placed, "WorldChunkService starts without active portable base")
-	assert_near(zombies.sim.safe_zone_radius, 0.0, 0.001, "ZombieService starts with safe_zone_radius = 0 without active base")
+	assert_near(mutants.sim.safe_zone_radius, 0.0, 0.001, "MutantService starts with safe_zone_radius = 0 without active base")
 
 	comm.set_base_zone(true, Vector3.ZERO)
 	assert_true(world_chunks.base_placed, "EventBus.base_zone_changed activates WorldChunkService.base_placed")
-	assert_near(zombies.sim.safe_zone_radius, CommunityService.BASE_ZONE_RADIUS, 0.01, "EventBus.base_zone_changed syncs ZombieService.sim.safe_zone_radius")
+	assert_near(mutants.sim.safe_zone_radius, CommunityService.BASE_ZONE_RADIUS, 0.01, "EventBus.base_zone_changed syncs MutantService.sim.safe_zone_radius")
 
 	world_chunks.streaming_enabled = true
 	world_chunks.step_streaming_now(true)
 
-	# Al iniciar en (0,0,0) con base colocada y far_chunk_radius=2, debe haber 25 chunks cargados y zombis solo fuera de la zona segura
+	# Al iniciar en (0,0,0) con base colocada y far_chunk_radius=2, debe haber 25 chunks cargados y mutados solo fuera de la zona segura
 	assert_eq(world_chunks.grid_logic.get_loaded_count(), 25, "WorldChunkService loads initial ring on _ready")
 	assert_eq(world_chunks.state_logic.get_discovered_count(), 25, "initial chunks are marked visited")
-	var initial_zombies: int = zombies.sim.records.size()
-	assert_true(initial_zombies > 0, "ZombieService populates dangerous outer chunks on world_chunk_loaded")
+	var initial_mutants: int = mutants.sim.records.size()
+	assert_true(initial_mutants > 0, "MutantService populates dangerous outer chunks on world_chunk_loaded")
 
-	for rec_var: Variant in zombies.sim.records.values():
-		var zrec := rec_var as ZombieRecord
+	for rec_var: Variant in mutants.sim.records.values():
+		var zrec := rec_var as MutantRecord
 		assert_true(
 			SimLod.flat_distance_sq(zrec.position, Vector3.ZERO) >= CommunityService.BASE_ZONE_RADIUS * CommunityService.BASE_ZONE_RADIUS,
-			"chunk zombies respect safe zone perimeter"
+			"chunk mutants respect safe zone perimeter"
 		)
 
 	# Mover jugador a (180, 0.1, 0) y ejecutar streaming completo + registrar delta de botín
@@ -305,20 +305,20 @@ func _test_world_chunk_service_and_save_integration() -> void:
 	world_chunks.mark_loot_taken(cur_coord, &"stash_crate_01")
 	assert_true(world_chunks.is_loot_taken(cur_coord, &"stash_crate_01"), "loot delta recorded on current chunk")
 
-	var z_count_before_save: int = zombies.sim.records.size()
+	var z_count_before_save: int = mutants.sim.records.size()
 	var discovered_before_save: int = world_chunks.state_logic.get_discovered_count()
-	assert_true(save_svc.save_game("world_chunks_rt"), "saves integrated world_chunks + zombies state")
+	assert_true(save_svc.save_game("world_chunks_rt"), "saves integrated world_chunks + mutants state")
 
 	# Alterar estado y recargar
 	player.global_position = Vector3(-400.0, 0.1, -400.0)
 	world_chunks.step_streaming_now(true)
-	assert_true(save_svc.load_game("world_chunks_rt"), "loads integrated world_chunks + zombies state")
+	assert_true(save_svc.load_game("world_chunks_rt"), "loads integrated world_chunks + mutants state")
 
 	assert_true(player.global_position.is_equal_approx(Vector3(180.0, 0.1, 0.0)), "load restores player position before chunk re-stream")
 	assert_eq(world_chunks.grid_logic.anchor_chunk, cur_coord, "load restores chunk anchor around player")
 	assert_eq(world_chunks.state_logic.get_discovered_count(), discovered_before_save, "load restores exact discovered chunk count")
 	assert_true(world_chunks.is_loot_taken(cur_coord, &"stash_crate_01"), "load restores chunk loot delta")
-	assert_eq(zombies.sim.records.size(), z_count_before_save, "load restores exact zombie count without duplicating chunk spawns")
+	assert_eq(mutants.sim.records.size(), z_count_before_save, "load restores exact mutant count without duplicating chunk spawns")
 
 	save_svc.repository.delete_slot("world_chunks_rt")
 	DirAccess.remove_absolute(TEST_WORLD_SAVE_DIR)
@@ -619,23 +619,23 @@ func _test_initial_spawn_clear_without_active_base() -> void:
 			"chunk loot crates respect initial spawn clear radius without active base"
 		)
 
-	# 2) ZombieChunkDirectorLogic respeta exclusión inicial con safe_zone_radius == 0
-	var hcfg: ZombieHordeConfigData = _make_horde_config()
-	var sim := ZombieSimLogic.new(505)
+	# 2) MutantChunkDirectorLogic respeta exclusión inicial con safe_zone_radius == 0
+	var hcfg: MutantHordeConfigData = _make_horde_config()
+	var sim := MutantSimLogic.new(505)
 	sim.register_archetype(_make_common_arch())
 	sim.safe_zone_radius = 0.0
 
-	var director := ZombieChunkDirectorLogic.new()
+	var director := MutantChunkDirectorLogic.new()
 	director.set_spawn_exclusion(Vector3(32.0, 0.0, 32.0), 18.0)
 	var spawns: Array[Dictionary] = director.on_chunk_loaded(
 		Vector2i(0, 0), Vector3.ZERO, 64.0, WorldRegionLogic.ZONE_SUBURB, 2, 777, 1.0, hcfg, sim
 	)
-	assert_true(spawns.size() > 0, "chunk still populates zombies outside initial spawn exclusion")
+	assert_true(spawns.size() > 0, "chunk still populates mutants outside initial spawn exclusion")
 	assert_near(sim.safe_zone_radius, 0.0, 0.001, "initial spawn exclusion keeps safe_zone_radius at 0.0")
 	for sp: Dictionary in spawns:
 		assert_true(
 			SimLod.flat_distance(sp["pos"] as Vector3, Vector3(32.0, 0.0, 32.0)) >= 18.0,
-			"chunk zombies avoid initial spawn exclusion perimeter"
+			"chunk mutants avoid initial spawn exclusion perimeter"
 		)
 
 	# 3) WorldChunkService con streaming_enabled = false no carga chunks hasta activarlo explícitamente

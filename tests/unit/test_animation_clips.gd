@@ -1,14 +1,14 @@
 class_name TestAnimationClips
 extends TestCaseBase
 
-## Selección de clips (jugador y zombis) y existencia de los clips referenciados en las librerías `assets/animations/libs`.
+## Selección de clips (jugador y mutados) y existencia de los clips referenciados en las librerías `assets/animations/libs`.
 
 
 func run() -> void:
 	_test_direction_sectors()
 	_test_gait_and_idle()
 	_test_dodge_direction()
-	_test_zombie_clip_keys()
+	_test_mutant_clip_keys()
 	_test_referenced_clips_exist()
 
 
@@ -36,31 +36,31 @@ func _test_dodge_direction() -> void:
 	assert_eq(ClipSelectionLogic.dodge_clip(4.0, 0.0), &"pro_longbow/standing_dodge_right", "dodge right")
 
 
-func _test_zombie_clip_keys() -> void:
-	var rec := ZombieRecord.new()
-	rec.ai_state = ZombieStateMachine.AiState.IDLE
-	assert_eq(ZombieClipLogic.clip_key(rec, 0.0), "idle", "idle")
-	rec.ai_state = ZombieStateMachine.AiState.WANDER
-	assert_eq(ZombieClipLogic.clip_key(rec, 1.0), "walk", "wander walks")
-	rec.ai_state = ZombieStateMachine.AiState.CHASE
-	assert_eq(ZombieClipLogic.clip_key(rec, 2.0), "run", "chase runs")
+func _test_mutant_clip_keys() -> void:
+	var rec := MutantRecord.new()
+	rec.ai_state = MutantStateMachine.AiState.IDLE
+	assert_eq(MutantClipLogic.clip_key(rec, 0.0), "idle", "idle")
+	rec.ai_state = MutantStateMachine.AiState.WANDER
+	assert_eq(MutantClipLogic.clip_key(rec, 1.0), "walk", "wander walks")
+	rec.ai_state = MutantStateMachine.AiState.CHASE
+	assert_eq(MutantClipLogic.clip_key(rec, 2.0), "run", "chase runs")
 	rec.barrier_pressure_timer = 1.0
-	assert_eq(ZombieClipLogic.clip_key(rec, 2.0), "press", "pressing against barrier")
+	assert_eq(MutantClipLogic.clip_key(rec, 2.0), "press", "pressing against barrier")
 	rec.barrier_pressure_timer = 0.0
 	rec.is_dismembered = true
-	assert_eq(ZombieClipLogic.clip_key(rec, 2.0), "crawl", "dismembered crawls")
+	assert_eq(MutantClipLogic.clip_key(rec, 2.0), "crawl", "dismembered crawls")
 	rec.is_dead = true
-	assert_eq(ZombieClipLogic.clip_key(rec, 0.0), "death", "dead wins")
+	assert_eq(MutantClipLogic.clip_key(rec, 0.0), "death", "dead wins")
 
-	var crawler_rec := ZombieRecord.new()
-	crawler_rec.ai_state = ZombieStateMachine.AiState.IDLE
-	assert_eq(ZombieClipLogic.clip_key(crawler_rec, 0.0, &"crawler"), "crawl", "crawler idle stays in crawl pose")
-	crawler_rec.ai_state = ZombieStateMachine.AiState.WANDER
-	assert_eq(ZombieClipLogic.clip_key(crawler_rec, 1.4, &"crawler"), "crawl", "crawler wander crawls")
-	crawler_rec.ai_state = ZombieStateMachine.AiState.CHASE
-	assert_eq(ZombieClipLogic.clip_key(crawler_rec, 4.0, &"crawler"), "crawl", "crawler chase crawls")
-	crawler_rec.ai_state = ZombieStateMachine.AiState.ATTACK
-	assert_eq(ZombieClipLogic.clip_key(crawler_rec, 0.0, &"crawler"), "attack", "crawler attack plays attack")
+	var crawler_rec := MutantRecord.new()
+	crawler_rec.ai_state = MutantStateMachine.AiState.IDLE
+	assert_eq(MutantClipLogic.clip_key(crawler_rec, 0.0, &"crawler"), "crawl", "crawler idle stays in crawl pose")
+	crawler_rec.ai_state = MutantStateMachine.AiState.WANDER
+	assert_eq(MutantClipLogic.clip_key(crawler_rec, 1.4, &"crawler"), "crawl", "crawler wander crawls")
+	crawler_rec.ai_state = MutantStateMachine.AiState.CHASE
+	assert_eq(MutantClipLogic.clip_key(crawler_rec, 4.0, &"crawler"), "crawl", "crawler chase crawls")
+	crawler_rec.ai_state = MutantStateMachine.AiState.ATTACK
+	assert_eq(MutantClipLogic.clip_key(crawler_rec, 0.0, &"crawler"), "attack", "crawler attack plays attack")
 
 
 func _test_referenced_clips_exist() -> void:
@@ -82,9 +82,9 @@ func _test_referenced_clips_exist() -> void:
 	for dx: float in [-1.0, 1.0]:
 		clips.append(ClipSelectionLogic.dodge_clip(dx, 0.0))
 		clips.append(ClipSelectionLogic.dodge_clip(0.0, dx))
-	for set_dict: Dictionary in [ZombieClipDriver.COMMON, ZombieClipDriver.TANK, ZombieClipDriver.CRAWLER, ZombieClipDriver.LONG]:
-		assert_eq(set_dict.keys().size(), ZombieClipLogic.KEYS.size(), "zombie clip set covers all keys")
-		for k: String in ZombieClipLogic.KEYS:
+	for set_dict: Dictionary in [MutantClipDriver.COMMON, MutantClipDriver.TANK, MutantClipDriver.CRAWLER, MutantClipDriver.LONG]:
+		assert_eq(set_dict.keys().size(), MutantClipLogic.KEYS.size(), "mutant clip set covers all keys")
+		for k: String in MutantClipLogic.KEYS:
 			clips.append(set_dict[k])
 	for clip: StringName in clips:
 		var parts: PackedStringArray = String(clip).split("/")

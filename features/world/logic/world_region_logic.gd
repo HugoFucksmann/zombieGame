@@ -41,10 +41,10 @@ static func evaluate_chunk(
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = chunk_seed
-	var zombie_budget: int = 0
+	var mutant_budget: int = 0
 	var loot_budget: int = 1
 	if danger_tier > 0:
-		zombie_budget = danger_tier * 3 + rng.randi_range(0, 3)
+		mutant_budget = danger_tier * 3 + rng.randi_range(0, 3)
 		loot_budget = clampi(1 + int(floorf(float(danger_tier) * 0.5)) + rng.randi_range(0, 2), 1, 5)
 
 	return {
@@ -57,6 +57,6 @@ static func evaluate_chunk(
 		"danger_tier": danger_tier,
 		"is_safe_zone": danger_tier == 0,
 		"chunk_seed": chunk_seed,
-		"suggested_zombie_budget": zombie_budget,
+		"suggested_mutant_budget": mutant_budget,
 		"suggested_loot_budget": loot_budget,
 	}

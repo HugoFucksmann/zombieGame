@@ -197,7 +197,7 @@ func _test_full_save_service_multi_module_roundtrip() -> void:
 	var prog := ProgressionService.new()
 	var comm := CommunityService.new()
 	var player := PlayerCombatController.new()
-	var zombies := ZombieService.new()
+	var mutants := MutantService.new()
 	var base_svc := BaseService.new()
 	var world := WorldAtmosphereService.new()
 	var save_svc := SaveService.new()
@@ -207,7 +207,7 @@ func _test_full_save_service_multi_module_roundtrip() -> void:
 	root.add_child(prog)
 	root.add_child(comm)
 	root.add_child(player)
-	root.add_child(zombies)
+	root.add_child(mutants)
 	root.add_child(base_svc)
 	root.add_child(world)
 	root.add_child(save_svc)
@@ -217,7 +217,7 @@ func _test_full_save_service_multi_module_roundtrip() -> void:
 	save_svc.register_section(&"progression", Callable(prog, "export_state"), Callable(prog, "import_state"), 10)
 	save_svc.register_section(&"community", Callable(comm, "export_state"), Callable(comm, "import_state"), 20)
 	save_svc.register_section(&"player", Callable(player, "export_state"), Callable(player, "import_state"), 30)
-	save_svc.register_section(&"zombies", Callable(zombies, "export_state"), Callable(zombies, "import_state"), 40)
+	save_svc.register_section(&"mutants", Callable(mutants, "export_state"), Callable(mutants, "import_state"), 40)
 	save_svc.register_section(&"base", Callable(base_svc, "export_state"), Callable(base_svc, "import_state"), 45)
 	save_svc.register_section(&"world", Callable(world, "export_state"), Callable(world, "import_state"), 50)
 
@@ -239,10 +239,10 @@ func _test_full_save_service_multi_module_roundtrip() -> void:
 	assert_true(comm.base_stash.add_item(stash_item, tmpls), "adds item to base_stash before save")
 
 	player.global_position = Vector3(3.5, 0.1, -4.5)
-	var z_c: StringName = zombies.spawn_zombie(&"common", Vector3(0.0, 0.05, -24.0))
-	var z_t: StringName = zombies.spawn_zombie(&"tank", Vector3(5.0, 0.05, -35.0))
-	zombies.sim.apply_damage(z_c, 35.0, c1)
-	var expected_zc_hp: float = (zombies.sim.records[z_c] as ZombieRecord).hp
+	var z_c: StringName = mutants.spawn_mutant(&"common", Vector3(0.0, 0.05, -24.0))
+	var z_t: StringName = mutants.spawn_mutant(&"tank", Vector3(5.0, 0.05, -35.0))
+	mutants.sim.apply_damage(z_c, 35.0, c1)
+	var expected_zc_hp: float = (mutants.sim.records[z_c] as MutantRecord).hp
 
 	world.set_time_hours(14.5)
 	world.set_weather(WorldAtmosphereConfigData.WEATHER_HEAVY_FOG, true)
@@ -285,10 +285,10 @@ func _test_full_save_service_multi_module_roundtrip() -> void:
 	assert_eq(player.entity_id, c1, "restores PlayerCombatController entity_id")
 	assert_true(player.global_position.is_equal_approx(Vector3(3.5, 0.1, -4.5)), "restores PlayerCombatController world position")
 
-	assert_eq(zombies.sim.records.size(), 2, "restores spawned zombies in ZombieService")
-	assert_true(zombies.sim.records.has(z_c) and zombies.sim.records.has(z_t), "restores exact zombie IDs")
-	assert_near((zombies.sim.records[z_c] as ZombieRecord).hp, expected_zc_hp, 0.01, "restores damaged zombie HP")
-	assert_eq(zombies.sim.player_level, p1_restored.level, "syncs restored player level into ZombieService threat context")
+	assert_eq(mutants.sim.records.size(), 2, "restores spawned mutants in MutantService")
+	assert_true(mutants.sim.records.has(z_c) and mutants.sim.records.has(z_t), "restores exact mutant IDs")
+	assert_near((mutants.sim.records[z_c] as MutantRecord).hp, expected_zc_hp, 0.01, "restores damaged mutant HP")
+	assert_eq(mutants.sim.player_level, p1_restored.level, "syncs restored player level into MutantService threat context")
 
 	assert_near(world.logic.time_of_day_hours, 14.5, 0.01, "restores world time_of_day_hours")
 	assert_eq(world.logic.current_weather, WorldAtmosphereConfigData.WEATHER_HEAVY_FOG, "restores world weather_id")

@@ -93,11 +93,11 @@ const DEPLOYABLE_PATHS: Array[String] = [
 	"res://data/items/base_stash_chest.tres",
 ]
 
-const ZOMBIE_ARCHETYPE_PATHS: Array[String] = [
-	"res://data/zombies/common_zombie.tres",
-	"res://data/zombies/tank_zombie.tres",
-	"res://data/zombies/crawler_zombie.tres",
-	"res://data/zombies/long_zombie.tres",
+const MUTANT_ARCHETYPE_PATHS: Array[String] = [
+	"res://data/mutants/common_mutant.tres",
+	"res://data/mutants/tank_mutant.tres",
+	"res://data/mutants/crawler_mutant.tres",
+	"res://data/mutants/long_mutant.tres",
 ]
 
 const WEAPON_DISPLAY_NAMES: Dictionary = {
@@ -330,25 +330,25 @@ static func load_base_piece_map() -> Dictionary:
 	return result
 
 
-static func load_zombie_archetypes() -> Array[ZombieArchetypeData]:
-	var result: Array[ZombieArchetypeData] = []
-	for path: String in ZOMBIE_ARCHETYPE_PATHS:
-		var arch := load(path) as ZombieArchetypeData
+static func load_mutant_archetypes() -> Array[MutantArchetypeData]:
+	var result: Array[MutantArchetypeData] = []
+	for path: String in MUTANT_ARCHETYPE_PATHS:
+		var arch := load(path) as MutantArchetypeData
 		if arch != null:
 			result.append(arch)
 	return result
 
 
-static func load_zombie_archetype_map() -> Dictionary:
+static func load_mutant_archetype_map() -> Dictionary:
 	var result: Dictionary = {}
-	for arch: ZombieArchetypeData in load_zombie_archetypes():
+	for arch: MutantArchetypeData in load_mutant_archetypes():
 		result[arch.archetype_id] = arch
 	return result
 
 
-static func load_zombie_xp_by_entity_type() -> Dictionary:
+static func load_mutant_xp_by_entity_type() -> Dictionary:
 	var result: Dictionary = {}
-	for arch: ZombieArchetypeData in load_zombie_archetypes():
+	for arch: MutantArchetypeData in load_mutant_archetypes():
 		if arch.entity_type != &"":
 			result[arch.entity_type] = maxi(0, arch.xp_reward)
 	return result

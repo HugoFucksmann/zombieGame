@@ -2,7 +2,7 @@ class_name PlayerRangedShot
 extends RefCounted
 
 ## Resolución de un disparo a distancia del jugador: hitscan compartido vía `CombatBallisticsUtils`
-## (con tracer y detección de zombis MID) o proyectil físico para ballesta.
+## (con tracer y detección de mutados MID) o proyectil físico para ballesta.
 
 
 static func fire(

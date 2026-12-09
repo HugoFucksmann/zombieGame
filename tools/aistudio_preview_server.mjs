@@ -44,7 +44,7 @@ function renderHtml() {
   const weapons = countFiles('data/weapons', '.tres');
   const mods = countFiles('data/mods', '.tres');
   const equipment = countFiles('data/equipment', '.tres');
-  const zombies = countFiles('data/zombies', '.tres');
+  const mutants = countFiles('data/mutants', '.tres');
   const glbModels = countFiles('assets/models_v3', '.glb');
   const gdScripts = countFiles('core', '.gd') + countFiles('features', '.gd') + countFiles('scenes', '.gd');
   const unitTests = countFiles('tests/unit', '.gd');
@@ -54,7 +54,7 @@ function renderHtml() {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>zombieGame · Godot 4.7 Workspace</title>
+  <title>mutantGame · Godot 4.7 Workspace</title>
   <style>
     :root { color-scheme: dark; }
     body {
@@ -103,7 +103,7 @@ function renderHtml() {
 <body>
   <main class="wrap">
     <section class="card">
-      <h1>zombieGame (Godot 4.7 · Jolt Physics)</h1>
+      <h1>mutantGame (Godot 4.7 · Jolt Physics)</h1>
       <p class="sub">Servidor ligero de vista previa en AI Studio. El juego nativo se ejecuta en Godot 4.7+ (<code>res://scenes/game_sandbox.tscn</code>).</p>
     </section>
 
@@ -115,7 +115,7 @@ function renderHtml() {
         <div class="stat"><strong>${unitTests}</strong><span>Suites unitarias</span></div>
         <div class="stat"><strong>${glbModels}</strong><span>Modelos .glb</span></div>
         <div class="stat"><strong>${sections} / ${weapons}</strong><span>Secciones árbol / Armas</span></div>
-        <div class="stat"><strong>${mods} / ${equipment} / ${zombies}</strong><span>Mods / Equipo / Zombis</span></div>
+        <div class="stat"><strong>${mods} / ${equipment} / ${mutants}</strong><span>Mods / Equipo / Mutados</span></div>
       </div>
     </section>
 

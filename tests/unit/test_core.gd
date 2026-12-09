@@ -17,17 +17,17 @@ func run() -> void:
 
 func _test_id_generator_and_persistence() -> void:
 	var gen := IdGenerator.new()
-	var id1: StringName = gen.next_id(&"zombie")
-	var id2: StringName = gen.next_id(&"zombie")
-	assert_eq(id1, &"zombie_000001", "first sequential zombie id")
-	assert_eq(id2, &"zombie_000002", "second sequential zombie id")
+	var id1: StringName = gen.next_id(&"mutant")
+	var id2: StringName = gen.next_id(&"mutant")
+	assert_eq(id1, &"mutant_000001", "first sequential mutant id")
+	assert_eq(id2, &"mutant_000002", "second sequential mutant id")
 	assert_true(IdGenerator.is_valid_id(id1), "valid id format")
-	assert_eq(IdGenerator.get_prefix(id1), &"zombie", "extracts prefix")
+	assert_eq(IdGenerator.get_prefix(id1), &"mutant", "extracts prefix")
 
 	var snapshot: Dictionary = gen.export_counters()
 	var restored := IdGenerator.new()
 	restored.import_counters(snapshot)
-	assert_eq(restored.next_id(&"zombie"), &"zombie_000003", "continues without collision after restore")
+	assert_eq(restored.next_id(&"mutant"), &"mutant_000003", "continues without collision after restore")
 
 
 func _test_sim_lod_and_hysteresis() -> void:

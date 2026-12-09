@@ -10,7 +10,7 @@ Ciclos de día/noche, clima dinámico de niebla nativa por altura, capa suave ra
 - `logic/`:
   - `WorldCycleLogic`: simulación pura en `RefCounted` de hora, fase del día, transiciones de niebla, factor de visibilidad y serialización.
   - `WorldChunkGridLogic`: conversión 3D <-> chunk `Vector2i`, semilla determinista por chunk, ancla con histéresis espacial y colas acotadas de carga, LOD y descarga.
-  - `WorldRegionLogic`: clasificación determinista de zona/bioma (`camp_perimeter`, `suburb`, `industrial`, `wilderness`), nivel de peligro y presupuestos de zombis/botín.
+  - `WorldRegionLogic`: clasificación determinista de zona/bioma (`camp_perimeter`, `suburb`, `industrial`, `wilderness`), nivel de peligro y presupuestos de mutados/botín.
   - `WorldChunkStateLogic`: persistencia dispersa solo por deltas por chunk visitado/modificado (botín recogido, spawners limpiados con enfriamiento, obstáculos destruidos y encuentros de supervivientes resueltos).
   - `WorldChunkLayoutLogic`: generador puro y determinista de obstáculos, puntos de botín y encuentros de supervivientes por chunk según zona/peligro, respetando el radio seguro del campamento, la exclusión opcional de spawn inicial y exponiendo `sample_ground_y` como punto único para relieve futuro.
   - `WorldLootSearchLogic`: máquina de estados pura de apertura por retención (cancelación al soltar/salir de rango y reapertura instantánea del contenedor si quedan ítems sobrantes).

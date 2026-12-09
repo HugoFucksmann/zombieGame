@@ -122,7 +122,7 @@ static func evaluate_aim_hit(
 		reason = surface_reason
 	if can_build and BasePlacementRulesLogic.would_overlap_actor(cell, level, piece, actor_positions, grid.base_center, grid.config, 0.45, eff_rot):
 		can_build = false
-		reason = "Bloqueado por un personaje o zombi"
+		reason = "Bloqueado por un personaje o mutado"
 	if can_build and piece != null and piece.scrap_cost > 0 and available_scrap < piece.scrap_cost:
 		can_build = false
 		reason = "Chatarra insuficiente (%d/%d)" % [available_scrap, piece.scrap_cost]

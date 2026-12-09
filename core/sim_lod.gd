@@ -1,7 +1,7 @@
 class_name SimLod
 extends RefCounted
 
-## Niveles de detalle de simulación para entidades del mundo abierto (zombis, hordas, comunidades).
+## Niveles de detalle de simulación para entidades del mundo abierto (mutados, hordas, comunidades).
 ## NEAR: Nodo completo en escena con física, colisión y actualización por frame.
 ## MID:  Datos en memoria + render agrupado ligero, IA a baja frecuencia, sin física.
 ## FAR:  Solo datos en memoria con ticks espaciados; sin render ni nodos.

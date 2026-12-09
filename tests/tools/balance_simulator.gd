@@ -9,7 +9,7 @@ extends SceneTree
 ##   godot --headless --script res://tests/tools/balance_simulator.gd
 
 const ROLL_SAMPLES: int = 25000
-const HEADSHOT_BASE_MULT: float = ZombieDamageLogic.HEADSHOT_DAMAGE_MULT
+const HEADSHOT_BASE_MULT: float = MutantDamageLogic.HEADSHOT_DAMAGE_MULT
 const COMPANION_RANGED_SCALE: float = 0.85  # igual a CompanionCombatExecutor.COMPANION_RANGED_DAMAGE_SCALE
 const COMPANION_MIN_RANGED_CD: float = 0.18
 
@@ -20,17 +20,17 @@ func _init() -> void:
 
 func _run() -> void:
 	var config: ProgressionConfigData = GameDataCatalog.load_progression_config()
-	var horde_cfg := load("res://data/zombies/horde_config.tres") as ZombieHordeConfigData
+	var horde_cfg := load("res://data/mutants/horde_config.tres") as MutantHordeConfigData
 	if horde_cfg == null:
-		horde_cfg = ZombieHordeConfigData.new()
+		horde_cfg = MutantHordeConfigData.new()
 	var skill_tree: SkillTreeData = GameDataCatalog.load_skill_tree()
 	var melee_map: Dictionary = GameDataCatalog.load_melee_weapon_map()
 	var ranged_map: Dictionary = GameDataCatalog.load_ranged_weapon_map()
-	var arch_map: Dictionary = GameDataCatalog.load_zombie_archetype_map()
-	var common := arch_map.get(&"common", ZombieArchetypeData.new()) as ZombieArchetypeData
-	var crawler := arch_map.get(&"crawler", common) as ZombieArchetypeData
-	var long_z := arch_map.get(&"long", common) as ZombieArchetypeData
-	var tank := arch_map.get(&"tank", common) as ZombieArchetypeData
+	var arch_map: Dictionary = GameDataCatalog.load_mutant_archetype_map()
+	var common := arch_map.get(&"common", MutantArchetypeData.new()) as MutantArchetypeData
+	var crawler := arch_map.get(&"crawler", common) as MutantArchetypeData
+	var long_z := arch_map.get(&"long", common) as MutantArchetypeData
+	var tank := arch_map.get(&"tank", common) as MutantArchetypeData
 
 	print("========================================================================================")
 	print(" SIMULADOR DE BALANCE - FASE 1 (Max Lv %d | Tirada %s [%d..%d])" % [
@@ -305,12 +305,12 @@ func _make_arm_node_path(cls_key: String, mid_idx: int, arm: String) -> Array[St
 # ==============================================================================
 func _sim_archetypes_matrix(
 	config: ProgressionConfigData,
-	horde_cfg: ZombieHordeConfigData,
+	horde_cfg: MutantHordeConfigData,
 	skill_tree: SkillTreeData,
-	common: ZombieArchetypeData,
-	crawler: ZombieArchetypeData,
-	long_z: ZombieArchetypeData,
-	tank: ZombieArchetypeData
+	common: MutantArchetypeData,
+	crawler: MutantArchetypeData,
+	long_z: MutantArchetypeData,
+	tank: MutantArchetypeData
 ) -> void:
 	print("\n[3] IMPACTO TIRADA (%d..%d) VS PROGRESION COMPLETA (.tres Lv%d, %d pts stats + %d pts arbol)" % [
 		config.stat_roll_min,
@@ -383,7 +383,7 @@ func _sim_archetypes_matrix(
 		},
 	]
 
-	var endgame_scaling: Dictionary = ZombieThreatLogic.compute_scaling(20, config.max_level, config.max_level, false, horde_cfg)
+	var endgame_scaling: Dictionary = MutantThreatLogic.compute_scaling(20, config.max_level, config.max_level, false, horde_cfg)
 	var dmg_mult: float = float(endgame_scaling["dmg_mult"])
 	var c_dmg_end: float = common.attack_damage * dmg_mult
 	var cr_dmg_end: float = crawler.attack_damage * dmg_mult
@@ -431,28 +431,28 @@ func _sim_archetypes_matrix(
 # ==============================================================================
 func _sim_all_weapons_calibration(
 	config: ProgressionConfigData,
-	horde_cfg: ZombieHordeConfigData,
+	horde_cfg: MutantHordeConfigData,
 	skill_tree: SkillTreeData,
 	melee_map: Dictionary,
 	ranged_map: Dictionary,
-	common: ZombieArchetypeData,
-	crawler: ZombieArchetypeData,
-	long_z: ZombieArchetypeData,
-	tank: ZombieArchetypeData
+	common: MutantArchetypeData,
+	crawler: MutantArchetypeData,
+	long_z: MutantArchetypeData,
+	tank: MutantArchetypeData
 ) -> void:
 	print("\n[4] TABLA COMPLETA DE ARMAS (.tres Lv1 Base vs Lv%d Especializado Ramas A/B)" % config.max_level)
 	if skill_tree == null:
 		print("  [ERROR] No se pudo cargar shared_skill_tree.tres")
 		return
 
-	var end_s: Dictionary = ZombieThreatLogic.compute_scaling(20, config.max_level, config.max_level, false, horde_cfg)
+	var end_s: Dictionary = MutantThreatLogic.compute_scaling(20, config.max_level, config.max_level, false, horde_cfg)
 	var hp_mult: float = float(end_s["hp_mult"])
 	var end_c_hp: float = common.max_hp * hp_mult
 	var end_cr_hp: float = crawler.max_hp * hp_mult
 	var end_l_hp: float = long_z.max_hp * hp_mult
 	var end_t_hp: float = tank.max_hp * hp_mult
 
-	print("  Zombis HP Lv1->Dia20/Lv%d | Comun: %.0f->%.0f | Rastrero: %.0f->%.0f | Largo: %.0f->%.0f | Tanque: %.0f->%.0f" % [
+	print("  Mutados HP Lv1->Dia20/Lv%d | Comun: %.0f->%.0f | Rastrero: %.0f->%.0f | Largo: %.0f->%.0f | Tanque: %.0f->%.0f" % [
 		config.max_level,
 		common.max_hp, end_c_hp,
 		crawler.max_hp, end_cr_hp,
@@ -648,11 +648,11 @@ func _sustained_dps(shot_dmg: float, fire_rate: float, mag_size: int, reload_tim
 # ==============================================================================
 func _sim_xp_and_threat_curve(
 	config: ProgressionConfigData,
-	horde_cfg: ZombieHordeConfigData,
-	common: ZombieArchetypeData,
-	crawler: ZombieArchetypeData,
-	long_z: ZombieArchetypeData,
-	tank: ZombieArchetypeData
+	horde_cfg: MutantHordeConfigData,
+	common: MutantArchetypeData,
+	crawler: MutantArchetypeData,
+	long_z: MutantArchetypeData,
+	tank: MutantArchetypeData
 ) -> void:
 	print("\n[5] CURVA DE XP (%d + %d*d + %d*d^2) Y ESCALAMIENTO HIBRIDO (Lv1..Lv%d)" % [
 		config.xp_base, config.xp_step_per_level, config.xp_quad_per_level, config.max_level
@@ -676,9 +676,9 @@ func _sim_xp_and_threat_curve(
 	var max_span: float = maxf(1.0, float(config.max_level - 2))
 	for lvl: int in range(1, config.max_level):
 		var req: int = config.get_xp_for_level(lvl)
-		var th: float = ZombieThreatLogic.compute_hybrid_threat(lvl, lvl, config.max_level, horde_cfg)
+		var th: float = MutantThreatLogic.compute_hybrid_threat(lvl, lvl, config.max_level, horde_cfg)
 		var danger_tier: int = clampi(1 + int(lvl / 7), 1, 5)
-		var ratios: Dictionary = ZombieThreatLogic.resolve_archetype_ratios(danger_tier, th, horde_cfg, true, true, true)
+		var ratios: Dictionary = MutantThreatLogic.resolve_archetype_ratios(danger_tier, th, horde_cfg, true, true, true)
 		var eff_xp_kill: float = (
 			float(common.xp_reward) * float(ratios["common"])
 			+ float(crawler.xp_reward) * float(ratios["crawler"])
@@ -702,13 +702,13 @@ func _sim_xp_and_threat_curve(
 		{"label": "Dia 22 Lv %d (Dia)  " % config.max_level, "day": 22, "lvl": config.max_level, "night": false, "tier": 4},
 		{"label": "Dia 25 Lv %d (Noche)" % config.max_level, "day": 25, "lvl": config.max_level, "night": true, "tier": 5},
 	]
-	print("\n  Proyeccion de amenaza por etapa (ZombieThreatLogic + HordeConfig):")
+	print("\n  Proyeccion de amenaza por etapa (MutantThreatLogic + HordeConfig):")
 	for st: Dictionary in stages:
-		var s: Dictionary = ZombieThreatLogic.compute_scaling(
+		var s: Dictionary = MutantThreatLogic.compute_scaling(
 			int(st["day"]), int(st["lvl"]), config.max_level, bool(st["night"]), horde_cfg
 		)
 		var th_val: float = float(s["threat"])
-		var ratios: Dictionary = ZombieThreatLogic.resolve_archetype_ratios(int(st["tier"]), th_val, horde_cfg, true, true, true)
+		var ratios: Dictionary = MutantThreatLogic.resolve_archetype_ratios(int(st["tier"]), th_val, horde_cfg, true, true, true)
 		var hp_m: float = float(s["hp_mult"])
 		var dmg_m: float = float(s["dmg_mult"])
 		var spd_m: float = float(s["spd_mult"])

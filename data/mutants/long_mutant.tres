@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="MutantArchetypeData" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://data/resources/mutant_archetype_data.gd" id="1_za"]
+[ext_resource type="Script" path="res://data/resources/mutant_variant_data.gd" id="2_zv"]
+[ext_resource type="Resource" path="res://data/mutants/variants/variant_mutant_long.tres" id="3_v_long"]
+[ext_resource type="Resource" path="res://data/mutants/variants/variant_mutant_long_nude.tres" id="4_v_lnude"]
+[ext_resource type="Resource" path="res://data/mutants/variants/variant_mutant_long_boil.tres" id="5_v_lboil"]
+[ext_resource type="Resource" path="res://data/mutants/variants/variant_mutant_derm_long.tres" id="6_v_dlong"]
+[ext_resource type="Resource" path="res://data/mutants/variants/variant_mutant_derm_grinner.tres" id="7_v_grinner"]
+
+[resource]
+script = ExtResource("1_za")
+archetype_id = &"long"
+display_name = "Mutado Largo"
+entity_type = &"mutant_long"
+max_hp = 135.0
+walk_speed = 1.55
+chase_speed = 4.15
+crawl_speed_mult = 0.36
+attack_damage = 19.0
+attack_range = 2.15
+attack_cooldown = 1.40
+sight_range = 18.0
+proximity_sense_range = 4.5
+hearing_sensitivity = 1.0
+knockdown_duration = 1.85
+getup_duration = 0.95
+knockdown_resistance = 0.15
+dismember_resistance = 0.10
+instant_kill_resistance = 0.15
+can_flank = true
+can_sidestep = false
+can_vault = true
+max_hop_height = 1.30
+max_climb_height = 2.25
+pressure_weight = 1.25
+immune_to_fall_knockdown = false
+body_radius = 0.38
+body_height = 2.08
+xp_reward = 50
+base_color = Color(0.40, 0.44, 0.48, 1.0)
+clip_profile = &"long"
+visual_scale = 1.15
+variants = Array[ExtResource("2_zv")]([
+ExtResource("3_v_long"),
+ExtResource("4_v_lnude"),
+ExtResource("5_v_lboil"),
+ExtResource("6_v_dlong"),
+ExtResource("7_v_grinner")
+])

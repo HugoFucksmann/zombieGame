@@ -53,7 +53,7 @@ var _camera_rig: CombatCameraRig
 var _visual_rig: PlayerVisualRig
 
 var is_crouching: bool = false
-## Expuesto para consumidores externos (p. ej. selección de objetivos de zombis).
+## Expuesto para consumidores externos (p. ej. selección de objetivos de mutados).
 var is_dead: bool:
 	get:
 		return health_component != null and health_component.logic.is_dead

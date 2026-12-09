@@ -730,7 +730,7 @@ func _collect_actor_positions() -> Array[Vector3]:
 		if _player_node != null:
 			out.append(_player_node.global_position)
 		return out
-	for grp: StringName in [EntityTags.GROUP_PLAYER, EntityTags.GROUP_COMPANION, EntityTags.GROUP_ZOMBIE]:
+	for grp: StringName in [EntityTags.GROUP_PLAYER, EntityTags.GROUP_COMPANION, EntityTags.GROUP_MUTANT]:
 		for node: Node in tree.get_nodes_in_group(grp):
 			var n3 := node as Node3D
 			if n3 == null or not n3.visible or EntityTags.is_actor_dead(n3):

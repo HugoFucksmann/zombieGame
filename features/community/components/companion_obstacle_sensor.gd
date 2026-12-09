@@ -57,7 +57,7 @@ static func gather_threat_candidates(
 	if tree == null:
 		return candidates
 
-	# Cuántos otros compañeros ya fijaron a cada zombi
+	# Cuántos otros compañeros ya fijaron a cada mutado
 	var claims: Dictionary = {}
 	for c: Node in tree.get_nodes_in_group(EntityTags.GROUP_COMPANION):
 		if c == self_node or not c.has_meta(EntityTags.META_THREAT_ID):
@@ -67,15 +67,15 @@ static func gather_threat_candidates(
 
 	var max_sq: float = max_scan_range * max_scan_range
 	var raw: Array[Dictionary] = []
-	var zombies: Array[Node] = tree.get_nodes_in_group(EntityTags.GROUP_ZOMBIE)
-	for n: Node in zombies:
+	var mutants: Array[Node] = tree.get_nodes_in_group(EntityTags.GROUP_MUTANT)
+	for n: Node in mutants:
 		var z := n as Node3D
 		if z == null or not z.visible or not z.has_meta(EntityTags.META_ENTITY_ID):
 			continue
 		var d_sq: float = SimLod.flat_distance_sq(self_pos, z.global_position)
 		if d_sq > max_sq:
 			continue
-		# Un zombi que no notó a nadie no es amenaza: dispararle haría ruido y despertaría a la horda
+		# Un mutado que no notó a nadie no es amenaza: dispararle haría ruido y despertaría a la horda
 		if not bool(z.get_meta(EntityTags.META_ALERTED, false)) and d_sq > unalerted_radius * unalerted_radius:
 			continue
 		raw.append({"node": z, "d_sq": d_sq})

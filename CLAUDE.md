@@ -1,13 +1,13 @@
 # CLAUDE.md
 
-Guía de arquitectura y trabajo para **zombieGame** (Godot 4.7+, PC, Jolt Physics).
+Guía de arquitectura y trabajo para **mutantGame** (Godot 4.7+, PC, Jolt Physics).
 
 ## Principios de arquitectura
 
 1. **Módulos desacoplados**: Cada sistema vive completo en `res://features/<modulo>/`.
 2. **Regla de dependencias**: Un módulo solo puede importar/usar `res://core/` y `res://data/`. **Nunca** referenciar scripts o nodos de otro módulo directamente.
 3. **Comunicación por eventos**: Toda interacción entre módulos pasa por `EventBus` (`res://core/event_bus.gd`).
-4. **Referencias por ID**: Personajes, zombis, comunidades, facciones y bases se identifican por `StringName` / `String` ID (`IdGenerator`), nunca guardando referencias directas a nodos entre sistemas.
+4. **Referencias por ID**: Personajes, mutados, comunidades, facciones y bases se identifican por `StringName` / `String` ID (`IdGenerator`), nunca guardando referencias directas a nodos entre sistemas.
 5. **Tres capas separadas por módulo**:
    - `data/` (`Resource` personalizados editables en el Inspector).
    - `logic/` (clases puras `RefCounted`, sin dependencias de escena/UI, probables en headless).

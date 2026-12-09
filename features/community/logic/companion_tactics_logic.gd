@@ -38,7 +38,7 @@ static func select_best_threat(
 
 		if bool(cand.get("is_attacking", false)):
 			score += config.attacker_bonus_score
-		# Reparte objetivos: no todos sobre el mismo zombi (salvo que sea el propio fijado)
+		# Reparte objetivos: no todos sobre el mismo mutado (salvo que sea el propio fijado)
 		if cand_id != current_target_id:
 			score -= float(int(cand.get("claimed_by", 0))) * config.shared_target_penalty
 

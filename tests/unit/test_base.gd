@@ -11,7 +11,7 @@ func run() -> void:
 	_test_base_data_catalog_and_placement_rules()
 	_test_base_grid_crud_damage_repair_demolish_and_save()
 	_test_base_service_build_door_repair_demolish_and_save()
-	_test_spikes_trap_slow_and_zombie_barrier_attack()
+	_test_spikes_trap_slow_and_mutant_barrier_attack()
 	_test_base_friendly_fire_and_trap_damage_to_survivors()
 	_test_build_controller_aim_combat_suppression_and_hud()
 	_test_phase3_interact_targeting_and_blueprint_wiring()
@@ -204,12 +204,12 @@ func _test_base_data_catalog_and_placement_rules() -> void:
 
 	assert_true(half_wall.is_edge_piece() and half_wall.is_half_wall, "base_half_wall is an EDGE piece")
 	assert_near(half_wall.height_m, 0.95, 0.001, "base_half_wall height is calibrated to 0.95m below melee/shot rays")
-	assert_true(half_wall.allows_vision_and_shot and not half_wall.blocks_zombies, "base_half_wall allows vision/shot and rollover")
+	assert_true(half_wall.allows_vision_and_shot and not half_wall.blocks_mutants, "base_half_wall allows vision/shot and rollover")
 
-	assert_true(wall.is_edge_piece() and wall.blocks_movement and wall.blocks_zombies and not wall.allows_vision_and_shot, "base_wall is solid opaque EDGE barrier")
-	assert_true(door.is_edge_piece() and door.is_door and door.blocks_movement and door.blocks_zombies, "base_door starts solid EDGE with door flag")
-	assert_true(fence.is_edge_piece() and fence.is_fence and fence.blocks_movement and fence.blocks_zombies and fence.allows_vision_and_shot, "base_fence is blocking EDGE that allows vision and shots")
-	assert_true(not spikes.is_edge_piece() and spikes.is_trap and not spikes.blocks_movement and not spikes.blocks_zombies, "base_spikes is non-blocking CELL trap")
+	assert_true(wall.is_edge_piece() and wall.blocks_movement and wall.blocks_mutants and not wall.allows_vision_and_shot, "base_wall is solid opaque EDGE barrier")
+	assert_true(door.is_edge_piece() and door.is_door and door.blocks_movement and door.blocks_mutants, "base_door starts solid EDGE with door flag")
+	assert_true(fence.is_edge_piece() and fence.is_fence and fence.blocks_movement and fence.blocks_mutants and fence.allows_vision_and_shot, "base_fence is blocking EDGE that allows vision and shots")
+	assert_true(not spikes.is_edge_piece() and spikes.is_trap and not spikes.blocks_movement and not spikes.blocks_mutants, "base_spikes is non-blocking CELL trap")
 	assert_true(spikes.trap_damage > 0.0 and spikes.trap_wear_per_hit > 0.0 and spikes.trap_slow_factor < 1.0, "base_spikes configures damage, slow and wear")
 
 	assert_eq(BasePlacementRulesLogic.normalize_rot_steps(-1), 3, "normalize_rot_steps wraps negatives")
@@ -487,7 +487,7 @@ func _test_base_service_build_door_repair_demolish_and_save() -> void:
 	var leaf_body: StaticBody3D = door_node.get_node("DoorHinge/DoorLeafBody") as StaticBody3D
 	var leaf_col: CollisionShape3D = leaf_body.get_child(0) as CollisionShape3D
 	assert_false(leaf_col.disabled, "closed door enables leaf collision")
-	assert_true(leaf_body.is_in_group(EntityTags.GROUP_BASE_STRUCTURE), "closed door blocks zombies via GROUP_BASE_STRUCTURE")
+	assert_true(leaf_body.is_in_group(EntityTags.GROUP_BASE_STRUCTURE), "closed door blocks mutants via GROUP_BASE_STRUCTURE")
 
 	assert_true(base_svc.toggle_door(door_id), "BaseService toggles door open")
 	assert_true(leaf_col.disabled, "open door disables leaf collision")
@@ -542,22 +542,22 @@ func _test_base_service_build_door_repair_demolish_and_save() -> void:
 	assert_eq(EventBus.get_signal_connection_list(&"world_state_reset").size(), base_rst_conns, "zero leaked world_state_reset connections")
 
 
-func _test_spikes_trap_slow_and_zombie_barrier_attack() -> void:
+func _test_spikes_trap_slow_and_mutant_barrier_attack() -> void:
 	var base_slow_conns: int = EventBus.get_signal_connection_list(&"entity_slow_requested").size()
 	var base_dmg_conns: int = EventBus.get_signal_connection_list(&"damage_requested").size()
 
 	var root := Node3D.new()
-	root.name = "TestBaseTrapZombieRoot"
+	root.name = "TestBaseTrapMutantRoot"
 	root.process_mode = Node.PROCESS_MODE_DISABLED
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	if tree != null and tree.root != null:
 		tree.root.add_child(root)
 
 	var player := PlayerCombatController.new()
-	var zombies := ZombieService.new()
+	var mutants := MutantService.new()
 	var base_svc := BaseService.new()
 	root.add_child(player)
-	root.add_child(zombies)
+	root.add_child(mutants)
 	root.add_child(base_svc)
 	player.global_position = Vector3(0.0, 0.0, -10.0)
 
@@ -565,23 +565,23 @@ func _test_spikes_trap_slow_and_zombie_barrier_attack() -> void:
 	assert_true(bool(spike_res["ok"]), "places base_spikes trap")
 	var spike_id: StringName = (spike_res["record"] as Dictionary)["id"] as StringName
 
-	var z_id: StringName = zombies.spawn_zombie(&"common", Vector3(0.0, 0.0, 0.0))
-	var zrec: ZombieRecord = zombies.sim.records[z_id] as ZombieRecord
+	var z_id: StringName = mutants.spawn_mutant(&"common", Vector3(0.0, 0.0, 0.0))
+	var zrec: MutantRecord = mutants.sim.records[z_id] as MutantRecord
 	zrec.lod_tier = SimLod.Tier.NEAR
-	zrec.ai_state = ZombieStateMachine.AiState.CHASE
+	zrec.ai_state = MutantStateMachine.AiState.CHASE
 	zrec.target_id = player.entity_id
 	zrec.target_pos = Vector3(0.0, 0.0, -10.0)
 	zrec.alert_timer = 7.0
-	zombies._near_pool.sync_with_sim(0.016, zombies.sim, zombies._all_variants)
+	mutants._near_pool.sync_with_sim(0.016, mutants.sim, mutants._all_variants)
 
 	var z_hp_before: float = zrec.hp
 	var spike_hp_before: float = float(base_svc.grid.get_structure(spike_id)["hp"])
 	base_svc.step_traps(0.05)
 
-	assert_near(zrec.hp, z_hp_before - 14.0, 0.05, "spikes deal trap_damage to zombie on contact")
-	assert_eq(zrec.target_id, player.entity_id, "spikes damage does not overwrite zombie target_id")
-	assert_near(zrec.slow_factor, 0.48, 0.01, "spikes emit entity_slow_requested applied by ZombieService")
-	assert_true(zrec.slow_timer > 0.5, "zombie receives slow duration from spikes")
+	assert_near(zrec.hp, z_hp_before - 14.0, 0.05, "spikes deal trap_damage to mutant on contact")
+	assert_eq(zrec.target_id, player.entity_id, "spikes damage does not overwrite mutant target_id")
+	assert_near(zrec.slow_factor, 0.48, 0.01, "spikes emit entity_slow_requested applied by MutantService")
+	assert_true(zrec.slow_timer > 0.5, "mutant receives slow duration from spikes")
 	assert_near(float(base_svc.grid.get_structure(spike_id)["hp"]), spike_hp_before - 4.0, 0.05, "spikes lose durability on hit")
 
 	base_svc.step_traps(0.10)
@@ -589,14 +589,14 @@ func _test_spikes_trap_slow_and_zombie_barrier_attack() -> void:
 	base_svc.step_traps(0.60)
 	assert_near(zrec.hp, z_hp_before - 28.0, 0.05, "spikes tick again once cooldown expires")
 
-	var arch: ZombieArchetypeData = zombies.sim.get_archetype(zrec.archetype_id)
-	ZombieAiLogic.step_zombie(
+	var arch: MutantArchetypeData = mutants.sim.get_archetype(zrec.archetype_id)
+	MutantAiLogic.step_mutant(
 		zrec, arch, 0.016,
 		[{"id": player.entity_id, "pos": Vector3(0.0, 0.0, -10.0), "visibility_mult": 1.0, "flashlight_on": false}],
-		false, Callable(), zombies.sim.records, zombies.sim.spatial_grid,
-		zombies.sim.aim_focuses, zombies.sim.config, zombies.sim._rng, true, Vector3.ZERO, 0.0, Callable()
+		false, Callable(), mutants.sim.records, mutants.sim.spatial_grid,
+		mutants.sim.aim_focuses, mutants.sim.config, mutants.sim._rng, true, Vector3.ZERO, 0.0, Callable()
 	)
-	assert_true(zrec.desired_velocity.length() <= arch.chase_speed * 0.52, "slow_factor reduces zombie chase velocity")
+	assert_true(zrec.desired_velocity.length() <= arch.chase_speed * 0.52, "slow_factor reduces mutant chase velocity")
 
 	var wall_res: Dictionary = base_svc.build_structure(&"base_wall", Vector2i(0, -2), 0, 0, &"", [], true)
 	var wall_id: StringName = (wall_res["record"] as Dictionary)["id"] as StringName
@@ -604,7 +604,7 @@ func _test_spikes_trap_slow_and_zombie_barrier_attack() -> void:
 	zrec.position = wall_pos + Vector3(0.0, 0.0, 0.9)
 	zrec.target_pos = Vector3(0.0, 0.0, -9.0)
 	zrec.attack_cooldown_timer = 0.0
-	zrec.barrier_role = ZombieRecord.BarrierRole.ATTACKER
+	zrec.barrier_role = MutantRecord.BarrierRole.ATTACKER
 	zrec.barrier_queue_structure_id = wall_id
 	zrec.barrier_queue_face_pos = wall_pos + Vector3(0.0, 0.0, 0.9)
 	zrec.last_sensor = {
@@ -617,36 +617,36 @@ func _test_spikes_trap_slow_and_zombie_barrier_attack() -> void:
 		"hit_pos": wall_pos + Vector3(0.0, 0.5, 0.18),
 	}
 
-	var barrier_ev: Dictionary = ZombieAiLogic.step_zombie(
+	var barrier_ev: Dictionary = MutantAiLogic.step_mutant(
 		zrec, arch, 0.016,
 		[{"id": player.entity_id, "pos": Vector3(0.0, 0.0, -9.0), "visibility_mult": 1.0, "flashlight_on": false}],
-		false, Callable(), zombies.sim.records, zombies.sim.spatial_grid,
-		zombies.sim.aim_focuses, zombies.sim.config, zombies.sim._rng, true, Vector3.ZERO, 0.0, Callable(), {}, zombies.sim.nav_graph
+		false, Callable(), mutants.sim.records, mutants.sim.spatial_grid,
+		mutants.sim.aim_focuses, mutants.sim.config, mutants.sim._rng, true, Vector3.ZERO, 0.0, Callable(), {}, mutants.sim.nav_graph
 	)
-	assert_eq(zrec.ai_state, ZombieStateMachine.AiState.ATTACK, "blocked zombie enters ATTACK against blocking structure")
-	assert_eq(zrec.barrier_target_id, wall_id, "zombie targets blocking structure ID without losing target")
+	assert_eq(zrec.ai_state, MutantStateMachine.AiState.ATTACK, "blocked mutant enters ATTACK against blocking structure")
+	assert_eq(zrec.barrier_target_id, wall_id, "mutant targets blocking structure ID without losing target")
 	assert_true(barrier_ev.is_empty(), "attack windup starts before delivering hit")
 
 	var wall_hp_before: float = float(base_svc.grid.get_structure(wall_id)["hp"])
-	var hit_ev: Dictionary = ZombieAiLogic.step_zombie(
+	var hit_ev: Dictionary = MutantAiLogic.step_mutant(
 		zrec, arch, 0.85,
 		[{"id": player.entity_id, "pos": Vector3(0.0, 0.0, -9.0), "visibility_mult": 1.0, "flashlight_on": false}],
-		false, Callable(), zombies.sim.records, zombies.sim.spatial_grid,
-		zombies.sim.aim_focuses, zombies.sim.config, zombies.sim._rng, true, Vector3.ZERO, 0.0, Callable(), {}, zombies.sim.nav_graph
+		false, Callable(), mutants.sim.records, mutants.sim.spatial_grid,
+		mutants.sim.aim_focuses, mutants.sim.config, mutants.sim._rng, true, Vector3.ZERO, 0.0, Callable(), {}, mutants.sim.nav_graph
 	)
-	assert_eq(hit_ev.get("event", &""), ZombieAiLogic.EVENT_ATTACK, "zombie completes attack swing against wall")
+	assert_eq(hit_ev.get("event", &""), MutantAiLogic.EVENT_ATTACK, "mutant completes attack swing against wall")
 	assert_eq(hit_ev.get("target_id", &""), wall_id, "attack event targets wall structure ID")
 	EventBus.damage_requested.emit(
-		hit_ev["target_id"], float(hit_ev["damage"]), hit_ev["zombie_id"], hit_ev["position"], true, &""
+		hit_ev["target_id"], float(hit_ev["damage"]), hit_ev["mutant_id"], hit_ev["position"], true, &""
 	)
-	assert_true(float(base_svc.grid.get_structure(wall_id)["hp"]) < wall_hp_before, "zombie barrier attack damages blocking wall via EventBus")
+	assert_true(float(base_svc.grid.get_structure(wall_id)["hp"]) < wall_hp_before, "mutant barrier attack damages blocking wall via EventBus")
 
 	if root.get_parent() != null:
 		root.get_parent().remove_child(root)
 	root.free()
 
 	assert_eq(EventBus.get_signal_connection_list(&"entity_slow_requested").size(), base_slow_conns, "zero leaked entity_slow_requested connections")
-	assert_eq(EventBus.get_signal_connection_list(&"damage_requested").size(), base_dmg_conns, "zero leaked damage_requested connections after trap+zombie test")
+	assert_eq(EventBus.get_signal_connection_list(&"damage_requested").size(), base_dmg_conns, "zero leaked damage_requested connections after trap+mutant test")
 
 
 func _test_base_friendly_fire_and_trap_damage_to_survivors() -> void:
@@ -683,8 +683,8 @@ func _test_base_friendly_fire_and_trap_damage_to_survivors() -> void:
 	EventBus.damage_requested.emit(wall_id, 75.0, comp.char_id, Vector3.ZERO, true, &"crowbar")
 	assert_near(float(base_svc.grid.get_structure(wall_id)["hp"]), wall_hp_before, 0.01, "friendly fire from player and companion deals zero damage to base structure")
 
-	EventBus.damage_requested.emit(wall_id, 40.0, &"zombie_99", Vector3.ZERO, true, &"")
-	assert_near(float(base_svc.grid.get_structure(wall_id)["hp"]), wall_hp_before - 40.0, 0.01, "non-allied zombie damage still damages base structure")
+	EventBus.damage_requested.emit(wall_id, 40.0, &"mutant_99", Vector3.ZERO, true, &"")
+	assert_near(float(base_svc.grid.get_structure(wall_id)["hp"]), wall_hp_before - 40.0, 0.01, "non-allied mutant damage still damages base structure")
 
 	var spike_res: Dictionary = base_svc.build_structure(&"base_spikes", Vector2i(0, 0), 0, 0, &"", [], true)
 	var spike_id: StringName = (spike_res["record"] as Dictionary)["id"] as StringName
@@ -1177,7 +1177,7 @@ func _test_phase_b_movable_base_stash_chest() -> void:
 
 	# Indestructible y límite de 1 instancia
 	var dmg_res: Dictionary = base_svc.damage_structure(chest_sid, 500.0, &"z_att_1")
-	assert_false(bool(dmg_res["valid"]), "chest rejects zombie/combat damage")
+	assert_false(bool(dmg_res["valid"]), "chest rejects mutant/combat damage")
 	assert_true(bool(dmg_res.get("indestructible", false)), "chest reports indestructible flag on damage attempt")
 	assert_false(bool(base_svc.grid.can_place(&"base_stash_chest", Vector2i(5, 5), 0)["ok"]), "blocks placing a second chest")
 
@@ -1243,7 +1243,7 @@ func _test_phase_b_hud_ownership_rollback_and_save_roundtrip() -> void:
 
 	var prog := ProgressionService.new()
 	var comm := CommunityService.new()
-	var zombies := ZombieService.new()
+	var mutants := MutantService.new()
 	var player := PlayerCombatController.new()
 	var base_svc := BaseService.new()
 	var chest_3d := BaseStashChest3D.new()
@@ -1255,7 +1255,7 @@ func _test_phase_b_hud_ownership_rollback_and_save_roundtrip() -> void:
 
 	root.add_child(prog)
 	root.add_child(comm)
-	root.add_child(zombies)
+	root.add_child(mutants)
 	root.add_child(player)
 	root.add_child(base_svc)
 	root.add_child(chest_3d)
@@ -1270,7 +1270,7 @@ func _test_phase_b_hud_ownership_rollback_and_save_roundtrip() -> void:
 	save_svc.register_section(&"progression", Callable(prog, "export_state"), Callable(prog, "import_state"), 10)
 	save_svc.register_section(&"community", Callable(comm, "export_state"), Callable(comm, "import_state"), 20)
 	save_svc.register_section(&"player", Callable(player, "export_state"), Callable(player, "import_state"), 30)
-	save_svc.register_section(&"zombies", Callable(zombies, "export_state"), Callable(zombies, "import_state"), 40)
+	save_svc.register_section(&"mutants", Callable(mutants, "export_state"), Callable(mutants, "import_state"), 40)
 	save_svc.register_section(&"base", Callable(base_svc, "export_state"), Callable(base_svc, "import_state"), 45)
 
 	var stats: Dictionary = StatUpgradeLogic.roll_all_stats()
@@ -1365,7 +1365,7 @@ func _test_phase_b_hud_ownership_rollback_and_save_roundtrip() -> void:
 	assert_true(save_svc.load_game("chest_roundtrip"), "loads game with unplaced chest")
 	assert_false(build_ctrl.active, "load_game closes build mode on world_state_reset")
 	assert_false(comm.base_placed, "loaded unplaced save keeps base_placed = false")
-	assert_near(zombies.sim.safe_zone_radius, 0.0, 0.001, "loaded unplaced save keeps zombie safe_zone_radius = 0")
+	assert_near(mutants.sim.safe_zone_radius, 0.0, 0.001, "loaded unplaced save keeps mutant safe_zone_radius = 0")
 	assert_true(comm.has_stash_chest_in_inventory(c_lead), "loaded unplaced save keeps chest item in leader backpack")
 
 	# 4) Colocar cofre -> sin malla duplicada en BaseStructure3D, bloquea celda, activa COLOCADO + colisión + safe_zone_radius
@@ -1386,8 +1386,8 @@ func _test_phase_b_hud_ownership_rollback_and_save_roundtrip() -> void:
 		var chest_cell: Vector2i = (place_ok["record"] as Dictionary)["cell"] as Vector2i
 		assert_false(bool(base_svc.grid.can_place(&"base_spikes", chest_cell, 0)["ok"]), "chest occupies ground cell preventing overlapping trap")
 		assert_false(chest_3d._col_shape.disabled, "BaseStashChest3D enables collision after placement")
-		assert_near(zombies.sim.safe_zone_radius, CommunityService.BASE_ZONE_RADIUS, 0.01, "placing chest activates zombie safe_zone_radius")
-		assert_near(zombies.sim.safe_zone_center.x, 8.0, 0.05, "placing chest syncs zombie safe_zone_center X")
+		assert_near(mutants.sim.safe_zone_radius, CommunityService.BASE_ZONE_RADIUS, 0.01, "placing chest activates mutant safe_zone_radius")
+		assert_near(mutants.sim.safe_zone_center.x, 8.0, 0.05, "placing chest syncs mutant safe_zone_center X")
 		assert_eq((build_hud._card_nodes[8]["cost"] as Label).text, "COLOCADO", "BaseBuildHud updates slot 9 to COLOCADO once placed")
 
 		# 5) Prompts del HUD al apuntar y recoger + bloqueo por falta de espacio 2x3 con baúl vacío
@@ -1436,7 +1436,7 @@ func _test_phase_b_hud_ownership_rollback_and_save_roundtrip() -> void:
 		assert_true(save_svc.load_game("chest_roundtrip"), "loads game with placed chest")
 		assert_true(comm.base_placed, "loaded placed save restores base_placed = true")
 		assert_eq(base_svc.grid.count_structures_by_piece(&"base_stash_chest"), 1, "loaded placed save preserves chest structure in BaseService")
-		assert_near(zombies.sim.safe_zone_radius, CommunityService.BASE_ZONE_RADIUS, 0.01, "loaded placed save preserves zombie safe_zone_radius")
+		assert_near(mutants.sim.safe_zone_radius, CommunityService.BASE_ZONE_RADIUS, 0.01, "loaded placed save preserves mutant safe_zone_radius")
 
 	save_svc.repository.delete_slot("chest_roundtrip")
 	DirAccess.remove_absolute(TEST_BASE_SAVE_DIR)
@@ -1452,13 +1452,13 @@ func _test_phase_b_hud_ownership_rollback_and_save_roundtrip() -> void:
 func _test_chest_area_inspection_and_far_portable_nav() -> void:
 	var root: Node3D = _mount_root("TestChestInspectFarNavRoot")
 	var comm := CommunityService.new()
-	var zombies := ZombieService.new()
+	var mutants := MutantService.new()
 	var player := PlayerCombatController.new()
 	var base_svc := BaseService.new()
 	var build_ctrl := BaseBuildController.new()
 
 	root.add_child(comm)
-	root.add_child(zombies)
+	root.add_child(mutants)
 	root.add_child(player)
 	root.add_child(base_svc)
 	root.add_child(build_ctrl)
@@ -1518,14 +1518,14 @@ func _test_chest_area_inspection_and_far_portable_nav() -> void:
 	base_svc.build_structure(&"base_wall", far_cell + Vector2i(-1, 0), 0, 0, cid, [], true)
 	base_svc.build_structure(&"base_wall", far_cell + Vector2i(1, 0), 0, 0, cid, [], true)
 
-	assert_true(zombies.sim.nav_graph.has_edges(), "far portable base syncs edges into ZombieSimLogic nav_graph")
+	assert_true(mutants.sim.nav_graph.has_edges(), "far portable base syncs edges into MutantSimLogic nav_graph")
 	assert_true(
-		zombies.sim.nav_graph.base_center.distance_to(Vector3(300.0, 0.0, -200.0)) <= 4.0,
+		mutants.sim.nav_graph.base_center.distance_to(Vector3(300.0, 0.0, -200.0)) <= 4.0,
 		"nav_graph centers dynamically near far portable base instead of clamping at world origin"
 	)
 	var z_outside := Vector3(300.0, 0.05, -204.0)
 	var p_inside := Vector3(300.0, 0.05, -198.0)
-	var nav_q: Dictionary = zombies.sim.nav_graph.query_navigation(z_outside, cid, p_inside)
+	var nav_q: Dictionary = mutants.sim.nav_graph.query_navigation(z_outside, cid, p_inside)
 	assert_true(bool(nav_q["has_path"]), "far portable base nav_graph resolves path around far perimeter walls")
 	var wp: Vector3 = nav_q["waypoint"] as Vector3
 	assert_true(

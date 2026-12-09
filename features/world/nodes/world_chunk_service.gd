@@ -3,7 +3,7 @@ extends Node
 
 ## Servicio de escena desacoplado para streaming de mundo abierto por chunks (`features/world/`).
 ## - Orquesta `WorldChunkGridLogic`, `WorldRegionLogic` y `WorldChunkStateLogic`.
-## - No conoce otros módulos (`combat`, `zombies`, `community`, `save`); publica ciclos
+## - No conoce otros módulos (`combat`, `mutants`, `community`, `save`); publica ciclos
 ##   de vida por `EventBus` y expone `export_state`/`import_state` para guardado por deltas.
 
 const DEFAULT_CONFIG_PATH: String = "res://data/world_stream_config.tres"

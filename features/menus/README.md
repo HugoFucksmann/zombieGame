@@ -5,13 +5,13 @@ Orquestador agnóstico de ventanas y menús del juego, aislado según `CLAUDE.md
 ## Reglas de aislamiento
 
 - Solo importa utilidades de `res://core/` (`UiPalette`, `UiShaders`, `UiIcons`, `UiChrome`, `UiTabStrip`, `UiTacticalSlider`, `DarkThemeFactory`, `GameSettings`, `InputActions`).
-- **Nunca** importa scripts o nodos de `community/`, `progression/`, `combat/`, `save/` o `zombies/`.
+- **Nunca** importa scripts o nodos de `community/`, `progression/`, `combat/`, `save/` o `mutants/`.
 - Las escenas raíz (`scenes/`) registran ventanas concretas por `window_id: StringName` y `MenuRouter.WindowKind`.
 
 ## Capas y archivos
 
 - `menu_router.gd` (`MenuRouter`): `CanvasLayer` con `PROCESS_MODE_ALWAYS` que gestiona apertura/cierre exclusivo por tipo:
-  - `LIVE_OVERLAY`: ventana flotante sobre el juego vivo (sin pausar ni congelar zombis; libera ratón).
+  - `LIVE_OVERLAY`: ventana flotante sobre el juego vivo (sin pausar ni congelar mutados; libera ratón).
   - `FULLSCREEN_SAFE`: panel estratégico a pantalla completa sujeto a `safety_check` (sin pausa).
   - `PAUSE_MODAL`: modal de pausa (`get_tree().paused = true`).
 - `menu_backdrop_3d.gd` (`MenuBackdrop3D`): escena 3D nocturna en vivo con niebla baja intensificada, capas de bruma deslizante y paralaje sutil de cámara para los menús.

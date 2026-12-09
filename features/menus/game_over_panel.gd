@@ -199,13 +199,13 @@ func _add_stat_cell(parent: HBoxContainer, label_txt: String, default_val: Strin
 	return val
 
 
-func set_run_summary(days: int, playtime_sec: float, zombies_killed: int, survivors_lost: int) -> void:
+func set_run_summary(days: int, playtime_sec: float, mutants_killed: int, survivors_lost: int) -> void:
 	if _days_val_lbl != null:
 		_days_val_lbl.text = "Día %d" % maxi(1, days)
 	if _time_val_lbl != null:
 		_time_val_lbl.text = UiChrome.format_duration(playtime_sec)
 	if _kills_val_lbl != null:
-		_kills_val_lbl.text = str(maxi(0, zombies_killed))
+		_kills_val_lbl.text = str(maxi(0, mutants_killed))
 	if _lost_val_lbl != null:
 		_lost_val_lbl.text = str(maxi(0, survivors_lost))
 

@@ -1,12 +1,12 @@
 extends Node3D
 
 ## Escena integradora de pruebas (composición raíz):
-## Conecta combat/, progression/, community/, zombies/, world/, save/ y menus/ sin acoplarlos entre sí.
+## Conecta combat/, progression/, community/, mutants/, world/, save/ y menus/ sin acoplarlos entre sí.
 
 var _player: PlayerCombatController
 var _progression: ProgressionService
 var _community: CommunityService
-var _zombies: ZombieService
+var _mutants: MutantService
 var _world_atmosphere: WorldAtmosphereService
 var _world_chunks: WorldChunkService
 var _world_terrain: WorldChunkTerrainService
@@ -78,10 +78,10 @@ func _ready() -> void:
 
 	_community.set_base_zone(false, Vector3.ZERO, false)
 
-	_zombies = ZombieService.new()
-	_zombies.name = "ZombieService"
-	add_child(_zombies)
-	_zombies.set_hostility_enabled(false)
+	_mutants = MutantService.new()
+	_mutants.name = "MutantService"
+	add_child(_mutants)
+	_mutants.set_hostility_enabled(false)
 
 	_world_chunks = WorldChunkService.new()
 	_world_chunks.name = "WorldChunkService"
@@ -116,7 +116,7 @@ func _ready() -> void:
 	_save.register_section(&"progression", Callable(_progression, "export_state"), Callable(_progression, "import_state"), 10)
 	_save.register_section(&"community", Callable(_community, "export_state"), Callable(_community, "import_state"), 20)
 	_save.register_section(&"player", Callable(_player, "export_state"), Callable(_player, "import_state"), 30)
-	_save.register_section(&"zombies", Callable(_zombies, "export_state"), Callable(_zombies, "import_state"), 40)
+	_save.register_section(&"mutants", Callable(_mutants, "export_state"), Callable(_mutants, "import_state"), 40)
 	_save.register_section(&"base", Callable(_base, "export_state"), Callable(_base, "import_state"), 45)
 	_save.register_section(&"world", Callable(_world_atmosphere, "export_state"), Callable(_world_atmosphere, "import_state"), 50)
 	_save.register_section(&"world_chunks", Callable(_world_chunks, "export_state"), Callable(_world_chunks, "import_state"), 55)
@@ -130,7 +130,7 @@ func _ready() -> void:
 		_community,
 		_progression,
 		_save,
-		_zombies,
+		_mutants,
 		_player,
 		reticle_hud,
 		_base_stash_chest,
@@ -186,9 +186,9 @@ func _on_main_character_confirmed(display_name: String, skin_id: StringName, rol
 	_base_bridge.on_new_game(main_id)
 	if _world_terrain != null:
 		_world_terrain.set_initial_spawn_clear_zone(spawn_pos, 16.0)
-	if _zombies != null:
-		_zombies.set_initial_spawn_exclusion(spawn_pos, 18.0)
-		_zombies.set_hostility_enabled(true)
+	if _mutants != null:
+		_mutants.set_initial_spawn_exclusion(spawn_pos, 18.0)
+		_mutants.set_hostility_enabled(true)
 	if _world_chunks != null:
 		_world_chunks.streaming_enabled = true
 		_world_chunks.step_streaming_now(true)
@@ -231,9 +231,9 @@ func _on_load_game_completed(_slot_name: String, success: bool, _message: String
 		return
 	if _world_terrain != null:
 		_world_terrain.clear_initial_spawn_clear_zone()
-	if _zombies != null:
-		_zombies.clear_initial_spawn_exclusion()
-		_zombies.set_hostility_enabled(true)
+	if _mutants != null:
+		_mutants.clear_initial_spawn_exclusion()
+		_mutants.set_hostility_enabled(true)
 	_base_bridge.sync_chest_and_zone()
 	if _world_chunks != null:
 		_world_chunks.streaming_enabled = true

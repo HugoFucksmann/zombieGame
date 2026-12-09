@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="MutantArchetypeData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://data/resources/mutant_archetype_data.gd" id="1_za"]
+[ext_resource type="Script" path="res://data/resources/mutant_variant_data.gd" id="2_zv"]
+[ext_resource type="Resource" path="res://data/mutants/variants/variant_mutant_derm_fat.tres" id="3_v_dfat"]
+[ext_resource type="Resource" path="res://data/mutants/variants/variant_mutant_fat.tres" id="4_v_fat"]
+
+[resource]
+script = ExtResource("1_za")
+archetype_id = &"tank"
+display_name = "Mutado Tanque"
+entity_type = &"mutant_tank"
+max_hp = 520.0
+walk_speed = 1.25
+chase_speed = 3.25
+crawl_speed_mult = 0.42
+attack_damage = 34.0
+attack_range = 2.25
+attack_cooldown = 1.90
+sight_range = 18.0
+proximity_sense_range = 4.5
+hearing_sensitivity = 1.15
+knockdown_duration = 1.1
+getup_duration = 1.05
+knockdown_resistance = 0.50
+dismember_resistance = 0.40
+instant_kill_resistance = 0.85
+can_flank = false
+can_sidestep = false
+can_vault = false
+steps_over_obstacles = true
+obstacle_lookahead = 4.5
+max_hop_height = 1.1
+max_climb_height = 1.1
+pressure_weight = 3.0
+immune_to_fall_knockdown = true
+body_radius = 0.56
+body_height = 2.24
+xp_reward = 130
+base_color = Color(0.36, 0.22, 0.22, 1.0)
+clip_profile = &"tank"
+visual_scale = 1.24
+variants = Array[ExtResource("2_zv")]([
+ExtResource("3_v_dfat"),
+ExtResource("4_v_fat")
+])

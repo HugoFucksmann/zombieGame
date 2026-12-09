@@ -13,7 +13,7 @@ const REPAIR_CHANNEL_DURATION: float = BaseRepairChannelLogic.DEFAULT_DURATION
 const REPAIR_MAX_MOVE_DIST: float = BaseRepairChannelLogic.MAX_MOVE_DIST
 const REPAIR_MAX_TARGET_DIST: float = BaseRepairChannelLogic.MAX_TARGET_DIST
 const PIT_PLAYER_COOLDOWN: float = 1.6
-const PIT_ZOMBIE_COOLDOWN: float = 1.2
+const PIT_MUTANT_COOLDOWN: float = 1.2
 
 var grid: BaseGridLogic = BaseGridLogic.new()
 var structures_3d: Dictionary = {} # StringName (structure_id) -> BaseStructure3D
@@ -451,7 +451,7 @@ func _step_pits(delta: float) -> void:
 		grid,
 		_pit_ids,
 		structures_3d,
-		PIT_ZOMBIE_COOLDOWN,
+		PIT_MUTANT_COOLDOWN,
 		PIT_PLAYER_COOLDOWN
 	):
 		_sync_nav_graph()

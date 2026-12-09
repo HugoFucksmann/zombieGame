@@ -11,8 +11,8 @@ const BASE_CAM_POS: Vector3 = Vector3(-0.32, 1.34, 4.45)
 const BASE_CAM_TARGET: Vector3 = Vector3(0.56, 1.06, -1.35)
 
 const SURVIVOR_MODEL_PATH: String = "res://assets/models_v3/characters/man_rigged.glb"
-const ZOMBIE_MODEL_A_PATH: String = "res://assets/models_v3/zombies/mutant_derm_ghoul.glb"
-const ZOMBIE_MODEL_B_PATH: String = "res://assets/models_v3/zombies/mutant_v2_host.glb"
+const MUTANT_MODEL_A_PATH: String = "res://assets/models_v3/zombies/mutant_derm_ghoul.glb"
+const MUTANT_MODEL_B_PATH: String = "res://assets/models_v3/zombies/mutant_v2_host.glb"
 
 var _viewport_container: SubViewportContainer
 var _viewport: SubViewport
@@ -331,11 +331,11 @@ func _build_characters_in_fog() -> void:
 		_survivor_visual.rebuild_weapons(&"assault_rifle", &"combat_knife", {}, true)
 
 	# Siluetas de infectados acechando en la niebla profunda tras la barricada
-	_spawn_fog_zombie_silhouette(ZOMBIE_MODEL_A_PATH, Vector3(2.82, 0.0, -5.15), 0.28, 0.0)
-	_spawn_fog_zombie_silhouette(ZOMBIE_MODEL_B_PATH, Vector3(-0.30, 0.0, -6.55), -0.22, 1.45)
+	_spawn_fog_mutant_silhouette(MUTANT_MODEL_A_PATH, Vector3(2.82, 0.0, -5.15), 0.28, 0.0)
+	_spawn_fog_mutant_silhouette(MUTANT_MODEL_B_PATH, Vector3(-0.30, 0.0, -6.55), -0.22, 1.45)
 
 
-func _spawn_fog_zombie_silhouette(model_path: String, pos: Vector3, yaw: float, seek_sec: float) -> void:
+func _spawn_fog_mutant_silhouette(model_path: String, pos: Vector3, yaw: float, seek_sec: float) -> void:
 	if not ResourceLoader.exists(model_path):
 		return
 	var z_root := Node3D.new()

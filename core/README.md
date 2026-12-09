@@ -10,7 +10,7 @@
 
 ## Contrato de obstáculos
 
-Zombis y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El escenario solo declara el **tipo**; la **altura la mide la sonda**.
+Mutados y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El escenario solo declara el **tipo**; la **altura la mide la sonda**.
 
 - Todo obstáculo sólido es un `StaticBody3D` en capa `EntityTags.LAYER_WORLD_SOLID` (`1`); las rejas atravesables por disparos/LOS usan `EntityTags.LAYER_BALLISTIC_TRANSPARENT` (`16`).
 - **Escalable**: añadir al grupo `EntityTags.GROUP_CLIMBABLE_OBSTACLE` (vallas, barricadas, vehículos; `GROUP_VAULTABLE_OBSTACLE` se mantiene como alias legado). Los muros sin ese grupo nunca se superan.

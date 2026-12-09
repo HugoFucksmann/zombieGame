@@ -9,12 +9,12 @@ signal main_character_confirmed(display_name: String, skin_id: StringName, rolle
 signal menu_window_opened(window_id: StringName, kind: int)
 signal menu_window_closed(window_id: StringName, kind: int)
 
-const SAFE_ZOMBIE_ALERT_RADIUS: float = 18.0
+const SAFE_MUTANT_ALERT_RADIUS: float = 18.0
 
 var _community: CommunityService
 var _progression: ProgressionService
 var _save: SaveService
-var _zombies: ZombieService
+var _mutants: MutantService
 var _player: Node3D
 var _reticle_hud: WeaponReticleHud
 var _base_stash_chest: BaseStashChest3D
@@ -48,7 +48,7 @@ func setup(
 	p_community: CommunityService,
 	p_progression: ProgressionService,
 	p_save: SaveService,
-	p_zombies: ZombieService,
+	p_mutants: MutantService,
 	p_player: Node3D,
 	p_reticle_hud: WeaponReticleHud,
 	p_base_stash_chest: BaseStashChest3D,
@@ -59,7 +59,7 @@ func setup(
 	_community = p_community
 	_progression = p_progression
 	_save = p_save
-	_zombies = p_zombies
+	_mutants = p_mutants
 	_player = p_player
 	_reticle_hud = p_reticle_hud
 	_base_stash_chest = p_base_stash_chest
@@ -409,8 +409,8 @@ func _can_open_strategic_menu() -> bool:
 	if tree == null:
 		return true
 	var p_pos: Vector3 = _player.global_position
-	var r_sq: float = SAFE_ZOMBIE_ALERT_RADIUS * SAFE_ZOMBIE_ALERT_RADIUS
-	for node: Node in tree.get_nodes_in_group(EntityTags.GROUP_ZOMBIE):
+	var r_sq: float = SAFE_MUTANT_ALERT_RADIUS * SAFE_MUTANT_ALERT_RADIUS
+	for node: Node in tree.get_nodes_in_group(EntityTags.GROUP_MUTANT):
 		var z3 := node as Node3D
 		if z3 == null or not z3.visible:
 			continue
@@ -552,8 +552,8 @@ func _on_character_died_permanently(_dead_id: StringName, _community_id: StringN
 	if _community.roster.get_alive_count() <= 0:
 		if _build_controller != null and _build_controller.active:
 			_build_controller.set_enabled(false)
-		if _zombies != null:
-			_zombies.set_hostility_enabled(false)
+		if _mutants != null:
+			_mutants.set_hostility_enabled(false)
 		if _save != null:
 			_save.tracking_playtime = false
 		_menu_router.gameplay_active = false
@@ -594,8 +594,8 @@ func _on_load_succeeded() -> void:
 	_sync_hud_visibility()
 	if _save != null:
 		_save.tracking_playtime = true
-	if _zombies != null:
-		_zombies.set_hostility_enabled(true)
+	if _mutants != null:
+		_mutants.set_hostility_enabled(true)
 	refresh_all()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 

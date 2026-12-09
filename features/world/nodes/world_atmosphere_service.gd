@@ -3,7 +3,7 @@ extends Node
 
 ## Servicio desacoplado de atmósfera del mundo (`features/world/`):
 ## - Maneja ciclo día/noche + niebla nativa por altura (`Environment.fog_height*`) + `GroundFogLayer3D`.
-## - No conoce otros módulos (`combat`, `zombies`, `community`, `save`); se comunica vía `EventBus`.
+## - No conoce otros módulos (`combat`, `mutants`, `community`, `save`); se comunica vía `EventBus`.
 
 var config: WorldAtmosphereConfigData
 var logic: WorldCycleLogic

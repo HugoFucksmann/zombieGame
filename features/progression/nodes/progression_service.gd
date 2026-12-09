@@ -9,14 +9,14 @@ var config: ProgressionConfigData
 var skill_tree: SkillTreeData
 var profiles: Dictionary = {} # char_id -> CharacterProgressionLogic
 var active_char_id: StringName = &""
-var _zombie_xp_by_entity_type: Dictionary = {}
+var _mutant_xp_by_entity_type: Dictionary = {}
 var _bound_events: Array[Array] = []
 
 
 func _ready() -> void:
 	config = _get_config()
 	skill_tree = _get_skill_tree()
-	_zombie_xp_by_entity_type = GameDataCatalog.load_zombie_xp_by_entity_type()
+	_mutant_xp_by_entity_type = GameDataCatalog.load_mutant_xp_by_entity_type()
 	_bound_events = SignalBinder.bind([
 		[EventBus.character_switched, _on_character_switched],
 		[EventBus.character_died_permanently, _on_character_died_permanently],
@@ -90,10 +90,10 @@ func invest_stat(char_id: StringName, stat_id: StringName) -> bool:
 
 
 func get_xp_reward_for_entity(entity_type: StringName) -> int:
-	if _zombie_xp_by_entity_type.is_empty():
-		_zombie_xp_by_entity_type = GameDataCatalog.load_zombie_xp_by_entity_type()
-	if _zombie_xp_by_entity_type.has(entity_type):
-		return int(_zombie_xp_by_entity_type[entity_type])
+	if _mutant_xp_by_entity_type.is_empty():
+		_mutant_xp_by_entity_type = GameDataCatalog.load_mutant_xp_by_entity_type()
+	if _mutant_xp_by_entity_type.has(entity_type):
+		return int(_mutant_xp_by_entity_type[entity_type])
 	return _get_config().get_xp_reward(entity_type)
 
 

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="MutantVariantData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/mutant_variant_data.gd" id="1_zv"]
+
+[resource]
+script = ExtResource("1_zv")
+variant_id = &"mutant_v2_host"
+skin_color = Color(0.55, 0.47, 0.42, 1.0)
+torso_color = Color(0.55, 0.47, 0.42, 1.0)
+pants_color = Color(0.20, 0.18, 0.18, 1.0)
+scale_width = 1.0
+scale_height = 1.0
+model_path = "res://assets/models_v3/zombies/mutant_v2_host.glb"

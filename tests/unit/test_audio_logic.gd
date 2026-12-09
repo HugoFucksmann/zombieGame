@@ -37,7 +37,7 @@ func _test_audio_cue_logic_mapping_and_throttling() -> void:
 	# Filtrado de alertas de estructura
 	assert_true(logic.build_base_damaged_cue(&"trap_wear", 2000).is_empty(), "ignores trap_wear base damage audio")
 	assert_true(logic.build_base_damaged_cue(&"player_demolish", 2000).is_empty(), "ignores player_demolish base damage audio")
-	assert_eq(logic.build_base_damaged_cue(&"z1", 2000).get("cue_id", &""), &"sfx_base_impact", "emits base impact on zombie strike")
+	assert_eq(logic.build_base_damaged_cue(&"z1", 2000).get("cue_id", &""), &"sfx_base_impact", "emits base impact on mutant strike")
 
 	# Progresión, cambio de personaje y menús
 	assert_true(logic.build_character_switch_cue(&"").is_empty(), "initial character recruit without previous_id skips switch cue")

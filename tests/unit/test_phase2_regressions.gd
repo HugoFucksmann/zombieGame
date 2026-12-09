@@ -97,10 +97,10 @@ func _test_aim_state_cleanup_on_switch_permadeath_and_reset() -> void:
 	var root: Node3D = _mount_root("TestPhase2AimRoot")
 	var comm := CommunityService.new()
 	var player := PlayerCombatController.new()
-	var zombies := ZombieService.new()
+	var mutants := MutantService.new()
 	root.add_child(comm)
 	root.add_child(player)
-	root.add_child(zombies)
+	root.add_child(mutants)
 	comm.bind_player_node(player)
 
 	var stats: Dictionary = StatUpgradeLogic.roll_all_stats()
@@ -117,15 +117,15 @@ func _test_aim_state_cleanup_on_switch_permadeath_and_reset() -> void:
 	# 1) Simular apuntado en c1 y relevo a c2
 	player._weapons.is_aiming = true
 	EventBus.aim_state_changed.emit(c1, true, &"pistol", 0)
-	zombies.sim.set_aim_focus(c1, Vector3.ZERO, Vector3.FORWARD)
-	assert_true(zombies.combat._aiming_shooters.has(c1), "ZombieCombatEventHandler tracks c1 aiming")
-	assert_true(zombies.sim.aim_focuses.has(c1), "ZombieSimLogic stores aim_focus for c1")
+	mutants.sim.set_aim_focus(c1, Vector3.ZERO, Vector3.FORWARD)
+	assert_true(mutants.combat._aiming_shooters.has(c1), "MutantCombatEventHandler tracks c1 aiming")
+	assert_true(mutants.sim.aim_focuses.has(c1), "MutantSimLogic stores aim_focus for c1")
 
 	aim_events.clear()
 	assert_true(comm.switch_to_character(c2), "switches active survivor from c1 to c2")
 	assert_false(player._weapons.is_aiming, "PlayerWeaponCoordinator clears is_aiming on character switch")
-	assert_false(zombies.combat._aiming_shooters.has(c1), "ZombieCombatEventHandler clears _aiming_shooters on switch")
-	assert_false(zombies.sim.aim_focuses.has(c1), "ZombieSimLogic clears aim_focus on switch")
+	assert_false(mutants.combat._aiming_shooters.has(c1), "MutantCombatEventHandler clears _aiming_shooters on switch")
+	assert_false(mutants.sim.aim_focuses.has(c1), "MutantSimLogic clears aim_focus on switch")
 	var emitted_c1_off: bool = false
 	for ev: Dictionary in aim_events:
 		if ev["id"] == c1 and not bool(ev["aiming"]):
@@ -135,12 +135,12 @@ func _test_aim_state_cleanup_on_switch_permadeath_and_reset() -> void:
 	# 2) Simular apuntado en c2 y muerte permanente de c2
 	player._weapons.is_aiming = true
 	EventBus.aim_state_changed.emit(c2, true, &"pistol", 0)
-	zombies.sim.set_aim_focus(c2, Vector3.ZERO, Vector3.FORWARD)
+	mutants.sim.set_aim_focus(c2, Vector3.ZERO, Vector3.FORWARD)
 	aim_events.clear()
 	comm.kill_member_permanently(c2)
 	assert_false(player._weapons.is_aiming, "PlayerWeaponCoordinator clears is_aiming on permadeath")
-	assert_false(zombies.combat._aiming_shooters.has(c2), "ZombieCombatEventHandler clears _aiming_shooters on permadeath")
-	assert_false(zombies.sim.aim_focuses.has(c2), "ZombieSimLogic clears aim_focus on permadeath")
+	assert_false(mutants.combat._aiming_shooters.has(c2), "MutantCombatEventHandler clears _aiming_shooters on permadeath")
+	assert_false(mutants.sim.aim_focuses.has(c2), "MutantSimLogic clears aim_focus on permadeath")
 	var emitted_c2_off: bool = false
 	for ev: Dictionary in aim_events:
 		if ev["id"] == c2 and not bool(ev["aiming"]):
@@ -169,14 +169,14 @@ func _test_concurrent_melee_outcomes_carry_distinct_attacker_id() -> void:
 	var base_kill_conns: int = EventBus.get_signal_connection_list(&"kill_confirmed").size()
 
 	var root: Node3D = _mount_root("TestPhase2MeleeRoot")
-	var zombies := ZombieService.new()
-	root.add_child(zombies)
+	var mutants := MutantService.new()
+	root.add_child(mutants)
 
-	var arch: ZombieArchetypeData = zombies.sim.get_archetype(&"common")
+	var arch: MutantArchetypeData = mutants.sim.get_archetype(&"common")
 	var z_a := &"z_melee_a"
 	var z_b := &"z_melee_b"
-	zombies.sim.spawn_zombie(z_a, arch.archetype_id, Vector3(0.0, 0.0, -3.0))
-	zombies.sim.spawn_zombie(z_b, arch.archetype_id, Vector3(2.0, 0.0, -3.0))
+	mutants.sim.spawn_mutant(z_a, arch.archetype_id, Vector3(0.0, 0.0, -3.0))
+	mutants.sim.spawn_mutant(z_b, arch.archetype_id, Vector3(2.0, 0.0, -3.0))
 
 	var outcomes: Dictionary = {} # target_id -> attacker_id
 	var kills: Dictionary = {} # target_id -> killer_id
@@ -212,16 +212,16 @@ func _test_base_siege_alerts_and_throttling() -> void:
 	assert_eq(fb.evaluate_base_damage_alert(&"trap_wear", 1000), "", "ignores self-wear damage alerts from traps")
 	assert_eq(fb.evaluate_base_damage_alert(&"player_demolish", 1000), "", "ignores player_demolish source on damage alerts")
 
-	var first_msg: String = fb.evaluate_base_damage_alert(&"zombie_1", 1000)
-	assert_true(not first_msg.is_empty(), "emits base siege alert on zombie structure damage")
-	assert_eq(fb.evaluate_base_damage_alert(&"zombie_2", 3500), "", "throttles repeated base siege alerts within cooldown")
-	var after_cd_msg: String = fb.evaluate_base_damage_alert(&"zombie_2", 1000 + HudFeedbackLogic.BASE_SIEGE_ALERT_COOLDOWN_MS)
+	var first_msg: String = fb.evaluate_base_damage_alert(&"mutant_1", 1000)
+	assert_true(not first_msg.is_empty(), "emits base siege alert on mutant structure damage")
+	assert_eq(fb.evaluate_base_damage_alert(&"mutant_2", 3500), "", "throttles repeated base siege alerts within cooldown")
+	var after_cd_msg: String = fb.evaluate_base_damage_alert(&"mutant_2", 1000 + HudFeedbackLogic.BASE_SIEGE_ALERT_COOLDOWN_MS)
 	assert_true(not after_cd_msg.is_empty(), "allows siege alert again after cooldown expires")
 
 	assert_eq(fb.evaluate_base_destroyed_alert(&"base_wall", &"player_demolish", 7000), "", "suppresses destruction alert for player_demolish")
 	var trap_msg: String = fb.evaluate_base_destroyed_alert(&"base_spikes", &"trap_wear", 7000)
 	assert_true(not trap_msg.is_empty(), "reports depleted trap separately when destroyed by trap_wear")
-	var enemy_dest_msg: String = fb.evaluate_base_destroyed_alert(&"base_wall", &"zombie_1", 9000)
+	var enemy_dest_msg: String = fb.evaluate_base_destroyed_alert(&"base_wall", &"mutant_1", 9000)
 	assert_true(not enemy_dest_msg.is_empty() and enemy_dest_msg != trap_msg, "reports enemy destruction alert distinct from trap wear")
 
 	# 2) Integración BaseService -> EventBus -> WeaponReticleHud
@@ -247,9 +247,9 @@ func _test_base_siege_alerts_and_throttling() -> void:
 	base_svc.demolish_structure(wall2_id, &"p1", false)
 	assert_true(hud._banner_overlay._notify_queue.is_empty() and not hud._banner_overlay._notify_active, "player_demolish never pushes HUD destruction alert")
 
-	# Daño de zombi SÍ muestra notificación en HUD
+	# Daño de mutado SÍ muestra notificación en HUD
 	base_svc.damage_structure(wall_id, 15.0, &"z_siege")
-	assert_true(hud._banner_overlay._notify_active or not hud._banner_overlay._notify_queue.is_empty(), "zombie damage triggers WeaponReticleHud siege notification")
+	assert_true(hud._banner_overlay._notify_active or not hud._banner_overlay._notify_queue.is_empty(), "mutant damage triggers WeaponReticleHud siege notification")
 
 	_unmount_root(root)
 	assert_eq(EventBus.get_signal_connection_list(&"base_structure_damaged").size(), base_dmg_conns, "zero leaked base_structure_damaged")

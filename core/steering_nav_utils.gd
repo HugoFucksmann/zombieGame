@@ -1,7 +1,7 @@
 class_name SteeringNavUtils
 extends RefCounted
 
-## Primitivas matemáticas puras de navegación compartidas entre módulos (zombis y acompañantes):
+## Primitivas matemáticas puras de navegación compartidas entre módulos (mutados y acompañantes):
 ## - Selección de desvío lateral ante muros con memoria de giro.
 ## - Detección de atasco por progreso espacial mínimo.
 ## - Separación suave entre agentes y arco cinemático de salto sobre rejas.
@@ -143,7 +143,7 @@ static func compute_tumble_position(
 	return Vector3(xz.x, y, xz.z)
 
 
-## Paso por encima de un obstáculo de un zombi pesado: sube sin prisa hasta el borde, lo cruza y baja
+## Paso por encima de un obstáculo de un mutado pesado: sube sin prisa hasta el borde, lo cruza y baja
 ## hasta el suelo sin rebote ni caída (a diferencia de `compute_tumble_position`).
 static func compute_step_over_position(
 	start_pos: Vector3,

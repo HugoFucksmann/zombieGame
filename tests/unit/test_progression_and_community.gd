@@ -19,7 +19,7 @@ func run() -> void:
 	_test_inventory_submodules_armor_weapons_and_serialization()
 	_test_progression_and_community_edge_cases()
 	_test_phase_a_movable_stash_chest_and_base_zone()
-	_test_unified_zombie_xp_and_levelup_notification()
+	_test_unified_mutant_xp_and_levelup_notification()
 
 
 func _test_stat_roller_excludes_damage_reduction() -> void:
@@ -1104,27 +1104,27 @@ func _test_progression_and_community_edge_cases() -> void:
 	assert_near(float(sol_b_eff["post_reload_damage_mult"]), 0.35, 0.001, "post_reload_damage_mult resides exclusively on Soldier kb keystone")
 	assert_eq(int(sol_b_eff["post_reload_empower_shots"]), 3, "Soldier kb grants 3 post-reload empowered shots")
 
-	# 1b) ProgressionService: XP solo por zombie_common (30) y zombie_tank (130), umbral Lv2=220
+	# 1b) ProgressionService: XP solo por mutant_common (30) y mutant_tank (130), umbral Lv2=220
 	var prog_svc := ProgressionService.new()
 	var svc_prog: CharacterProgressionLogic = prog_svc.register_character(&"c_xp")
 	prog_svc.active_char_id = &"c_xp"
-	prog_svc._on_entity_died(&"z_1", EntityTags.TYPE_ZOMBIE_COMMON, Vector3.ZERO)
-	assert_eq(svc_prog.xp, 30, "zombie_common awards 30 XP to active character")
-	prog_svc._on_entity_died(&"z_2", EntityTags.TYPE_ZOMBIE_TANK, Vector3.ZERO)
+	prog_svc._on_entity_died(&"z_1", EntityTags.TYPE_MUTANT_COMMON, Vector3.ZERO)
+	assert_eq(svc_prog.xp, 30, "mutant_common awards 30 XP to active character")
+	prog_svc._on_entity_died(&"z_2", EntityTags.TYPE_MUTANT_TANK, Vector3.ZERO)
 	assert_eq(svc_prog.level, 1, "160 XP remains at level 1 under 220 XP curve")
 	assert_eq(svc_prog.xp, 160, "accumulates 160 XP before level 2")
-	prog_svc._on_entity_died(&"z_3", EntityTags.TYPE_ZOMBIE_COMMON, Vector3.ZERO)
-	prog_svc._on_entity_died(&"z_4", EntityTags.TYPE_ZOMBIE_COMMON, Vector3.ZERO)
+	prog_svc._on_entity_died(&"z_3", EntityTags.TYPE_MUTANT_COMMON, Vector3.ZERO)
+	prog_svc._on_entity_died(&"z_4", EntityTags.TYPE_MUTANT_COMMON, Vector3.ZERO)
 	assert_eq(svc_prog.level, 2, "220 total XP levels up to 2")
 	assert_eq(svc_prog.xp, 0, "exact 220 XP leaves 0 remainder")
 	prog_svc._on_entity_died(&"comp_1", EntityTags.TYPE_COMPANION, Vector3.ZERO)
 	prog_svc._on_entity_died(&"other_1", &"neutral_prop", Vector3.ZERO)
-	assert_eq(svc_prog.level, 2, "non-zombie entity deaths grant no XP")
-	assert_eq(svc_prog.xp, 0, "XP unchanged for non-zombie deaths")
-	prog_svc._on_entity_died(&"z_cr", EntityTags.TYPE_ZOMBIE_CRAWLER, Vector3.ZERO)
-	assert_eq(svc_prog.xp, 35, "zombie_crawler awards 35 XP to active character")
-	prog_svc._on_entity_died(&"z_lg", EntityTags.TYPE_ZOMBIE_LONG, Vector3.ZERO)
-	assert_eq(svc_prog.xp, 85, "zombie_long awards 50 XP to active character")
+	assert_eq(svc_prog.level, 2, "non-mutant entity deaths grant no XP")
+	assert_eq(svc_prog.xp, 0, "XP unchanged for non-mutant deaths")
+	prog_svc._on_entity_died(&"z_cr", EntityTags.TYPE_MUTANT_CRAWLER, Vector3.ZERO)
+	assert_eq(svc_prog.xp, 35, "mutant_crawler awards 35 XP to active character")
+	prog_svc._on_entity_died(&"z_lg", EntityTags.TYPE_MUTANT_LONG, Vector3.ZERO)
+	assert_eq(svc_prog.xp, 85, "mutant_long awards 50 XP to active character")
 	prog_svc.free()
 
 	# 2) CommunityRosterLogic: validación atómica en set_companions, quick_cycle y filtros de descanso
@@ -1394,12 +1394,12 @@ func _test_phase_a_movable_stash_chest_and_base_zone() -> void:
 	root.free()
 
 
-func _test_unified_zombie_xp_and_levelup_notification() -> void:
-	var xp_map: Dictionary = GameDataCatalog.load_zombie_xp_by_entity_type()
-	assert_eq(int(xp_map.get(&"zombie_common", 0)), 30, "common archetype XP is 30")
-	assert_eq(int(xp_map.get(&"zombie_crawler", 0)), 35, "crawler archetype XP is 35")
-	assert_eq(int(xp_map.get(&"zombie_long", 0)), 50, "long archetype XP is 50")
-	assert_eq(int(xp_map.get(&"zombie_tank", 0)), 130, "tank archetype XP is 130")
+func _test_unified_mutant_xp_and_levelup_notification() -> void:
+	var xp_map: Dictionary = GameDataCatalog.load_mutant_xp_by_entity_type()
+	assert_eq(int(xp_map.get(&"mutant_common", 0)), 30, "common archetype XP is 30")
+	assert_eq(int(xp_map.get(&"mutant_crawler", 0)), 35, "crawler archetype XP is 35")
+	assert_eq(int(xp_map.get(&"mutant_long", 0)), 50, "long archetype XP is 50")
+	assert_eq(int(xp_map.get(&"mutant_tank", 0)), 130, "tank archetype XP is 130")
 
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	var root := Node.new()
@@ -1408,8 +1408,8 @@ func _test_unified_zombie_xp_and_levelup_notification() -> void:
 
 	var ps := ProgressionService.new()
 	root.add_child(ps)
-	assert_eq(ps.get_xp_reward_for_entity(&"zombie_crawler"), 35, "ProgressionService reads crawler XP from catalog")
-	assert_eq(ps.get_xp_reward_for_entity(&"zombie_long"), 50, "ProgressionService reads long XP from catalog")
+	assert_eq(ps.get_xp_reward_for_entity(&"mutant_crawler"), 35, "ProgressionService reads crawler XP from catalog")
+	assert_eq(ps.get_xp_reward_for_entity(&"mutant_long"), 50, "ProgressionService reads long XP from catalog")
 
 	ps.register_character(&"c_xp_active", {})
 	ps.register_character(&"c_xp_bench", {})
@@ -1421,11 +1421,11 @@ func _test_unified_zombie_xp_and_levelup_notification() -> void:
 	EventBus.system_notification.connect(cb)
 
 	# 2x tank (260 XP >= 220 requerido) debe subir a nivel 2 solo al activo y emitir banner
-	ps._on_entity_died(&"z1", &"zombie_tank", Vector3.ZERO)
-	ps._on_entity_died(&"z2", &"zombie_tank", Vector3.ZERO)
+	ps._on_entity_died(&"z1", &"mutant_tank", Vector3.ZERO)
+	ps._on_entity_died(&"z2", &"mutant_tank", Vector3.ZERO)
 	var active_prog: CharacterProgressionLogic = ps.get_profile(&"c_xp_active")
 	var bench_prog: CharacterProgressionLogic = ps.get_profile(&"c_xp_bench")
-	assert_eq(active_prog.level, 2, "active survivor levels up from unified zombie XP")
+	assert_eq(active_prog.level, 2, "active survivor levels up from unified mutant XP")
 	assert_eq(bench_prog.level, 1, "benched survivor does not receive combat XP")
 	assert_true(not notes.is_empty() and notes[0].contains("NIVEL 2"), "level up emits system_notification banner")
 
