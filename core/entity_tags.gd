@@ -60,8 +60,19 @@ const TYPE_COMPANION: StringName = &"companion"
 const TYPE_TARGET_DUMMY: StringName = &"target_dummy"
 const TYPE_ZOMBIE_COMMON: StringName = &"zombie_common"
 const TYPE_ZOMBIE_TANK: StringName = &"zombie_tank"
+const TYPE_ZOMBIE_CRAWLER: StringName = &"zombie_crawler"
+const TYPE_ZOMBIE_LONG: StringName = &"zombie_long"
 const TYPE_BASE_STRUCTURE: StringName = &"base_structure"
 const SOURCE_HIGH_WALL_COLLAPSE: StringName = &"high_wall_collapse"
+
+
+static func is_zombie_entity_type(entity_type: StringName) -> bool:
+	return (
+		entity_type == TYPE_ZOMBIE_COMMON
+		or entity_type == TYPE_ZOMBIE_TANK
+		or entity_type == TYPE_ZOMBIE_CRAWLER
+		or entity_type == TYPE_ZOMBIE_LONG
+	)
 
 ## Tipos de entidad aliada o neutral: su muerte no otorga XP.
 const NON_XP_TYPES: Array[StringName] = [TYPE_PLAYER, TYPE_SURVIVOR, TYPE_COMPANION, TYPE_TARGET_DUMMY, TYPE_BASE_STRUCTURE]

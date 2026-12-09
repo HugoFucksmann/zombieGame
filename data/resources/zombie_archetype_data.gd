@@ -51,3 +51,9 @@ extends Resource
 @export var body_height: float = 1.75
 @export var xp_reward: int = 30
 @export var base_color: Color = Color(0.42, 0.50, 0.36, 1.0)
+
+@export_group("Presentación y Variantes")
+@export var clip_profile: StringName = &"common"
+@export var visual_scale: float = 1.0
+@export var variants: Array[ZombieVariantData] = []
+

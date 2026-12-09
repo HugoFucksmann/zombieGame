@@ -1,6 +1,9 @@
-[gd_resource type="Resource" script_class="ZombieArchetypeData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="ZombieArchetypeData" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://data/resources/zombie_archetype_data.gd" id="1_za"]
+[ext_resource type="Script" path="res://data/resources/zombie_variant_data.gd" id="2_zv"]
+[ext_resource type="Resource" path="res://data/zombies/variants/variant_mutant_derm_fat.tres" id="3_v_dfat"]
+[ext_resource type="Resource" path="res://data/zombies/variants/variant_mutant_fat.tres" id="4_v_fat"]
 
 [resource]
 script = ExtResource("1_za")
@@ -35,3 +38,9 @@ body_radius = 0.56
 body_height = 2.24
 xp_reward = 130
 base_color = Color(0.36, 0.22, 0.22, 1.0)
+clip_profile = &"tank"
+visual_scale = 1.24
+variants = Array[ExtResource("2_zv")]([
+ExtResource("3_v_dfat"),
+ExtResource("4_v_fat")
+])

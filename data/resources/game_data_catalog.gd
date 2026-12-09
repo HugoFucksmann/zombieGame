@@ -93,6 +93,13 @@ const DEPLOYABLE_PATHS: Array[String] = [
 	"res://data/items/base_stash_chest.tres",
 ]
 
+const ZOMBIE_ARCHETYPE_PATHS: Array[String] = [
+	"res://data/zombies/common_zombie.tres",
+	"res://data/zombies/tank_zombie.tres",
+	"res://data/zombies/crawler_zombie.tres",
+	"res://data/zombies/long_zombie.tres",
+]
+
 const WEAPON_DISPLAY_NAMES: Dictionary = {
 	&"shotgun": "Escopeta",
 	&"sniper": "Rifle Francotirador",
@@ -107,15 +114,9 @@ const WEAPON_DISPLAY_NAMES: Dictionary = {
 	&"fire_axe": "Hacha de Bombero",
 }
 
-const BLUEPRINT_DISPLAY_NAMES: Dictionary = {
-	&"reinforced_wall": "Muro Reforzado",
-	&"spike_barricade": "Barricada con Pinchos",
-	&"trap_plate": "Placa Trampa",
-	&"ammo_workbench": "Banco de Munición",
-	&"generator": "Generador Eléctrico",
-	&"watchtower": "Torre de Vigilancia",
-	&"auto_turret": "Torreta Automática",
-}
+## Nombres legibles para piezas bloqueadas por plano (`BasePieceData.required_blueprint_id`).
+## Se puebla cuando existan piezas en `data/base/` que requieran desbloqueo por plano.
+const BLUEPRINT_DISPLAY_NAMES: Dictionary = {}
 
 const DEFAULT_SURVIVOR_TINT: Color = Color(0.24, 0.36, 0.52, 1.0)
 const DEFAULT_SKIN_ID: StringName = &"survivor_01"
@@ -326,6 +327,22 @@ static func load_base_piece_map() -> Dictionary:
 	var result: Dictionary = {}
 	for bp: BasePieceData in load_base_pieces():
 		result[bp.piece_id] = bp
+	return result
+
+
+static func load_zombie_archetypes() -> Array[ZombieArchetypeData]:
+	var result: Array[ZombieArchetypeData] = []
+	for path: String in ZOMBIE_ARCHETYPE_PATHS:
+		var arch := load(path) as ZombieArchetypeData
+		if arch != null:
+			result.append(arch)
+	return result
+
+
+static func load_zombie_archetype_map() -> Dictionary:
+	var result: Dictionary = {}
+	for arch: ZombieArchetypeData in load_zombie_archetypes():
+		result[arch.archetype_id] = arch
 	return result
 
 

@@ -6,12 +6,12 @@
 [ext_resource type="Resource" path="res://data/progression/sections/center_hex1.tres" id="4_center_hex1"]
 [ext_resource type="Resource" path="res://data/progression/sections/outer_hex2.tres" id="5_outer_hex2"]
 [ext_resource type="Resource" path="res://data/progression/sections/outer_hex3.tres" id="6_outer_hex3"]
-[ext_resource type="Resource" path="res://data/progression/sections/class_soldier.tres" id="7_class_soldier"]
-[ext_resource type="Resource" path="res://data/progression/sections/class_sniper.tres" id="8_class_sniper"]
-[ext_resource type="Resource" path="res://data/progression/sections/class_hunter.tres" id="9_class_hunter"]
-[ext_resource type="Resource" path="res://data/progression/sections/class_raider.tres" id="10_class_raider"]
-[ext_resource type="Resource" path="res://data/progression/sections/class_breacher.tres" id="11_class_breacher"]
-[ext_resource type="Resource" path="res://data/progression/sections/class_gunslinger.tres" id="12_class_gunslinger"]
+[ext_resource type="Resource" path="res://data/progression/sections/branch_rifles.tres" id="7_branch_rifles"]
+[ext_resource type="Resource" path="res://data/progression/sections/branch_precision.tres" id="8_branch_precision"]
+[ext_resource type="Resource" path="res://data/progression/sections/branch_bow.tres" id="9_branch_bow"]
+[ext_resource type="Resource" path="res://data/progression/sections/branch_smg.tres" id="10_branch_smg"]
+[ext_resource type="Resource" path="res://data/progression/sections/branch_shotgun.tres" id="11_branch_shotgun"]
+[ext_resource type="Resource" path="res://data/progression/sections/branch_pistol.tres" id="12_branch_pistol"]
 [ext_resource type="Resource" path="res://data/progression/sections/zone_distancia.tres" id="13_zone_distancia"]
 [ext_resource type="Resource" path="res://data/progression/sections/zone_movilidad.tres" id="14_zone_movilidad"]
 [ext_resource type="Resource" path="res://data/progression/sections/zone_medico.tres" id="15_zone_medico"]
@@ -27,12 +27,12 @@ sections = Array[ExtResource("2_sec_script")]([
 ExtResource("4_center_hex1"),
 ExtResource("5_outer_hex2"),
 ExtResource("6_outer_hex3"),
-ExtResource("7_class_soldier"),
-ExtResource("8_class_sniper"),
-ExtResource("9_class_hunter"),
-ExtResource("10_class_raider"),
-ExtResource("11_class_breacher"),
-ExtResource("12_class_gunslinger"),
+ExtResource("7_branch_rifles"),
+ExtResource("8_branch_precision"),
+ExtResource("9_branch_bow"),
+ExtResource("10_branch_smg"),
+ExtResource("11_branch_shotgun"),
+ExtResource("12_branch_pistol"),
 ExtResource("13_zone_distancia"),
 ExtResource("14_zone_movilidad"),
 ExtResource("15_zone_medico"),

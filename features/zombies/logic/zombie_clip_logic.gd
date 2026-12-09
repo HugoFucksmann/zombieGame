@@ -7,7 +7,7 @@ extends RefCounted
 const KEYS: Array[String] = ["idle", "walk", "run", "attack", "press", "crawl", "down", "death", "getup", "tumble"]
 
 
-static func clip_key(rec: ZombieRecord, speed: float) -> String:
+static func clip_key(rec: ZombieRecord, speed: float, clip_profile: StringName = &"common") -> String:
 	var st: ZombieStateMachine.AiState = rec.ai_state
 	if rec.is_dead:
 		return "death"
@@ -23,6 +23,8 @@ static func clip_key(rec: ZombieRecord, speed: float) -> String:
 		return "attack"
 	if st == ZombieStateMachine.AiState.CHASE and rec.barrier_pressure_timer > 0.05:
 		return "press"
+	if clip_profile == &"crawler":
+		return "crawl"
 	if speed > 0.2:
 		return "run" if st == ZombieStateMachine.AiState.CHASE else "walk"
 	return "idle"

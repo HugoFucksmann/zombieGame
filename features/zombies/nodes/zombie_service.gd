@@ -17,8 +17,9 @@ var id_gen: IdGenerator = IdGenerator.new()
 var _last_observer_pos: Vector3 = Vector3.ZERO
 
 var _common_variants: Array[ZombieVariantData] = []
-var _tank_variant: ZombieVariantData
 var _all_variants: Array[ZombieVariantData] = []
+var _variants_by_archetype: Dictionary = {} # StringName -> Array[ZombieVariantData]
+var _variant_indices_by_archetype: Dictionary = {} # StringName -> Array[int]
 
 var _near_pool: ZombieNearPool
 var _multimesh_renderer: ZombieMultiMeshRenderer
@@ -97,42 +98,56 @@ func _load_defaults() -> void:
 	var horde_cfg := load("res://data/zombies/horde_config.tres") as ZombieHordeConfigData
 	if horde_cfg != null:
 		sim.config = horde_cfg
-	var common := load("res://data/zombies/common_zombie.tres") as ZombieArchetypeData
-	var tank := load("res://data/zombies/tank_zombie.tres") as ZombieArchetypeData
-	if common != null:
-		sim.register_archetype(common)
-	if tank != null:
-		sim.register_archetype(tank)
 
-	var v_paths: Array[String] = [
-		"res://data/zombies/variants/variant_mutant_derm_ghoul.tres",
-		"res://data/zombies/variants/variant_mutant_v2_host.tres",
-		"res://data/zombies/variants/variant_mutant_long_nude.tres",
-		"res://data/zombies/variants/variant_mutant_long_boil.tres",
-	]
-	for path: String in v_paths:
-		var v := load(path) as ZombieVariantData
-		if v != null:
-			_common_variants.append(v)
-			_all_variants.append(v)
-			ZombieActor3D.preload_variant_scene(v.model_path)
+	_common_variants.clear()
+	_all_variants.clear()
+	_variants_by_archetype.clear()
+	_variant_indices_by_archetype.clear()
 
-	_tank_variant = load("res://data/zombies/variants/variant_mutant_derm_fat.tres") as ZombieVariantData
-	if _tank_variant == null:
-		_tank_variant = ZombieVariantData.new()
-	_all_variants.append(_tank_variant)
-	ZombieActor3D.preload_variant_scene(_tank_variant.model_path)
+	var variant_idx_by_id: Dictionary = {}
+	for arch: ZombieArchetypeData in GameDataCatalog.load_zombie_archetypes():
+		sim.register_archetype(arch)
+		var arch_variants: Array[ZombieVariantData] = []
+		var arch_indices: Array[int] = []
+		for v: ZombieVariantData in arch.variants:
+			if v == null:
+				continue
+			var idx: int
+			if variant_idx_by_id.has(v.variant_id):
+				idx = int(variant_idx_by_id[v.variant_id])
+			else:
+				idx = _all_variants.size()
+				_all_variants.append(v)
+				variant_idx_by_id[v.variant_id] = idx
+				ZombieActor3D.preload_variant_scene(v.model_path)
+			arch_variants.append(v)
+			arch_indices.append(idx)
+			if arch.archetype_id == &"common":
+				_common_variants.append(v)
+		_variants_by_archetype[arch.archetype_id] = arch_variants
+		_variant_indices_by_archetype[arch.archetype_id] = arch_indices
 
 
 func _build_prewarm_variant_specs() -> Array[Dictionary]:
 	var specs: Array[Dictionary] = []
-	for cv: ZombieVariantData in _common_variants:
-		if not cv.model_path.is_empty():
-			# 2 entradas por variante común + 1 tanque cada ~11 slots (~9% tanques)
-			specs.append({"path": cv.model_path, "is_tank": false})
-			specs.append({"path": cv.model_path, "is_tank": false})
-	if _tank_variant != null and not _tank_variant.model_path.is_empty():
-		specs.append({"path": _tank_variant.model_path, "is_tank": true})
+	var weights: Dictionary = {
+		&"common": 3,
+		&"long": 2,
+		&"crawler": 2,
+		&"tank": 1,
+	}
+	for arch_id_var: Variant in sim.archetypes.keys():
+		var arch_id: StringName = arch_id_var as StringName
+		var arch: ZombieArchetypeData = sim.archetypes[arch_id] as ZombieArchetypeData
+		if arch == null:
+			continue
+		var list: Array = _variants_by_archetype.get(arch_id, []) as Array
+		var slots: int = maxi(1, int(weights.get(arch_id, 1)))
+		for v_var: Variant in list:
+			var v := v_var as ZombieVariantData
+			if v != null and not v.model_path.is_empty():
+				for _s: int in slots:
+					specs.append({"path": v.model_path, "clip_profile": arch.clip_profile})
 	return specs
 
 
@@ -148,12 +163,22 @@ func clear_initial_spawn_exclusion() -> void:
 	chunk_director.clear_spawn_exclusion()
 
 
+func _pick_variant_index_for_archetype(archetype_id: StringName) -> int:
+	if _variant_indices_by_archetype.has(archetype_id):
+		var indices: Array = _variant_indices_by_archetype[archetype_id] as Array
+		if not indices.is_empty():
+			return int(indices[_rng.randi_range(0, indices.size() - 1)])
+	if archetype_id == &"common" and not _common_variants.is_empty():
+		var picked: ZombieVariantData = _common_variants[_rng.randi_range(0, _common_variants.size() - 1)]
+		var found: int = _all_variants.find(picked)
+		return found if found >= 0 else 0
+	return 0 if not _all_variants.is_empty() else -1
+
+
 func spawn_zombie(archetype_id: StringName, pos: Vector3, spawn_chunk_key: String = "") -> StringName:
 	var z_id: StringName = id_gen.next_id(&"zombie")
-	var var_idx: int = _all_variants.size() - 1
-	if archetype_id != &"tank" and not _common_variants.is_empty():
-		var_idx = _rng.randi_range(0, _common_variants.size() - 1)
-	var rec: ZombieRecord = sim.spawn_zombie(z_id, archetype_id, pos, var_idx, spawn_chunk_key)
+	var var_idx: int = _pick_variant_index_for_archetype(archetype_id)
+	var rec: ZombieRecord = sim.spawn_zombie(z_id, archetype_id, pos, maxi(0, var_idx), spawn_chunk_key)
 	if var_idx >= 0 and var_idx < _all_variants.size():
 		rec.variant_id = _all_variants[var_idx].variant_id
 	_multimesh_dirty = true
@@ -165,7 +190,9 @@ func spawn_test_population(
 	center: Vector3 = Vector3.ZERO,
 	min_safe_radius: float = 20.0,
 	max_radius: float = 140.0,
-	tank_ratio: float = 0.07
+	tank_ratio: float = 0.07,
+	crawler_ratio: float = 0.10,
+	long_ratio: float = 0.14
 ) -> void:
 	## Distribuye 200+ zombis entre bandas NEAR, MID y FAR dejando zona inicial segura.
 	for i: int in total_count:
@@ -173,8 +200,15 @@ func spawn_test_population(
 		var t: float = float(i) / float(maxi(1, total_count - 1))
 		var dist: float = lerpf(min_safe_radius, max_radius, pow(t, 0.85))
 		var pos := center + Vector3(cos(angle) * dist, 0.05, sin(angle) * dist)
-		var is_tank: bool = (_rng.randf() < tank_ratio)
-		spawn_zombie(&"tank" if is_tank else &"common", pos)
+		var roll: float = _rng.randf()
+		var arch_id: StringName = &"common"
+		if roll < tank_ratio and sim.archetypes.has(&"tank"):
+			arch_id = &"tank"
+		elif roll < tank_ratio + crawler_ratio and sim.archetypes.has(&"crawler"):
+			arch_id = &"crawler"
+		elif roll < tank_ratio + crawler_ratio + long_ratio and sim.archetypes.has(&"long"):
+			arch_id = &"long"
+		spawn_zombie(arch_id, pos)
 
 
 func get_total_world_hours() -> float:
@@ -453,8 +487,9 @@ func _resolve_variant_indices() -> void:
 				idx = i
 				break
 		if idx < 0:
-			idx = _all_variants.size() - 1 if rec.archetype_id == &"tank" else 0
-			rec.variant_id = _all_variants[idx].variant_id if not _all_variants.is_empty() else &""
+			var arch_indices: Array = _variant_indices_by_archetype.get(rec.archetype_id, []) as Array
+			idx = int(arch_indices[0]) if not arch_indices.is_empty() else 0
+			rec.variant_id = _all_variants[idx].variant_id if idx < _all_variants.size() else &""
 		rec.variant_index = maxi(0, idx)
 
 

@@ -1,0 +1,1119 @@
+[gd_resource type="Resource" script_class="SkillTreeSectionData" load_steps=43 format=3]
+
+[ext_resource type="Script" path="res://data/resources/skill_tree_section_data.gd" id="1_sec"]
+[ext_resource type="Script" path="res://data/resources/skill_node_data.gd" id="2_node"]
+
+[sub_resource type="Resource" id="Skill_1"]
+script = ExtResource("2_node")
+skill_id = &"sniper_l1"
+display_name = "Calma de Tirador"
+branch_name = "Precisión · Común"
+description = "+1 pt efectivo de Stamina Máxima."
+tier = 1
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-280.9, -82.6)
+neighbor_ids = Array[StringName]([&"start_sniper", &"sniper_l2"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"stat_pts_max_stamina": 1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_2"]
+script = ExtResource("2_node")
+skill_id = &"sniper_l2"
+display_name = "Silencio Operativo"
+branch_name = "Precisión · Común"
+description = "-10% ruido al disparar y +1 pt efectivo de Recuperación."
+tier = 1
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-377.8, -58.8)
+neighbor_ids = Array[StringName]([&"sniper_l1", &"sniper_hub", &"sniper_l3"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"noise_reduction_mult": 0.1,
+"stat_pts_stamina_regen": 1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_3"]
+script = ExtResource("2_node")
+skill_id = &"sniper_l3"
+display_name = "Despliegue Ágil"
+branch_name = "Precisión · Común"
+description = "+1 pt efectivo de Movilidad y +1 pt efectivo de Esquive."
+tier = 2
+max_rank = 1
+node_type = 1
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-508.1, -96.1)
+neighbor_ids = Array[StringName]([&"sniper_l2", &"hex2_4"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"stat_pts_mobility": 1,
+"stat_pts_dodge_cooldown": 1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_4"]
+script = ExtResource("2_node")
+skill_id = &"sniper_r1"
+display_name = "Óptica Común"
+branch_name = "Precisión · Común"
+description = "-8% dispersión en todas las armas."
+tier = 1
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-211.9, -202.1)
+neighbor_ids = Array[StringName]([&"start_sniper", &"sniper_r2"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"spread_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_5"]
+script = ExtResource("2_node")
+skill_id = &"sniper_r2"
+display_name = "Balística Estable"
+branch_name = "Precisión · Común"
+description = "+8% daño headshot global y -8% retroceso."
+tier = 1
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-239.8, -297.7)
+neighbor_ids = Array[StringName]([&"sniper_r1", &"sniper_hub", &"sniper_r3"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"headshot_damage_mult": 0.08,
+"recoil_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_6"]
+script = ExtResource("2_node")
+skill_id = &"sniper_r3"
+display_name = "Cargador Ordenado"
+branch_name = "Precisión · Común"
+description = "+6% velocidad de recarga global y +12% munición encontrada."
+tier = 2
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-337.3, -391.9)
+neighbor_ids = Array[StringName]([&"sniper_r2", &"hex2_5"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"reload_speed_mult": 0.06,
+"extra_ammo_mult": 0.12
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_7"]
+script = ExtResource("2_node")
+skill_id = &"sniper_hub"
+display_name = "Ojo de Halcón"
+branch_name = "Precisión · Unión"
+description = "-8% dispersión, -8% ruido y +1 pt efectivo de Recuperación."
+tier = 2
+max_rank = 1
+node_type = 1
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-433.2, -250.1)
+neighbor_ids = Array[StringName]([&"sniper_l2", &"sniper_r2", &"hex2_mid_5"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"spread_reduction_mult": 0.08,
+"noise_reduction_mult": 0.08,
+"stat_pts_stamina_regen": 1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_8"]
+script = ExtResource("2_node")
+skill_id = &"sniper_bridge"
+display_name = "Respiración Fría"
+branch_name = "Precisión · Puente"
+description = "-10% dispersión, -10% retroceso y +8% daño al permanecer quieto."
+tier = 3
+max_rank = 1
+node_type = 1
+node_scope = 1
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-767.3, -443.0)
+neighbor_ids = Array[StringName]([&"sniper_am1", &"sniper_bm1"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"spread_reduction_mult": 0.1,
+"recoil_reduction_mult": 0.1,
+"stationary_damage_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_9"]
+script = ExtResource("2_node")
+skill_id = &"sniper_ap1"
+display_name = "Munición de Precisión"
+branch_name = "Precisión · Tiro Letal"
+description = "+10% daño con Francotiradores."
+tier = 2
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-665.7, -216.3)
+neighbor_ids = Array[StringName]([&"hex2_mid_5", &"sniper_ad1a", &"sniper_ad1b"])
+is_starting_node = false
+weapon_category = 1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_10"]
+script = ExtResource("2_node")
+skill_id = &"sniper_ad1a"
+display_name = "Puntería Fina"
+branch_name = "Precisión · Tiro Letal"
+description = "+8% daño a la cabeza con Francotiradores."
+tier = 2
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-725.4, -333.5)
+neighbor_ids = Array[StringName]([&"sniper_ap1", &"sniper_am1"])
+is_starting_node = false
+weapon_category = 1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"headshot_damage_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_11"]
+script = ExtResource("2_node")
+skill_id = &"sniper_ad1b"
+display_name = "Carga Rápida"
+branch_name = "Precisión · Tiro Letal"
+description = "+8% velocidad de recarga con Francotiradores."
+tier = 2
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-782.9, -156.6)
+neighbor_ids = Array[StringName]([&"sniper_ap1", &"sniper_am1", &"zone_med_r"])
+is_starting_node = false
+weapon_category = 1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"reload_speed_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_12"]
+script = ExtResource("2_node")
+skill_id = &"sniper_am1"
+display_name = "Munición Perforante I"
+branch_name = "Precisión · Tiro Letal"
+description = "Los Francotiradores atraviesan +1 enemigo en fila y ganan +8% daño."
+tier = 3
+max_rank = 1
+node_type = 1
+node_scope = 1
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-842.6, -273.8)
+neighbor_ids = Array[StringName]([&"sniper_ad1a", &"sniper_ad1b", &"sniper_ap2", &"sniper_bridge"])
+is_starting_node = false
+weapon_category = 1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_pierce_count": 1,
+"ranged_damage_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_13"]
+script = ExtResource("2_node")
+skill_id = &"sniper_ap2"
+display_name = "Control de Tiro"
+branch_name = "Precisión · Tiro Letal"
+description = "-8% retroceso en armas a distancia."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-956.8, -310.9)
+neighbor_ids = Array[StringName]([&"sniper_am1", &"sniper_ad2a", &"sniper_ad2b"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"recoil_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_14"]
+script = ExtResource("2_node")
+skill_id = &"sniper_ad2a"
+display_name = "Calibre Reforzado"
+branch_name = "Precisión · Tiro Letal"
+description = "+10% daño con Francotiradores."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-977.8, -409.7)
+neighbor_ids = Array[StringName]([&"sniper_ap2", &"sniper_ad3a"])
+is_starting_node = false
+weapon_category = 1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_15"]
+script = ExtResource("2_node")
+skill_id = &"sniper_ad2b"
+display_name = "Muelle Ligero"
+branch_name = "Precisión · Tiro Letal"
+description = "+10% velocidad de recarga con Francotiradores."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-1031.8, -243.3)
+neighbor_ids = Array[StringName]([&"sniper_ap2", &"sniper_ad3b"])
+is_starting_node = false
+weapon_category = 1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"reload_speed_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_16"]
+script = ExtResource("2_node")
+skill_id = &"sniper_ad3a"
+display_name = "Ojo Letal"
+branch_name = "Precisión · Tiro Letal"
+description = "+10% daño a la cabeza con Francotiradores."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-1073.8, -440.9)
+neighbor_ids = Array[StringName]([&"sniper_ad2a", &"sniper_am2"])
+is_starting_node = false
+weapon_category = 1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"headshot_damage_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_17"]
+script = ExtResource("2_node")
+skill_id = &"sniper_ad3b"
+display_name = "Cañón Estabilizado"
+branch_name = "Precisión · Tiro Letal"
+description = "-8% dispersión en armas a distancia."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-1127.9, -274.5)
+neighbor_ids = Array[StringName]([&"sniper_ad2b", &"sniper_am2"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"spread_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_18"]
+script = ExtResource("2_node")
+skill_id = &"sniper_am2"
+display_name = "Munición Perforante II"
+branch_name = "Precisión · Tiro Letal"
+description = "Los Francotiradores atraviesan +1 enemigo adicional y ganan +15% alcance."
+tier = 4
+max_rank = 1
+node_type = 1
+node_scope = 1
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-1148.9, -373.3)
+neighbor_ids = Array[StringName]([&"sniper_ad3a", &"sniper_ad3b", &"sniper_ap3", &"hex3_4_r"])
+is_starting_node = false
+weapon_category = 1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_pierce_count": 1,
+"max_range_mult": 0.15
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_19"]
+script = ExtResource("2_node")
+skill_id = &"sniper_ap3"
+display_name = "Preparación Letal"
+branch_name = "Precisión · Tiro Letal"
+description = "+10% daño, +10% recarga y +15% cargador con Francotiradores."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-1252.5, -407.0)
+neighbor_ids = Array[StringName]([&"sniper_am2", &"sniper_a1"])
+is_starting_node = false
+weapon_category = 1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.1,
+"reload_speed_mult": 0.1,
+"magazine_size_mult": 0.15
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_20"]
+script = ExtResource("2_node")
+skill_id = &"sniper_a1"
+display_name = "Foco Ofensivo"
+branch_name = "Precisión · Tiro Letal"
+description = "+8% daño con Francotiradores."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_sniper_a"
+cluster_theme = 1
+cluster_center = Vector2(-1428.4, -464.1)
+cluster_radius = 75.9
+graph_pos = Vector2(-1356.2, -440.7)
+neighbor_ids = Array[StringName]([&"sniper_ap3", &"sniper_a2", &"sniper_a3"])
+is_starting_node = false
+weapon_category = 1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_21"]
+script = ExtResource("2_node")
+skill_id = &"sniper_a2"
+display_name = "Precisión Crítica"
+branch_name = "Precisión · Tiro Letal"
+description = "+12% daño a la cabeza con Francotiradores."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_sniper_a"
+cluster_theme = 1
+cluster_center = Vector2(-1428.4, -464.1)
+cluster_radius = 75.9
+graph_pos = Vector2(-1405.0, -536.2)
+neighbor_ids = Array[StringName]([&"sniper_a1", &"sniper_an"])
+is_starting_node = false
+weapon_category = 1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"headshot_damage_mult": 0.12
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_22"]
+script = ExtResource("2_node")
+skill_id = &"sniper_a3"
+display_name = "Cargador de Asalto"
+branch_name = "Precisión · Tiro Letal"
+description = "+18% cargador y +10% recarga con Francotiradores."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_sniper_a"
+cluster_theme = 1
+cluster_center = Vector2(-1428.4, -464.1)
+cluster_radius = 75.9
+graph_pos = Vector2(-1451.9, -391.9)
+neighbor_ids = Array[StringName]([&"sniper_a1", &"sniper_an"])
+is_starting_node = false
+weapon_category = 1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"magazine_size_mult": 0.18,
+"reload_speed_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_23"]
+script = ExtResource("2_node")
+skill_id = &"sniper_an"
+display_name = "Balística de Apertura"
+branch_name = "Precisión · Tiro Letal"
+description = "+20% daño a la cabeza a objetivos con vida llena y -12% retroceso con Francotiradores."
+tier = 5
+max_rank = 1
+node_type = 1
+node_scope = 1
+cluster_id = &"cluster_sniper_a"
+cluster_theme = 1
+cluster_center = Vector2(-1428.4, -464.1)
+cluster_radius = 75.9
+graph_pos = Vector2(-1500.5, -487.6)
+neighbor_ids = Array[StringName]([&"sniper_a2", &"sniper_a3", &"sniper_ka"])
+is_starting_node = false
+weapon_category = 1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"full_hp_target_headshot_mult": 0.2,
+"recoil_reduction_mult": 0.12
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_24"]
+script = ExtResource("2_node")
+skill_id = &"sniper_ka"
+display_name = "Calibre Perforante"
+branch_name = "Precisión · Tiro Letal"
+description = "Los Francotiradores atraviesan +2 enemigos más, ganan +25% daño a la cabeza y +15% daño base."
+tier = 5
+max_rank = 1
+node_type = 2
+node_scope = 1
+cluster_id = &"cluster_sniper_a"
+cluster_theme = 1
+cluster_center = Vector2(-1428.4, -464.1)
+cluster_radius = 75.9
+graph_pos = Vector2(-1596.8, -518.9)
+neighbor_ids = Array[StringName]([&"sniper_an"])
+is_starting_node = false
+weapon_category = 1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_pierce_count": 2,
+"headshot_damage_mult": 0.25,
+"ranged_damage_mult": 0.15
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_25"]
+script = ExtResource("2_node")
+skill_id = &"sniper_bp1"
+display_name = "Cerrojo Silenciado"
+branch_name = "Precisión · Vigilante Silencioso"
+description = "+10% daño con Francotiradores."
+tier = 2
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-520.2, -468.4)
+neighbor_ids = Array[StringName]([&"hex2_mid_5", &"sniper_bd1a", &"sniper_bd1b"])
+is_starting_node = false
+weapon_category = 1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_26"]
+script = ExtResource("2_node")
+skill_id = &"sniper_bd1a"
+display_name = "Silenciador Base"
+branch_name = "Precisión · Vigilante Silencioso"
+description = "-8% ruido al disparar."
+tier = 2
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-651.5, -461.5)
+neighbor_ids = Array[StringName]([&"sniper_bp1", &"sniper_bm1"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"noise_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_27"]
+script = ExtResource("2_node")
+skill_id = &"sniper_bd1b"
+display_name = "Alineación Fina"
+branch_name = "Precisión · Vigilante Silencioso"
+description = "-8% dispersión en armas a distancia."
+tier = 2
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-527.1, -599.7)
+neighbor_ids = Array[StringName]([&"sniper_bp1", &"sniper_bm1", &"zone_dist_l"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"spread_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_28"]
+script = ExtResource("2_node")
+skill_id = &"sniper_bm1"
+display_name = "Supresor Táctico"
+branch_name = "Precisión · Vigilante Silencioso"
+description = "-12% ruido al disparar y +10% daño al permanecer quieto."
+tier = 3
+max_rank = 1
+node_type = 1
+node_scope = 1
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-658.4, -592.8)
+neighbor_ids = Array[StringName]([&"sniper_bd1a", &"sniper_bd1b", &"sniper_bp2", &"sniper_bridge"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"noise_reduction_mult": 0.12,
+"stationary_damage_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_29"]
+script = ExtResource("2_node")
+skill_id = &"sniper_bp2"
+display_name = "Respiración Pausada"
+branch_name = "Precisión · Vigilante Silencioso"
+description = "+1 pt efectivo de Recuperación de Stamina."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-747.6, -673.1)
+neighbor_ids = Array[StringName]([&"sniper_bm1", &"sniper_bd2a", &"sniper_bd2b"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"stat_pts_stamina_regen": 1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_30"]
+script = ExtResource("2_node")
+skill_id = &"sniper_bd2a"
+display_name = "Amortiguador Sónico"
+branch_name = "Precisión · Vigilante Silencioso"
+description = "-10% ruido al disparar."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-843.7, -641.9)
+neighbor_ids = Array[StringName]([&"sniper_bp2", &"sniper_bd3a"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"noise_reduction_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_31"]
+script = ExtResource("2_node")
+skill_id = &"sniper_bd2b"
+display_name = "Alcance Extendido"
+branch_name = "Precisión · Vigilante Silencioso"
+description = "+10% alcance efectivo con Francotiradores."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-726.6, -771.9)
+neighbor_ids = Array[StringName]([&"sniper_bp2", &"sniper_bd3b"])
+is_starting_node = false
+weapon_category = 1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"max_range_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_32"]
+script = ExtResource("2_node")
+skill_id = &"sniper_bd3a"
+display_name = "Pulso Firme"
+branch_name = "Precisión · Vigilante Silencioso"
+description = "-8% retroceso en armas a distancia."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-918.7, -709.5)
+neighbor_ids = Array[StringName]([&"sniper_bd2a", &"sniper_bm2"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"recoil_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_33"]
+script = ExtResource("2_node")
+skill_id = &"sniper_bd3b"
+display_name = "Recarga Sigilosa"
+branch_name = "Precisión · Vigilante Silencioso"
+description = "+10% velocidad de recarga con Francotiradores."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-801.7, -839.5)
+neighbor_ids = Array[StringName]([&"sniper_bd2b", &"sniper_bm2"])
+is_starting_node = false
+weapon_category = 1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"reload_speed_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_34"]
+script = ExtResource("2_node")
+skill_id = &"sniper_bm2"
+display_name = "Acecho de Precisión"
+branch_name = "Precisión · Vigilante Silencioso"
+description = "+15% daño contra enemigos desprevenidos y -12% dispersión."
+tier = 4
+max_rank = 1
+node_type = 1
+node_scope = 1
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-897.7, -808.3)
+neighbor_ids = Array[StringName]([&"sniper_bd3a", &"sniper_bd3b", &"sniper_bp3", &"hex3_5_l"])
+is_starting_node = false
+weapon_category = 1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"unalerted_damage_mult": 0.15,
+"spread_reduction_mult": 0.12
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_35"]
+script = ExtResource("2_node")
+skill_id = &"sniper_bp3"
+display_name = "Vigilancia Serena"
+branch_name = "Precisión · Vigilante Silencioso"
+description = "-10% ruido y +10% daño con Francotiradores."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-978.7, -881.2)
+neighbor_ids = Array[StringName]([&"sniper_bm2", &"sniper_b1"])
+is_starting_node = false
+weapon_category = 1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"noise_reduction_mult": 0.1,
+"ranged_damage_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_36"]
+script = ExtResource("2_node")
+skill_id = &"sniper_b1"
+display_name = "Mira Silenciosa"
+branch_name = "Precisión · Vigilante Silencioso"
+description = "+8% daño con Francotiradores."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_sniper_b"
+cluster_theme = 4
+cluster_center = Vector2(-1116.1, -1005.0)
+cluster_radius = 75.9
+graph_pos = Vector2(-1059.7, -954.2)
+neighbor_ids = Array[StringName]([&"sniper_bp3", &"sniper_b2", &"sniper_b3"])
+is_starting_node = false
+weapon_category = 1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_37"]
+script = ExtResource("2_node")
+skill_id = &"sniper_b2"
+display_name = "Sombra Letal"
+branch_name = "Precisión · Vigilante Silencioso"
+description = "-12% ruido al disparar y +8% recuperación de stamina."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_sniper_b"
+cluster_theme = 4
+cluster_center = Vector2(-1116.1, -1005.0)
+cluster_radius = 75.9
+graph_pos = Vector2(-1166.9, -948.5)
+neighbor_ids = Array[StringName]([&"sniper_b1", &"sniper_bn"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"noise_reduction_mult": 0.12,
+"stamina_regen_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_38"]
+script = ExtResource("2_node")
+skill_id = &"sniper_b3"
+display_name = "Óptica Telescópica"
+branch_name = "Precisión · Vigilante Silencioso"
+description = "+15% cargador y +12% alcance con Francotiradores."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_sniper_b"
+cluster_theme = 4
+cluster_center = Vector2(-1116.1, -1005.0)
+cluster_radius = 75.9
+graph_pos = Vector2(-1065.4, -1061.3)
+neighbor_ids = Array[StringName]([&"sniper_b1", &"sniper_bn"])
+is_starting_node = false
+weapon_category = 1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"magazine_size_mult": 0.15,
+"max_range_mult": 0.12
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_39"]
+script = ExtResource("2_node")
+skill_id = &"sniper_bn"
+display_name = "Posición Oculta"
+branch_name = "Precisión · Vigilante Silencioso"
+description = "+15% daño quieto y +15% daño contra enemigos desprevenidos."
+tier = 5
+max_rank = 1
+node_type = 1
+node_scope = 1
+cluster_id = &"cluster_sniper_b"
+cluster_theme = 4
+cluster_center = Vector2(-1116.1, -1005.0)
+cluster_radius = 75.9
+graph_pos = Vector2(-1172.5, -1055.7)
+neighbor_ids = Array[StringName]([&"sniper_b2", &"sniper_b3", &"sniper_kb"])
+is_starting_node = false
+weapon_category = 1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"stationary_damage_mult": 0.15,
+"unalerted_damage_mult": 0.15
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_40"]
+script = ExtResource("2_node")
+skill_id = &"sniper_kb"
+display_name = "Óptica Fantasma"
+branch_name = "Precisión · Vigilante Silencioso"
+description = "+20% daño al permanecer quieto, +20% contra desprevenidos, +20% alcance y -20% ruido."
+tier = 5
+max_rank = 1
+node_type = 2
+node_scope = 1
+cluster_id = &"cluster_sniper_b"
+cluster_theme = 4
+cluster_center = Vector2(-1116.1, -1005.0)
+cluster_radius = 75.9
+graph_pos = Vector2(-1247.8, -1123.4)
+neighbor_ids = Array[StringName]([&"sniper_bn"])
+is_starting_node = false
+weapon_category = 1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"stationary_damage_mult": 0.2,
+"unalerted_damage_mult": 0.2,
+"max_range_mult": 0.2,
+"noise_reduction_mult": 0.2
+}
+unlocked_blueprints = Array[StringName]([])
+
+[resource]
+script = ExtResource("1_sec")
+section_id = &"branch_precision"
+section_title = "Rama Precisión"
+section_kind = 2
+label_text = "PRECISIÓN"
+label_pos = Vector2(-1528.7, -882.6)
+nodes = Array[ExtResource("2_node")]([
+SubResource("Skill_1"),
+SubResource("Skill_2"),
+SubResource("Skill_3"),
+SubResource("Skill_4"),
+SubResource("Skill_5"),
+SubResource("Skill_6"),
+SubResource("Skill_7"),
+SubResource("Skill_8"),
+SubResource("Skill_9"),
+SubResource("Skill_10"),
+SubResource("Skill_11"),
+SubResource("Skill_12"),
+SubResource("Skill_13"),
+SubResource("Skill_14"),
+SubResource("Skill_15"),
+SubResource("Skill_16"),
+SubResource("Skill_17"),
+SubResource("Skill_18"),
+SubResource("Skill_19"),
+SubResource("Skill_20"),
+SubResource("Skill_21"),
+SubResource("Skill_22"),
+SubResource("Skill_23"),
+SubResource("Skill_24"),
+SubResource("Skill_25"),
+SubResource("Skill_26"),
+SubResource("Skill_27"),
+SubResource("Skill_28"),
+SubResource("Skill_29"),
+SubResource("Skill_30"),
+SubResource("Skill_31"),
+SubResource("Skill_32"),
+SubResource("Skill_33"),
+SubResource("Skill_34"),
+SubResource("Skill_35"),
+SubResource("Skill_36"),
+SubResource("Skill_37"),
+SubResource("Skill_38"),
+SubResource("Skill_39"),
+SubResource("Skill_40")
+])

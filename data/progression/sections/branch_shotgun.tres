@@ -1,0 +1,1119 @@
+[gd_resource type="Resource" script_class="SkillTreeSectionData" load_steps=43 format=3]
+
+[ext_resource type="Script" path="res://data/resources/skill_tree_section_data.gd" id="1_sec"]
+[ext_resource type="Script" path="res://data/resources/skill_node_data.gd" id="2_node"]
+
+[sub_resource type="Resource" id="Skill_1"]
+script = ExtResource("2_node")
+skill_id = &"breacher_l1"
+display_name = "Pecho de Hierro"
+branch_name = "Escopetas · Común"
+description = "+1 pt efectivo de Vida Máxima."
+tier = 1
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(69.0, 284.6)
+neighbor_ids = Array[StringName]([&"start_breacher", &"breacher_l2"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"stat_pts_max_hp": 1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_2"]
+script = ExtResource("2_node")
+skill_id = &"breacher_l2"
+display_name = "Guarda Pesada"
+branch_name = "Escopetas · Común"
+description = "+3% mitigación de daño y +6% daño cuerpo a cuerpo."
+tier = 1
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(138.0, 356.5)
+neighbor_ids = Array[StringName]([&"breacher_l1", &"breacher_hub", &"breacher_l3"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"damage_reduction_pct": 0.03,
+"melee_damage_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_3"]
+script = ExtResource("2_node")
+skill_id = &"breacher_l3"
+display_name = "Cinturón de Carga"
+branch_name = "Escopetas · Común"
+description = "+2 pts efectivos de Capacidad de Carga."
+tier = 2
+max_rank = 1
+node_type = 1
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(170.8, 488.1)
+neighbor_ids = Array[StringName]([&"breacher_l2", &"hex2_2"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"stat_pts_carry_capacity": 2
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_4"]
+script = ExtResource("2_node")
+skill_id = &"breacher_r1"
+display_name = "Manejo Robusto"
+branch_name = "Escopetas · Común"
+description = "-8% retroceso en todas las armas."
+tier = 1
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-69.0, 284.6)
+neighbor_ids = Array[StringName]([&"start_breacher", &"breacher_r2"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"recoil_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_5"]
+script = ExtResource("2_node")
+skill_id = &"breacher_r2"
+display_name = "Tubo Táctico"
+branch_name = "Escopetas · Común"
+description = "+8% velocidad de recarga global y -6% dispersión."
+tier = 1
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-138.0, 356.5)
+neighbor_ids = Array[StringName]([&"breacher_r1", &"breacher_hub", &"breacher_r3"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"reload_speed_mult": 0.08,
+"spread_reduction_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_6"]
+script = ExtResource("2_node")
+skill_id = &"breacher_r3"
+display_name = "Reserva de Cartuchos"
+branch_name = "Escopetas · Común"
+description = "+12% munición encontrada y +1 pt efectivo de Vida."
+tier = 2
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-170.8, 488.1)
+neighbor_ids = Array[StringName]([&"breacher_r2", &"hex2_3"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"extra_ammo_mult": 0.12,
+"stat_pts_max_hp": 1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_7"]
+script = ExtResource("2_node")
+skill_id = &"breacher_hub"
+display_name = "Carga de Choque"
+branch_name = "Escopetas · Unión"
+description = "+1 pt efectivo de Vida, +3% mitigación de daño y -8% retroceso."
+tier = 2
+max_rank = 1
+node_type = 1
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(0.0, 500.2)
+neighbor_ids = Array[StringName]([&"breacher_l2", &"breacher_r2", &"hex2_mid_3"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"stat_pts_max_hp": 1,
+"damage_reduction_pct": 0.03,
+"recoil_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_8"]
+script = ExtResource("2_node")
+skill_id = &"breacher_bridge"
+display_name = "Frente Blindado"
+branch_name = "Escopetas · Puente"
+description = "+4% mitigación de daño, +8% Vida Máxima y -8% retroceso."
+tier = 3
+max_rank = 1
+node_type = 1
+node_scope = 1
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(0.0, 886.0)
+neighbor_ids = Array[StringName]([&"breacher_am1", &"breacher_bm1"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"damage_reduction_pct": 0.04,
+"max_hp_mult": 0.08,
+"recoil_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_9"]
+script = ExtResource("2_node")
+skill_id = &"breacher_ap1"
+display_name = "Munición de Escopetas"
+branch_name = "Escopetas · Ariete de Plomo"
+description = "+10% daño con Escopetas."
+tier = 2
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(145.5, 684.7)
+neighbor_ids = Array[StringName]([&"hex2_mid_3", &"breacher_ad1a", &"breacher_ad1b"])
+is_starting_node = false
+weapon_category = 0
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_10"]
+script = ExtResource("2_node")
+skill_id = &"breacher_ad1a"
+display_name = "Puntería Fina"
+branch_name = "Escopetas · Ariete de Plomo"
+description = "+8% daño a la cabeza con Escopetas."
+tier = 2
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(73.9, 795.0)
+neighbor_ids = Array[StringName]([&"breacher_ap1", &"breacher_am1"])
+is_starting_node = false
+weapon_category = 0
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"headshot_damage_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_11"]
+script = ExtResource("2_node")
+skill_id = &"breacher_ad1b"
+display_name = "Carga Rápida"
+branch_name = "Escopetas · Ariete de Plomo"
+description = "+8% velocidad de recarga con Escopetas."
+tier = 2
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(255.8, 756.3)
+neighbor_ids = Array[StringName]([&"breacher_ap1", &"breacher_am1", &"zone_res_r"])
+is_starting_node = false
+weapon_category = 0
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"reload_speed_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_12"]
+script = ExtResource("2_node")
+skill_id = &"breacher_am1"
+display_name = "Boca Ancha I"
+branch_name = "Escopetas · Ariete de Plomo"
+description = "+20% amplitud del cono y +1 perdigón por disparo con Escopetas."
+tier = 3
+max_rank = 1
+node_type = 1
+node_scope = 1
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(184.2, 866.6)
+neighbor_ids = Array[StringName]([&"breacher_ad1a", &"breacher_ad1b", &"breacher_ap2", &"breacher_bridge"])
+is_starting_node = false
+weapon_category = 0
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"spread_cone_mult": 0.2,
+"pellets_bonus": 1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_13"]
+script = ExtResource("2_node")
+skill_id = &"breacher_ap2"
+display_name = "Control de Tiro"
+branch_name = "Escopetas · Ariete de Plomo"
+description = "-8% retroceso en armas a distancia."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(209.2, 984.0)
+neighbor_ids = Array[StringName]([&"breacher_am1", &"breacher_ad2a", &"breacher_ad2b"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"recoil_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_14"]
+script = ExtResource("2_node")
+skill_id = &"breacher_ad2a"
+display_name = "Calibre Reforzado"
+branch_name = "Escopetas · Ariete de Plomo"
+description = "+10% daño con Escopetas."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(134.1, 1051.6)
+neighbor_ids = Array[StringName]([&"breacher_ap2", &"breacher_ad3a"])
+is_starting_node = false
+weapon_category = 0
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_15"]
+script = ExtResource("2_node")
+skill_id = &"breacher_ad2b"
+display_name = "Muelle Ligero"
+branch_name = "Escopetas · Ariete de Plomo"
+description = "+10% velocidad de recarga con Escopetas."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(305.2, 1015.2)
+neighbor_ids = Array[StringName]([&"breacher_ap2", &"breacher_ad3b"])
+is_starting_node = false
+weapon_category = 0
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"reload_speed_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_16"]
+script = ExtResource("2_node")
+skill_id = &"breacher_ad3a"
+display_name = "Ojo Letal"
+branch_name = "Escopetas · Ariete de Plomo"
+description = "+10% daño a la cabeza con Escopetas."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(155.1, 1150.4)
+neighbor_ids = Array[StringName]([&"breacher_ad2a", &"breacher_am2"])
+is_starting_node = false
+weapon_category = 0
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"headshot_damage_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_17"]
+script = ExtResource("2_node")
+skill_id = &"breacher_ad3b"
+display_name = "Cañón Estabilizado"
+branch_name = "Escopetas · Ariete de Plomo"
+description = "-8% dispersión en armas a distancia."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(326.2, 1114.0)
+neighbor_ids = Array[StringName]([&"breacher_ad2b", &"breacher_am2"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"spread_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_18"]
+script = ExtResource("2_node")
+skill_id = &"breacher_am2"
+display_name = "Boca Ancha II"
+branch_name = "Escopetas · Ariete de Plomo"
+description = "+25% amplitud del cono y +1 perdigón por disparo con Escopetas."
+tier = 4
+max_rank = 1
+node_type = 1
+node_scope = 1
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(251.2, 1181.6)
+neighbor_ids = Array[StringName]([&"breacher_ad3a", &"breacher_ad3b", &"breacher_ap3", &"hex3_2_r"])
+is_starting_node = false
+weapon_category = 0
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"spread_cone_mult": 0.25,
+"pellets_bonus": 1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_19"]
+script = ExtResource("2_node")
+skill_id = &"breacher_ap3"
+display_name = "Preparación Letal"
+branch_name = "Escopetas · Ariete de Plomo"
+description = "+10% daño, +10% recarga y +12% alcance con Escopetas."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(273.8, 1288.2)
+neighbor_ids = Array[StringName]([&"breacher_am2", &"breacher_a1"])
+is_starting_node = false
+weapon_category = 0
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.1,
+"reload_speed_mult": 0.1,
+"max_range_mult": 0.12
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_20"]
+script = ExtResource("2_node")
+skill_id = &"breacher_a1"
+display_name = "Foco Ofensivo"
+branch_name = "Escopetas · Ariete de Plomo"
+description = "+8% daño con Escopetas."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_breacher_a"
+cluster_theme = 1
+cluster_center = Vector2(312.2, 1469.1)
+cluster_radius = 75.9
+graph_pos = Vector2(296.5, 1394.8)
+neighbor_ids = Array[StringName]([&"breacher_ap3", &"breacher_a2", &"breacher_a3"])
+is_starting_node = false
+weapon_category = 0
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_21"]
+script = ExtResource("2_node")
+skill_id = &"breacher_a2"
+display_name = "Precisión Crítica"
+branch_name = "Escopetas · Ariete de Plomo"
+description = "+12% daño a la cabeza con Escopetas."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_breacher_a"
+cluster_theme = 1
+cluster_center = Vector2(312.2, 1469.1)
+cluster_radius = 75.9
+graph_pos = Vector2(238.0, 1484.9)
+neighbor_ids = Array[StringName]([&"breacher_a1", &"breacher_an"])
+is_starting_node = false
+weapon_category = 0
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"headshot_damage_mult": 0.12
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_22"]
+script = ExtResource("2_node")
+skill_id = &"breacher_a3"
+display_name = "Cargador de Asalto"
+branch_name = "Escopetas · Ariete de Plomo"
+description = "+18% cargador y +10% recarga con Escopetas."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_breacher_a"
+cluster_theme = 1
+cluster_center = Vector2(312.2, 1469.1)
+cluster_radius = 75.9
+graph_pos = Vector2(386.5, 1453.3)
+neighbor_ids = Array[StringName]([&"breacher_a1", &"breacher_an"])
+is_starting_node = false
+weapon_category = 0
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"magazine_size_mult": 0.18,
+"reload_speed_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_23"]
+script = ExtResource("2_node")
+skill_id = &"breacher_an"
+display_name = "Tubo de Barrido"
+branch_name = "Escopetas · Ariete de Plomo"
+description = "+1 perdigón, +12% daño y +20% cargador con Escopetas."
+tier = 5
+max_rank = 1
+node_type = 1
+node_scope = 1
+cluster_id = &"cluster_breacher_a"
+cluster_theme = 1
+cluster_center = Vector2(312.2, 1469.1)
+cluster_radius = 75.9
+graph_pos = Vector2(328.1, 1543.3)
+neighbor_ids = Array[StringName]([&"breacher_a2", &"breacher_a3", &"breacher_ka"])
+is_starting_node = false
+weapon_category = 0
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"pellets_bonus": 1,
+"ranged_damage_mult": 0.12,
+"magazine_size_mult": 0.2
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_24"]
+script = ExtResource("2_node")
+skill_id = &"breacher_ka"
+display_name = "Barrido Total"
+branch_name = "Escopetas · Ariete de Plomo"
+description = "+40% amplitud del cono, +3 perdigones por disparo, +15% daño y +15% alcance con Escopetas."
+tier = 5
+max_rank = 1
+node_type = 2
+node_scope = 1
+cluster_id = &"cluster_breacher_a"
+cluster_theme = 1
+cluster_center = Vector2(312.2, 1469.1)
+cluster_radius = 75.9
+graph_pos = Vector2(349.1, 1642.3)
+neighbor_ids = Array[StringName]([&"breacher_an"])
+is_starting_node = false
+weapon_category = 0
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"spread_cone_mult": 0.4,
+"pellets_bonus": 3,
+"ranged_damage_mult": 0.15,
+"max_range_mult": 0.15
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_25"]
+script = ExtResource("2_node")
+skill_id = &"breacher_bp1"
+display_name = "Postura Sólida"
+branch_name = "Escopetas · Vanguardia Blindada"
+description = "+10% daño con Escopetas."
+tier = 2
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-145.5, 684.7)
+neighbor_ids = Array[StringName]([&"hex2_mid_3", &"breacher_bd1a", &"breacher_bd1b"])
+is_starting_node = false
+weapon_category = 0
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_26"]
+script = ExtResource("2_node")
+skill_id = &"breacher_bd1a"
+display_name = "Placa Pectoral"
+branch_name = "Escopetas · Vanguardia Blindada"
+description = "+1 pt efectivo de Vida Máxima."
+tier = 2
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-73.9, 795.0)
+neighbor_ids = Array[StringName]([&"breacher_bp1", &"breacher_bm1"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"stat_pts_max_hp": 1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_27"]
+script = ExtResource("2_node")
+skill_id = &"breacher_bd1b"
+display_name = "Empuñadura Pesada"
+branch_name = "Escopetas · Vanguardia Blindada"
+description = "-8% retroceso en armas a distancia."
+tier = 2
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-255.8, 756.3)
+neighbor_ids = Array[StringName]([&"breacher_bp1", &"breacher_bm1", &"zone_mob_l"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"recoil_reduction_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_28"]
+script = ExtResource("2_node")
+skill_id = &"breacher_bm1"
+display_name = "Armadura de Choque"
+branch_name = "Escopetas · Vanguardia Blindada"
+description = "+2 pts efectivos de Vida Máxima y +8% mitigación contra ataques melee."
+tier = 3
+max_rank = 1
+node_type = 1
+node_scope = 1
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-184.2, 866.6)
+neighbor_ids = Array[StringName]([&"breacher_bd1a", &"breacher_bd1b", &"breacher_bp2", &"breacher_bridge"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"stat_pts_max_hp": 2,
+"melee_incoming_dr_pct": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_29"]
+script = ExtResource("2_node")
+skill_id = &"breacher_bp2"
+display_name = "Templanza"
+branch_name = "Escopetas · Vanguardia Blindada"
+description = "+3% mitigación de daño recibida."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-209.2, 984.0)
+neighbor_ids = Array[StringName]([&"breacher_bm1", &"breacher_bd2a", &"breacher_bd2b"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"damage_reduction_pct": 0.03
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_30"]
+script = ExtResource("2_node")
+skill_id = &"breacher_bd2a"
+display_name = "Chasis Reforzado"
+branch_name = "Escopetas · Vanguardia Blindada"
+description = "+6% Vida Máxima."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-134.1, 1051.6)
+neighbor_ids = Array[StringName]([&"breacher_bp2", &"breacher_bd3a"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"max_hp_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_31"]
+script = ExtResource("2_node")
+skill_id = &"breacher_bd2b"
+display_name = "Fuego de Cobertura"
+branch_name = "Escopetas · Vanguardia Blindada"
+description = "+6% daño con Escopetas."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-305.2, 1015.2)
+neighbor_ids = Array[StringName]([&"breacher_bp2", &"breacher_bd3b"])
+is_starting_node = false
+weapon_category = 0
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_32"]
+script = ExtResource("2_node")
+skill_id = &"breacher_bd3a"
+display_name = "Fibra Balística"
+branch_name = "Escopetas · Vanguardia Blindada"
+description = "+3% mitigación de daño recibida."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-155.1, 1150.4)
+neighbor_ids = Array[StringName]([&"breacher_bd2a", &"breacher_bm2"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"damage_reduction_pct": 0.03
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_33"]
+script = ExtResource("2_node")
+skill_id = &"breacher_bd3b"
+display_name = "Recarga Firme"
+branch_name = "Escopetas · Vanguardia Blindada"
+description = "+8% velocidad de recarga con Escopetas."
+tier = 3
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-326.2, 1114.0)
+neighbor_ids = Array[StringName]([&"breacher_bd2b", &"breacher_bm2"])
+is_starting_node = false
+weapon_category = 0
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"reload_speed_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_34"]
+script = ExtResource("2_node")
+skill_id = &"breacher_bm2"
+display_name = "Posta a Quemarropa"
+branch_name = "Escopetas · Vanguardia Blindada"
+description = "+15% daño a quemarropa y +12% daño con Escopetas."
+tier = 4
+max_rank = 1
+node_type = 1
+node_scope = 1
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-251.2, 1181.6)
+neighbor_ids = Array[StringName]([&"breacher_bd3a", &"breacher_bd3b", &"breacher_bp3", &"hex3_3_l"])
+is_starting_node = false
+weapon_category = 0
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"point_blank_damage_mult": 0.15,
+"ranged_damage_mult": 0.12
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_35"]
+script = ExtResource("2_node")
+skill_id = &"breacher_bp3"
+display_name = "Paso Seguro"
+branch_name = "Escopetas · Vanguardia Blindada"
+description = "+1 pt efectivo de Vida Máxima y +10% daño con Escopetas."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 0
+cluster_id = &""
+cluster_theme = 0
+cluster_center = Vector2(0.0, 0.0)
+cluster_radius = 0.0
+graph_pos = Vector2(-273.8, 1288.2)
+neighbor_ids = Array[StringName]([&"breacher_bm2", &"breacher_b1"])
+is_starting_node = false
+weapon_category = 0
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"stat_pts_max_hp": 1,
+"ranged_damage_mult": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_36"]
+script = ExtResource("2_node")
+skill_id = &"breacher_b1"
+display_name = "Guardia Armada"
+branch_name = "Escopetas · Vanguardia Blindada"
+description = "+8% daño con Escopetas."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_breacher_b"
+cluster_theme = 2
+cluster_center = Vector2(-312.2, 1469.1)
+cluster_radius = 75.9
+graph_pos = Vector2(-296.5, 1394.8)
+neighbor_ids = Array[StringName]([&"breacher_bp3", &"breacher_b2", &"breacher_b3"])
+is_starting_node = false
+weapon_category = 0
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"ranged_damage_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_37"]
+script = ExtResource("2_node")
+skill_id = &"breacher_b2"
+display_name = "Armadura Interna"
+branch_name = "Escopetas · Vanguardia Blindada"
+description = "+8% Vida Máxima."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_breacher_b"
+cluster_theme = 2
+cluster_center = Vector2(-312.2, 1469.1)
+cluster_radius = 75.9
+graph_pos = Vector2(-238.0, 1484.9)
+neighbor_ids = Array[StringName]([&"breacher_b1", &"breacher_bn"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"max_hp_mult": 0.08
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_38"]
+script = ExtResource("2_node")
+skill_id = &"breacher_b3"
+display_name = "Blindaje Táctico"
+branch_name = "Escopetas · Vanguardia Blindada"
+description = "+4% mitigación de daño y +1 pt efectivo de Stamina."
+tier = 4
+max_rank = 1
+node_type = 0
+node_scope = 1
+cluster_id = &"cluster_breacher_b"
+cluster_theme = 2
+cluster_center = Vector2(-312.2, 1469.1)
+cluster_radius = 75.9
+graph_pos = Vector2(-386.5, 1453.3)
+neighbor_ids = Array[StringName]([&"breacher_b1", &"breacher_bn"])
+is_starting_node = false
+weapon_category = -1
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"damage_reduction_pct": 0.04,
+"stat_pts_max_stamina": 1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_39"]
+script = ExtResource("2_node")
+skill_id = &"breacher_bn"
+display_name = "Escudo de Brecha"
+branch_name = "Escopetas · Vanguardia Blindada"
+description = "+15% daño a quemarropa y +10% mitigación contra ataques melee."
+tier = 5
+max_rank = 1
+node_type = 1
+node_scope = 1
+cluster_id = &"cluster_breacher_b"
+cluster_theme = 2
+cluster_center = Vector2(-312.2, 1469.1)
+cluster_radius = 75.9
+graph_pos = Vector2(-328.1, 1543.3)
+neighbor_ids = Array[StringName]([&"breacher_b2", &"breacher_b3", &"breacher_kb"])
+is_starting_node = false
+weapon_category = 0
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"point_blank_damage_mult": 0.15,
+"melee_incoming_dr_pct": 0.1
+}
+unlocked_blueprints = Array[StringName]([])
+
+[sub_resource type="Resource" id="Skill_40"]
+script = ExtResource("2_node")
+skill_id = &"breacher_kb"
+display_name = "Ariete Imparable"
+branch_name = "Escopetas · Vanguardia Blindada"
+description = "+25% daño a quemarropa, +12% daño con Escopetas, +12% Vida Máxima y +6% mitigación de daño."
+tier = 5
+max_rank = 1
+node_type = 2
+node_scope = 1
+cluster_id = &"cluster_breacher_b"
+cluster_theme = 2
+cluster_center = Vector2(-312.2, 1469.1)
+cluster_radius = 75.9
+graph_pos = Vector2(-349.1, 1642.3)
+neighbor_ids = Array[StringName]([&"breacher_bn"])
+is_starting_node = false
+weapon_category = 0
+is_pending = false
+pending_blocks_purchase = false
+pending_note = ""
+bonuses_per_rank = {
+"point_blank_damage_mult": 0.25,
+"ranged_damage_mult": 0.12,
+"max_hp_mult": 0.12,
+"damage_reduction_pct": 0.06
+}
+unlocked_blueprints = Array[StringName]([])
+
+[resource]
+script = ExtResource("1_sec")
+section_id = &"branch_shotgun"
+section_title = "Rama Escopetas"
+section_kind = 2
+label_text = "ESCOPETAS"
+label_pos = Vector2(0.0, 1765.2)
+nodes = Array[ExtResource("2_node")]([
+SubResource("Skill_1"),
+SubResource("Skill_2"),
+SubResource("Skill_3"),
+SubResource("Skill_4"),
+SubResource("Skill_5"),
+SubResource("Skill_6"),
+SubResource("Skill_7"),
+SubResource("Skill_8"),
+SubResource("Skill_9"),
+SubResource("Skill_10"),
+SubResource("Skill_11"),
+SubResource("Skill_12"),
+SubResource("Skill_13"),
+SubResource("Skill_14"),
+SubResource("Skill_15"),
+SubResource("Skill_16"),
+SubResource("Skill_17"),
+SubResource("Skill_18"),
+SubResource("Skill_19"),
+SubResource("Skill_20"),
+SubResource("Skill_21"),
+SubResource("Skill_22"),
+SubResource("Skill_23"),
+SubResource("Skill_24"),
+SubResource("Skill_25"),
+SubResource("Skill_26"),
+SubResource("Skill_27"),
+SubResource("Skill_28"),
+SubResource("Skill_29"),
+SubResource("Skill_30"),
+SubResource("Skill_31"),
+SubResource("Skill_32"),
+SubResource("Skill_33"),
+SubResource("Skill_34"),
+SubResource("Skill_35"),
+SubResource("Skill_36"),
+SubResource("Skill_37"),
+SubResource("Skill_38"),
+SubResource("Skill_39"),
+SubResource("Skill_40")
+])

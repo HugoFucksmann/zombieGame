@@ -95,6 +95,10 @@ extends Resource
 @export_range(0, 12, 1) var chunk_zombies_per_danger_tier: int = 2
 @export_range(0.0, 0.5, 0.01) var chunk_tank_ratio_base: float = 0.02
 @export_range(0.0, 0.1, 0.005) var chunk_tank_ratio_per_tier: float = 0.025
+@export_range(0.0, 0.5, 0.01) var chunk_crawler_ratio_base: float = 0.06
+@export_range(0.0, 0.1, 0.005) var chunk_crawler_ratio_per_tier: float = 0.025
+@export_range(0.0, 0.5, 0.01) var chunk_long_ratio_base: float = 0.08
+@export_range(0.0, 0.1, 0.005) var chunk_long_ratio_per_tier: float = 0.030
 @export var chunk_respawn_hours: float = 12.0
 @export var chunk_spawn_edge_margin_m: float = 4.0
 

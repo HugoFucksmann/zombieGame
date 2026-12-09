@@ -123,7 +123,6 @@ func on_chunk_loaded(
 	var safe_r_sq: float = (safe_r + 2.0) * (safe_r + 2.0) if safe_r > 0.0 else 0.0
 	var excl_r: float = maxf(0.0, spawn_exclusion_radius)
 	var excl_r_sq: float = excl_r * excl_r if excl_r > 0.0 else 0.0
-	var tank_ratio: float = clampf(cfg.chunk_tank_ratio_base + float(danger_tier) * cfg.chunk_tank_ratio_per_tier, 0.0, 0.45)
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = absi(chunk_seed ^ (int(roundf(total_world_hours * 10.0)) * 7919) ^ (alive_for_chunk * 1009)) + 1
@@ -152,10 +151,9 @@ func on_chunk_loaded(
 				skipped_safe += 1
 			continue
 
-		var is_tank: bool = rng.randf() < tank_ratio
 		spawns.append({
 			"pos": chosen_pos,
-			"archetype_id": &"tank" if is_tank else &"common",
+			"archetype_id": _pick_archetype_id(danger_tier, cfg, rng, sim),
 			"chunk_key": key,
 		})
 
@@ -326,3 +324,30 @@ func _get_or_create_state(
 			"initialized": false,
 		}
 	return _chunk_states[key] as Dictionary
+
+
+static func _pick_archetype_id(
+	danger_tier: int,
+	cfg: ZombieHordeConfigData,
+	rng: RandomNumberGenerator,
+	sim: ZombieSimLogic
+) -> StringName:
+	var tank_r: float = clampf(cfg.chunk_tank_ratio_base + float(danger_tier) * cfg.chunk_tank_ratio_per_tier, 0.0, 0.35) if sim.archetypes.has(&"tank") else 0.0
+	var crawler_r: float = clampf(cfg.chunk_crawler_ratio_base + float(danger_tier) * cfg.chunk_crawler_ratio_per_tier, 0.0, 0.35) if sim.archetypes.has(&"crawler") else 0.0
+	var long_r: float = clampf(cfg.chunk_long_ratio_base + float(danger_tier) * cfg.chunk_long_ratio_per_tier, 0.0, 0.35) if sim.archetypes.has(&"long") else 0.0
+	var total_special: float = tank_r + crawler_r + long_r
+	if total_special > 0.75:
+		var scale: float = 0.75 / total_special
+		tank_r *= scale
+		crawler_r *= scale
+		long_r *= scale
+	var roll: float = rng.randf()
+	if roll < tank_r:
+		return &"tank"
+	roll -= tank_r
+	if roll < crawler_r:
+		return &"crawler"
+	roll -= crawler_r
+	if roll < long_r:
+		return &"long"
+	return &"common"

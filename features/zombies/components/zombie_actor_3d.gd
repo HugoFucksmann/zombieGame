@@ -194,7 +194,7 @@ func has_any_skeletal() -> bool:
 	return not _skel_models.is_empty()
 
 
-func prewarm_skeletal_variant(path: String, is_tank: bool) -> bool:
+func prewarm_skeletal_variant(path: String, clip_profile: StringName = &"common") -> bool:
 	if path.is_empty() or _visual_pivot == null:
 		return false
 	if _skel_models.has(path):
@@ -211,8 +211,8 @@ func prewarm_skeletal_variant(path: String, is_tank: bool) -> bool:
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(model, meshes)
 	MutantSurfaceSetup.apply(meshes)
-	var clips := ZombieClipDriver.new(model, is_tank)
-	var idle_clip: StringName = (ZombieClipDriver.TANK if is_tank else ZombieClipDriver.COMMON)["idle"]
+	var clips := ZombieClipDriver.new(model, clip_profile)
+	var idle_clip: StringName = ZombieClipDriver.get_clip_set(clip_profile)["idle"]
 	var ground_low: float = 0.0
 	if clips.player.has_animation(idle_clip):
 		clips.player.play(idle_clip)
@@ -230,13 +230,14 @@ func _attach_skeletal(arch: ZombieArchetypeData, variant: ZombieVariantData) -> 
 	_skel_active = false
 	_skel = {}
 	var path: String = variant.model_path
-	if path.is_empty() or not prewarm_skeletal_variant(path, arch.archetype_id == &"tank"):
+	if path.is_empty() or not prewarm_skeletal_variant(path, arch.clip_profile):
 		_body_root.visible = true
 		return
 	_skel = _skel_models[path]
 	var m := _skel["model"] as Node3D
 	m.visible = true
-	var s: float = (arch.body_height / 1.8) * variant.scale_height
+	var base_scale: float = arch.visual_scale if arch.visual_scale > 0.0 else (arch.body_height / 1.8)
+	var s: float = base_scale * variant.scale_height
 	m.scale = Vector3(s, s, s)
 	m.position.y = -float(_skel.get("ground_low", 0.0)) * s  # pies sobre el suelo con la pose de idle
 	_body_root.visible = false
@@ -257,7 +258,8 @@ func _update_skeletal_pose(delta: float) -> void:
 	_visual_pivot.rotation.x = MathUtils.damp_float(_visual_pivot.rotation.x, 0.0, 12.0, delta)
 	var target_pivot_y: float = -0.78 if _current_record.ai_state == ZombieStateMachine.AiState.PIT_TRAPPED else 0.0
 	_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, target_pivot_y, 12.0, delta)
-	(_skel["clips"] as ZombieClipDriver).update(_current_record, Vector2(velocity.x, velocity.z).length(), _desync)
+	var profile: StringName = _current_arch.clip_profile if _current_arch != null else &"common"
+	(_skel["clips"] as ZombieClipDriver).update(_current_record, Vector2(velocity.x, velocity.z).length(), _desync, profile)
 
 
 func deactivate() -> void:
@@ -289,8 +291,11 @@ func deactivate() -> void:
 
 func _apply_appearance(arch: ZombieArchetypeData, variant: ZombieVariantData, dismembered: bool) -> void:
 	var is_tank: bool = (arch.archetype_id == &"tank")
-	var w_scale: float = variant.scale_width * (1.42 if is_tank else 1.0)
-	var h_scale: float = variant.scale_height * (arch.body_height / 1.75)
+	var is_crawler: bool = (arch.clip_profile == &"crawler")
+	var width_mult: float = 1.42 if is_tank else (0.94 if arch.archetype_id == &"long" else 1.0)
+	var w_scale: float = variant.scale_width * width_mult
+	var base_h: float = arch.visual_scale if is_crawler else (arch.body_height / 1.75)
+	var h_scale: float = variant.scale_height * base_h
 
 	_body_root.scale = Vector3(w_scale, h_scale, w_scale)
 
@@ -315,11 +320,12 @@ func _apply_appearance(arch: ZombieArchetypeData, variant: ZombieVariantData, di
 func _update_dismember_pose(dismembered: bool) -> void:
 	_right_arm.visible = not dismembered
 	_left_leg.visible = not dismembered
+	var arch_height: float = _current_arch.body_height if _current_arch != null else 1.75
 	if dismembered:
-		_capsule_shape.height = 0.90
-		_collision_shape.position.y = 0.45
+		_capsule_shape.height = minf(0.90, arch_height)
+		_collision_shape.position.y = _capsule_shape.height * 0.5
 	else:
-		_capsule_shape.height = _current_arch.body_height if _current_arch != null else 1.75
+		_capsule_shape.height = arch_height
 		_collision_shape.position.y = _capsule_shape.height * 0.5
 
 
@@ -481,12 +487,14 @@ func _update_visual_pose(delta: float) -> void:
 		_right_leg.rotation.x = -sin(_anim_phase * 0.6) * 0.35
 		return
 
-	if _current_record.is_dismembered:
-		# Arrastrándose lento pegado al suelo
-		_anim_phase += delta * (4.5 if velocity.length_squared() > 0.05 else 1.2)
+	var is_crawler_profile: bool = (_current_arch != null and _current_arch.clip_profile == &"crawler")
+	if _current_record.is_dismembered or (is_crawler_profile and state != ZombieStateMachine.AiState.ATTACK):
+		# Arrastrándose pegado al suelo (desmembrado o arquetipo rastrero)
+		_anim_phase += delta * (6.0 if velocity.length_squared() > 0.05 else 1.2)
 		_visual_pivot.rotation.x = MathUtils.damp_float(_visual_pivot.rotation.x, -1.16, 10.0, delta)
 		_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, 0.30, 10.0, delta)
 		_left_arm.rotation.x = -1.25 + sin(_anim_phase) * 0.45
+		_right_arm.rotation.x = -1.25 - sin(_anim_phase) * 0.45
 		_right_leg.rotation.x = cos(_anim_phase) * 0.22
 		return
 

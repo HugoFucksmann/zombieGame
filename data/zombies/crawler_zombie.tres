@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="ZombieArchetypeData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://data/resources/zombie_archetype_data.gd" id="1_za"]
+[ext_resource type="Script" path="res://data/resources/zombie_variant_data.gd" id="2_zv"]
+[ext_resource type="Resource" path="res://data/zombies/variants/variant_mutant_derm_crawler.tres" id="3_v_crawler"]
+
+[resource]
+script = ExtResource("1_za")
+archetype_id = &"crawler"
+display_name = "Zombi Rastrero"
+entity_type = &"zombie_crawler"
+max_hp = 72.0
+walk_speed = 1.60
+chase_speed = 4.35
+crawl_speed_mult = 0.50
+attack_damage = 12.0
+attack_range = 1.55
+attack_cooldown = 1.05
+sight_range = 14.0
+proximity_sense_range = 5.0
+hearing_sensitivity = 1.15
+knockdown_duration = 1.25
+getup_duration = 0.65
+knockdown_resistance = 0.0
+dismember_resistance = 0.0
+instant_kill_resistance = 0.0
+can_flank = true
+can_sidestep = true
+can_vault = true
+max_hop_height = 0.90
+max_climb_height = 1.65
+pressure_weight = 0.8
+immune_to_fall_knockdown = false
+body_radius = 0.38
+body_height = 1.05
+xp_reward = 35
+base_color = Color(0.46, 0.42, 0.34, 1.0)
+clip_profile = &"crawler"
+visual_scale = 1.0
+variants = Array[ExtResource("2_zv")]([
+ExtResource("3_v_crawler")
+])

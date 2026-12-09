@@ -1120,6 +1120,10 @@ func _test_progression_and_community_edge_cases() -> void:
 	prog_svc._on_entity_died(&"other_1", &"neutral_prop", Vector3.ZERO)
 	assert_eq(svc_prog.level, 2, "non-zombie entity deaths grant no XP")
 	assert_eq(svc_prog.xp, 0, "XP unchanged for non-zombie deaths")
+	prog_svc._on_entity_died(&"z_cr", EntityTags.TYPE_ZOMBIE_CRAWLER, Vector3.ZERO)
+	assert_eq(svc_prog.xp, 35, "zombie_crawler awards 35 XP to active character")
+	prog_svc._on_entity_died(&"z_lg", EntityTags.TYPE_ZOMBIE_LONG, Vector3.ZERO)
+	assert_eq(svc_prog.xp, 85, "zombie_long awards 50 XP to active character")
 	prog_svc.free()
 
 	# 2) CommunityRosterLogic: validación atómica en set_companions, quick_cycle y filtros de descanso

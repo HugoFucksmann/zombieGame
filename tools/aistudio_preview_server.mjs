@@ -40,7 +40,7 @@ function escapeHtml(str) {
 
 function renderHtml() {
   const modules = listDirNames('features');
-  const classes = countFiles('data/classes', '.tres');
+  const sections = countFiles('data/progression/sections', '.tres');
   const weapons = countFiles('data/weapons', '.tres');
   const mods = countFiles('data/mods', '.tres');
   const equipment = countFiles('data/equipment', '.tres');
@@ -114,7 +114,7 @@ function renderHtml() {
         <div class="stat"><strong>${gdScripts}</strong><span>Scripts GDScript</span></div>
         <div class="stat"><strong>${unitTests}</strong><span>Suites unitarias</span></div>
         <div class="stat"><strong>${glbModels}</strong><span>Modelos .glb</span></div>
-        <div class="stat"><strong>${classes} / ${weapons}</strong><span>Clases / Armas</span></div>
+        <div class="stat"><strong>${sections} / ${weapons}</strong><span>Secciones árbol / Armas</span></div>
         <div class="stat"><strong>${mods} / ${equipment} / ${zombies}</strong><span>Mods / Equipo / Zombis</span></div>
       </div>
     </section>

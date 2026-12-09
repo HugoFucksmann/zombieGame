@@ -31,8 +31,34 @@ const TANK := {
 	"getup": &"loose/push_up_to_idle",
 	"tumble": &"loose/zombie_reaction_hit",
 }
+const CRAWLER := {
+	"idle": &"scary_zombie/zombie_crawl",
+	"walk": &"scary_zombie/zombie_crawl",
+	"run": &"scary_zombie/zombie_crawl",
+	"attack": &"scary_zombie/zombie_attack",
+	"press": &"scary_zombie/zombie_scream",
+	"crawl": &"scary_zombie/zombie_crawl",
+	"down": &"pro_rifle/death_from_right",
+	"death": &"scary_zombie/zombie_death",
+	"getup": &"loose/push_up_to_idle",
+	"tumble": &"loose/zombie_reaction_hit",
+}
+const LONG := {
+	"idle": &"scary_zombie/zombie_idle",
+	"walk": &"scary_zombie/zombie_walk",
+	"run": &"scary_zombie/zombie_run",
+	"attack": &"scary_zombie/zombie_attack",
+	"press": &"scary_zombie/zombie_scream",
+	"crawl": &"scary_zombie/zombie_crawl",
+	"down": &"pro_rifle/death_from_right",
+	"death": &"scary_zombie/zombie_death",
+	"getup": &"loose/push_up_to_idle",
+	"tumble": &"loose/zombie_reaction_hit",
+}
+const CRAWLER_RUN_ALT: StringName = &"scary_zombie/running_crawl"
+
 ## Clips que deben repetirse aunque su nombre no lo indique.
-const FORCE_LOOP: Array[StringName] = [&"scary_zombie/zombie_attack", &"creature/mutant_punch", &"scary_zombie/zombie_scream", &"creature/mutant_roaring", &"loose/zombie_reaction_hit"]
+const FORCE_LOOP: Array[StringName] = [&"scary_zombie/zombie_attack", &"creature/mutant_punch", &"scary_zombie/zombie_scream", &"creature/mutant_roaring", &"loose/zombie_reaction_hit", &"scary_zombie/running_crawl"]
 const FORCE_ONCE: Array[StringName] = [&"loose/push_up_to_idle", &"pro_rifle/death_from_right", &"scary_zombie/zombie_dying", &"creature/mutant_dying", &"scary_zombie/zombie_death"]
 
 static var _libs_configured: bool = false
@@ -46,13 +72,25 @@ var _oneshot_scale: float = 1.0
 var _hit_react_until: int = 0
 
 
+static func get_clip_set(clip_profile: StringName) -> Dictionary:
+	match clip_profile:
+		&"tank":
+			return TANK
+		&"crawler":
+			return CRAWLER
+		&"long":
+			return LONG
+		_:
+			return COMMON
+
+
 static func preload_shared_libraries() -> void:
 	for lib: String in LIBS:
 		ClipMotionDriver.load_library(lib)
 
 
-func _init(model: Node3D, is_tank: bool) -> void:
-	_set = TANK if is_tank else COMMON
+func _init(model: Node3D, clip_profile: StringName = &"common") -> void:
+	_set = get_clip_set(clip_profile)
 	player = AnimationPlayer.new()
 	player.name = "ClipPlayer"
 	model.add_child(player)
@@ -119,14 +157,17 @@ func _get_clip_length(clip: StringName) -> float:
 	return anim_len
 
 
-func update(rec: ZombieRecord, speed: float, desync: float) -> void:
-	var key: String = ZombieClipLogic.clip_key(rec, speed)
+func update(rec: ZombieRecord, speed: float, desync: float, clip_profile: StringName = &"common") -> void:
+	_set = get_clip_set(clip_profile)
+	var key: String = ZombieClipLogic.clip_key(rec, speed, clip_profile)
 	if Time.get_ticks_msec() < _hit_react_until and key != "down" and key != "death" and key != "getup" and key != "crawl":
 		return
 	if key == "death" and _current == _set["down"]:
 		# Si ya cayó al suelo (knockdown), no volver a levantarlo para reproducir death
 		return
 	var clip: StringName = _set[key]
+	if key == "crawl" and clip_profile == &"crawler" and not rec.is_dismembered and rec.ai_state == ZombieStateMachine.AiState.CHASE and speed > 2.2 and player.has_animation(CRAWLER_RUN_ALT):
+		clip = CRAWLER_RUN_ALT
 	if clip != _current and not player.has_animation(clip):
 		return
 	var scale: float = 1.0
@@ -135,7 +176,11 @@ func update(rec: ZombieRecord, speed: float, desync: float) -> void:
 		if travel > 0.1:
 			scale = clampf(speed / travel, 0.6, 2.0)
 	elif key == "crawl":
-		scale = 1.0 if speed > 0.05 else 0.0
+		if speed > 0.05:
+			var crawl_travel: float = _get_travel_speed(clip)
+			scale = clampf(speed / crawl_travel, 0.7, 2.2) if crawl_travel > 0.1 else (1.5 if speed > 2.2 else 1.0)
+		else:
+			scale = 0.0
 	if clip != _current:
 		var blend: float = 0.08 if (key == "down" or key == "death" or key == "tumble") else (0.25 if key == "getup" else BLEND)
 		player.play(clip, blend)

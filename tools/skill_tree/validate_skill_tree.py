@@ -334,15 +334,15 @@ def validate_all() -> list[str]:
                 )
 
     # Presupuesto: 1 final por 16 pts, cualquier par de keystones de arma > 24 max pts
-    classes = ("soldier", "raider", "breacher", "gunslinger", "hunter", "sniper")
-    for cls_key in classes:
-        s_id = f"start_{cls_key}"
-        ka_id = f"{cls_key}_ka"
-        kb_id = f"{cls_key}_kb"
+    branches = ("soldier", "raider", "breacher", "gunslinger", "hunter", "sniper")
+    for branch_key in branches:
+        s_id = f"start_{branch_key}"
+        ka_id = f"{branch_key}_ka"
+        kb_id = f"{branch_key}_kb"
         pa = _bfs_path(by_id, s_id, ka_id)
         pb = _bfs_path(by_id, s_id, kb_id)
         if len(pa) != 17 or len(pb) != 17:
-            errors.append(f"Sector {cls_key}: distancia BFS a finales esperada (17, 17), actual ({len(pa)}, {len(pb)})")
+            errors.append(f"Sector {branch_key}: distancia BFS a finales esperada (17, 17), actual ({len(pa)}, {len(pb)})")
 
     # Verificar coste Steiner mínimo para combinar cualquier keystone de arma (12) con cualquier keystone de zona de utilidad (6)
     def _bfs_dists(src: str) -> dict[str, int]:
@@ -357,7 +357,7 @@ def validate_all() -> list[str]:
         return dist
 
     all_dists = {sid: _bfs_dists(sid) for sid in by_id}
-    weapon_finals = [f"{c}_k{arm}" for c in classes for arm in ("a", "b")]
+    weapon_finals = [f"{b}_k{arm}" for b in branches for arm in ("a", "b")]
     utility_finals = sorted(
         sid for sid, n in by_id.items()
         if sid.startswith("zone_") and n.get("node_type") == 2

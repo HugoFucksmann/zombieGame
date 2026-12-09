@@ -181,7 +181,7 @@ func _prune_expired_pickups() -> void:
 
 
 func _on_entity_died(_entity_id: StringName, entity_type: StringName, position: Vector3) -> void:
-	if entity_type != EntityTags.TYPE_ZOMBIE_COMMON and entity_type != EntityTags.TYPE_ZOMBIE_TANK:
+	if not EntityTags.is_zombie_entity_type(entity_type):
 		return
 	var is_tank: bool = (entity_type == EntityTags.TYPE_ZOMBIE_TANK)
 	if not is_tank and _rng.randf() > 0.38:

@@ -52,6 +52,16 @@ func _test_zombie_clip_keys() -> void:
 	rec.is_dead = true
 	assert_eq(ZombieClipLogic.clip_key(rec, 0.0), "death", "dead wins")
 
+	var crawler_rec := ZombieRecord.new()
+	crawler_rec.ai_state = ZombieStateMachine.AiState.IDLE
+	assert_eq(ZombieClipLogic.clip_key(crawler_rec, 0.0, &"crawler"), "crawl", "crawler idle stays in crawl pose")
+	crawler_rec.ai_state = ZombieStateMachine.AiState.WANDER
+	assert_eq(ZombieClipLogic.clip_key(crawler_rec, 1.4, &"crawler"), "crawl", "crawler wander crawls")
+	crawler_rec.ai_state = ZombieStateMachine.AiState.CHASE
+	assert_eq(ZombieClipLogic.clip_key(crawler_rec, 4.0, &"crawler"), "crawl", "crawler chase crawls")
+	crawler_rec.ai_state = ZombieStateMachine.AiState.ATTACK
+	assert_eq(ZombieClipLogic.clip_key(crawler_rec, 0.0, &"crawler"), "attack", "crawler attack plays attack")
+
 
 func _test_referenced_clips_exist() -> void:
 	var libs: Dictionary = {}
@@ -72,7 +82,7 @@ func _test_referenced_clips_exist() -> void:
 	for dx: float in [-1.0, 1.0]:
 		clips.append(ClipSelectionLogic.dodge_clip(dx, 0.0))
 		clips.append(ClipSelectionLogic.dodge_clip(0.0, dx))
-	for set_dict: Dictionary in [ZombieClipDriver.COMMON, ZombieClipDriver.TANK]:
+	for set_dict: Dictionary in [ZombieClipDriver.COMMON, ZombieClipDriver.TANK, ZombieClipDriver.CRAWLER, ZombieClipDriver.LONG]:
 		assert_eq(set_dict.keys().size(), ZombieClipLogic.KEYS.size(), "zombie clip set covers all keys")
 		for k: String in ZombieClipLogic.KEYS:
 			clips.append(set_dict[k])

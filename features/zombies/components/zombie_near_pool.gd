@@ -7,7 +7,7 @@ const PREWARM_ACTORS_PER_FRAME: int = 3
 
 var free_actors: Array[ZombieActor3D] = []
 var active_actors: Dictionary = {} # zombie_id -> ZombieActor3D
-var _pending_prewarm: Array[Dictionary] = [] # {"actor": ZombieActor3D, "path": String, "is_tank": bool}
+var _pending_prewarm: Array[Dictionary] = [] # {"actor": ZombieActor3D, "path": String, "clip_profile": StringName}
 
 
 func prewarm(count: int, variant_specs: Array[Dictionary] = []) -> void:
@@ -21,10 +21,11 @@ func prewarm(count: int, variant_specs: Array[Dictionary] = []) -> void:
 			var spec: Dictionary = variant_specs[i % variant_specs.size()]
 			var path: String = str(spec.get("path", ""))
 			if not path.is_empty():
+				var profile: StringName = spec.get("clip_profile", &"tank" if bool(spec.get("is_tank", false)) else &"common") as StringName
 				_pending_prewarm.append({
 					"actor": actor,
 					"path": path,
-					"is_tank": bool(spec.get("is_tank", false)),
+					"clip_profile": profile,
 				})
 
 
@@ -37,7 +38,8 @@ func _process(_delta: float) -> void:
 		var actor := item.get("actor", null) as ZombieActor3D
 		if actor == null or not is_instance_valid(actor) or actor.is_pooled_active or actor.has_any_skeletal():
 			continue
-		actor.prewarm_skeletal_variant(str(item.get("path", "")), bool(item.get("is_tank", false)))
+		var profile: StringName = item.get("clip_profile", &"common") as StringName
+		actor.prewarm_skeletal_variant(str(item.get("path", "")), profile)
 		budget -= 1
 
 

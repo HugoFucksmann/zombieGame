@@ -23,39 +23,39 @@
       "node_count": 18
     },
     {
-      "section_id": "class_soldier",
+      "section_id": "branch_rifles",
       "section_kind": 2,
-      "path": "data/progression/sections/class_soldier.tres",
+      "path": "data/progression/sections/branch_rifles.tres",
       "node_count": 40
     },
     {
-      "section_id": "class_sniper",
+      "section_id": "branch_precision",
       "section_kind": 2,
-      "path": "data/progression/sections/class_sniper.tres",
+      "path": "data/progression/sections/branch_precision.tres",
       "node_count": 40
     },
     {
-      "section_id": "class_hunter",
+      "section_id": "branch_bow",
       "section_kind": 2,
-      "path": "data/progression/sections/class_hunter.tres",
+      "path": "data/progression/sections/branch_bow.tres",
       "node_count": 40
     },
     {
-      "section_id": "class_raider",
+      "section_id": "branch_smg",
       "section_kind": 2,
-      "path": "data/progression/sections/class_raider.tres",
+      "path": "data/progression/sections/branch_smg.tres",
       "node_count": 40
     },
     {
-      "section_id": "class_breacher",
+      "section_id": "branch_shotgun",
       "section_kind": 2,
-      "path": "data/progression/sections/class_breacher.tres",
+      "path": "data/progression/sections/branch_shotgun.tres",
       "node_count": 40
     },
     {
-      "section_id": "class_gunslinger",
+      "section_id": "branch_pistol",
       "section_kind": 2,
-      "path": "data/progression/sections/class_gunslinger.tres",
+      "path": "data/progression/sections/branch_pistol.tres",
       "node_count": 40
     },
     {

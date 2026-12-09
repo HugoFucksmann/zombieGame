@@ -1,6 +1,11 @@
-[gd_resource type="Resource" script_class="ZombieArchetypeData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="ZombieArchetypeData" load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://data/resources/zombie_archetype_data.gd" id="1_za"]
+[ext_resource type="Script" path="res://data/resources/zombie_variant_data.gd" id="2_zv"]
+[ext_resource type="Resource" path="res://data/zombies/variants/variant_mutant_thin.tres" id="3_v_thin"]
+[ext_resource type="Resource" path="res://data/zombies/variants/variant_mutant_derm_thin.tres" id="4_v_dthin"]
+[ext_resource type="Resource" path="res://data/zombies/variants/variant_mutant_derm_ghoul.tres" id="5_v_ghoul"]
+[ext_resource type="Resource" path="res://data/zombies/variants/variant_mutant_v2_host.tres" id="6_v_host"]
 
 [resource]
 script = ExtResource("1_za")
@@ -31,3 +36,11 @@ body_radius = 0.36
 body_height = 1.75
 xp_reward = 30
 base_color = Color(0.42, 0.50, 0.36, 1.0)
+clip_profile = &"common"
+visual_scale = 1.0
+variants = Array[ExtResource("2_zv")]([
+ExtResource("3_v_thin"),
+ExtResource("4_v_dthin"),
+ExtResource("5_v_ghoul"),
+ExtResource("6_v_host")
+])

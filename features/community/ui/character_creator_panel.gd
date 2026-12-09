@@ -359,7 +359,7 @@ func _reroll_stats() -> void:
 	_roll_count += 1
 	if _roll_count_label != null:
 		_roll_count_label.text = "#%d" % _roll_count
-	_rolled_stats = StatUpgradeLogic.roll_all_stats(null, cfg)
+	_rolled_stats = StatDefinitionData.roll_all_stats(cfg)
 	var total: int = 0
 	for k: StringName in StatDefinitionData.ROLLED_STAT_ORDER:
 		total += int(_rolled_stats[k])

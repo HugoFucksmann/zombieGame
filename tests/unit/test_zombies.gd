@@ -37,6 +37,7 @@ func run() -> void:
 	_test_zombie_service_mid_pierce_and_state_roundtrip()
 	_test_zombie_service_mid_hitscan_pierce()
 	_test_zombie_service_mid_projectile_single_step_pierce()
+	_test_four_zombie_archetypes_and_variants()
 
 
 func _test_mid_zombies_respect_move_blocker() -> void:
@@ -1447,6 +1448,71 @@ func _test_zombie_service_mid_projectile_single_step_pierce() -> void:
 
 	EventBus.projectile_mid_hit.disconnect(hit_cb)
 	zs.free()
+
+
+func _test_four_zombie_archetypes_and_variants() -> void:
+	var catalog_archs: Dictionary = GameDataCatalog.load_zombie_archetype_map()
+	assert_eq(catalog_archs.size(), 4, "catalog loads all 4 zombie archetypes (common, tank, crawler, long)")
+	for req_id: StringName in [&"common", &"tank", &"crawler", &"long"]:
+		assert_true(catalog_archs.has(req_id), "archetype present in catalog: %s" % String(req_id))
+
+	var common_arch := catalog_archs[&"common"] as ZombieArchetypeData
+	var tank_arch := catalog_archs[&"tank"] as ZombieArchetypeData
+	var crawler_arch := catalog_archs[&"crawler"] as ZombieArchetypeData
+	var long_arch := catalog_archs[&"long"] as ZombieArchetypeData
+	assert_eq(common_arch.variants.size(), 4, "common has 4 visual variants")
+	assert_eq(tank_arch.variants.size(), 2, "tank has 2 visual variants")
+	assert_eq(crawler_arch.variants.size(), 1, "crawler starts with 1 visual variant")
+	assert_eq(long_arch.variants.size(), 5, "long has 5 visual variants")
+	assert_eq(crawler_arch.clip_profile, &"crawler", "crawler uses crawler clip profile")
+	assert_eq(crawler_arch.visual_scale, 1.0, "crawler decouples visual_scale from low capsule height")
+
+	var zs := ZombieService.new()
+	zs._load_defaults()
+	assert_eq(zs._all_variants.size(), 12, "ZombieService registers all 12 unique variant resources")
+	for arch_id: StringName in [&"common", &"tank", &"crawler", &"long"]:
+		var arch := catalog_archs[arch_id] as ZombieArchetypeData
+		var allowed_ids: Array[StringName] = []
+		for v: ZombieVariantData in arch.variants:
+			allowed_ids.append(v.variant_id)
+		var zid: StringName = zs.spawn_zombie(arch_id, Vector3(0.0, 0.05, -60.0))
+		var rec := zs.sim.records[zid] as ZombieRecord
+		rec.lod_tier = SimLod.Tier.MID
+		assert_eq(rec.archetype_id, arch_id, "spawned zombie keeps archetype %s" % String(arch_id))
+		assert_true(allowed_ids.has(rec.variant_id), "spawned %s picks variant belonging to its archetype" % String(arch_id))
+
+	# El director de chunks distribuye los 4 arquetipos cuando están registrados
+	var hcfg := load("res://data/zombies/horde_config.tres") as ZombieHordeConfigData
+	var director := ZombieChunkDirectorLogic.new()
+	var seen_archs: Dictionary = {}
+	for chunk_x: int in range(1, 20):
+		var spawns: Array[Dictionary] = director.on_chunk_loaded(
+			Vector2i(chunk_x, 0),
+			Vector3(float(chunk_x) * 64.0, 0.0, 0.0),
+			64.0,
+			&"wilderness",
+			5,
+			1000 + chunk_x * 37,
+			1.0,
+			hcfg,
+			zs.sim
+		)
+		for sp: Dictionary in spawns:
+			seen_archs[sp["archetype_id"] as StringName] = true
+	for arch_id: StringName in [&"common", &"tank", &"crawler", &"long"]:
+		assert_true(seen_archs.has(arch_id), "chunk director spawns archetype %s" % String(arch_id))
+
+	# MultiMesh MID separa los 4 arquetipos en sus lotes respectivos
+	var mm := ZombieMultiMeshRenderer.new()
+	mm._ready()
+	mm.update_batches(zs.sim.records, zs._all_variants)
+	assert_eq(mm._common_mm.visible_instance_count, 1, "MultiMesh renders 1 MID common")
+	assert_eq(mm._tank_mm.visible_instance_count, 1, "MultiMesh renders 1 MID tank")
+	assert_eq(mm._crawler_mm.visible_instance_count, 1, "MultiMesh renders 1 MID crawler")
+	assert_eq(mm._long_mm.visible_instance_count, 1, "MultiMesh renders 1 MID long")
+	mm.free()
+	zs.free()
+
 
 
 

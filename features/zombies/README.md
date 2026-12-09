@@ -26,9 +26,9 @@ Simulación de zombis y hordas en 3 niveles (`SimLod.Tier`) para 200+ entidades 
   - `ZombieActor3D`: `CharacterBody3D` en pool para `NEAR` (publica `alerted` y `attacking`).
   - `ZombieClipDriver`: adaptador de reproducción de clips esqueléticos sobre `AnimationPlayer` a partir de `ZombieClipLogic`.
   - `ZombieCombatEventHandler`: traduce eventos de combate (melee, `damage_requested`, disparos, proyectiles que perforan zombis `MID`, puntería y stats del tirador) en daño sobre `ZombieSimLogic`; es dueño del catálogo de armas, ataques melee recientes y `ZombieBallisticsTracker`.
-  - `ZombieMultiMeshRenderer`: render por lotes `MultiMeshInstance3D` para `MID`.
+  - `ZombieMultiMeshRenderer`: render por lotes `MultiMeshInstance3D` para `MID` con siluetas por arquetipo (`common`, `tank`, `crawler`, `long`).
   - `MutantSurfaceSetup`: acabado de materiales de los mutados (GLB de `tools/blender/build_mutant_pustule.py`): SSS y clearcoat en piel, color por vértice y brillo en granos/ojos/dientes. Se aplica al instanciar el modelo en `ZombieActor3D`. También cubre los mutados dermatológicos (`tools/blender/build_mutant_derm.py --build thin|fat|long|crawler|ghoul|grinner`); una malla `MutantEyesGlow` (necrófago) recibe emisión naranja.
-- `nodes/`: `ZombieService` (carga `horde_config.tres` y variantes, orquesta `ZombieNearPool`, `ZombieMultiMeshRenderer`, `ZombieCombatEventHandler` (`combat`), `ZombieChunkDirectorLogic`, simulación por tiers, zona segura/navegación de base y `export_state`/`import_state`).
+- `nodes/`: `ZombieService` (carga `horde_config.tres` y los 4 arquetipos desde `GameDataCatalog`, orquesta `ZombieNearPool`, `ZombieMultiMeshRenderer`, `ZombieCombatEventHandler` (`combat`), `ZombieChunkDirectorLogic`, simulación por tiers, zona segura/navegación de base y `export_state`/`import_state`).
 
 ## Eventos (`EventBus`)
 
@@ -36,9 +36,14 @@ Simulación de zombis y hordas en 3 niveles (`SimLod.Tier`) para 200+ entidades 
 - **Emite**: `damage_requested` (ataques melee y desgaste sobre estructuras de base), `hit_confirmed`, `melee_outcome_confirmed`, `mid_shot_hit`, `projectile_mid_hit`, `entity_died`, `kill_confirmed`, `zombie_state_changed`, `horde_proximity_updated`, `noise_emitted` (`barrier_impact`).
 
 ## Modelos esqueléticos (NEAR)
-- `ZombieService` usa `4` variantes comunes (`mutant_derm_ghoul`, `mutant_v2_host`, `mutant_long_nude`, `mutant_long_boil`) y `mutant_derm_fat` como tanque. La variante se guarda por `ZombieRecord.variant_id`; `variant_index` es solo el índice resuelto en runtime al importar, y un id desconocido cae a una variante válida, así que cambiar la lista no invalida partidas.
-- Los pies se apoyan en el suelo midiendo la malla deformada con `SkinnedBounds.lowest_y` (pose de reposo `idle`).
+- Los 4 arquetipos (`common`, `tank`, `crawler`, `long`) declaran su lista `variants` y su `clip_profile`/`visual_scale` directamente en `data/zombies/*.tres`:
+  - `common` (4): `mutant_thin`, `mutant_derm_thin`, `mutant_derm_ghoul`, `mutant_v2_host`.
+  - `tank` (2): `mutant_derm_fat`, `mutant_fat`.
+  - `crawler` (1, extensible agregando `.tres` al array `variants`): `mutant_derm_crawler`.
+  - `long` (5): `mutant_long`, `mutant_long_nude`, `mutant_long_boil`, `mutant_derm_long`, `mutant_derm_grinner`.
+  La variante se guarda por `ZombieRecord.variant_id`; `variant_index` es solo el índice resuelto en runtime al importar, y un id desconocido cae a una variante válida del mismo arquetipo.
+- Los pies se apoyan en el suelo midiendo la malla deformada con `SkinnedBounds.lowest_y` (pose de reposo `idle` del perfil).
 - `ZombieVariantData.model_path` apunta a un `.glb` rigueado (`assets/models_v3/zombies/mutant_*.glb`, generados con los scripts `tools/blender/build_mutant_*.py`).
   Si está vacío se usa el cuerpo de cajas. `ZombieActor3D` instancia el modelo de su variante al activarse (cache por actor).
-- `ZombieClipDriver` elige el clip (librerías `scary_zombie`, `creature` para el tank, `loose`) según `ZombieRecord.ai_state`,
-  velocidad, desmembrado y presión contra obstáculos. Los niveles MID/FAR siguen usando MultiMesh de cajas.
+- `ZombieClipDriver` elige el clip (librerías `scary_zombie`, `creature` para el tank, `loose`, `pro_rifle`) según `ZombieRecord.ai_state`,
+  `clip_profile`, velocidad, desmembrado y presión contra obstáculos. Los niveles MID siguen usando MultiMesh de cajas por arquetipo.

@@ -228,7 +228,6 @@ func _refresh_role_summary(prog: CharacterProgressionLogic, eff: Dictionary) -> 
 	var masteries_line: String = ", ".join(mastery_parts) if not mastery_parts.is_empty() else "Sin especialización aún (Global x%.2f)" % global_ranged_dmg
 
 	var blueprints: Array = eff.get("unlocked_blueprints", []) as Array
-	var bp_line: String = GameDataCatalog.format_blueprint_list(blueprints) if not blueprints.is_empty() else "Ninguno"
 
 	var extra_tactical_bits: Array[String] = []
 	var close_dmg: float = float(eff.get("close_range_damage_mult", 0.0))
@@ -319,8 +318,9 @@ func _refresh_role_summary(prog: CharacterProgressionLogic, eff: Dictionary) -> 
 		lines.append("• Bonos tácticos: %s" % " · ".join(extra_tactical_bits))
 	lines.append_array([
 		"",
-		"ACCESO Y PLANOS",
+		"ACCESO DE EQUIPO",
 		"• Armamento: Todas las armas a distancia y melee disponibles",
-		"• Planos desbloqueados: %s" % bp_line,
 	])
+	if not blueprints.is_empty():
+		lines.append("• Planos desbloqueados: %s" % GameDataCatalog.format_blueprint_list(blueprints))
 	_role_summary_label.text = "\n".join(lines)

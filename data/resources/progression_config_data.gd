@@ -15,6 +15,8 @@ extends Resource
 @export var xp_quad_per_level: int = 30
 @export var xp_by_entity_type: Dictionary = {
 	&"zombie_common": 30,
+	&"zombie_crawler": 35,
+	&"zombie_long": 50,
 	&"zombie_tank": 130,
 }
 
