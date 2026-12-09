@@ -65,19 +65,26 @@ static func _probe_with_archetype(
 ) -> Dictionary:
 	var lookahead: float = ObstacleProbeUtils.DEFAULT_PROBE_DIST
 	var measure_extent: bool = false
+	var waist_y: float = ObstacleProbeUtils.DEFAULT_WAIST_Y
+	var chest_y: float = ObstacleProbeUtils.DEFAULT_CHEST_Y
 	if archetype_lookup.is_valid():
 		var arch := archetype_lookup.call(rec.archetype_id) as ZombieArchetypeData
 		if arch != null:
 			lookahead = maxf(ObstacleProbeUtils.DEFAULT_PROBE_DIST, arch.obstacle_lookahead)
 			measure_extent = arch.steps_over_obstacles
-	return probe_record(space_state, rec, lookahead, measure_extent)
+			var h_scale: float = clampf(arch.body_height / 1.75, 0.45, 1.35)
+			waist_y = clampf(ObstacleProbeUtils.DEFAULT_WAIST_Y * h_scale, 0.18, 0.40)
+			chest_y = clampf(arch.body_height * 0.78, 0.75, 1.75)
+	return probe_record(space_state, rec, lookahead, measure_extent, waist_y, chest_y)
 
 
 static func probe_record(
 	space_state: PhysicsDirectSpaceState3D,
 	rec: ZombieRecord,
 	probe_distance: float = ObstacleProbeUtils.DEFAULT_PROBE_DIST,
-	measure_extent: bool = false
+	measure_extent: bool = false,
+	waist_y: float = ObstacleProbeUtils.DEFAULT_WAIST_Y,
+	chest_y: float = ObstacleProbeUtils.DEFAULT_CHEST_Y
 ) -> Dictionary:
 	var fwd := Vector3(-sin(rec.yaw), 0.0, -cos(rec.yaw))
 	if rec.desired_velocity.length_squared() > 0.04:
@@ -92,8 +99,8 @@ static func probe_record(
 		[],
 		probe_distance,
 		ObstacleProbeUtils.DEFAULT_WHISKER_RAD,
-		ObstacleProbeUtils.DEFAULT_WAIST_Y,
-		ObstacleProbeUtils.DEFAULT_CHEST_Y,
+		waist_y,
+		chest_y,
 		ObstacleProbeUtils.DEFAULT_ENV_MASK,
 		measure_extent
 	)

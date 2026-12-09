@@ -70,7 +70,8 @@ func on_chunk_loaded(
 	chunk_seed: int,
 	total_world_hours: float,
 	config: ZombieHordeConfigData,
-	sim: ZombieSimLogic
+	sim: ZombieSimLogic,
+	threat_factor: float = 0.0
 ) -> Array[Dictionary]:
 	var spawns: Array[Dictionary] = []
 	var cfg: ZombieHordeConfigData = config if config != null else ZombieHordeConfigData.new()
@@ -153,7 +154,7 @@ func on_chunk_loaded(
 
 		spawns.append({
 			"pos": chosen_pos,
-			"archetype_id": _pick_archetype_id(danger_tier, cfg, rng, sim),
+			"archetype_id": _pick_archetype_id(danger_tier, cfg, rng, sim, threat_factor),
 			"chunk_key": key,
 		})
 
@@ -330,17 +331,20 @@ static func _pick_archetype_id(
 	danger_tier: int,
 	cfg: ZombieHordeConfigData,
 	rng: RandomNumberGenerator,
-	sim: ZombieSimLogic
+	sim: ZombieSimLogic,
+	threat_factor: float = 0.0
 ) -> StringName:
-	var tank_r: float = clampf(cfg.chunk_tank_ratio_base + float(danger_tier) * cfg.chunk_tank_ratio_per_tier, 0.0, 0.35) if sim.archetypes.has(&"tank") else 0.0
-	var crawler_r: float = clampf(cfg.chunk_crawler_ratio_base + float(danger_tier) * cfg.chunk_crawler_ratio_per_tier, 0.0, 0.35) if sim.archetypes.has(&"crawler") else 0.0
-	var long_r: float = clampf(cfg.chunk_long_ratio_base + float(danger_tier) * cfg.chunk_long_ratio_per_tier, 0.0, 0.35) if sim.archetypes.has(&"long") else 0.0
-	var total_special: float = tank_r + crawler_r + long_r
-	if total_special > 0.75:
-		var scale: float = 0.75 / total_special
-		tank_r *= scale
-		crawler_r *= scale
-		long_r *= scale
+	var ratios: Dictionary = ZombieThreatLogic.resolve_archetype_ratios(
+		danger_tier,
+		threat_factor,
+		cfg,
+		sim.archetypes.has(&"tank"),
+		sim.archetypes.has(&"crawler"),
+		sim.archetypes.has(&"long")
+	)
+	var tank_r: float = float(ratios.get("tank", 0.0))
+	var crawler_r: float = float(ratios.get("crawler", 0.0))
+	var long_r: float = float(ratios.get("long", 0.0))
 	var roll: float = rng.randf()
 	if roll < tank_r:
 		return &"tank"

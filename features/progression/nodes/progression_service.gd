@@ -9,11 +9,13 @@ var config: ProgressionConfigData
 var skill_tree: SkillTreeData
 var profiles: Dictionary = {} # char_id -> CharacterProgressionLogic
 var active_char_id: StringName = &""
+var _zombie_xp_by_entity_type: Dictionary = {}
 
 
 func _ready() -> void:
 	config = _get_config()
 	skill_tree = _get_skill_tree()
+	_zombie_xp_by_entity_type = GameDataCatalog.load_zombie_xp_by_entity_type()
 	EventBus.character_switched.connect(_on_character_switched)
 	EventBus.character_died_permanently.connect(_on_character_died_permanently)
 	EventBus.character_loadout_updated.connect(_on_character_loadout_updated)
@@ -94,13 +96,29 @@ func invest_stat(char_id: StringName, stat_id: StringName) -> bool:
 	return true
 
 
+func get_xp_reward_for_entity(entity_type: StringName) -> int:
+	if _zombie_xp_by_entity_type.is_empty():
+		_zombie_xp_by_entity_type = GameDataCatalog.load_zombie_xp_by_entity_type()
+	if _zombie_xp_by_entity_type.has(entity_type):
+		return int(_zombie_xp_by_entity_type[entity_type])
+	return _get_config().get_xp_reward(entity_type)
+
+
 func grant_xp_to_active(amount: int) -> void:
 	## Regla del juego: progresa solo el personaje que maneja el usuario.
 	if active_char_id == &"" or not profiles.has(active_char_id):
 		return
 	var prog: CharacterProgressionLogic = profiles[active_char_id]
-	prog.add_xp(amount)
+	var prev_level: int = prog.level
+	var leveled_up: bool = prog.add_xp(amount)
 	_broadcast_profile(active_char_id)
+	if leveled_up:
+		var levels_gained: int = maxi(1, prog.level - prev_level)
+		var gained_sk: int = levels_gained * prog.config.skill_points_per_level
+		var gained_st: int = levels_gained * prog.config.stat_points_per_level
+		EventBus.system_notification.emit(
+			"¡SUBISTE A NIVEL %d! (+%d árbol · +%d stats)" % [prog.level, gained_sk, gained_st]
+		)
 
 
 func _broadcast_profile(char_id: StringName) -> void:
@@ -132,7 +150,7 @@ func _on_character_died_permanently(dead_id: StringName, _community_id: StringNa
 func _on_entity_died(entity_id: StringName, entity_type: StringName, _position: Vector3) -> void:
 	if entity_type in EntityTags.NON_XP_TYPES or entity_id == active_char_id:
 		return
-	var xp_amount: int = _get_config().get_xp_reward(entity_type)
+	var xp_amount: int = get_xp_reward_for_entity(entity_type)
 	if xp_amount <= 0:
 		return
 	grant_xp_to_active(xp_amount)

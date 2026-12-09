@@ -30,6 +30,8 @@ var knockback_velocity: Vector3 = Vector3.ZERO
 
 var hp: float = 100.0
 var max_hp: float = 100.0
+var threat_dmg_mult: float = 1.0
+var threat_spd_mult: float = 1.0
 var is_dead: bool = false
 var is_dismembered: bool = false
 
@@ -129,6 +131,8 @@ func to_dict() -> Dictionary:
 		"knockback_velocity": _vec3_to_array(knockback_velocity),
 		"hp": hp,
 		"max_hp": max_hp,
+		"threat_dmg_mult": threat_dmg_mult,
+		"threat_spd_mult": threat_spd_mult,
 		"is_dead": is_dead,
 		"is_dismembered": is_dismembered,
 		"lod_tier": int(lod_tier),
@@ -190,6 +194,8 @@ static func from_dict(data: Dictionary) -> ZombieRecord:
 	rec.knockback_velocity = _array_to_vec3(data.get("knockback_velocity", []))
 
 	rec.max_hp = maxf(1.0, float(data.get("max_hp", 100.0)))
+	rec.threat_dmg_mult = clampf(float(data.get("threat_dmg_mult", 1.0)), 0.5, 4.0)
+	rec.threat_spd_mult = clampf(float(data.get("threat_spd_mult", 1.0)), 0.5, 2.0)
 	rec.is_dead = bool(data.get("is_dead", false))
 	rec.hp = 0.0 if rec.is_dead else clampf(float(data.get("hp", rec.max_hp)), 0.0, rec.max_hp)
 	if rec.hp <= 0.0:

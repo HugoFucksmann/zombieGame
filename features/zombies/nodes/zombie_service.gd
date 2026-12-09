@@ -27,6 +27,10 @@ var _obstacle_sensor: ZombieObstacleSensor = ZombieObstacleSensor.new()
 var combat: ZombieCombatEventHandler
 var chunk_director: ZombieChunkDirectorLogic = ZombieChunkDirectorLogic.new()
 var _total_world_hours: float = 0.0
+var _world_day: int = 1
+var _active_char_id: StringName = &""
+var _player_levels: Dictionary = {} # char_id -> int
+var _max_player_level: int = 30
 var _env_phase_id: StringName = &"day"
 var _env_weather_id: StringName = &"clear_haze"
 var _env_visibility_factor: float = 1.0
@@ -73,6 +77,9 @@ func _ready() -> void:
 		[EventBus.character_effective_stats_updated, combat.on_character_effective_stats_updated],
 		[EventBus.character_weapons_sync, combat.on_character_weapons_sync],
 		[EventBus.character_loadout_updated, combat.on_character_loadout_updated],
+		[EventBus.character_switched, _on_character_switched],
+		[EventBus.character_progressed, _on_character_progressed],
+		[EventBus.character_died_permanently, _on_character_died_permanently],
 		[EventBus.world_time_updated, _on_world_time_updated],
 		[EventBus.weather_changed, _on_weather_changed],
 		[EventBus.world_chunk_loaded, _on_world_chunk_loaded],
@@ -98,6 +105,10 @@ func _load_defaults() -> void:
 	var horde_cfg := load("res://data/zombies/horde_config.tres") as ZombieHordeConfigData
 	if horde_cfg != null:
 		sim.config = horde_cfg
+	var prog_cfg: ProgressionConfigData = GameDataCatalog.load_progression_config()
+	if prog_cfg != null:
+		_max_player_level = maxi(2, prog_cfg.max_level)
+	_sync_sim_threat_context()
 
 	_common_variants.clear()
 	_all_variants.clear()
@@ -332,9 +343,7 @@ func _block_light_move(from_pos: Vector3, to_pos: Vector3) -> Vector3:
 
 func _check_line_of_sight(from_pos: Vector3, to_pos: Vector3) -> bool:
 	var space_state: PhysicsDirectSpaceState3D = _near_pool.get_world_3d().direct_space_state
-	var start: Vector3 = from_pos + Vector3(0.0, 1.35, 0.0)
-	var finish: Vector3 = to_pos + Vector3(0.0, 1.35, 0.0)
-	return ObstacleProbeUtils.has_line_of_sight(space_state, start, finish)
+	return ObstacleProbeUtils.has_line_of_sight(space_state, from_pos, to_pos)
 
 
 func _on_noise_emitted(origin: Vector3, radius: float, source_id: StringName, _noise_type: StringName) -> void:
@@ -364,9 +373,36 @@ func _clear_all_zombies() -> void:
 		_multimesh_renderer.update_batches(sim.records, _all_variants)
 
 
+func _sync_sim_threat_context() -> void:
+	var active_lvl: int = int(_player_levels.get(_active_char_id, 1))
+	sim.set_threat_context(_world_day, active_lvl, _max_player_level)
+
+
+func _on_character_switched(new_active_id: StringName, _previous_active_id: StringName) -> void:
+	_active_char_id = new_active_id
+	_sync_sim_threat_context()
+
+
+func _on_character_progressed(char_id: StringName, level: int, _skill_points: int, _stat_points: int) -> void:
+	if char_id == &"":
+		return
+	_player_levels[char_id] = maxi(1, level)
+	if _active_char_id == &"" or char_id == _active_char_id:
+		_sync_sim_threat_context()
+
+
+func _on_character_died_permanently(dead_id: StringName, _community_id: StringName) -> void:
+	_player_levels.erase(dead_id)
+	if _active_char_id == dead_id:
+		_active_char_id = &""
+		_sync_sim_threat_context()
+
+
 func _on_world_time_updated(time_of_day_hours: float, phase_id: StringName, day_count: int) -> void:
 	_total_world_hours = float(maxi(0, day_count - 1)) * 24.0 + fposmod(time_of_day_hours, 24.0)
+	_world_day = maxi(1, day_count)
 	_env_phase_id = phase_id if phase_id != &"" else &"day"
+	_sync_sim_threat_context()
 	sim.set_environment_perception(_env_phase_id, _env_weather_id, _env_visibility_factor)
 
 
@@ -394,7 +430,8 @@ func _on_world_chunk_loaded(
 		chunk_seed,
 		_total_world_hours,
 		sim.config,
-		sim
+		sim,
+		sim.get_current_threat()
 	)
 	for sp: Dictionary in spawns:
 		spawn_zombie(
@@ -457,6 +494,9 @@ func _on_base_zone_changed(placed: bool, p_base_pos: Vector3, safe_radius_m: flo
 func _on_world_state_reset() -> void:
 	combat.clear_all()
 	_total_world_hours = 0.0
+	_world_day = 1
+	_active_char_id = &""
+	_player_levels.clear()
 	_env_phase_id = &"day"
 	_env_weather_id = &"clear_haze"
 	_env_visibility_factor = 1.0
@@ -465,6 +505,7 @@ func _on_world_state_reset() -> void:
 	_bus_safe_zone_radius = 0.0
 	sim.safe_zone_center = Vector3.ZERO
 	sim.safe_zone_radius = 0.0
+	_sync_sim_threat_context()
 	sim.set_environment_perception(_env_phase_id, _env_weather_id, _env_visibility_factor)
 	_clear_all_zombies()
 
@@ -511,6 +552,7 @@ func import_state(data: Dictionary) -> void:
 	_env_phase_id = sim.env_phase_id
 	_env_weather_id = sim.env_weather_id
 	_env_visibility_factor = sim.env_visibility_factor
+	_world_day = sim.world_day
 	_resolve_variant_indices()
 
 	var cd_raw: Variant = data.get("chunk_director", {})

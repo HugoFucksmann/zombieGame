@@ -33,7 +33,8 @@ static func step_zombie(
 	safe_zone_radius: float,
 	move_blocker: Callable,
 	env_perception: Dictionary = {},
-	nav_graph: BaseNavGraphLogic = null
+	nav_graph: BaseNavGraphLogic = null,
+	is_night: bool = false
 ) -> Dictionary:
 	if rec.attack_cooldown_timer > 0.0:
 		rec.attack_cooldown_timer = maxf(0.0, rec.attack_cooldown_timer - dt)
@@ -119,14 +120,17 @@ static func step_zombie(
 		ZombieTacticsLogic.rotate_role_on_stuck(rec, arch)
 
 	var slow_mult: float = clampf(rec.slow_factor, 0.15, 1.0) if rec.slow_timer > 0.0 else 1.0
-	var speed_mult: float = (arch.crawl_speed_mult if rec.is_dismembered else 1.0) * slow_mult
+	var night_spd: float = config.night_spd_mult if (is_night and config != null and config.threat_scaling_enabled) else 1.0
+	var spd_cap: float = maxf(1.0, config.threat_spd_max_mult) if config != null else 1.28
+	var threat_spd: float = minf(spd_cap, maxf(0.5, rec.threat_spd_mult) * night_spd)
+	var speed_mult: float = (arch.crawl_speed_mult if rec.is_dismembered else 1.0) * slow_mult * threat_spd
 	var is_light_lod: bool = (rec.lod_tier != SimLod.Tier.NEAR)
 	var sensor: Dictionary = {} if is_light_lod else rec.last_sensor
 	var step_event: Dictionary = {}
 
 	match rec.ai_state:
 		ZombieStateMachine.AiState.ATTACK:
-			step_event = _step_attack(rec, arch, dt, targets, los_checker)
+			step_event = _step_attack(rec, arch, dt, targets, los_checker, config, is_night)
 
 		ZombieStateMachine.AiState.CHASE:
 			var vault_event: Dictionary = _step_chase(
@@ -182,9 +186,13 @@ static func _step_attack(
 	arch: ZombieArchetypeData,
 	dt: float,
 	targets: Array[Dictionary],
-	los_checker: Callable
+	los_checker: Callable,
+	config: ZombieHordeConfigData = null,
+	is_night: bool = false
 ) -> Dictionary:
 	rec.desired_velocity = Vector3.ZERO
+	var night_dmg: float = config.night_dmg_mult if (is_night and config != null and config.threat_scaling_enabled) else 1.0
+	var dmg_scale: float = maxf(0.5, rec.threat_dmg_mult) * night_dmg
 	if rec.barrier_target_id != &"":
 		var to_b: Vector3 = rec.barrier_attack_pos - rec.position
 		to_b.y = 0.0
@@ -195,7 +203,7 @@ static func _step_attack(
 			if rec.attack_windup_timer <= 0.0:
 				rec.attack_pending = false
 				if to_b.length() <= arch.attack_range + 1.25:
-					var dmg_b: float = arch.attack_damage * (0.65 if rec.is_dismembered else 1.0)
+					var dmg_b: float = arch.attack_damage * dmg_scale * (0.65 if rec.is_dismembered else 1.0)
 					return {
 						"event": EVENT_ATTACK,
 						"zombie_id": rec.zombie_id,
@@ -220,7 +228,7 @@ static func _step_attack(
 			# `target_pos` puede ser la última posición vista y no donde está ahora.
 			var live_pos: Variant = ZombiePerceptionLogic.live_target_pos_in_reach(rec, arch, targets, los_checker)
 			if live_pos != null and rec.target_id != &"":
-				var dmg: float = arch.attack_damage * (0.65 if rec.is_dismembered else 1.0)
+				var dmg: float = arch.attack_damage * dmg_scale * (0.65 if rec.is_dismembered else 1.0)
 				return {
 					"event": EVENT_ATTACK,
 					"zombie_id": rec.zombie_id,

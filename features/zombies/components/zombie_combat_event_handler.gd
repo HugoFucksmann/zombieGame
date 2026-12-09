@@ -83,7 +83,8 @@ func on_damage_requested(target_id: StringName, amount: float, source_id: String
 			hit_position,
 			rec.position,
 			arch.body_height,
-			rec.is_dismembered
+			rec.is_dismembered,
+			arch.clip_profile == &"crawler"
 		)
 		var hs_mult: float = get_shooter_headshot_mult(source_id, weapon_id)
 		var body_mult: float = get_shooter_body_mult(source_id, weapon_id)
@@ -188,7 +189,8 @@ func _apply_mid_zombie_hit(z_id: StringName, shooter_id: StringName, hit_pos: Ve
 		hit_pos,
 		rec.position,
 		arch.body_height,
-		rec.is_dismembered
+		rec.is_dismembered,
+		arch.clip_profile == &"crawler"
 	)
 	var hs_mult: float = get_shooter_headshot_mult(shooter_id, weapon_id)
 	var body_mult: float = get_shooter_body_mult(shooter_id, weapon_id)

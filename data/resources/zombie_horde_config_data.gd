@@ -112,3 +112,20 @@ extends Resource
 @export_range(0.5, 1.6, 0.02) var heavy_fog_hearing_mult: float = 0.88
 @export_range(0.0, 1.0, 0.05) var flashlight_darkness_negation: float = 0.75
 @export_range(0.2, 1.0, 0.02) var min_env_sight_mult: float = 0.35
+
+@export_group("Escalado Dinámico de Amenaza")
+@export var threat_scaling_enabled: bool = true
+@export var threat_day_half_life: float = 14.0
+@export var threat_day_max_contrib: float = 1.45
+@export_range(0.0, 1.0, 0.05) var threat_day_weight: float = 0.50
+@export_range(0.0, 1.0, 0.05) var threat_level_weight: float = 0.50
+@export var threat_hp_scale: float = 1.85
+@export var threat_hp_exponent: float = 1.15
+@export var threat_dmg_scale: float = 1.15
+@export var threat_dmg_exponent: float = 1.05
+@export var threat_spd_scale: float = 0.16
+@export var threat_spd_max_mult: float = 1.28
+@export var night_hp_mult: float = 1.12
+@export var night_dmg_mult: float = 1.15
+@export var night_spd_mult: float = 1.08
+@export_range(0.0, 1.5, 0.05) var threat_special_ratio_boost: float = 0.55

@@ -21,12 +21,15 @@ static func resolve_hit_zone_from_height(
 	hit_pos: Vector3,
 	zombie_pos: Vector3,
 	body_height: float,
-	is_dismembered: bool = false
+	is_dismembered: bool = false,
+	is_crawler_profile: bool = false
 ) -> HitZone:
 	var h: float = maxf(0.5, body_height)
 	var rel_y: float = (hit_pos.y - zombie_pos.y) / h
 	if is_dismembered:
 		return HitZone.HEAD if rel_y >= 0.42 else HitZone.BODY
+	if is_crawler_profile:
+		return HitZone.HEAD if rel_y >= 0.52 else HitZone.BODY
 	if rel_y >= 0.76:
 		return HitZone.HEAD
 	if rel_y <= 0.36:

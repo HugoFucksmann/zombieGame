@@ -346,6 +346,14 @@ static func load_zombie_archetype_map() -> Dictionary:
 	return result
 
 
+static func load_zombie_xp_by_entity_type() -> Dictionary:
+	var result: Dictionary = {}
+	for arch: ZombieArchetypeData in load_zombie_archetypes():
+		if arch.entity_type != &"":
+			result[arch.entity_type] = maxi(0, arch.xp_reward)
+	return result
+
+
 static func load_all_item_templates() -> Dictionary:
 	## Devuelve diccionario unificado item_id -> Resource (armas, equipo, mods, medicinas, munición, materiales y desplegables).
 	var result: Dictionary = {}

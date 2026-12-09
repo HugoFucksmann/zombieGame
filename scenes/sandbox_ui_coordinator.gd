@@ -201,18 +201,33 @@ func on_game_started() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
+func _push_hud_status() -> void:
+	if _hud_overlay == null or _community == null or _progression == null:
+		return
+	var active_id: StringName = _community.roster.active_char_id
+	var active_rec: Dictionary = _community.roster.members.get(active_id, {})
+	var active_name: String = str(active_rec.get("name", ""))
+	var active_prog: CharacterProgressionLogic = _progression.get_profile(active_id)
+	var active_lvl: int = active_prog.level if active_prog != null else 1
+	var xp_cur: int = active_prog.xp if active_prog != null else 0
+	var xp_next: int = active_prog.xp_to_next if active_prog != null else 100
+	var unspent_sk: int = active_prog.available_skill_points if active_prog != null else 0
+	var unspent_st: int = active_prog.available_stat_points if active_prog != null else 0
+	var is_max: bool = active_prog != null and active_prog.level >= active_prog.get_max_level()
+	var in_base: bool = _community.is_player_in_base()
+	_hud_overlay.update_status(active_name, active_lvl, in_base, xp_cur, xp_next, unspent_sk, unspent_st, is_max)
+
+
 func refresh_all() -> void:
 	if not _game_started:
 		return
 
-	var active_rec: Dictionary = _community.roster.members.get(_community.roster.active_char_id, {})
-	var active_name: String = str(active_rec.get("name", ""))
 	var active_prog: CharacterProgressionLogic = _progression.get_profile(_community.roster.active_char_id)
 	var active_lvl: int = active_prog.level if active_prog != null else 1
 	var in_base: bool = _community.is_player_in_base()
 
+	_push_hud_status()
 	if _hud_overlay != null:
-		_hud_overlay.update_status(active_name, active_lvl, in_base)
 		_hud_overlay.set_radial_context(
 			_build_radial_companions(),
 			_get_active_squad_order(),
@@ -465,7 +480,9 @@ func _on_build_action_feedback(message: String, is_error: bool) -> void:
 		_hud_overlay.show_alert(message)
 
 
-func _on_live_data_event_3(_a: StringName, _b: int, _c: int, _d: int) -> void:
+func _on_live_data_event_3(char_id: StringName, _b: int, _c: int, _d: int) -> void:
+	if _game_started and _community != null and char_id == _community.roster.active_char_id:
+		_push_hud_status()
 	if _menu_router.has_open_window():
 		refresh_all()
 

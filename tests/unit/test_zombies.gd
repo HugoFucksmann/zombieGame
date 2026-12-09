@@ -38,6 +38,7 @@ func run() -> void:
 	_test_zombie_service_mid_hitscan_pierce()
 	_test_zombie_service_mid_projectile_single_step_pierce()
 	_test_four_zombie_archetypes_and_variants()
+	_test_crawler_los_hitzone_and_threat_scaling()
 
 
 func _test_mid_zombies_respect_move_blocker() -> void:
@@ -1512,6 +1513,87 @@ func _test_four_zombie_archetypes_and_variants() -> void:
 	assert_eq(mm._long_mm.visible_instance_count, 1, "MultiMesh renders 1 MID long")
 	mm.free()
 	zs.free()
+
+
+func _test_crawler_los_hitzone_and_threat_scaling() -> void:
+	var arch_map: Dictionary = GameDataCatalog.load_zombie_archetype_map()
+	var common_arch := arch_map[&"common"] as ZombieArchetypeData
+	var crawler_arch := arch_map[&"crawler"] as ZombieArchetypeData
+	var hcfg := load("res://data/zombies/horde_config.tres") as ZombieHordeConfigData
+
+	assert_near(crawler_arch.dismember_resistance, 1.0, 0.001, "crawler is immune to redundant leg dismemberment")
+	assert_true(crawler_arch.max_hop_height <= 0.66, "crawler max_hop_height lowered for low posture")
+	assert_true(crawler_arch.max_climb_height <= 1.06, "crawler max_climb_height lowered for low posture")
+
+	var crawler_eye: float = ZombiePerceptionLogic.compute_eye_height(crawler_arch, false)
+	var common_eye: float = ZombiePerceptionLogic.compute_eye_height(common_arch, false)
+	assert_true(crawler_eye < 0.85 and crawler_eye < common_eye, "crawler eye height is significantly lower than standing zombie")
+
+	# Verificar que step_perception pasa el punto ocular real del crawler al los_checker
+	var sim_los := ZombieSimLogic.new(101)
+	sim_los.register_archetype(crawler_arch)
+	var cr_rec := sim_los.spawn_zombie(&"z_cr_los", &"crawler", Vector3(0.0, 0.0, -5.0))
+	cr_rec.yaw = PI
+	var seen_from_y: Array[float] = []
+	var spy_los := func(eye_from: Vector3, _eye_to: Vector3) -> bool:
+		seen_from_y.append(eye_from.y)
+		return false
+	sim_los.step_all(0.1, Vector3.ZERO, [{"id": &"p1", "pos": Vector3.ZERO}], spy_los)
+	assert_true(not seen_from_y.is_empty(), "perception invoked los_checker for crawler")
+	assert_near(seen_from_y[0], crawler_eye, 0.01, "crawler passes scaled eye height into los_checker")
+
+	# Hit-zone sin penalización LEGS y resistencia al desmembramiento
+	assert_eq(
+		ZombieDamageLogic.resolve_hit_zone_from_height(Vector3(0.0, 0.15, 0.0), Vector3.ZERO, crawler_arch.body_height, false, true),
+		ZombieDamageLogic.HitZone.BODY,
+		"low hit on crawler resolves as BODY instead of penalized LEGS"
+	)
+	assert_eq(
+		ZombieDamageLogic.resolve_hit_zone_from_height(Vector3(0.0, 0.70, 0.0), Vector3.ZERO, crawler_arch.body_height, false, true),
+		ZombieDamageLogic.HitZone.HEAD,
+		"upper hit on crawler resolves as HEAD"
+	)
+	var dism_res: Dictionary = ZombieDamageLogic.apply_melee_outcome(cr_rec, crawler_arch, true, false, false, RandomNumberGenerator.new())
+	assert_false(bool(dism_res["dismembered"]), "crawler ignores dismember outcome")
+
+	# ZombieThreatLogic baseline vs endgame/night + ZombieSimLogic roundtrip
+	var s_base: Dictionary = ZombieThreatLogic.compute_scaling(1, 1, 30, false, hcfg)
+	assert_near(float(s_base["threat"]), 0.0, 0.0001, "Day 1 Lv 1 baseline threat is 0.0")
+	assert_near(float(s_base["hp_mult"]), 1.0, 0.0001, "Day 1 Lv 1 HP mult is 1.0")
+	assert_near(float(s_base["dmg_mult"]), 1.0, 0.0001, "Day 1 Lv 1 DMG mult is 1.0")
+	assert_near(float(s_base["spd_mult"]), 1.0, 0.0001, "Day 1 Lv 1 SPD mult is 1.0")
+
+	var s_late: Dictionary = ZombieThreatLogic.compute_scaling(15, 15, 30, true, hcfg)
+	assert_true(float(s_late["threat"]) > 0.5, "Day 15 Lv 15 raises hybrid threat")
+	assert_true(float(s_late["hp_mult"]) > 1.5, "late/night scaling increases zombie HP")
+	assert_true(float(s_late["dmg_mult"]) > 1.3, "late/night scaling increases zombie damage")
+	assert_true(float(s_late["spd_mult"]) > 1.05 and float(s_late["spd_mult"]) <= hcfg.threat_spd_max_mult + 0.001, "late/night speed stays bounded")
+
+	var base_ratios: Dictionary = ZombieThreatLogic.resolve_archetype_ratios(2, 0.0, hcfg, true, true, true)
+	var late_ratios: Dictionary = ZombieThreatLogic.resolve_archetype_ratios(2, float(s_late["threat"]), hcfg, true, true, true)
+	assert_true(float(late_ratios["tank"]) > float(base_ratios["tank"]), "higher threat increases tank spawn weight")
+	assert_true(float(late_ratios["tank"]) + float(late_ratios["crawler"]) + float(late_ratios["long"]) <= 0.7501, "special ratio total remains capped at 75%")
+
+	var sim_scaled := ZombieSimLogic.new(102)
+	sim_scaled.config = hcfg
+	sim_scaled.register_archetype(common_arch)
+	sim_scaled.set_threat_context(15, 15, 30)
+	sim_scaled.set_environment_perception(ZombiePerceptionLogic.PHASE_NIGHT, &"clear_haze", 1.0)
+	var scaled_rec := sim_scaled.spawn_zombie(&"z_scaled", &"common", Vector3.ZERO)
+	assert_true(scaled_rec.max_hp > common_arch.max_hp * 1.4, "spawned zombie applies threat and night HP scaling")
+	assert_true(scaled_rec.threat_dmg_mult > 1.1, "spawned zombie records threat damage multiplier")
+
+	var saved: Dictionary = sim_scaled.to_dict()
+	var sim_restored := ZombieSimLogic.new(103)
+	sim_restored.config = hcfg
+	sim_restored.register_archetype(common_arch)
+	sim_restored.from_dict(saved)
+	assert_eq(sim_restored.world_day, 15, "save/load preserves world_day threat context")
+	assert_eq(sim_restored.player_level, 15, "save/load preserves player_level threat context")
+	var restored_rec := sim_restored.records[&"z_scaled"] as ZombieRecord
+	assert_near(restored_rec.threat_dmg_mult, scaled_rec.threat_dmg_mult, 0.001, "save/load preserves zombie threat_dmg_mult")
+	assert_near(restored_rec.threat_spd_mult, scaled_rec.threat_spd_mult, 0.001, "save/load preserves zombie threat_spd_mult")
+
 
 
 

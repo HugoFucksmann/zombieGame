@@ -18,6 +18,16 @@ const PHASE_DAY: StringName = &"day"
 const PHASE_DUSK: StringName = &"dusk"
 const PHASE_NIGHT: StringName = &"night"
 const WEATHER_HEAVY_FOG: StringName = &"heavy_fog"
+const TARGET_EYE_HEIGHT: float = 1.35
+
+
+static func compute_eye_height(arch: ZombieArchetypeData, is_dismembered: bool = false) -> float:
+	var h: float = arch.body_height if arch != null else 1.75
+	if is_dismembered:
+		return clampf(h * 0.35, 0.45, 0.75)
+	if arch != null and arch.clip_profile == &"crawler":
+		return clampf(h * 0.58, 0.45, 0.85)
+	return clampf(h * 0.78, 0.75, 1.75)
 
 
 static func compute_environment_modifiers(
@@ -252,8 +262,12 @@ static func live_target_pos_in_reach(
 		var flat := Vector3(pos.x - rec.position.x, 0.0, pos.z - rec.position.z)
 		if flat.length() > arch.attack_range + 0.45:
 			return null
-		if los_checker.is_valid() and not bool(los_checker.call(rec.position, pos)):
-			return null
+		if los_checker.is_valid():
+			var eye_y: float = compute_eye_height(arch, rec.is_dismembered)
+			var eye_from: Vector3 = rec.position + Vector3(0.0, eye_y, 0.0)
+			var eye_to: Vector3 = pos + Vector3(0.0, TARGET_EYE_HEIGHT, 0.0)
+			if not bool(los_checker.call(eye_from, eye_to)):
+				return null
 		return pos
 	return null
 
@@ -298,7 +312,10 @@ static func _find_detected_target(
 			if rec.lod_tier == SimLod.Tier.NEAR and cached is Dictionary and float((cached as Dictionary).get("timer", 0.0)) > 0.0:
 				los_ok = bool((cached as Dictionary).get("ok", false))
 			else:
-				los_ok = bool(los_checker.call(rec.position, t_pos))
+				var eye_y: float = compute_eye_height(arch, rec.is_dismembered)
+				var eye_from: Vector3 = rec.position + Vector3(0.0, eye_y, 0.0)
+				var eye_to: Vector3 = t_pos + Vector3(0.0, TARGET_EYE_HEIGHT, 0.0)
+				los_ok = bool(los_checker.call(eye_from, eye_to))
 				if rec.lod_tier == SimLod.Tier.NEAR:
 					# Ventana < 0.10 s: escalona 60 Hz en ~5 frames y expira en pasos de prueba (dt >= 0.1)
 					var stagger: float = 0.075 + float(posmod(int(rec.zombie_id.hash()), 5)) * 0.005

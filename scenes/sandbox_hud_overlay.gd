@@ -10,6 +10,11 @@ var _status_bar: HBoxContainer
 var _status_accent: ColorRect
 var _zone_icon: TextureRect
 var _status_label: Label
+var _xp_track: Control
+var _xp_fill: ColorRect
+var _points_group: HBoxContainer
+var _points_label: Label
+var _points_key_badge: Control
 var _hud_hints_row: HBoxContainer
 var _interact_prompt: PanelContainer
 const ALERT_FADE_IN_SEC: float = 0.14
@@ -49,7 +54,16 @@ func _process(delta: float) -> void:
 		_ui_alert_banner.modulate.a = minf(in_a, out_a)
 
 
-func update_status(active_name: String, active_lvl: int, in_base: bool) -> void:
+func update_status(
+	active_name: String,
+	active_lvl: int,
+	in_base: bool,
+	xp: int = 0,
+	xp_to_next: int = 100,
+	unspent_skill_pts: int = 0,
+	unspent_stat_pts: int = 0,
+	is_max_level: bool = false
+) -> void:
 	var accent_col: Color = UiPalette.STATUS_OK if in_base else UiPalette.ACCENT_CRIMSON
 	if _status_accent != null:
 		_status_accent.color = accent_col
@@ -59,7 +73,28 @@ func update_status(active_name: String, active_lvl: int, in_base: bool) -> void:
 		_zone_icon.tooltip_text = "En base" if in_base else "En zona"
 
 	if _status_label != null:
-		_status_label.text = "%s · NV.%d" % [active_name.to_upper(), active_lvl]
+		if is_max_level:
+			_status_label.text = "%s · NV.%d MÁX" % [active_name.to_upper(), active_lvl]
+		else:
+			_status_label.text = "%s · NV.%d" % [active_name.to_upper(), active_lvl]
+
+	if _xp_track != null and _xp_fill != null:
+		_xp_track.visible = not is_max_level
+		var ratio: float = clampf(float(xp) / float(maxi(1, xp_to_next)), 0.0, 1.0)
+		_xp_fill.anchor_right = ratio
+
+	if _points_group != null and _points_label != null:
+		var sk: int = maxi(0, unspent_skill_pts)
+		var st: int = maxi(0, unspent_stat_pts)
+		var has_pts: bool = (sk + st) > 0
+		_points_group.visible = has_pts
+		if has_pts:
+			var parts: Array[String] = []
+			if sk > 0:
+				parts.append("+%d ÁRB" % sk)
+			if st > 0:
+				parts.append("+%d STAT" % st)
+			_points_label.text = " · ".join(parts)
 
 
 func set_radial_context(
@@ -83,8 +118,11 @@ func sync_visibility(in_live_play: bool, menu_open: bool, stash_in_range: bool, 
 
 
 func sync_settings() -> void:
+	var show_hints: bool = GameSettings.should_show_hud_hints()
 	if _hud_hints_row != null:
-		_hud_hints_row.visible = GameSettings.should_show_hud_hints()
+		_hud_hints_row.visible = show_hints
+	if _points_key_badge != null:
+		_points_key_badge.visible = show_hints
 	if _reticle_hud != null:
 		_reticle_hud.sync_settings()
 
@@ -139,12 +177,62 @@ func _build_status_bar() -> void:
 	_zone_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status_bar.add_child(_zone_icon)
 
+	var name_xp_box := VBoxContainer.new()
+	name_xp_box.add_theme_constant_override("separation", 2)
+	name_xp_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	name_xp_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_bar.add_child(name_xp_box)
+
 	_status_label = Label.new()
 	_status_label.add_theme_font_size_override("font_size", 11)
 	_status_label.add_theme_color_override("font_color", UiPalette.TEXT_TITLE)
 	DarkThemeFactory.apply_text_outline(_status_label, 3)
 	_status_label.text = "—"
-	_status_bar.add_child(_status_label)
+	name_xp_box.add_child(_status_label)
+
+	_xp_track = Control.new()
+	_xp_track.custom_minimum_size = Vector2(96.0, 2.0)
+	_xp_track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_xp_box.add_child(_xp_track)
+
+	var xp_bg := ColorRect.new()
+	xp_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	xp_bg.color = Color(1.0, 1.0, 1.0, 0.14)
+	xp_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_xp_track.add_child(xp_bg)
+
+	_xp_fill = ColorRect.new()
+	_xp_fill.anchor_left = 0.0
+	_xp_fill.anchor_top = 0.0
+	_xp_fill.anchor_bottom = 1.0
+	_xp_fill.anchor_right = 0.0
+	_xp_fill.color = UiPalette.XP_BAR_FILL
+	_xp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_xp_track.add_child(_xp_fill)
+
+	_points_group = HBoxContainer.new()
+	_points_group.add_theme_constant_override("separation", 5)
+	_points_group.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_points_group.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_points_group.visible = false
+	_status_bar.add_child(_points_group)
+
+	var pts_div := ColorRect.new()
+	pts_div.color = Color(1.0, 1.0, 1.0, 0.16)
+	pts_div.custom_minimum_size = Vector2(1.0, 12.0)
+	pts_div.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pts_div.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_points_group.add_child(pts_div)
+
+	_points_label = Label.new()
+	_points_label.add_theme_font_size_override("font_size", 10)
+	_points_label.add_theme_color_override("font_color", UiPalette.STATUS_WARN)
+	DarkThemeFactory.apply_text_outline(_points_label, 2)
+	_points_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_points_group.add_child(_points_label)
+
+	_points_key_badge = UiChrome.make_keycap_badge("C", 9)
+	_points_group.add_child(_points_key_badge)
 
 	_hud_hints_row = HBoxContainer.new()
 	_hud_hints_row.add_theme_constant_override("separation", 8)

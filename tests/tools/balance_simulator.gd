@@ -20,11 +20,17 @@ func _init() -> void:
 
 func _run() -> void:
 	var config: ProgressionConfigData = GameDataCatalog.load_progression_config()
+	var horde_cfg := load("res://data/zombies/horde_config.tres") as ZombieHordeConfigData
+	if horde_cfg == null:
+		horde_cfg = ZombieHordeConfigData.new()
 	var skill_tree: SkillTreeData = GameDataCatalog.load_skill_tree()
 	var melee_map: Dictionary = GameDataCatalog.load_melee_weapon_map()
 	var ranged_map: Dictionary = GameDataCatalog.load_ranged_weapon_map()
-	var common := load("res://data/zombies/common_zombie.tres") as ZombieArchetypeData
-	var tank := load("res://data/zombies/tank_zombie.tres") as ZombieArchetypeData
+	var arch_map: Dictionary = GameDataCatalog.load_zombie_archetype_map()
+	var common := arch_map.get(&"common", ZombieArchetypeData.new()) as ZombieArchetypeData
+	var crawler := arch_map.get(&"crawler", common) as ZombieArchetypeData
+	var long_z := arch_map.get(&"long", common) as ZombieArchetypeData
+	var tank := arch_map.get(&"tank", common) as ZombieArchetypeData
 
 	print("========================================================================================")
 	print(" SIMULADOR DE BALANCE - FASE 1 (Max Lv %d | Tirada %s [%d..%d])" % [
@@ -34,9 +40,9 @@ func _run() -> void:
 
 	_sim_dice_rolls_and_effective_points(config)
 	_sim_production_audit(config, skill_tree)
-	_sim_archetypes_matrix(config, skill_tree, common, tank)
-	_sim_all_weapons_calibration(config, skill_tree, melee_map, ranged_map, common, tank)
-	_sim_xp_and_threat_curve(config, common, tank)
+	_sim_archetypes_matrix(config, horde_cfg, skill_tree, common, crawler, long_z, tank)
+	_sim_all_weapons_calibration(config, horde_cfg, skill_tree, melee_map, ranged_map, common, crawler, long_z, tank)
+	_sim_xp_and_threat_curve(config, horde_cfg, common, crawler, long_z, tank)
 
 	print("========================================================================================")
 	quit(0)
@@ -299,8 +305,11 @@ func _make_arm_node_path(cls_key: String, mid_idx: int, arm: String) -> Array[St
 # ==============================================================================
 func _sim_archetypes_matrix(
 	config: ProgressionConfigData,
+	horde_cfg: ZombieHordeConfigData,
 	skill_tree: SkillTreeData,
 	common: ZombieArchetypeData,
+	crawler: ZombieArchetypeData,
+	long_z: ZombieArchetypeData,
 	tank: ZombieArchetypeData
 ) -> void:
 	print("\n[3] IMPACTO TIRADA (%d..%d) VS PROGRESION COMPLETA (.tres Lv%d, %d pts stats + %d pts arbol)" % [
@@ -374,9 +383,12 @@ func _sim_archetypes_matrix(
 		},
 	]
 
-	var endgame_scaling: Dictionary = _enemy_scaling(config, 20, config.max_level, false)
-	var c_dmg_end: float = common.attack_damage * float(endgame_scaling["dmg_mult"])
-	var t_dmg_end: float = tank.attack_damage * float(endgame_scaling["dmg_mult"])
+	var endgame_scaling: Dictionary = ZombieThreatLogic.compute_scaling(20, config.max_level, config.max_level, false, horde_cfg)
+	var dmg_mult: float = float(endgame_scaling["dmg_mult"])
+	var c_dmg_end: float = common.attack_damage * dmg_mult
+	var cr_dmg_end: float = crawler.attack_damage * dmg_mult
+	var l_dmg_end: float = long_z.attack_damage * dmg_mult
+	var t_dmg_end: float = tank.attack_damage * dmg_mult
 
 	for arch: Dictionary in archetypes:
 		print("\n  Arquetipo: %s" % str(arch["name"]))
@@ -398,13 +410,15 @@ func _sim_archetypes_matrix(
 			if r == config.stat_roll_max:
 				max_ehp = ehp
 			var hits_common: int = ceili(ehp / c_dmg_end)
+			var hits_crawler: int = ceili(ehp / cr_dmg_end)
+			var hits_long: int = ceili(ehp / l_dmg_end)
 			var hits_tank: int = ceili(ehp / t_dmg_end)
-			print("    %s -> HP %3.0f | DR %2.0f%% | EHP %4.0f | Stam %3.0f (+%.1f/s) | Mob x%.2f | Dodge %.2fs | Filas %d | Aguanta %dc / %dT" % [
+			print("    %s -> HP %3.0f | DR %2.0f%% | EHP %4.0f | Stam %3.0f (+%.1f/s) | Mob x%.2f | Dodge %.2fs | Filas %d | Aguanta %dc/%dr/%dl/%dT" % [
 				str(sc["label"]),
 				hp, dr * 100.0, ehp,
 				float(eff["max_stamina"]), float(eff["stamina_regen"]),
 				float(eff["mobility_mult"]), float(eff["dodge_cooldown"]),
-				int(eff["carry_grid_rows"]), hits_common, hits_tank
+				int(eff["carry_grid_rows"]), hits_common, hits_crawler, hits_long, hits_tank
 			])
 		if min_ehp > 0.0:
 			print("    Brecha EHP roll Min->Max al Lv%d: +%.1f%%" % [
@@ -417,10 +431,13 @@ func _sim_archetypes_matrix(
 # ==============================================================================
 func _sim_all_weapons_calibration(
 	config: ProgressionConfigData,
+	horde_cfg: ZombieHordeConfigData,
 	skill_tree: SkillTreeData,
 	melee_map: Dictionary,
 	ranged_map: Dictionary,
 	common: ZombieArchetypeData,
+	crawler: ZombieArchetypeData,
+	long_z: ZombieArchetypeData,
 	tank: ZombieArchetypeData
 ) -> void:
 	print("\n[4] TABLA COMPLETA DE ARMAS (.tres Lv1 Base vs Lv%d Especializado Ramas A/B)" % config.max_level)
@@ -428,12 +445,19 @@ func _sim_all_weapons_calibration(
 		print("  [ERROR] No se pudo cargar shared_skill_tree.tres")
 		return
 
-	var end_s: Dictionary = _enemy_scaling(config, 20, config.max_level, false)
-	var end_c_hp: float = common.max_hp * float(end_s["hp_mult"])
-	var end_t_hp: float = tank.max_hp * float(end_s["hp_mult"])
+	var end_s: Dictionary = ZombieThreatLogic.compute_scaling(20, config.max_level, config.max_level, false, horde_cfg)
+	var hp_mult: float = float(end_s["hp_mult"])
+	var end_c_hp: float = common.max_hp * hp_mult
+	var end_cr_hp: float = crawler.max_hp * hp_mult
+	var end_l_hp: float = long_z.max_hp * hp_mult
+	var end_t_hp: float = tank.max_hp * hp_mult
 
-	print("  Zombi Comun: Lv1=%.0f HP | Lv%d/Dia20=%.0f HP | Tanque: Lv1=%.0f HP | Lv%d/Dia20=%.0f HP" % [
-		common.max_hp, config.max_level, end_c_hp, tank.max_hp, config.max_level, end_t_hp
+	print("  Zombis HP Lv1->Dia20/Lv%d | Comun: %.0f->%.0f | Rastrero: %.0f->%.0f | Largo: %.0f->%.0f | Tanque: %.0f->%.0f" % [
+		config.max_level,
+		common.max_hp, end_c_hp,
+		crawler.max_hp, end_cr_hp,
+		long_z.max_hp, end_l_hp,
+		tank.max_hp, end_t_hp,
 	])
 
 	var weapon_branches: Array[Dictionary] = [
@@ -498,6 +522,10 @@ func _sim_all_weapons_calibration(
 
 			var end_c_b: int = ceili(end_c_hp / eff_body)
 			var end_c_h: int = ceili(end_c_hp / eff_hs)
+			var end_cr_b: int = ceili(end_cr_hp / eff_body)
+			var end_cr_h: int = ceili(end_cr_hp / eff_hs)
+			var end_l_b: int = ceili(end_l_hp / eff_body)
+			var end_l_h: int = ceili(end_l_hp / eff_hs)
 			var end_t_b: int = ceili(end_t_hp / eff_body)
 			var end_t_h: int = ceili(end_t_hp / eff_hs)
 
@@ -505,10 +533,10 @@ func _sim_all_weapons_calibration(
 			var comp_dps: float = _sustained_dps(eff_shot * COMPANION_RANGED_SCALE, comp_rof, eff_mag, eff_rel)
 			var extra: String = _format_tactical_summary(eff, snap, cat)
 
-			print("      Rama %s (%s): %3.0fd x%d mag=%d rel=%.2fs rng=%.0fm | Comun:%db/%dh Tanque:%db/%dh | DPS=%.0f (Px%d=%.0f) | Comp=%.0f%s" % [
+			print("      Rama %s (%s): %3.0fd x%d mag=%d rel=%.2fs rng=%.0fm | Com:%db/%dh Rast:%db/%dh Larg:%db/%dh Tanq:%db/%dh | DPS=%.0f (Px%d=%.0f) | Comp=%.0f%s" % [
 				arm.to_upper(), ks_name,
 				eff_shot, eff_pellets, eff_mag, eff_rel, rw.max_range * rng_mult,
-				end_c_b, end_c_h, end_t_b, end_t_h,
+				end_c_b, end_c_h, end_cr_b, end_cr_h, end_l_b, end_l_h, end_t_b, end_t_h,
 				eff_dps_sust, 1 + pierce_n, pierce_dps, comp_dps,
 				"" if extra.is_empty() else " | " + extra
 			])
@@ -550,17 +578,19 @@ func _sim_all_weapons_calibration(
 		var end_cd: float = MeleeCombatUtils.compute_swing_cooldown(mw.cooldown, m_spd_mult, 0.1)
 		var end_stam: float = MeleeCombatUtils.compute_stamina_cost(mw.stamina_cost, m_stam_mult)
 		var end_c_hits: int = ceili(end_c_hp / end_dmg)
+		var end_cr_hits: int = ceili(end_cr_hp / end_dmg)
+		var end_l_hits: int = ceili(end_l_hp / end_dmg)
 		var end_t_hits: int = ceili(end_t_hp / end_dmg)
 		var end_ik: float = clampf(mw.instant_kill_chance + m_ik_bonus, 0.0, 0.95)
 		var end_c_exp: float = _expected_hits_with_ik(end_c_hits, end_ik)
 		var end_dps: float = end_dmg / end_cd
 		var end_z_per_bar: float = m_max_stam / maxf(1.0, float(end_c_hits) * end_stam)
 
-		print("    %-19s | Lv1: %2.0fd %dg (%.2f c/IK %.0f%%) %.2fs TTK %.1f z/barra | Lv%d: %3.0fd %.2fs cd | Comun:%dg (%.2f IK %.0f%%) Tanque:%dg | DPS=%.0f | %.1f z/barra" % [
+		print("    %-19s | Lv1: %2.0fd %dg (%.2f c/IK %.0f%%) %.2fs TTK %.1f z/barra | Lv%d: %3.0fd %.2fs cd | Com:%dg(%.2f IK %.0f%%) Rast:%dg Larg:%dg Tanq:%dg | DPS=%.0f | %.1f z/barra" % [
 			mw.display_name,
 			mw.damage, lv1_hits, lv1_exp, mw.instant_kill_chance * 100.0, lv1_ttk, lv1_z_per_bar,
 			config.max_level,
-			end_dmg, end_cd, end_c_hits, end_c_exp, end_ik * 100.0, end_t_hits, end_dps, end_z_per_bar
+			end_dmg, end_cd, end_c_hits, end_c_exp, end_ik * 100.0, end_cr_hits, end_l_hits, end_t_hits, end_dps, end_z_per_bar
 		])
 
 
@@ -616,7 +646,14 @@ func _sustained_dps(shot_dmg: float, fire_rate: float, mag_size: int, reload_tim
 # ==============================================================================
 # [5] CURVA CUADRATICA DE XP Y ESCALAMIENTO HIBRIDO (CONFIG-DRIVEN)
 # ==============================================================================
-func _sim_xp_and_threat_curve(config: ProgressionConfigData, common: ZombieArchetypeData, tank: ZombieArchetypeData) -> void:
+func _sim_xp_and_threat_curve(
+	config: ProgressionConfigData,
+	horde_cfg: ZombieHordeConfigData,
+	common: ZombieArchetypeData,
+	crawler: ZombieArchetypeData,
+	long_z: ZombieArchetypeData,
+	tank: ZombieArchetypeData
+) -> void:
 	print("\n[5] CURVA DE XP (%d + %d*d + %d*d^2) Y ESCALAMIENTO HIBRIDO (Lv1..Lv%d)" % [
 		config.xp_base, config.xp_step_per_level, config.xp_quad_per_level, config.max_level
 	])
@@ -639,60 +676,49 @@ func _sim_xp_and_threat_curve(config: ProgressionConfigData, common: ZombieArche
 	var max_span: float = maxf(1.0, float(config.max_level - 2))
 	for lvl: int in range(1, config.max_level):
 		var req: int = config.get_xp_for_level(lvl)
-		var th: float = _hybrid_threat(config, lvl, lvl)
-		var tank_r: float = minf(0.24, 0.07 + 0.12 * th)
-		var base_xp: float = float(common.xp_reward) * (1.0 - tank_r) + float(tank.xp_reward) * tank_r
-		var eff_xp_kill: float = base_xp * (1.0 + 0.40 * th)
+		var th: float = ZombieThreatLogic.compute_hybrid_threat(lvl, lvl, config.max_level, horde_cfg)
+		var danger_tier: int = clampi(1 + int(lvl / 7), 1, 5)
+		var ratios: Dictionary = ZombieThreatLogic.resolve_archetype_ratios(danger_tier, th, horde_cfg, true, true, true)
+		var eff_xp_kill: float = (
+			float(common.xp_reward) * float(ratios["common"])
+			+ float(crawler.xp_reward) * float(ratios["crawler"])
+			+ float(long_z.xp_reward) * float(ratios["long"])
+			+ float(tank.xp_reward) * float(ratios["tank"])
+		)
 		var pace_kph: float = 85.0 + float(lvl - 1) / max_span * 115.0
-		var kills_lvl: float = float(req) / eff_xp_kill
+		var kills_lvl: float = float(req) / maxf(1.0, eff_xp_kill)
 		est_kills += kills_lvl
 		est_hours += kills_lvl / pace_kph
 		acc_xp += req
 		if lvl in [1, 4, 9, 14, 19, 24, config.max_level - 1]:
-			print("    Hito Lv %2d | Req=%5d XP | Acum=%6d XP | ~%.0f bajas | ~%.1fh" % [
-				lvl + 1, req, acc_xp, est_kills, est_hours
+			print("    Hito Lv %2d | Req=%5d XP | Acum=%6d XP | XP/baja=%.1f | ~%.0f bajas | ~%.1fh" % [
+				lvl + 1, req, acc_xp, eff_xp_kill, est_kills, est_hours
 			])
 
 	var stages: Array[Dictionary] = [
-		{"label": "Dia 1  Lv 1  (Dia)  ", "day": 1, "lvl": 1, "night": false},
-		{"label": "Dia 5  Lv 5  (Dia)  ", "day": 5, "lvl": 5, "night": false},
-		{"label": "Dia 12 Lv 15 (Dia)  ", "day": 12, "lvl": 15, "night": false},
-		{"label": "Dia 22 Lv %d (Dia)  " % config.max_level, "day": 22, "lvl": config.max_level, "night": false},
-		{"label": "Dia 25 Lv %d (Noche)" % config.max_level, "day": 25, "lvl": config.max_level, "night": true},
+		{"label": "Dia 1  Lv 1  (Dia)  ", "day": 1, "lvl": 1, "night": false, "tier": 1},
+		{"label": "Dia 5  Lv 5  (Dia)  ", "day": 5, "lvl": 5, "night": false, "tier": 2},
+		{"label": "Dia 12 Lv 15 (Dia)  ", "day": 12, "lvl": 15, "night": false, "tier": 3},
+		{"label": "Dia 22 Lv %d (Dia)  " % config.max_level, "day": 22, "lvl": config.max_level, "night": false, "tier": 4},
+		{"label": "Dia 25 Lv %d (Noche)" % config.max_level, "day": 25, "lvl": config.max_level, "night": true, "tier": 5},
 	]
-	print("\n  Proyeccion de amenaza por etapa:")
+	print("\n  Proyeccion de amenaza por etapa (ZombieThreatLogic + HordeConfig):")
 	for st: Dictionary in stages:
-		var s: Dictionary = _enemy_scaling(config, int(st["day"]), int(st["lvl"]), bool(st["night"]))
-		var c_hp: float = common.max_hp * float(s["hp_mult"])
-		var c_dmg: float = common.attack_damage * float(s["dmg_mult"])
-		var t_hp: float = tank.max_hp * float(s["hp_mult"])
-		var t_dmg: float = tank.attack_damage * float(s["dmg_mult"])
-		print("    %s | amenaza=%.2f | Comun=%.0f HP (%.1f dmg, x%.2f spd) | Tanque(%.0f%%)=%.0f HP (%.1f dmg)" % [
-			str(st["label"]), float(s["threat"]), c_hp, c_dmg, float(s["spd_mult"]),
-			float(s["tank_ratio"]) * 100.0, t_hp, t_dmg
+		var s: Dictionary = ZombieThreatLogic.compute_scaling(
+			int(st["day"]), int(st["lvl"]), config.max_level, bool(st["night"]), horde_cfg
+		)
+		var th_val: float = float(s["threat"])
+		var ratios: Dictionary = ZombieThreatLogic.resolve_archetype_ratios(int(st["tier"]), th_val, horde_cfg, true, true, true)
+		var hp_m: float = float(s["hp_mult"])
+		var dmg_m: float = float(s["dmg_mult"])
+		var spd_m: float = float(s["spd_mult"])
+		print("    %s | amen=%.2f (x%.2f spd) | Com:%.0fHP/%.1fd | Rast(%.0f%%):%.0fHP | Larg(%.0f%%):%.0fHP | Tanq(%.0f%%):%.0fHP/%.1fd" % [
+			str(st["label"]), th_val, spd_m,
+			common.max_hp * hp_m, common.attack_damage * dmg_m,
+			float(ratios["crawler"]) * 100.0, crawler.max_hp * hp_m,
+			float(ratios["long"]) * 100.0, long_z.max_hp * hp_m,
+			float(ratios["tank"]) * 100.0, tank.max_hp * hp_m, tank.attack_damage * dmg_m
 		])
-
-
-func _hybrid_threat(config: ProgressionConfigData, day: int, player_lvl: int) -> float:
-	var eff_d: float = float(maxi(0, day - 1))
-	var eff_l: float = float(maxi(0, player_lvl - 1))
-	var t_day: float = (eff_d / (eff_d + 14.0)) * 1.45
-	var t_lvl: float = eff_l / maxf(1.0, float(config.max_level - 1))
-	return 0.50 * t_day + 0.50 * t_lvl
-
-
-func _enemy_scaling(config: ProgressionConfigData, day: int, player_lvl: int, is_night: bool) -> Dictionary:
-	var threat: float = _hybrid_threat(config, day, player_lvl)
-	var night_hp: float = 1.12 if is_night else 1.0
-	var night_dmg: float = 1.15 if is_night else 1.0
-	var night_spd: float = 1.08 if is_night else 1.0
-	return {
-		"threat": threat,
-		"hp_mult": (1.0 + 1.85 * pow(threat, 1.15)) * night_hp,
-		"dmg_mult": (1.0 + 1.15 * pow(threat, 1.05)) * night_dmg,
-		"spd_mult": minf(1.28, (1.0 + 0.16 * threat) * night_spd),
-		"tank_ratio": minf(0.24, 0.07 + 0.12 * threat),
-	}
 
 
 func _expected_hits_with_ik(max_hits: int, ik_chance: float) -> float:

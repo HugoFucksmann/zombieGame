@@ -27,6 +27,9 @@ var safe_zone_radius: float = 0.0
 var env_phase_id: StringName = &"day"
 var env_weather_id: StringName = &"clear_haze"
 var env_visibility_factor: float = 1.0
+var world_day: int = 1
+var player_level: int = 1
+var max_player_level: int = 30
 var _env_perception: Dictionary = {
 	"phase_sight_mult": 1.0,
 	"weather_sight_mult": 1.0,
@@ -94,6 +97,22 @@ func set_environment_perception(phase_id: StringName, weather_id: StringName, vi
 	env_visibility_factor = clampf(visibility_factor, 0.35, 1.25)
 	_env_dirty = true
 	_refresh_environment_perception()
+
+
+func set_threat_context(p_world_day: int, p_player_level: int, p_max_player_level: int = -1) -> void:
+	world_day = maxi(1, p_world_day)
+	player_level = maxi(1, p_player_level)
+	if p_max_player_level >= 2:
+		max_player_level = p_max_player_level
+
+
+func get_current_threat() -> float:
+	return ZombieThreatLogic.compute_hybrid_threat(world_day, player_level, max_player_level, config)
+
+
+func get_current_scaling() -> Dictionary:
+	var is_night: bool = (env_phase_id == ZombiePerceptionLogic.PHASE_NIGHT)
+	return ZombieThreatLogic.compute_scaling(world_day, player_level, max_player_level, is_night, config)
 
 
 func sync_base_nav_edges(
@@ -199,8 +218,12 @@ func spawn_zombie(
 	rec.position = spawn_pos
 	rec.stuck_anchor_pos = spawn_pos
 	rec.yaw = _rng.randf_range(-PI, PI)
-	rec.max_hp = arch.max_hp
-	rec.hp = arch.max_hp
+	var scaling: Dictionary = get_current_scaling()
+	var scaled_hp: float = maxf(1.0, roundf(arch.max_hp * float(scaling.get("hp_mult", 1.0))))
+	rec.max_hp = scaled_hp
+	rec.hp = scaled_hp
+	rec.threat_dmg_mult = float(scaling.get("base_dmg_mult", 1.0))
+	rec.threat_spd_mult = float(scaling.get("base_spd_mult", 1.0))
 	rec.wander_target = spawn_pos
 	rec.wander_timer = _rng.randf_range(0.5, 4.0)
 	rec.mid_accum = _rng.randf_range(0.0, MID_TICK_INTERVAL)
@@ -351,6 +374,7 @@ func step_all(
 	else:
 		barrier_pressure.clear()
 
+	var is_night: bool = (env_phase_id == ZombiePerceptionLogic.PHASE_NIGHT)
 	for rec: ZombieRecord in records.values():
 		if rec.is_dead:
 			continue
@@ -360,7 +384,7 @@ func step_all(
 				var ev: Dictionary = ZombieAiLogic.step_zombie(
 					rec, arch, delta, targets, false, los_checker,
 					records, spatial_grid, aim_focuses, config, _rng,
-					hostility_enabled, safe_zone_center, safe_zone_radius, move_blocker, _env_perception, nav_graph
+					hostility_enabled, safe_zone_center, safe_zone_radius, move_blocker, _env_perception, nav_graph, is_night
 				)
 				if not ev.is_empty():
 					_dispatch_step_event(ev, completed_attacks)
@@ -372,7 +396,7 @@ func step_all(
 					var ev_mid: Dictionary = ZombieAiLogic.step_zombie(
 						rec, arch, step_dt, targets, true, los_checker,
 						records, spatial_grid, aim_focuses, config, _rng,
-						hostility_enabled, safe_zone_center, safe_zone_radius, move_blocker, _env_perception, nav_graph
+						hostility_enabled, safe_zone_center, safe_zone_radius, move_blocker, _env_perception, nav_graph, is_night
 					)
 					if not ev_mid.is_empty():
 						_dispatch_step_event(ev_mid, completed_attacks)
@@ -384,7 +408,7 @@ func step_all(
 					var ev_far: Dictionary = ZombieAiLogic.step_zombie(
 						rec, arch, far_dt, targets, true, los_checker,
 						records, spatial_grid, aim_focuses, config, _rng,
-						hostility_enabled, safe_zone_center, safe_zone_radius, move_blocker, _env_perception, nav_graph
+						hostility_enabled, safe_zone_center, safe_zone_radius, move_blocker, _env_perception, nav_graph, is_night
 					)
 					if not ev_far.is_empty():
 						_dispatch_step_event(ev_far, completed_attacks)
@@ -490,6 +514,9 @@ func to_dict(include_dead: bool = false) -> Dictionary:
 		"env_phase_id": String(env_phase_id),
 		"env_weather_id": String(env_weather_id),
 		"env_visibility_factor": env_visibility_factor,
+		"world_day": world_day,
+		"player_level": player_level,
+		"max_player_level": max_player_level,
 		"records": rec_out,
 	}
 
@@ -501,6 +528,11 @@ func from_dict(data: Dictionary) -> void:
 	max_near_active = maxi(1, int(data.get("max_near_active", DEFAULT_MAX_NEAR_ACTIVE)))
 	hostility_enabled = bool(data.get("hostility_enabled", true))
 	safe_zone_radius = maxf(0.0, float(data.get("safe_zone_radius", 0.0)))
+	set_threat_context(
+		int(data.get("world_day", 1)),
+		int(data.get("player_level", 1)),
+		int(data.get("max_player_level", 30))
+	)
 	set_environment_perception(
 		StringName(str(data.get("env_phase_id", "day"))),
 		StringName(str(data.get("env_weather_id", "clear_haze"))),

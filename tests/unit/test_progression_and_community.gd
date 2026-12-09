@@ -19,6 +19,7 @@ func run() -> void:
 	_test_inventory_submodules_armor_weapons_and_serialization()
 	_test_progression_and_community_edge_cases()
 	_test_phase_a_movable_stash_chest_and_base_zone()
+	_test_unified_zombie_xp_and_levelup_notification()
 
 
 func _test_stat_roller_excludes_damage_reduction() -> void:
@@ -1391,3 +1392,46 @@ func _test_phase_a_movable_stash_chest_and_base_zone() -> void:
 	if tree != null and tree.root != null:
 		tree.root.remove_child(root)
 	root.free()
+
+
+func _test_unified_zombie_xp_and_levelup_notification() -> void:
+	var xp_map: Dictionary = GameDataCatalog.load_zombie_xp_by_entity_type()
+	assert_eq(int(xp_map.get(&"zombie_common", 0)), 30, "common archetype XP is 30")
+	assert_eq(int(xp_map.get(&"zombie_crawler", 0)), 35, "crawler archetype XP is 35")
+	assert_eq(int(xp_map.get(&"zombie_long", 0)), 50, "long archetype XP is 50")
+	assert_eq(int(xp_map.get(&"zombie_tank", 0)), 130, "tank archetype XP is 130")
+
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var root := Node.new()
+	if tree != null and tree.root != null:
+		tree.root.add_child(root)
+
+	var ps := ProgressionService.new()
+	root.add_child(ps)
+	assert_eq(ps.get_xp_reward_for_entity(&"zombie_crawler"), 35, "ProgressionService reads crawler XP from catalog")
+	assert_eq(ps.get_xp_reward_for_entity(&"zombie_long"), 50, "ProgressionService reads long XP from catalog")
+
+	ps.register_character(&"c_xp_active", {})
+	ps.register_character(&"c_xp_bench", {})
+	ps.active_char_id = &"c_xp_active"
+
+	var notes: Array[String] = []
+	var cb := func(msg: String) -> void:
+		notes.append(msg)
+	EventBus.system_notification.connect(cb)
+
+	# 2x tank (260 XP >= 220 requerido) debe subir a nivel 2 solo al activo y emitir banner
+	ps._on_entity_died(&"z1", &"zombie_tank", Vector3.ZERO)
+	ps._on_entity_died(&"z2", &"zombie_tank", Vector3.ZERO)
+	var active_prog: CharacterProgressionLogic = ps.get_profile(&"c_xp_active")
+	var bench_prog: CharacterProgressionLogic = ps.get_profile(&"c_xp_bench")
+	assert_eq(active_prog.level, 2, "active survivor levels up from unified zombie XP")
+	assert_eq(bench_prog.level, 1, "benched survivor does not receive combat XP")
+	assert_true(not notes.is_empty() and notes[0].contains("NIVEL 2"), "level up emits system_notification banner")
+
+	if EventBus.system_notification.is_connected(cb):
+		EventBus.system_notification.disconnect(cb)
+	if tree != null and tree.root != null:
+		tree.root.remove_child(root)
+	root.free()
+
