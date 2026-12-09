@@ -296,24 +296,6 @@ static func _step_chase(
 			rec.desired_velocity = to_face * (arch.chase_speed * speed_mult * 0.18)
 		return {}
 
-	# Compatibilidad sin nav_graph (ej. pruebas unitarias aisladas que llaman step_zombie sin grafo)
-	if not has_nav and not is_light_lod and rec.lod_tier == SimLod.Tier.NEAR and rec.attack_cooldown_timer <= 0.0:
-		if bool(sensor.get("is_base_structure", false)) and (sensor.get("structure_id", &"") as StringName) != &"":
-			var hit_dist: float = float(sensor.get("hit_distance", 99.0))
-			var both_sides_blocked: bool = bool(sensor.get("left_blocked", false)) and bool(sensor.get("right_blocked", false))
-			var stalled_front: bool = rec.stuck_timer >= 0.35 or rec.stuck_escape_timer > 0.0
-			if hit_dist <= maxf(arch.attack_range + 0.25, 1.55) and (both_sides_blocked or stalled_front):
-				var fallback_dir: Vector3 = MathUtils.flat_direction(to_target)
-				rec.barrier_target_id = sensor["structure_id"] as StringName
-				rec.barrier_attack_pos = sensor.get("hit_pos", rec.position + fallback_dir * 0.8) as Vector3
-				rec.desired_velocity = Vector3.ZERO
-				rec.ai_state = ZombieStateMachine.AiState.ATTACK
-				rec.attack_pending = true
-				rec.attack_windup_timer = clampf(arch.attack_cooldown * 0.42, 0.48, 0.72)
-				rec.attack_cooldown_timer = arch.attack_cooldown
-				rec.alert_timer = maxf(rec.alert_timer, 3.0)
-				return {}
-
 	if dist <= 0.25:
 		rec.desired_velocity = Vector3.ZERO
 		return {}

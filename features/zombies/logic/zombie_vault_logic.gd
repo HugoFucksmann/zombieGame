@@ -25,7 +25,6 @@ static func should_trigger_vault(
 		rec.barrier_pressure_timer = maxf(0.0, rec.barrier_pressure_timer - dt * 2.0)
 		return false
 
-	var is_vaultable: bool = bool(sensor.get("is_vaultable", false))
 	var landing_ok: bool = bool(sensor.get("vault_landing_ok", false))
 	var landing_free: bool = bool(sensor.get("landing_free", false))
 
@@ -54,20 +53,8 @@ static func should_trigger_vault(
 		rec.barrier_pressure_timer += dt
 		return rec.barrier_pressure_timer >= hold
 
-	# Sonda sin altura (compatibilidad): regla antigua de presión por multitud
-	if not pressing_vaultable or not is_vaultable or not landing_ok or not landing_free:
-		rec.barrier_pressure_timer = maxf(0.0, rec.barrier_pressure_timer - dt * 2.0)
-		return false
-
-	# Presión total en el frente = este zombi (1) + compañeros empujando detrás
-	var total_pressure: int = 1 + crowd_behind
-	if total_pressure >= config.vault_crowd_threshold:
-		rec.barrier_pressure_timer += dt
-		if rec.barrier_pressure_timer >= config.vault_pressure_hold_sec:
-			return true
-	else:
-		rec.barrier_pressure_timer = maxf(0.0, rec.barrier_pressure_timer - dt)
-
+	# Sin altura medida no hay obstáculo cruzable.
+	rec.barrier_pressure_timer = maxf(0.0, rec.barrier_pressure_timer - dt * 2.0)
 	return false
 
 
@@ -136,7 +123,6 @@ static func duration_scale_for(arch: ZombieArchetypeData, sensor: Dictionary, co
 
 
 ## True si el obstáculo escalable medido es lo bastante bajo para cruzarlo sin ayuda de la horda.
-## Sin `barrier_height` en la sonda (-1) se conserva la regla antigua de presión por multitud.
 static func is_hoppable_alone(arch: ZombieArchetypeData, sensor: Dictionary) -> bool:
 	var h: float = float(sensor.get("barrier_height", -1.0))
 	return h > 0.0 and h <= arch.max_hop_height

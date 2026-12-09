@@ -18,6 +18,8 @@ enum BarrierRole {
 
 var zombie_id: StringName = &""
 var archetype_id: StringName = &"common"
+## Id persistido de la variante visual; `variant_index` es solo el índice resuelto en runtime.
+var variant_id: StringName = &""
 var variant_index: int = 0
 var spawn_chunk_key: String = ""
 
@@ -119,7 +121,7 @@ func to_dict() -> Dictionary:
 	return {
 		"zombie_id": String(zombie_id),
 		"archetype_id": String(archetype_id),
-		"variant_index": variant_index,
+		"variant_id": String(variant_id),
 		"spawn_chunk_key": spawn_chunk_key,
 		"position": _vec3_to_array(position),
 		"yaw": yaw,
@@ -179,7 +181,7 @@ static func from_dict(data: Dictionary) -> ZombieRecord:
 	rec.zombie_id = StringName(str(data.get("zombie_id", "")))
 	var arch_str: String = str(data.get("archetype_id", "common"))
 	rec.archetype_id = StringName(arch_str if not arch_str.is_empty() else "common")
-	rec.variant_index = maxi(0, int(data.get("variant_index", 0)))
+	rec.variant_id = StringName(str(data.get("variant_id", "")))
 	rec.spawn_chunk_key = str(data.get("spawn_chunk_key", ""))
 
 	rec.position = _array_to_vec3(data.get("position", []))

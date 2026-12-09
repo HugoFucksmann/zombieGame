@@ -153,7 +153,9 @@ func spawn_zombie(archetype_id: StringName, pos: Vector3, spawn_chunk_key: Strin
 	var var_idx: int = _all_variants.size() - 1
 	if archetype_id != &"tank" and not _common_variants.is_empty():
 		var_idx = _rng.randi_range(0, _common_variants.size() - 1)
-	sim.spawn_zombie(z_id, archetype_id, pos, var_idx, spawn_chunk_key)
+	var rec: ZombieRecord = sim.spawn_zombie(z_id, archetype_id, pos, var_idx, spawn_chunk_key)
+	if var_idx >= 0 and var_idx < _all_variants.size():
+		rec.variant_id = _all_variants[var_idx].variant_id
 	_multimesh_dirty = true
 	return z_id
 
@@ -441,6 +443,21 @@ func export_state() -> Dictionary:
 	}
 
 
+## Resuelve `variant_index` desde el `variant_id` guardado; un id desconocido cae a una variante
+## común (o a la de tanque) para que cambiar la lista de variantes no invalide partidas.
+func _resolve_variant_indices() -> void:
+	for rec: ZombieRecord in sim.records.values():
+		var idx: int = -1
+		for i: int in _all_variants.size():
+			if _all_variants[i].variant_id == rec.variant_id:
+				idx = i
+				break
+		if idx < 0:
+			idx = _all_variants.size() - 1 if rec.archetype_id == &"tank" else 0
+			rec.variant_id = _all_variants[idx].variant_id if not _all_variants.is_empty() else &""
+		rec.variant_index = maxi(0, idx)
+
+
 func import_state(data: Dictionary) -> void:
 	_clear_all_zombies()
 
@@ -459,6 +476,7 @@ func import_state(data: Dictionary) -> void:
 	_env_phase_id = sim.env_phase_id
 	_env_weather_id = sim.env_weather_id
 	_env_visibility_factor = sim.env_visibility_factor
+	_resolve_variant_indices()
 
 	var cd_raw: Variant = data.get("chunk_director", {})
 	if cd_raw is Dictionary:

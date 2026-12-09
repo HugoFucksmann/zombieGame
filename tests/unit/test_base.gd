@@ -604,6 +604,9 @@ func _test_spikes_trap_slow_and_zombie_barrier_attack() -> void:
 	zrec.position = wall_pos + Vector3(0.0, 0.0, 0.9)
 	zrec.target_pos = Vector3(0.0, 0.0, -9.0)
 	zrec.attack_cooldown_timer = 0.0
+	zrec.barrier_role = ZombieRecord.BarrierRole.ATTACKER
+	zrec.barrier_queue_structure_id = wall_id
+	zrec.barrier_queue_face_pos = wall_pos + Vector3(0.0, 0.0, 0.9)
 	zrec.last_sensor = {
 		"center_blocked": true,
 		"left_blocked": true,
@@ -618,7 +621,7 @@ func _test_spikes_trap_slow_and_zombie_barrier_attack() -> void:
 		zrec, arch, 0.016,
 		[{"id": player.entity_id, "pos": Vector3(0.0, 0.0, -9.0), "visibility_mult": 1.0, "flashlight_on": false}],
 		false, Callable(), zombies.sim.records, zombies.sim.spatial_grid,
-		zombies.sim.aim_focuses, zombies.sim.config, zombies.sim._rng, true, Vector3.ZERO, 0.0, Callable()
+		zombies.sim.aim_focuses, zombies.sim.config, zombies.sim._rng, true, Vector3.ZERO, 0.0, Callable(), {}, zombies.sim.nav_graph
 	)
 	assert_eq(zrec.ai_state, ZombieStateMachine.AiState.ATTACK, "blocked zombie enters ATTACK against blocking structure")
 	assert_eq(zrec.barrier_target_id, wall_id, "zombie targets blocking structure ID without losing target")
@@ -629,7 +632,7 @@ func _test_spikes_trap_slow_and_zombie_barrier_attack() -> void:
 		zrec, arch, 0.85,
 		[{"id": player.entity_id, "pos": Vector3(0.0, 0.0, -9.0), "visibility_mult": 1.0, "flashlight_on": false}],
 		false, Callable(), zombies.sim.records, zombies.sim.spatial_grid,
-		zombies.sim.aim_focuses, zombies.sim.config, zombies.sim._rng, true, Vector3.ZERO, 0.0, Callable()
+		zombies.sim.aim_focuses, zombies.sim.config, zombies.sim._rng, true, Vector3.ZERO, 0.0, Callable(), {}, zombies.sim.nav_graph
 	)
 	assert_eq(hit_ev.get("event", &""), ZombieAiLogic.EVENT_ATTACK, "zombie completes attack swing against wall")
 	assert_eq(hit_ev.get("target_id", &""), wall_id, "attack event targets wall structure ID")

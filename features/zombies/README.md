@@ -36,7 +36,7 @@ Simulación de zombis y hordas en 3 niveles (`SimLod.Tier`) para 200+ entidades 
 - **Emite**: `damage_requested` (ataques melee y desgaste sobre estructuras de base), `hit_confirmed`, `melee_outcome_confirmed`, `mid_shot_hit`, `projectile_mid_hit`, `entity_died`, `kill_confirmed`, `zombie_state_changed`, `horde_proximity_updated`, `noise_emitted` (`barrier_impact`).
 
 ## Modelos esqueléticos (NEAR)
-- `ZombieService` usa `4` variantes comunes (`mutant_derm_ghoul`, `mutant_v2_host`, `mutant_long_nude`, `mutant_long_boil`) y `mutant_derm_fat` como tanque. El índice de variante se guarda por posición en `ZombieRecord.variant_index`, por lo que cambiar la lista invalida guardados previos (subir `SCHEMA_VERSION`).
+- `ZombieService` usa `4` variantes comunes (`mutant_derm_ghoul`, `mutant_v2_host`, `mutant_long_nude`, `mutant_long_boil`) y `mutant_derm_fat` como tanque. La variante se guarda por `ZombieRecord.variant_id`; `variant_index` es solo el índice resuelto en runtime al importar, y un id desconocido cae a una variante válida, así que cambiar la lista no invalida partidas.
 - Los pies se apoyan en el suelo midiendo la malla deformada con `SkinnedBounds.lowest_y` (pose de reposo `idle`).
 - `ZombieVariantData.model_path` apunta a un `.glb` rigueado (`assets/models_v3/zombies/mutant_*.glb`, generados con los scripts `tools/blender/build_mutant_*.py`).
   Si está vacío se usa el cuerpo de cajas. `ZombieActor3D` instancia el modelo de su variante al activarse (cache por actor).

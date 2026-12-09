@@ -38,9 +38,7 @@ extends Resource
 @export var sidestep_lateral_weight: float = 0.88
 
 @export_group("Barricadas Salteables y Presión")
-@export_range(1, 12, 1) var vault_crowd_threshold: int = 3
 @export var vault_crowd_radius: float = 2.35
-@export var vault_pressure_hold_sec: float = 0.35
 ## Duración total del vuelco sobre un obstáculo: choque, remonte, vuelco y caída.
 @export var vault_duration: float = 1.05
 @export var vault_arc_height: float = 0.55 # Legado: el vuelco de zombis ya no usa arco balístico

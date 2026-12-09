@@ -886,8 +886,7 @@ func _test_vault_pressure_edge_cases_and_save_recovery() -> void:
 	var common := _make_common_arch()
 	common.can_vault = true
 	sim.register_archetype(common)
-	sim.config.vault_crowd_threshold = 3
-	sim.config.vault_pressure_hold_sec = 0.20
+	sim.config.hop_hesitation_sec = 0.6
 	sim.config.vault_stumble_knockdown_chance = 1.0
 
 	var z_front := sim.spawn_zombie(&"z_vfront", &"common", Vector3(0.0, 0.05, -2.5))
@@ -902,6 +901,8 @@ func _test_vault_pressure_edge_cases_and_save_recovery() -> void:
 			"left_blocked": true,
 			"right_blocked": true,
 			"is_vaultable": true,
+			"climbable": true,
+			"barrier_height": 0.96,
 			"vault_landing_ok": true,
 			"landing_free": true,
 			"landing_pos": Vector3(0.0, 0.05, -1.0),
@@ -910,11 +911,11 @@ func _test_vault_pressure_edge_cases_and_save_recovery() -> void:
 	}
 	var targets: Array[Dictionary] = [{"id": &"p1", "pos": Vector3.ZERO}]
 
-	# 1 solo zombi NO supera umbral de presión (3)
+	# 1 solo zombi aún no cumple la espera de duda ante el obstáculo bajo
 	sim.step_all(0.30, Vector3.ZERO, targets, Callable(), sensor_vault_open)
-	assert_eq(z_front.ai_state, ZombieStateMachine.AiState.CHASE, "lone zombie pressing low fence cannot vault alone")
+	assert_eq(z_front.ai_state, ZombieStateMachine.AiState.CHASE, "lone zombie hesitates before vaulting low fence")
 
-	# Con 2 compañeros detrás (total presión = 3), debe iniciar VAULTING
+	# Con 2 compañeros detrás la espera se acorta y debe iniciar VAULTING
 	for i: int in 2:
 		var zb := sim.spawn_zombie(StringName("zb_%d" % i), &"common", Vector3(float(i) * 0.4 - 0.2, 0.05, -3.5))
 		zb.ai_state = ZombieStateMachine.AiState.CHASE
@@ -922,7 +923,7 @@ func _test_vault_pressure_edge_cases_and_save_recovery() -> void:
 		zb.yaw = PI
 		zb.alert_timer = 6.0
 	sim.step_all(0.25, Vector3.ZERO, targets, Callable(), sensor_vault_open)
-	assert_eq(z_front.ai_state, ZombieStateMachine.AiState.VAULTING, "crowd pressure >= 3 triggers VAULTING")
+	assert_eq(z_front.ai_state, ZombieStateMachine.AiState.VAULTING, "crowd behind shortens hesitation and triggers VAULTING")
 
 	# Completar el salto con vault_stumble_knockdown_chance = 1.0 -> cae KNOCKED_DOWN del otro lado
 	sim.step_all(sim.config.vault_duration + 0.1, Vector3.ZERO, targets)
@@ -941,6 +942,8 @@ func _test_vault_pressure_edge_cases_and_save_recovery() -> void:
 			"left_blocked": true,
 			"right_blocked": true,
 			"is_vaultable": true,
+			"climbable": true,
+			"barrier_height": 0.96,
 			"vault_landing_ok": true,
 			"landing_free": false,
 			"landing_pos": Vector3(4.0, 0.05, -1.0),
@@ -1331,6 +1334,13 @@ func _test_zombie_service_mid_pierce_and_state_roundtrip() -> void:
 
 	EventBus.projectile_mid_hit.disconnect(hit_cb)
 
+	# Variantes mínimas inyectadas (el servicio las carga en _ready, no en el test)
+	for vid: StringName in [&"test_a", &"test_b"]:
+		var tv := ZombieVariantData.new()
+		tv.variant_id = vid
+		zs._common_variants.append(tv)
+		zs._all_variants.append(tv)
+
 	# Exportar, resetear e importar conserva estado e id_gen sin colisiones
 	var spawned_id: StringName = zs.spawn_zombie(&"common", Vector3(4.0, 0.0, -10.0))
 	var saved_state: Dictionary = zs.export_state()
@@ -1344,6 +1354,18 @@ func _test_zombie_service_mid_pierce_and_state_roundtrip() -> void:
 	assert_near(restored_m1.hp, z_m1.hp, 0.01, "import_state preserves damaged zombie HP")
 	var next_id: StringName = zs.spawn_zombie(&"common", Vector3(6.0, 0.0, -12.0))
 	assert_true(next_id != spawned_id, "import_state restores id_gen counter without ID collisions")
+
+	# La variante se guarda por id: sobrevive al ciclo y un id desconocido cae a una variante válida
+	var spawned_rec: ZombieRecord = zs.sim.records[spawned_id] as ZombieRecord
+	assert_true(spawned_rec.variant_id != &"", "spawn_zombie records variant_id")
+	var variant_state: Dictionary = zs.export_state()
+	var rec_dicts: Dictionary = (variant_state["sim"] as Dictionary)["records"] as Dictionary
+	assert_eq(str((rec_dicts[String(spawned_id)] as Dictionary)["variant_id"]), String(spawned_rec.variant_id), "export stores variant_id")
+	(rec_dicts[String(spawned_id)] as Dictionary)["variant_id"] = "variante_inexistente"
+	zs.import_state(variant_state)
+	var fallback_rec: ZombieRecord = zs.sim.records[spawned_id] as ZombieRecord
+	assert_true(fallback_rec.variant_index >= 0 and fallback_rec.variant_index < zs._all_variants.size(), "unknown variant_id falls back to a valid index")
+	assert_eq(fallback_rec.variant_id, zs._all_variants[fallback_rec.variant_index].variant_id, "fallback rewrites variant_id")
 
 	zs.free()
 
