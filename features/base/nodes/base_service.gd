@@ -510,25 +510,20 @@ func _update_interaction() -> void:
 	var look_dir: Vector3 = EntityTags.get_actor_aim_forward(_player_node)
 	var aim_collider: Object = null
 
-	var vp: Viewport = get_viewport()
-	var cam: Camera3D = vp.get_camera_3d() if vp != null else null
-	if cam != null:
-		var center: Vector2 = vp.get_visible_rect().size * 0.5
-		look_origin = cam.project_ray_origin(center)
-		look_dir = cam.project_ray_normal(center)
-		var world_3d: World3D = cam.get_world_3d()
-		if world_3d != null:
-			var space_state: PhysicsDirectSpaceState3D = world_3d.direct_space_state
-			if space_state != null:
-				var query := PhysicsRayQueryParameters3D.create(
-					look_origin,
-					look_origin + look_dir * 4.2,
-					EntityTags.MASK_ACTOR_MOVE_ENV
-				)
-				query.collide_with_areas = true
-				var ray_res: Dictionary = space_state.intersect_ray(query)
-				if not ray_res.is_empty():
-					aim_collider = ray_res.get("collider", null)
+	var cast_res: Dictionary = ObstacleProbeUtils.cast_camera_center_ray(
+		get_viewport(),
+		4.2,
+		EntityTags.MASK_ACTOR_MOVE_ENV,
+		[],
+		true
+	)
+	var ray_info: Dictionary = cast_res["ray"] as Dictionary
+	if bool(ray_info["ok"]):
+		look_origin = ray_info["origin"] as Vector3
+		look_dir = ray_info["dir"] as Vector3
+		var ray_res: Dictionary = cast_res["hit"] as Dictionary
+		if not ray_res.is_empty():
+			aim_collider = ray_res.get("collider", null)
 
 	var target: Dictionary = resolve_interact_target(player_pos, look_origin, look_dir, aim_collider)
 	var target_id: StringName = target.get("id", &"") as StringName

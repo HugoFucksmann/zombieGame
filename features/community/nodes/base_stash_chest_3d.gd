@@ -78,10 +78,10 @@ func _apply_active_state() -> void:
 		_camp_light.visible = active
 	if _col_shape != null:
 		_col_shape.disabled = not active
-	if not active:
-		if _in_range:
-			_in_range = false
-			player_proximity_changed.emit(false)
+	var next_in_range: bool = _compute_player_in_range() if (active and is_inside_tree()) else false
+	if next_in_range != _in_range:
+		_in_range = next_in_range
+		player_proximity_changed.emit(_in_range)
 	_update_prompt_visibility()
 
 

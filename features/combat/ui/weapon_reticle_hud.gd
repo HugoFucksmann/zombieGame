@@ -33,13 +33,13 @@ func _ready() -> void:
 	layer = 10
 	_index_weapon_names()
 	_build_hud_layers()
-	_bound_events = CombatEventBinder.bind(_get_event_bindings())
+	_bound_events = SignalBinder.bind(_get_event_bindings())
 	visibility_changed.connect(_on_visibility_changed)
 	sync_settings()
 
 
 func _exit_tree() -> void:
-	CombatEventBinder.unbind(_bound_events)
+	SignalBinder.unbind(_bound_events)
 	_bound_events.clear()
 
 

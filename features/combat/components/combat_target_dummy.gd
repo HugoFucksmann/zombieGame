@@ -63,13 +63,13 @@ func _ready() -> void:
 	health_component.health_changed.connect(_on_health_changed)
 	health_component.died.connect(_on_died)
 
-	_bound_events = CombatEventBinder.bind([
+	_bound_events = SignalBinder.bind([
 		[EventBus.melee_outcome_triggered, _on_melee_outcome],
 	])
 
 
 func _exit_tree() -> void:
-	CombatEventBinder.unbind(_bound_events)
+	SignalBinder.unbind(_bound_events)
 	_bound_events.clear()
 
 

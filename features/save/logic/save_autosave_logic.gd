@@ -6,7 +6,6 @@ extends RefCounted
 
 const SLOT_AUTOSAVE: String = "autosave"
 const SLOT_QUICKSAVE: String = "quicksave"
-const MANUAL_SLOTS: Array[String] = ["slot_1", "slot_2", "slot_3"]
 const STANDARD_SLOTS: Array[String] = ["autosave", "quicksave", "slot_1", "slot_2", "slot_3"]
 
 const DEFAULT_INTERVAL_SEC: float = 180.0

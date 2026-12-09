@@ -261,3 +261,52 @@ static func cast_ray(
 	if not exclude_rids.is_empty():
 		query.exclude = exclude_rids
 	return space_state.intersect_ray(query)
+
+
+static func get_camera_center_ray(vp: Viewport) -> Dictionary:
+	var cam: Camera3D = vp.get_camera_3d() if vp != null else null
+	if cam == null:
+		return {
+			"ok": false,
+			"origin": Vector3.ZERO,
+			"dir": Vector3.FORWARD,
+			"space_state": null,
+		}
+	var center: Vector2 = vp.get_visible_rect().size * 0.5
+	var origin: Vector3 = cam.project_ray_origin(center)
+	var dir: Vector3 = cam.project_ray_normal(center)
+	if dir.length_squared() > 0.0001:
+		dir = dir.normalized()
+	else:
+		dir = Vector3.FORWARD
+	var world_3d: World3D = cam.get_world_3d()
+	var space_state: PhysicsDirectSpaceState3D = world_3d.direct_space_state if world_3d != null else null
+	return {
+		"ok": true,
+		"origin": origin,
+		"dir": dir,
+		"space_state": space_state,
+	}
+
+
+static func cast_camera_center_ray(
+	vp: Viewport,
+	max_distance: float,
+	collision_mask: int = DEFAULT_ENV_MASK,
+	exclude_rids: Array[RID] = [],
+	collide_with_areas: bool = true
+) -> Dictionary:
+	var ray_info: Dictionary = get_camera_center_ray(vp)
+	var space_state: PhysicsDirectSpaceState3D = ray_info["space_state"] as PhysicsDirectSpaceState3D
+	if not bool(ray_info["ok"]) or space_state == null or max_distance <= 0.0:
+		return {"ray": ray_info, "hit": {}}
+	var origin: Vector3 = ray_info["origin"] as Vector3
+	var dir: Vector3 = ray_info["dir"] as Vector3
+	var query := PhysicsRayQueryParameters3D.create(origin, origin + dir * max_distance, collision_mask)
+	query.collide_with_areas = collide_with_areas
+	if not exclude_rids.is_empty():
+		query.exclude = exclude_rids
+	return {
+		"ray": ray_info,
+		"hit": space_state.intersect_ray(query),
+	}

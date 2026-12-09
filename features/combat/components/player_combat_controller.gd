@@ -101,14 +101,14 @@ func _ready() -> void:
 
 	_weapons.setup(self, _arsenal, _mods, stamina, health_component, _camera_rig, _visual_rig, _locomotion)
 
-	_bound_events = CombatEventBinder.bind(_get_event_bindings())
+	_bound_events = SignalBinder.bind(_get_event_bindings())
 
 	_weapons.sync_equipped_visuals()
 	_emit_hud_snapshot()
 
 
 func _exit_tree() -> void:
-	CombatEventBinder.unbind(_bound_events)
+	SignalBinder.unbind(_bound_events)
 	_bound_events.clear()
 
 

@@ -89,11 +89,6 @@ func step_streaming_now(force_full_step: bool = false) -> Dictionary:
 	return diff
 
 
-func get_current_region_info() -> Dictionary:
-	var coord: Vector2i = get_chunk_coord_at(_resolve_anchor_position())
-	return WorldRegionLogic.evaluate_chunk(coord, config, base_center, base_placed)
-
-
 func _sync_current_region(force_emit: bool = false) -> void:
 	if config == null:
 		return

@@ -19,6 +19,7 @@ var _last_emitted_phase: StringName = &""
 var _last_emitted_weather: StringName = &""
 var _fog_anchor_y: float = 0.0
 var _apply_accum: float = 0.0
+var _bound_events: Array[Array] = []
 
 
 func _init(p_config: WorldAtmosphereConfigData = null) -> void:
@@ -27,16 +28,16 @@ func _init(p_config: WorldAtmosphereConfigData = null) -> void:
 
 
 func _ready() -> void:
-	EventBus.world_state_reset.connect(_on_world_state_reset)
+	_bound_events = SignalBinder.bind([
+		[EventBus.world_state_reset, _on_world_state_reset],
+	])
 	_ensure_ground_fog()
 	apply_atmosphere(true)
 
 
 func _exit_tree() -> void:
-	if EventBus == null:
-		return
-	if EventBus.world_state_reset.is_connected(_on_world_state_reset):
-		EventBus.world_state_reset.disconnect(_on_world_state_reset)
+	SignalBinder.unbind(_bound_events)
+	_bound_events.clear()
 
 
 func bind_environment(p_world_env: WorldEnvironment, p_sun_light: DirectionalLight3D) -> void:

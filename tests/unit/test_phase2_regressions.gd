@@ -8,6 +8,9 @@ func run() -> void:
 	_test_concurrent_melee_outcomes_carry_distinct_attacker_id()
 	_test_base_siege_alerts_and_throttling()
 	_test_world_survivor_encounter_rescue_and_persistence()
+	_test_obstacle_probe_camera_ray_null_safety()
+	_test_base_stash_chest_resets_proximity_on_deactivate_or_move()
+	_test_world_atmosphere_service_exit_tree_zero_leaks()
 
 
 func _mount_root(root_name: String) -> Node3D:
@@ -390,3 +393,75 @@ func _test_world_survivor_encounter_rescue_and_persistence() -> void:
 	_unmount_root(root)
 	assert_eq(EventBus.get_signal_connection_list(&"world_chunk_loaded").size(), base_loaded_conns, "zero leaked world_chunk_loaded")
 	assert_eq(EventBus.get_signal_connection_list(&"world_state_reset").size(), base_rst_conns, "zero leaked world_state_reset")
+
+
+func _test_obstacle_probe_camera_ray_null_safety() -> void:
+	var ray_null: Dictionary = ObstacleProbeUtils.get_camera_center_ray(null)
+	assert_false(bool(ray_null.get("ok", true)), "get_camera_center_ray(null) returns ok=false")
+	assert_eq(ray_null.get("origin", Vector3.ONE), Vector3.ZERO, "get_camera_center_ray(null) returns zero origin")
+	assert_eq(ray_null.get("dir", Vector3.ZERO), Vector3.FORWARD, "get_camera_center_ray(null) returns FORWARD dir")
+	assert_true(ray_null.get("space_state", 1) == null, "get_camera_center_ray(null) returns null space_state")
+
+	var cast_null: Dictionary = ObstacleProbeUtils.cast_camera_center_ray(null, 4.2)
+	var inner_ray: Dictionary = cast_null.get("ray", {}) as Dictionary
+	var inner_hit: Dictionary = cast_null.get("hit", {"dummy": true}) as Dictionary
+	assert_false(bool(inner_ray.get("ok", true)), "cast_camera_center_ray(null) reports ok=false")
+	assert_true(inner_hit.is_empty(), "cast_camera_center_ray(null) returns empty hit")
+
+
+func _test_base_stash_chest_resets_proximity_on_deactivate_or_move() -> void:
+	var root: Node3D = _mount_root("TestPhase2StashRoot")
+	var player := Node3D.new()
+	player.add_to_group(EntityTags.GROUP_PLAYER)
+	player.position = Vector3.ZERO
+	var chest := BaseStashChest3D.new()
+	root.add_child(player)
+	root.add_child(chest)
+
+	assert_true(chest.is_player_in_range(), "chest detects in-range player immediately on ready")
+	var emitted: Array[bool] = []
+	chest.player_proximity_changed.connect(func(in_range: bool) -> void:
+		emitted.append(in_range)
+	)
+
+	chest.set_chest_active(true, Vector3(25.0, 0.0, 0.0), &"st_1")
+	assert_false(chest.is_player_in_range(), "moving active chest out of range updates _in_range immediately")
+	assert_eq(emitted.size(), 1, "moving active chest out of range emits player_proximity_changed once")
+	if emitted.size() >= 1:
+		assert_false(emitted[0], "moving chest out of range emits false")
+
+	chest.set_chest_active(true, Vector3(0.5, 0.0, 0.0), &"st_1")
+	assert_true(chest.is_player_in_range(), "moving active chest back into range updates _in_range immediately")
+	assert_eq(emitted.size(), 2, "moving chest into range emits player_proximity_changed")
+	if emitted.size() >= 2:
+		assert_true(emitted[1], "moving chest into range emits true")
+
+	chest.set_chest_active(false)
+	assert_false(chest.is_player_in_range(), "deactivating chest clears proximity")
+	assert_eq(emitted.size(), 3, "deactivating in-range chest emits player_proximity_changed")
+	if emitted.size() >= 3:
+		assert_false(emitted[2], "deactivating chest emits false")
+
+	_unmount_root(root)
+
+
+func _test_world_atmosphere_service_exit_tree_zero_leaks() -> void:
+	var base_rst_conns: int = EventBus.get_signal_connection_list(&"world_state_reset").size()
+	var root: Node3D = _mount_root("TestPhase2AtmosLeakRoot")
+	var atmos := WorldAtmosphereService.new()
+	root.add_child(atmos)
+
+	var shifted_h: float = fposmod(atmos.config.start_time_hours + 6.0, 24.0)
+	atmos.set_time_hours(shifted_h)
+	assert_near(atmos.logic.time_of_day_hours, shifted_h, 0.001, "set_time_hours shifts cycle before reset")
+
+	EventBus.world_state_reset.emit()
+	assert_near(
+		atmos.logic.time_of_day_hours,
+		fposmod(atmos.config.start_time_hours, 24.0),
+		0.001,
+		"WorldAtmosphereService responds to EventBus.world_state_reset"
+	)
+
+	_unmount_root(root)
+	assert_eq(EventBus.get_signal_connection_list(&"world_state_reset").size(), base_rst_conns, "zero leaked world_state_reset after WorldAtmosphereService exit")

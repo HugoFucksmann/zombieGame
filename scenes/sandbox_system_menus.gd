@@ -35,6 +35,7 @@ var _zombies_killed: int = 0
 var _survivors_lost: int = 0
 var _pending_slot_name: String = ""
 var _latest_valid_slot: String = SaveAutosaveLogic.SLOT_QUICKSAVE
+var _bound_events: Array[Array] = []
 
 
 func _init() -> void:
@@ -42,18 +43,8 @@ func _init() -> void:
 
 
 func _exit_tree() -> void:
-	if EventBus == null:
-		return
-	if EventBus.world_time_updated.is_connected(_on_world_time_updated):
-		EventBus.world_time_updated.disconnect(_on_world_time_updated)
-	if EventBus.entity_died.is_connected(_on_entity_died):
-		EventBus.entity_died.disconnect(_on_entity_died)
-	if EventBus.character_died_permanently.is_connected(_on_character_died_permanently):
-		EventBus.character_died_permanently.disconnect(_on_character_died_permanently)
-	if EventBus.world_state_reset.is_connected(_on_world_state_reset):
-		EventBus.world_state_reset.disconnect(_on_world_state_reset)
-	if EventBus.save_game_completed.is_connected(_on_save_game_completed):
-		EventBus.save_game_completed.disconnect(_on_save_game_completed)
+	SignalBinder.unbind(_bound_events)
+	_bound_events.clear()
 
 
 func setup(
@@ -282,11 +273,13 @@ func _build_modal_layers() -> void:
 
 
 func _wire_signals() -> void:
-	EventBus.world_time_updated.connect(_on_world_time_updated)
-	EventBus.entity_died.connect(_on_entity_died)
-	EventBus.character_died_permanently.connect(_on_character_died_permanently)
-	EventBus.world_state_reset.connect(_on_world_state_reset)
-	EventBus.save_game_completed.connect(_on_save_game_completed)
+	_bound_events = SignalBinder.bind([
+		[EventBus.world_time_updated, _on_world_time_updated],
+		[EventBus.entity_died, _on_entity_died],
+		[EventBus.character_died_permanently, _on_character_died_permanently],
+		[EventBus.world_state_reset, _on_world_state_reset],
+		[EventBus.save_game_completed, _on_save_game_completed],
+	])
 
 	_main_menu_panel.continue_requested.connect(func() -> void:
 		load_latest_save()

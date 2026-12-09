@@ -35,6 +35,7 @@ var _inventory_panel: InventoryOverlayPanel
 var _community_panel: CommunityPanel
 var _progression_panel: ProgressionPanel
 var _pause_panel: PauseMenuPanel
+var _bound_events: Array[Array] = []
 
 
 func _init() -> void:
@@ -375,29 +376,20 @@ func _wire_signals() -> void:
 		_build_controller.build_mode_changed.connect(_on_build_mode_changed)
 		_build_controller.build_state_updated.connect(_on_build_state_updated)
 		_build_controller.action_feedback.connect(_on_build_action_feedback)
-	EventBus.character_progressed.connect(_on_live_data_event_3)
-	EventBus.character_effective_stats_updated.connect(_on_live_data_event_2)
-	EventBus.character_loadout_updated.connect(_on_live_data_event_2)
-	EventBus.character_vitals_updated.connect(_on_live_vitals_event)
-	EventBus.character_died_permanently.connect(_on_character_died_permanently)
-	EventBus.load_game_completed.connect(_on_load_game_completed)
+	_bound_events = SignalBinder.bind([
+		[EventBus.character_progressed, _on_live_data_event_3],
+		[EventBus.character_effective_stats_updated, _on_live_data_event_2],
+		[EventBus.character_loadout_updated, _on_live_data_event_2],
+		[EventBus.character_vitals_updated, _on_live_vitals_event],
+		[EventBus.character_died_permanently, _on_character_died_permanently],
+		[EventBus.world_state_reset, _on_world_state_reset],
+		[EventBus.load_game_completed, _on_load_game_completed],
+	])
 
 
 func _exit_tree() -> void:
-	if EventBus == null:
-		return
-	if EventBus.character_progressed.is_connected(_on_live_data_event_3):
-		EventBus.character_progressed.disconnect(_on_live_data_event_3)
-	if EventBus.character_effective_stats_updated.is_connected(_on_live_data_event_2):
-		EventBus.character_effective_stats_updated.disconnect(_on_live_data_event_2)
-	if EventBus.character_loadout_updated.is_connected(_on_live_data_event_2):
-		EventBus.character_loadout_updated.disconnect(_on_live_data_event_2)
-	if EventBus.character_vitals_updated.is_connected(_on_live_vitals_event):
-		EventBus.character_vitals_updated.disconnect(_on_live_vitals_event)
-	if EventBus.character_died_permanently.is_connected(_on_character_died_permanently):
-		EventBus.character_died_permanently.disconnect(_on_character_died_permanently)
-	if EventBus.load_game_completed.is_connected(_on_load_game_completed):
-		EventBus.load_game_completed.disconnect(_on_load_game_completed)
+	SignalBinder.unbind(_bound_events)
+	_bound_events.clear()
 
 
 func _can_open_strategic_menu() -> bool:
@@ -487,37 +479,32 @@ func _sync_interact_suppression() -> void:
 func _is_looking_at_stash() -> bool:
 	if not _game_started or _base_stash_chest == null or not _base_stash_chest.is_player_in_range():
 		return false
-	var vp: Viewport = get_viewport()
-	var cam: Camera3D = vp.get_camera_3d() if vp != null else null
-	if cam == null:
+	var cast_res: Dictionary = ObstacleProbeUtils.cast_camera_center_ray(
+		get_viewport(),
+		4.2,
+		EntityTags.MASK_ACTOR_MOVE_ENV,
+		[],
+		true
+	)
+	var ray_info: Dictionary = cast_res["ray"] as Dictionary
+	if not bool(ray_info["ok"]):
 		return _base == null or not _base.has_active_interact_target()
-	var center: Vector2 = vp.get_visible_rect().size * 0.5
-	var origin: Vector3 = cam.project_ray_origin(center)
-	var dir: Vector3 = cam.project_ray_normal(center)
-	var world_3d: World3D = cam.get_world_3d()
-	if world_3d != null:
-		var space_state: PhysicsDirectSpaceState3D = world_3d.direct_space_state
-		if space_state != null:
-			var query := PhysicsRayQueryParameters3D.create(
-				origin,
-				origin + dir * 4.2,
-				EntityTags.MASK_ACTOR_MOVE_ENV
-			)
-			query.collide_with_areas = true
-			var res: Dictionary = space_state.intersect_ray(query)
-			if not res.is_empty():
-				var collider: Variant = res.get("collider", null)
-				if collider == _base_stash_chest:
-					return true
-				if collider is Node and _base != null and _base.has_active_interact_target():
-					var cnode := collider as Node
-					if cnode.has_meta(EntityTags.META_ENTITY_ID) or cnode.has_meta(EntityTags.META_STRUCTURE_REF):
-						return false
+	var origin: Vector3 = ray_info["origin"] as Vector3
+	var dir: Vector3 = ray_info["dir"] as Vector3
+	var res: Dictionary = cast_res["hit"] as Dictionary
+	if not res.is_empty():
+		var collider: Variant = res.get("collider", null)
+		if collider == _base_stash_chest:
+			return true
+		if collider is Node and _base != null and _base.has_active_interact_target():
+			var cnode := collider as Node
+			if cnode.has_meta(EntityTags.META_ENTITY_ID) or cnode.has_meta(EntityTags.META_STRUCTURE_REF):
+				return false
 	if _base != null and _base.has_active_interact_target():
 		return false
 	var chest_center: Vector3 = _base_stash_chest.global_position + Vector3(0.0, 0.35, 0.0)
 	var to_chest: Vector3 = (chest_center - origin).normalized()
-	return dir.normalized().dot(to_chest) >= 0.72
+	return dir.dot(to_chest) >= 0.72
 
 
 func _on_build_mode_changed(_is_active: bool) -> void:
@@ -571,6 +558,18 @@ func _on_character_died_permanently(_dead_id: StringName, _community_id: StringN
 		refresh_all()
 
 
+func _on_world_state_reset() -> void:
+	_stash_in_range = false
+	_stash_focused = false
+	if _panels_bridge != null:
+		_panels_bridge.close_world_crate()
+	if _inventory_panel != null and _inventory_panel.is_container_mode():
+		_inventory_panel.set_container_mode(false)
+	if _menu_router != null and _menu_router.is_open(&"inventory"):
+		_menu_router.close_window(&"inventory")
+	_sync_hud_visibility()
+
+
 func _on_load_game_completed(_slot_name: String, success: bool, message: String) -> void:
 	if _system_menus != null:
 		_system_menus.handle_load_game_completed(success, message)
@@ -582,6 +581,8 @@ func _on_load_succeeded() -> void:
 		_build_controller.set_enabled(false)
 	_menu_router.gameplay_active = true
 	_menu_router.close_all()
+	_stash_in_range = _base_stash_chest != null and _base_stash_chest.is_player_in_range()
+	_stash_focused = false
 	_sync_hud_visibility()
 	if _save != null:
 		_save.tracking_playtime = true

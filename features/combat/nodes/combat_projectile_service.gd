@@ -11,7 +11,7 @@ var _bound_events: Array[Array] = []
 
 func _ready() -> void:
 	_ranged_catalog = GameDataCatalog.load_ranged_weapon_map()
-	_bound_events = CombatEventBinder.bind([
+	_bound_events = SignalBinder.bind([
 		[EventBus.projectile_spawn_requested, _on_projectile_spawn_requested],
 		[EventBus.character_effective_stats_updated, _on_character_effective_stats_updated],
 		[EventBus.world_state_reset, _on_world_state_reset],
@@ -19,7 +19,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	CombatEventBinder.unbind(_bound_events)
+	SignalBinder.unbind(_bound_events)
 	_bound_events.clear()
 
 

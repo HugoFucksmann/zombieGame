@@ -24,7 +24,6 @@ func run() -> void:
 	_test_projectile_flag_and_entity_actor_contract()
 	_test_hud_feedback_logic()
 	_test_hud_radial_menu_logic()
-	_test_combat_event_binder()
 	_test_action_rules_dodge_and_reload_locomotion()
 	_test_optic_fov_bipod_and_spread_sampling()
 	_test_combat_stats_snapshot_body_spread_and_post_dodge()
@@ -863,33 +862,6 @@ func _test_hud_radial_menu_logic() -> void:
 	assert_eq(StringName((full_squad[3] as Dictionary)["payload"]), &"comp_2", "adds switch_companion target from companions list")
 	var full_system: Array = full_cats[3]["items"] as Array
 	assert_true(bool((full_system[2] as Dictionary)["enabled"]), "enables stash item when in range")
-
-
-func _test_combat_event_binder() -> void:
-	var emitter := Object.new()
-	emitter.add_user_signal(&"ping")
-	var sig := Signal(emitter, &"ping")
-	var state := {"hits": 0}
-	var cb := func() -> void:
-		state["hits"] = int(state["hits"]) + 1
-
-	# Enlazado idempotente (ignora pares inválidos y no duplica conexiones)
-	var bound: Array[Array] = CombatEventBinder.bind([
-		[],
-		[sig, cb],
-		[sig, cb],
-	])
-	emitter.emit_signal(&"ping")
-	assert_eq(int(state["hits"]), 1, "CombatEventBinder connects signal once without duplicating callback")
-
-	CombatEventBinder.unbind(bound)
-	emitter.emit_signal(&"ping")
-	assert_eq(int(state["hits"]), 1, "CombatEventBinder unbinds signal cleanly")
-
-	# Tolera objetos ya liberados al desconectar
-	emitter.free()
-	CombatEventBinder.unbind(bound)
-	assert_true(true, "CombatEventBinder.unbind safely ignores freed emitter")
 
 
 func _test_action_rules_dodge_and_reload_locomotion() -> void:

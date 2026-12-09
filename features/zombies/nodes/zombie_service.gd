@@ -196,32 +196,6 @@ func spawn_zombie(archetype_id: StringName, pos: Vector3, spawn_chunk_key: Strin
 	return z_id
 
 
-func spawn_test_population(
-	total_count: int = 200,
-	center: Vector3 = Vector3.ZERO,
-	min_safe_radius: float = 20.0,
-	max_radius: float = 140.0,
-	tank_ratio: float = 0.07,
-	crawler_ratio: float = 0.10,
-	long_ratio: float = 0.14
-) -> void:
-	## Distribuye 200+ zombis entre bandas NEAR, MID y FAR dejando zona inicial segura.
-	for i: int in total_count:
-		var angle: float = _rng.randf_range(0.0, TAU)
-		var t: float = float(i) / float(maxi(1, total_count - 1))
-		var dist: float = lerpf(min_safe_radius, max_radius, pow(t, 0.85))
-		var pos := center + Vector3(cos(angle) * dist, 0.05, sin(angle) * dist)
-		var roll: float = _rng.randf()
-		var arch_id: StringName = &"common"
-		if roll < tank_ratio and sim.archetypes.has(&"tank"):
-			arch_id = &"tank"
-		elif roll < tank_ratio + crawler_ratio and sim.archetypes.has(&"crawler"):
-			arch_id = &"crawler"
-		elif roll < tank_ratio + crawler_ratio + long_ratio and sim.archetypes.has(&"long"):
-			arch_id = &"long"
-		spawn_zombie(arch_id, pos)
-
-
 func get_total_world_hours() -> float:
 	return _total_world_hours
 
@@ -240,14 +214,6 @@ func get_physics_space() -> PhysicsDirectSpaceState3D:
 	if _near_pool == null or not _near_pool.is_inside_tree():
 		return null
 	return _near_pool.get_world_3d().direct_space_state
-
-
-func get_tier_summary() -> Dictionary:
-	return sim.get_counts_by_tier()
-
-
-func get_last_ai_step_usec() -> int:
-	return sim.last_step_ai_usec
 
 
 func _physics_process(delta: float) -> void:

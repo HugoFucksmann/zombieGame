@@ -220,40 +220,37 @@ func _unhandled_input(event: InputEvent) -> void:
 func refresh_aim() -> Dictionary:
 	if _base_service == null:
 		return {}
-	var vp: Viewport = get_viewport()
-	var cam: Camera3D = vp.get_camera_3d() if vp != null else null
-	if cam == null:
+	var cast_res: Dictionary = ObstacleProbeUtils.cast_camera_center_ray(
+		get_viewport(),
+		BaseBuildAimLogic.MAX_AIM_DISTANCE,
+		EntityTags.MASK_ACTOR_MOVE_ENV,
+		[],
+		true
+	)
+	var ray_info: Dictionary = cast_res["ray"] as Dictionary
+	if not bool(ray_info["ok"]):
 		_last_aim_result = {}
 		_sync_ghost_preview()
 		_emit_state_snapshot(false)
 		return {}
 
-	var center: Vector2 = vp.get_visible_rect().size * 0.5
-	var ray_origin: Vector3 = cam.project_ray_origin(center)
-	var ray_dir: Vector3 = cam.project_ray_normal(center)
+	var ray_origin: Vector3 = ray_info["origin"] as Vector3
+	var ray_dir: Vector3 = ray_info["dir"] as Vector3
+	var space_state_ref: PhysicsDirectSpaceState3D = ray_info["space_state"] as PhysicsDirectSpaceState3D
 
 	var has_hit: bool = false
 	var hit_pos: Vector3 = Vector3.ZERO
 	var hit_normal: Vector3 = Vector3.UP
 	var hit_collider: Object = null
 
-	var world_3d: World3D = cam.get_world_3d()
-	var space_state_ref: PhysicsDirectSpaceState3D = world_3d.direct_space_state if world_3d != null else null
-	if space_state_ref != null:
-		var query := PhysicsRayQueryParameters3D.create(
-			ray_origin,
-			ray_origin + ray_dir * BaseBuildAimLogic.MAX_AIM_DISTANCE,
-			EntityTags.MASK_ACTOR_MOVE_ENV
-		)
-		query.collide_with_areas = true
-		var res: Dictionary = space_state_ref.intersect_ray(query)
-		if not res.is_empty():
-			var raw_pos: Vector3 = res["position"] as Vector3
-			if ray_origin.distance_to(raw_pos) >= BaseBuildAimLogic.MIN_AIM_DISTANCE:
-				has_hit = true
-				hit_pos = raw_pos
-				hit_normal = res.get("normal", Vector3.UP) as Vector3
-				hit_collider = res.get("collider", null)
+	var res: Dictionary = cast_res["hit"] as Dictionary
+	if not res.is_empty():
+		var raw_pos: Vector3 = res["position"] as Vector3
+		if ray_origin.distance_to(raw_pos) >= BaseBuildAimLogic.MIN_AIM_DISTANCE:
+			has_hit = true
+			hit_pos = raw_pos
+			hit_normal = res.get("normal", Vector3.UP) as Vector3
+			hit_collider = res.get("collider", null)
 
 	var selected_id: StringName = get_selected_piece_id()
 	var sel_piece: BasePieceData = _base_service.grid.get_piece(selected_id)
@@ -341,26 +338,23 @@ func try_place_current() -> Dictionary:
 			refresh_aim()
 			return {"ok": false, "reason": area_msg}
 		if bool(_last_aim_result.get("area_inspected", false)):
-			var vp: Viewport = get_viewport()
-			var cam: Camera3D = vp.get_camera_3d() if vp != null else null
-			if cam != null:
-				var world_3d: World3D = cam.get_world_3d()
-				var space_state_ref: PhysicsDirectSpaceState3D = world_3d.direct_space_state if world_3d != null else null
-				if space_state_ref != null:
-					var world_target: Vector3 = _last_aim_result.get("world_pos", _base_service.grid.cell_to_world(cell, level)) as Vector3
-					var live_area: Dictionary = BaseChestPlacementInspector.inspect_placement_area(
-						space_state_ref,
-						world_target,
-						eff_rot,
-						piece,
-						_base_service.grid,
-						_collect_chest_inspect_exclude_rids()
-					)
-					if not bool(live_area.get("ok", false)):
-						var live_msg: String = str(live_area.get("reason", "Zona no válida para el cofre"))
-						action_feedback.emit(live_msg, true)
-						refresh_aim()
-						return {"ok": false, "reason": live_msg}
+			var ray_info: Dictionary = ObstacleProbeUtils.get_camera_center_ray(get_viewport())
+			var space_state_ref: PhysicsDirectSpaceState3D = ray_info["space_state"] as PhysicsDirectSpaceState3D
+			if space_state_ref != null:
+				var world_target: Vector3 = _last_aim_result.get("world_pos", _base_service.grid.cell_to_world(cell, level)) as Vector3
+				var live_area: Dictionary = BaseChestPlacementInspector.inspect_placement_area(
+					space_state_ref,
+					world_target,
+					eff_rot,
+					piece,
+					_base_service.grid,
+					_collect_chest_inspect_exclude_rids()
+				)
+				if not bool(live_area.get("ok", false)):
+					var live_msg: String = str(live_area.get("reason", "Zona no válida para el cofre"))
+					action_feedback.emit(live_msg, true)
+					refresh_aim()
+					return {"ok": false, "reason": live_msg}
 	var actor_positions: Array[Vector3] = _collect_blocking_actor_positions(piece_id)
 	var actor_id: StringName = _resolve_actor_id()
 	var needs_custom_commit: bool = (

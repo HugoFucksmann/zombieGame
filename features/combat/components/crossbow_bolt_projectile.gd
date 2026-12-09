@@ -58,7 +58,7 @@ static func spawn(
 
 func _ready() -> void:
 	add_to_group(EntityTags.GROUP_TRANSIENT_FX)
-	_bound_events = CombatEventBinder.bind([
+	_bound_events = SignalBinder.bind([
 		[EventBus.projectile_mid_hit, _on_projectile_mid_hit],
 	])
 
@@ -75,7 +75,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	CombatEventBinder.unbind(_bound_events)
+	SignalBinder.unbind(_bound_events)
 	_bound_events.clear()
 
 

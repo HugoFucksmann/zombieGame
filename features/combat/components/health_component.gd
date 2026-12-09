@@ -31,13 +31,13 @@ func setup(p_entity_id: StringName, p_max_hp: float = -1.0) -> void:
 func _ready() -> void:
 	if logic == null:
 		setup(entity_id if entity_id != &"" else StringName(get_parent().name), max_hp)
-	_bound_events = CombatEventBinder.bind([
+	_bound_events = SignalBinder.bind([
 		[EventBus.damage_requested, _on_damage_requested],
 	])
 
 
 func _exit_tree() -> void:
-	CombatEventBinder.unbind(_bound_events)
+	SignalBinder.unbind(_bound_events)
 	_bound_events.clear()
 
 

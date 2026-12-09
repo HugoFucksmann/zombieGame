@@ -10,32 +10,25 @@ var skill_tree: SkillTreeData
 var profiles: Dictionary = {} # char_id -> CharacterProgressionLogic
 var active_char_id: StringName = &""
 var _zombie_xp_by_entity_type: Dictionary = {}
+var _bound_events: Array[Array] = []
 
 
 func _ready() -> void:
 	config = _get_config()
 	skill_tree = _get_skill_tree()
 	_zombie_xp_by_entity_type = GameDataCatalog.load_zombie_xp_by_entity_type()
-	EventBus.character_switched.connect(_on_character_switched)
-	EventBus.character_died_permanently.connect(_on_character_died_permanently)
-	EventBus.character_loadout_updated.connect(_on_character_loadout_updated)
-	EventBus.entity_died.connect(_on_entity_died)
-	EventBus.world_state_reset.connect(_on_world_state_reset)
+	_bound_events = SignalBinder.bind([
+		[EventBus.character_switched, _on_character_switched],
+		[EventBus.character_died_permanently, _on_character_died_permanently],
+		[EventBus.character_loadout_updated, _on_character_loadout_updated],
+		[EventBus.entity_died, _on_entity_died],
+		[EventBus.world_state_reset, _on_world_state_reset],
+	])
 
 
 func _exit_tree() -> void:
-	if EventBus == null:
-		return
-	if EventBus.character_switched.is_connected(_on_character_switched):
-		EventBus.character_switched.disconnect(_on_character_switched)
-	if EventBus.character_died_permanently.is_connected(_on_character_died_permanently):
-		EventBus.character_died_permanently.disconnect(_on_character_died_permanently)
-	if EventBus.character_loadout_updated.is_connected(_on_character_loadout_updated):
-		EventBus.character_loadout_updated.disconnect(_on_character_loadout_updated)
-	if EventBus.entity_died.is_connected(_on_entity_died):
-		EventBus.entity_died.disconnect(_on_entity_died)
-	if EventBus.world_state_reset.is_connected(_on_world_state_reset):
-		EventBus.world_state_reset.disconnect(_on_world_state_reset)
+	SignalBinder.unbind(_bound_events)
+	_bound_events.clear()
 
 
 func _get_config() -> ProgressionConfigData:

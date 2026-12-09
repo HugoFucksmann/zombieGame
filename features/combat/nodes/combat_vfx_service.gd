@@ -11,7 +11,7 @@ var _bound_events: Array[Array] = []
 
 func _ready() -> void:
 	_ranged_catalog = GameDataCatalog.load_ranged_weapon_map()
-	_bound_events = CombatEventBinder.bind([
+	_bound_events = SignalBinder.bind([
 		[EventBus.character_switched, _on_character_switched],
 		[EventBus.shot_visual_requested, _on_shot_visual_requested],
 		[EventBus.melee_attack_performed, _on_melee_attack_performed],
@@ -23,7 +23,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	CombatEventBinder.unbind(_bound_events)
+	SignalBinder.unbind(_bound_events)
 	_bound_events.clear()
 
 

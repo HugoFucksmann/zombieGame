@@ -239,8 +239,8 @@ func _test_signal_binder() -> void:
 	var cb := func() -> void:
 		hits[0] += 1
 
-	var bound: Array[Array] = SignalBinder.bind([[sig, cb], [sig, cb]])
-	assert_eq(bound.size(), 2, "bind returns tracked pairs")
+	var bound: Array[Array] = SignalBinder.bind([[], [sig, cb], [sig, cb]])
+	assert_eq(bound.size(), 2, "bind ignores malformed pairs and returns tracked pairs")
 	emitter.emit_signal("ping")
 	assert_eq(hits[0], 1, "bind avoids duplicate connection for identical signal and callable")
 
@@ -252,6 +252,7 @@ func _test_signal_binder() -> void:
 	var bound_freed: Array[Array] = SignalBinder.bind([[sig, cb]])
 	emitter.free()
 	SignalBinder.unbind(bound_freed)
+	assert_true(true, "unbind safely ignores freed emitter")
 
 
 func _test_input_actions_registration() -> void:

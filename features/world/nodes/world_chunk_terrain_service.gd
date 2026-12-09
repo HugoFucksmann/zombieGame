@@ -336,15 +336,10 @@ func _elect_winning_interactable(player_node: Node3D) -> Node3D:
 		if enc.encounter_logic.progress_sec > 0.0 and SimLod.flat_distance_sq(enc.global_position, p_pos) <= enc_r_sq:
 			return enc
 
-	var vp: Viewport = get_viewport() if is_inside_tree() else null
-	var cam: Camera3D = vp.get_camera_3d() if vp != null else null
-	var has_cam: bool = cam != null
-	var cam_origin: Vector3 = Vector3.ZERO
-	var cam_dir: Vector3 = Vector3.FORWARD
-	if has_cam:
-		var center: Vector2 = vp.get_visible_rect().size * 0.5
-		cam_origin = cam.project_ray_origin(center)
-		cam_dir = cam.project_ray_normal(center).normalized()
+	var ray_info: Dictionary = ObstacleProbeUtils.get_camera_center_ray(get_viewport() if is_inside_tree() else null)
+	var has_cam: bool = bool(ray_info["ok"])
+	var cam_origin: Vector3 = ray_info["origin"] as Vector3
+	var cam_dir: Vector3 = ray_info["dir"] as Vector3
 
 	var best_node: Node3D = null
 	var best_score: float = -INF
