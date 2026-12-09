@@ -4,7 +4,7 @@ extends StaticBody3D
 ## Caja de suministros en chunks del mundo abierto:
 ## - Primera apertura: mantener [E] (`InputActions.INTERACT`) dentro de rango durante `SEARCH_DURATION_SEC`.
 ## - Si se suelta o se sale de rango antes de tiempo, se cancela y vuelve a 0.
-## - Una vez abierta, si la mochila no tuvo espacio para todo, se recoge el sobrante al instante con [E].
+## - Una vez abierta, si quedan ítems dentro, se vuelve a abrir el inventario del contenedor al instante con [E].
 
 signal loot_searched(chunk_coord: Vector2i, loot_key: StringName)
 signal loot_open_requested(crate: WorldLootCrate3D)

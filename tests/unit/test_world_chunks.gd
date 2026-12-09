@@ -442,16 +442,15 @@ func _test_loot_search_hold_cancel_and_remainder() -> void:
 	assert_eq(logic.step_interaction(0.7, true, false, true), WorldLootSearchLogic.RESULT_SEARCH_COMPLETED, "completing duration finishes search once")
 	assert_true(logic.is_searched, "is_searched stays true once opened")
 
-	# Simular mochila llena: ammo deja sobrante 4, bandage entra completo
-	assert_false(logic.apply_resolved_item(&"med_bandage", 0), "crate not empty while ammo remainder exists")
-	assert_false(logic.apply_resolved_item(&"ammo", 4), "partial pickup preserves remaining stack amount")
+	# Simular retirada parcial en contenedor: ammo deja sobrante 4, bandage se retira completo
+	assert_false(logic.set_remaining_items([{"item_id": &"ammo", "amount": 4}]), "crate not empty while ammo remainder exists")
 	assert_eq(logic.items.size(), 1, "only uncollected remainder stays in crate")
 	assert_eq(int(logic.items[0]["amount"]), 4, "remainder keeps exact uncollected amount")
 
-	# Seguir manteniendo [E] justo al terminar no dispara auto-recogida infinita; pulsar [E] recoge al instante sin esperar
+	# Seguir manteniendo [E] justo al terminar no dispara auto-apertura infinita; pulsar [E] reabre al instante sin esperar
 	assert_eq(logic.step_interaction(0.016, true, false, true), WorldLootSearchLogic.RESULT_AWAITING_REMAINDER, "opened crate with remainder awaits fresh interact press")
-	assert_eq(logic.step_interaction(0.016, true, true, true), WorldLootSearchLogic.RESULT_COLLECT_REMAINDER, "fresh [E] press collects remainder immediately")
-	assert_true(logic.apply_resolved_item(&"ammo", 0), "collecting remainder empties crate")
+	assert_eq(logic.step_interaction(0.016, true, true, true), WorldLootSearchLogic.RESULT_COLLECT_REMAINDER, "fresh [E] press reopens container immediately")
+	assert_true(logic.set_remaining_items([]), "emptying container items marks crate empty")
 	assert_true(logic.is_empty(), "crate reports empty after remainder taken")
 	assert_eq(logic.step_interaction(0.016, true, true, true), WorldLootSearchLogic.RESULT_EMPTY, "empty crate reports RESULT_EMPTY")
 

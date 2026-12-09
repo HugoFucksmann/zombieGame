@@ -32,7 +32,6 @@ sidestep_lateral_weight = 0.88
 vault_crowd_radius = 2.35
 vault_duration = 1.05
 hop_hesitation_sec = 0.30
-vault_arc_height = 0.55
 pile_height_per_zombie = 0.35
 pile_max_count = 6
 agile_climb_bonus = 0.45

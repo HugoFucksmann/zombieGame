@@ -170,6 +170,13 @@ func _test_game_settings_and_clamping() -> void:
 	assert_true(GameSettings.is_invert_y(), "applies invert_y flag")
 	assert_false(GameSettings.is_camera_shake_enabled(), "applies camera_shake flag")
 	assert_false(GameSettings.should_show_hud_hints(), "applies show_hud_hints flag")
+	for bus_name: StringName in [&"Master", &"SFX", &"Ambient", &"Music", &"UI"]:
+		assert_true(AudioServer.get_bus_index(bus_name) >= 0, "ensure_audio_buses registers bus %s" % String(bus_name))
+	GameSettings.apply_to_runtime({"mute_unfocused": true, "master_volume": 80.0}, null)
+	GameSettings.set_application_focused(false)
+	assert_true(AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Master")), "mute_unfocused mutes Master when unfocused")
+	GameSettings.set_application_focused(true)
+	assert_false(AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Master")), "focus regain unmutes Master when volume > 0")
 
 	var reloaded: Dictionary = GameSettings.load_settings()
 	assert_true(bool(reloaded["invert_y"]), "load_settings reads saved settings from ConfigFile")

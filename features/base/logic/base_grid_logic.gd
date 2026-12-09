@@ -325,10 +325,6 @@ func compute_repair_costs(structure_id: StringName) -> Dictionary:
 	return BaseGridEconomy.compute_repair_costs(self, structure_id)
 
 
-func compute_repair_cost(structure_id: StringName) -> int:
-	return int(compute_repair_costs(structure_id)["scrap"])
-
-
 func repair_structure(structure_id: StringName) -> Dictionary:
 	if not structures.has(structure_id):
 		return {"valid": false, "repaired": false, "hp": 0.0, "max_hp": 0.0, "record": {}}
@@ -351,10 +347,6 @@ func repair_structure(structure_id: StringName) -> Dictionary:
 
 func compute_demolish_refunds(structure_id: StringName) -> Dictionary:
 	return BaseGridEconomy.compute_demolish_refunds(self, structure_id)
-
-
-func compute_demolish_refund(structure_id: StringName) -> int:
-	return int(compute_demolish_refunds(structure_id)["scrap"])
 
 
 func remove_structure(structure_id: StringName) -> Dictionary:

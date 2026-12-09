@@ -56,7 +56,7 @@ func _on_dodge_performed(entity_id: StringName, _direction: Vector3) -> void:
 	var scene_root: Node = get_tree().current_scene
 	if scene_root == null:
 		return
-	var actor: Node3D = CombatSceneUtils.find_actor_by_id(get_tree(), entity_id, [EntityTags.GROUP_PLAYER])
+	var actor: Node3D = EntityTags.find_actor_by_id(get_tree(), entity_id, [EntityTags.GROUP_PLAYER])
 	if actor != null:
 		CombatImpactVfx.spawn_dust_puff(scene_root, actor.global_position, 1.45)
 

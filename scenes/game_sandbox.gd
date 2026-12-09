@@ -15,6 +15,7 @@ var _base: BaseService
 var _build_controller: BaseBuildController
 var _base_bridge: SandboxBaseBridge
 var _base_stash_chest: BaseStashChest3D
+var _audio: AudioService
 var _ui: SandboxUiCoordinator
 var _bound_events: Array[Array] = []
 
@@ -69,6 +70,11 @@ func _ready() -> void:
 	var projectile_service := CombatProjectileService.new()
 	projectile_service.name = "CombatProjectileService"
 	add_child(projectile_service)
+
+	_audio = AudioService.new()
+	_audio.name = "AudioService"
+	add_child(_audio)
+	_audio.bind_player(_player)
 
 	_community.set_base_zone(false, Vector3.ZERO, false)
 
@@ -133,6 +139,8 @@ func _ready() -> void:
 		_world_terrain
 	)
 	_ui.main_character_confirmed.connect(_on_main_character_confirmed)
+	_ui.menu_window_opened.connect(_audio.notify_menu_opened)
+	_ui.menu_window_closed.connect(_audio.notify_menu_closed)
 	_base_bridge.zone_synced.connect(_on_base_zone_synced)
 	_bound_events = SignalBinder.bind([
 		[EventBus.load_game_completed, _on_load_game_completed],
@@ -186,6 +194,8 @@ func _on_main_character_confirmed(display_name: String, skin_id: StringName, rol
 		_world_chunks.step_streaming_now(true)
 	if _player != null:
 		_player.set_physics_process(true)
+	if _audio != null:
+		_audio.set_gameplay_active(true)
 	_ui.on_game_started()
 
 

@@ -6,6 +6,8 @@ extends Node
 ## los paneles de juego (`SandboxPanelsBridge`) y delega los modales de sistema a `SandboxSystemMenus`.
 
 signal main_character_confirmed(display_name: String, skin_id: StringName, rolled_stats: Dictionary)
+signal menu_window_opened(window_id: StringName, kind: int)
+signal menu_window_closed(window_id: StringName, kind: int)
 
 const SAFE_ZOMBIE_ALERT_RADIUS: float = 18.0
 
@@ -327,6 +329,12 @@ func _wire_signals() -> void:
 	_menu_router.access_denied.connect(func(wid: StringName) -> void:
 		if wid == &"community" and _hud_overlay != null:
 			_hud_overlay.show_alert("Zona insegura")
+	)
+	_menu_router.window_opened.connect(func(wid: StringName, kind: int) -> void:
+		menu_window_opened.emit(wid, kind)
+	)
+	_menu_router.window_closed.connect(func(wid: StringName, kind: int) -> void:
+		menu_window_closed.emit(wid, kind)
 	)
 
 	if _base_stash_chest != null:

@@ -147,14 +147,23 @@ static func is_actor_invulnerable(node: Node) -> bool:
 	return false
 
 
-static func is_allied_actor_id(tree: SceneTree, entity_id: StringName) -> bool:
+static func find_actor_by_id(
+	tree: SceneTree,
+	entity_id: StringName,
+	groups: Array[StringName] = [GROUP_PLAYER, GROUP_COMPANION]
+) -> Node3D:
 	if tree == null or entity_id == &"":
-		return false
-	for group_name: StringName in [GROUP_PLAYER, GROUP_COMPANION]:
+		return null
+	for group_name: StringName in groups:
 		for node: Node in tree.get_nodes_in_group(group_name):
-			if node != null and node.get_meta(META_ENTITY_ID, &"") == entity_id:
-				return true
-	return false
+			var node_3d := node as Node3D
+			if node_3d != null and is_instance_valid(node_3d) and node_3d.get_meta(META_ENTITY_ID, &"") == entity_id:
+				return node_3d
+	return null
+
+
+static func is_allied_actor_id(tree: SceneTree, entity_id: StringName) -> bool:
+	return find_actor_by_id(tree, entity_id) != null
 
 
 static func get_actor_aim_forward(node: Node3D) -> Vector3:

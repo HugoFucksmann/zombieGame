@@ -4,7 +4,7 @@ extends RefCounted
 ## Máquina de estados pura para cajas de botín del mundo con apertura por retención:
 ## - La primera vez requiere mantener la tecla de interacción durante `search_duration_sec`.
 ## - Si se suelta o se sale de rango antes de completar, el progreso se reinicia a 0.
-## - Una vez abierta, si quedó sobrante por mochila llena, permite recoger al instante sin repetir espera.
+## - Una vez abierta, si quedó sobrante en el contenedor, permite reabrir al instante con [E].
 
 const RESULT_IDLE: StringName = &"idle"
 const RESULT_SEARCHING: StringName = &"searching"
@@ -95,14 +95,3 @@ func step_interaction(
 	if can_interact and just_pressed_interact:
 		return RESULT_COLLECT_REMAINDER
 	return RESULT_AWAITING_REMAINDER
-
-
-func apply_resolved_item(item_id: StringName, remaining_amount: int) -> bool:
-	for i: int in items.size():
-		if (items[i]["item_id"] as StringName) == item_id:
-			if remaining_amount <= 0:
-				items.remove_at(i)
-			else:
-				items[i]["amount"] = remaining_amount
-			break
-	return items.is_empty()

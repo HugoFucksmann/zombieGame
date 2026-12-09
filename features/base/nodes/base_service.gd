@@ -575,15 +575,7 @@ func _find_actor_node(actor_id: StringName) -> Node3D:
 		return null
 	if _player_node != null and is_instance_valid(_player_node) and _player_node.get_meta(EntityTags.META_ENTITY_ID, &"") == actor_id:
 		return _player_node
-	var tree: SceneTree = get_tree()
-	if tree == null:
-		return null
-	for grp: StringName in [EntityTags.GROUP_PLAYER, EntityTags.GROUP_COMPANION]:
-		for node: Node in tree.get_nodes_in_group(grp):
-			var n3 := node as Node3D
-			if n3 != null and is_instance_valid(n3) and n3.get_meta(EntityTags.META_ENTITY_ID, &"") == actor_id:
-				return n3
-	return null
+	return EntityTags.find_actor_by_id(get_tree(), actor_id)
 
 
 func _cancel_channels_for_structure(structure_id: StringName, reason: String) -> void:

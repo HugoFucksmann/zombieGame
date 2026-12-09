@@ -328,13 +328,13 @@ func _test_base_grid_crud_damage_repair_demolish_and_save() -> void:
 	var dmg_res: Dictionary = grid.apply_damage(w0_id, 130.0)
 	assert_true(bool(dmg_res["valid"]) and not bool(dmg_res["destroyed"]), "partial damage preserves structure")
 	assert_near(float(dmg_res["hp"]), 130.0, 0.01, "wall hp decreases by damage amount")
-	assert_true(grid.compute_repair_cost(w0_id) > 0, "damaged wall reports positive repair cost")
+	assert_true(int(grid.compute_repair_costs(w0_id)["scrap"]) > 0, "damaged wall reports positive repair cost")
 	assert_true(bool(grid.validate_command({"action": &"repair", "structure_id": w0_id})["ok"]), "validate_command approves repair on damaged wall")
 
 	var rep_res: Dictionary = grid.repair_structure(w0_id)
 	assert_true(bool(rep_res["repaired"]), "repair_structure restores wall HP")
 	assert_near(float(rep_res["hp"]), float(w0["max_hp"]), 0.01, "repaired wall returns to max_hp")
-	assert_eq(grid.compute_repair_cost(w0_id), 0, "undamaged wall costs 0 to repair")
+	assert_eq(int(grid.compute_repair_costs(w0_id)["scrap"]), 0, "undamaged wall costs 0 to repair")
 
 	var lethal_res: Dictionary = grid.apply_damage(w0_id, 999.0)
 	assert_true(bool(lethal_res["destroyed"]), "lethal damage destroys wall")
@@ -344,9 +344,9 @@ func _test_base_grid_crud_damage_repair_demolish_and_save() -> void:
 	# Demolición sin devolución de materiales (demolish_refund_ratio = 0.0)
 	var fence_rec: Dictionary = grid.place_structure(&"base_fence", Vector2i(3, -2), 0, 0)
 	var fence_id: StringName = fence_rec["id"] as StringName
-	assert_eq(grid.compute_demolish_refund(fence_id), 0, "undamaged base_fence refunds 0 scrap when demolish refund is disabled")
+	assert_eq(int(grid.compute_demolish_refunds(fence_id)["scrap"]), 0, "undamaged base_fence refunds 0 scrap when demolish refund is disabled")
 	grid.apply_damage(fence_id, float(fence_rec["max_hp"]) * 0.6)
-	assert_eq(grid.compute_demolish_refund(fence_id), 0, "damaged base_fence also refunds 0 scrap")
+	assert_eq(int(grid.compute_demolish_refunds(fence_id)["scrap"]), 0, "damaged base_fence also refunds 0 scrap")
 	var rem_res: Dictionary = grid.remove_structure(fence_id)
 	assert_true(bool(rem_res["valid"]), "remove_structure succeeds cleanly with 0 refund")
 	assert_eq(int(rem_res["refund"]), 0, "remove_structure returns 0 scrap refund")
@@ -354,7 +354,7 @@ func _test_base_grid_crud_damage_repair_demolish_and_save() -> void:
 
 	var high_rec: Dictionary = grid.place_structure(&"base_high_wall", Vector2i(4, -2), 0, 0)
 	var high_id: StringName = high_rec["id"] as StringName
-	assert_eq(grid.compute_demolish_refund(high_id), 0, "undamaged base_high_wall refunds 0 scrap and 0 alloy")
+	assert_eq(int(grid.compute_demolish_refunds(high_id)["scrap"]), 0, "undamaged base_high_wall refunds 0 scrap and 0 alloy")
 	assert_eq(int(grid.compute_demolish_refunds(high_id)["alloy"]), 0, "undamaged base_high_wall refunds 0 alloy")
 	grid.remove_structure(high_id)
 
@@ -498,7 +498,7 @@ func _test_base_service_build_door_repair_demolish_and_save() -> void:
 		# Daño vía EventBus.damage_requested + reparación con chatarra (35% de 6 * 0.5 = 1.05 -> 2 chatarra)
 		EventBus.damage_requested.emit(built_id2, 130.0, &"z_test", Vector3(0.0, 1.0, 6.0), true, &"")
 		assert_near(float(base_svc.grid.get_structure(built_id2)["hp"]), 130.0, 0.01, "EventBus.damage_requested reduces structure HP")
-		var expected_rep: int = base_svc.grid.compute_repair_cost(built_id2)
+		var expected_rep: int = int(base_svc.grid.compute_repair_costs(built_id2)["scrap"])
 		var rep_res: Dictionary = base_svc.repair_structure(built_id2, c1)
 		assert_true(bool(rep_res["ok"]), "repair_structure succeeds with scrap")
 		assert_near(float(base_svc.grid.get_structure(built_id2)["hp"]), 260.0, 0.01, "repair_structure restores full HP")

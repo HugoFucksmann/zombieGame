@@ -23,7 +23,7 @@ Zombis y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esce
 
 - `event_bus.gd` (Autoload `EventBus`): bus global de señales entre módulos (incluye `base_zone_changed`, `base_nav_edges_synced`, `base_nav_cells_synced`, `pit_trap_triggered`, `horde_proximity_updated` y `world_region_changed`).
 - `signal_binder.gd` (`SignalBinder`): utilidad compartida para conectar/desconectar lotes de señales (`[Signal, Callable]`) de forma segura.
-- `entity_tags.gd` (`EntityTags`): capas/máscaras compartidas (`LAYER_WORLD_SOLID`, `LAYER_BALLISTIC_TRANSPARENT`, `MASK_ACTOR_MOVE_ENV`), grupos de escena (`GROUP_TRANSIENT_FX`, `GROUP_HAZARD_TRAP`, obstáculos, actores), metadatos (`entity_id`, `structure_id_ref`, `alerted`, `attacking`, `threat_id`, `obstacle_kind`, `hazard_radius`, `hazard_half_extent`), fuente `SOURCE_HIGH_WALL_COLLAPSE`, lectores tipados del contrato de actores, tipos en `entity_died`, órdenes de acompañantes y métricas compartidas de postura/sigilo/pasos.
+- `entity_tags.gd` (`EntityTags`): capas/máscaras compartidas (`LAYER_WORLD_SOLID`, `LAYER_BALLISTIC_TRANSPARENT`, `MASK_ACTOR_MOVE_ENV`), grupos de escena (`GROUP_TRANSIENT_FX`, `GROUP_HAZARD_TRAP`, obstáculos, actores), metadatos (`entity_id`, `structure_id_ref`, `alerted`, `attacking`, `threat_id`, `obstacle_kind`, `hazard_radius`, `hazard_half_extent`), consulta unificada en escena (`find_actor_by_id` / `is_allied_actor_id`), fuente `SOURCE_HIGH_WALL_COLLAPSE`, lectores tipados del contrato de actores, tipos en `entity_died`, órdenes de acompañantes y métricas compartidas de postura/sigilo/pasos.
 - `id_generator.gd` (`IdGenerator`): generador de IDs únicos por prefijo con serialización para guardado.
 - `sim_lod.gd` (`SimLod`): clasificación de simulación en 3 niveles (`NEAR`, `MID`, `FAR`) con histéresis y distancias planas (`flat_distance`, `flat_distance_sq`).
 - `player_input_frame.gd` (`PlayerInputFrame`): instantánea de entrada desacoplada de `Input` y serializable.
@@ -40,7 +40,7 @@ Zombis y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esce
 - `ui_segmented_stat_bar.gd` (`UiSegmentedStatBar`): barra graduada segmentada nativa.
 - `ui_horror_menu_button.gd` (`UiHorrorMenuButton`): botón de menú con gradiente lateral y barra de acento.
 - `ui_portrait_ring.gd` (`UiPortraitRing`): marco circular vectorial nativo con aro radial horario de vida opcional.
-- `game_settings.gd` (`GameSettings`): persistencia (`user://settings.cfg`) y aplicación en runtime de ajustes de vídeo, audio, sensibilidad, inversión de eje Y, sacudida de cámara y atajos HUD.
+- `game_settings.gd` (`GameSettings`): persistencia (`user://settings.cfg`), registro idempotente de buses (`ensure_audio_buses` para `Master`/`SFX`/`Ambient`/`Music`/`UI`) y aplicación en runtime de ajustes de vídeo, audio, sensibilidad, inversión de eje Y, sacudida de cámara y atajos HUD.
 - `dark_theme_factory.gd` (`DarkThemeFactory`): tema visual nativo (`StyleBoxFlat` + fondos oscuros atmosféricos) y carga segura de retratos, íconos, miniaturas y texturas de entorno 3D.
 - `humanoid_rig_builder.gd` (`HumanoidRigBuilder`): constructor procedural compartido de supervivientes, armadura y armas 3D.
 - `humanoid_actor_visual_3d.gd` (`HumanoidActorVisual3D`): nodo visual compartido para jugador y acompañantes (`.glb` con `Skeleton3D` + clips Mixamo o fallback procedural, anclaje de armas y eventos de pisada).

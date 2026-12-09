@@ -36,6 +36,7 @@ const RESOLUTIONS: Array[Vector2i] = [
 ]
 
 const FPS_CAPS: Array[int] = [60, 120, 144, 0]
+const AUDIO_CHILD_BUSES: Array[StringName] = [&"SFX", &"Ambient", &"Music", &"UI"]
 
 static var _current: Dictionary = DEFAULT_SETTINGS.duplicate(true)
 
@@ -104,6 +105,7 @@ static func apply_to_runtime(values: Dictionary, tree: SceneTree = null) -> void
 				var res_idx: int = clampi(int(_current.get("resolution", 1)), 0, RESOLUTIONS.size() - 1)
 				DisplayServer.window_set_size(RESOLUTIONS[res_idx])
 
+	ensure_audio_buses()
 	_apply_audio_bus(&"Master", float(_current.get("master_volume", 80.0)))
 	_apply_audio_bus(&"SFX", float(_current.get("sfx_volume", 85.0)))
 	_apply_audio_bus(&"Ambient", float(_current.get("ambient_volume", 75.0)))
@@ -149,6 +151,19 @@ static func is_ssao_enabled() -> bool:
 	return get_quality_index() >= 3
 
 
+static func ensure_audio_buses() -> void:
+	if AudioServer.get_bus_index(&"Master") < 0:
+		AudioServer.add_bus(0)
+		AudioServer.set_bus_name(0, &"Master")
+	for bus_name: StringName in AUDIO_CHILD_BUSES:
+		if AudioServer.get_bus_index(bus_name) >= 0:
+			continue
+		var idx: int = AudioServer.bus_count
+		AudioServer.add_bus(idx)
+		AudioServer.set_bus_name(idx, bus_name)
+		AudioServer.set_bus_send(idx, &"Master")
+
+
 static func _apply_audio_bus(bus_name: StringName, pct: float) -> void:
 	var bus_idx: int = AudioServer.get_bus_index(bus_name)
 	if bus_idx < 0:
@@ -184,6 +199,7 @@ static func should_show_hud_hints() -> bool:
 
 
 static func set_application_focused(focused: bool) -> void:
+	ensure_audio_buses()
 	var master_idx: int = AudioServer.get_bus_index(&"Master")
 	if master_idx < 0:
 		return

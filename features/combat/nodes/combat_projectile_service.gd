@@ -77,7 +77,7 @@ func _on_projectile_spawn_requested(
 
 func _find_shooter_exclude_rids(shooter_id: StringName) -> Array[RID]:
 	var rids: Array[RID] = []
-	var co := CombatSceneUtils.find_actor_by_id(
+	var co := EntityTags.find_actor_by_id(
 		get_tree(), shooter_id, [EntityTags.GROUP_PLAYER, EntityTags.GROUP_COMPANION]
 	) as CollisionObject3D
 	if co != null:
