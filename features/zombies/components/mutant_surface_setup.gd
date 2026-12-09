@@ -11,6 +11,8 @@ const SKIN_CLEARCOAT_ROUGHNESS: float = 0.28
 const PUSTULE_CLEARCOAT: float = 0.8
 const CLOTH_ROUGHNESS_MIN: float = 0.8
 const PUSTULE_DETAIL_SCALE: float = 14.0
+const GLOW_EYE_COLOR: Color = Color(1.0, 0.42, 0.1)
+const GLOW_EYE_ENERGY: float = 2.5
 
 static var _detail_normal: NoiseTexture2D
 
@@ -48,6 +50,12 @@ static func apply(meshes: Array[MeshInstance3D], with_sss: bool = true) -> void:
 			mat.clearcoat_roughness = 0.12
 			mat.subsurf_scatter_enabled = with_sss
 			mat.subsurf_scatter_strength = 0.6
+		elif n.begins_with("MutantEyesGlow"):
+			# ojos incandescentes (necrófago): el color por vértice da el iris, la emisión el brillo en la oscuridad
+			mat.vertex_color_use_as_albedo = true
+			mat.emission_enabled = true
+			mat.emission = GLOW_EYE_COLOR
+			mat.emission_energy_multiplier = GLOW_EYE_ENERGY
 		elif n.begins_with("MutantEyes") or n.begins_with("MutantMouth") or n.begins_with("MutantTeeth"):
 			mat.vertex_color_use_as_albedo = true
 		elif n.begins_with("MutantPants") or n.begins_with("MutantShirt"):

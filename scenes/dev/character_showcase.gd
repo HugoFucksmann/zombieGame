@@ -22,6 +22,16 @@ const BASE_MODELS: Array[Dictionary] = [
 	{"label": "Mutado Delgado (sin ropa)", "path": "res://assets/models_v3/zombies/mutant_thin_nude.glb", "lib": "scary_zombie"},
 	{"label": "Mutado Gordo (sin ropa)", "path": "res://assets/models_v3/zombies/mutant_fat_nude.glb", "lib": "scary_zombie"},
 	{"label": "Mutado Largo (sin ropa)", "path": "res://assets/models_v3/zombies/mutant_long_nude.glb", "lib": "scary_zombie"},
+	{"label": "Mutado v2 Desollado", "path": "res://assets/models_v3/zombies/mutant_v2_flayed.glb", "lib": "scary_zombie"},
+	{"label": "Mutado v2 Retorcido", "path": "res://assets/models_v3/zombies/mutant_v2_twisted.glb", "lib": "scary_zombie"},
+	{"label": "Mutado v2 Hinchado", "path": "res://assets/models_v3/zombies/mutant_v2_bloater.glb", "lib": "scary_zombie"},
+	{"label": "Mutado v2 Portador", "path": "res://assets/models_v3/zombies/mutant_v2_host.glb", "lib": "scary_zombie"},
+	{"label": "Mutado Dérmico Delgado", "path": "res://assets/models_v3/zombies/mutant_derm_thin.glb", "lib": "scary_zombie"},
+	{"label": "Mutado Dérmico Obeso", "path": "res://assets/models_v3/zombies/mutant_derm_fat.glb", "lib": "scary_zombie"},
+	{"label": "Mutado Dérmico Largo", "path": "res://assets/models_v3/zombies/mutant_derm_long.glb", "lib": "scary_zombie"},
+	{"label": "Mutado Acechador", "path": "res://assets/models_v3/zombies/mutant_derm_crawler.glb", "lib": "scary_zombie"},
+	{"label": "Mutado Necrófago", "path": "res://assets/models_v3/zombies/mutant_derm_ghoul.glb", "lib": "scary_zombie"},
+	{"label": "Mutado Sonriente", "path": "res://assets/models_v3/zombies/mutant_derm_grinner.glb", "lib": "scary_zombie"},
 	{"label": "Zombie Tank", "path": "res://assets/models_v3/zombies/simple_zombie_tank_rigged.glb", "lib": "creature"},
 ]
 
