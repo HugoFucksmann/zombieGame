@@ -1,0 +1,45 @@
+# Animaciones: estado y faltantes
+
+Estado de los clips Mixamo del jugador/compañeros (`assets/animations/libs/survivors`, `shared`). Los de mutados están en `zombies/`.
+
+## Integradas
+
+| Situación | Clip |
+|---|---|
+| Idle / caminar / correr / sprint con rifle, escopeta, SMG (8 direcciones) | `pro_rifle/*` |
+| Apuntar quieto, agachado, caminar agachado | `pro_rifle/idle_aiming`, `idle_crouching*`, `walk_crouching_*` |
+| Pistola: idle, caminar, correr, strafe, atrás, agachado quieto | `pistol/*` |
+| Francotirador apuntando | `basic_shooter/rifle_aiming_idle` |
+| Disparo y recarga (tren superior, mezclado sobre piernas) | `basic_shooter/firing_rifle`, `reloading` |
+| Melee / desarmado: idle, caminar y correr | `loose/neutral_idle`, `loose/idle`, `pro_longbow/standing_walk_*`, `standing_run_*` |
+| Golpe melee (puñetazo; patada si sprinta) | `pro_longbow/standing_melee_punch`, `standing_melee_kick` |
+| Esquive en 4 direcciones | `pro_longbow/standing_dodge_*` |
+| Reacción a golpe | `basic_shooter/hit_reaction` (alterno `standing_react_small_from_front`) |
+| Muerte (**nuevo**: se elige al azar entre varias) | rifle/pistola: `pro_rifle/death_*` (5); melee/desarmado: `pro_longbow/standing_death_*` + `death_from_right` |
+
+## Disponibles pero sin integrar (no hay mecánica en el juego todavía)
+
+- Salto y caída: `pro_rifle/jump_up|loop|down`, `pistol/pistol_jump*`, `basic_shooter/rifle_jump`, `pro_longbow/fall_a_*`, `standing_dive_forward`, y los FBX `dodge_fall/` (`caer_simple`, `caer_y_rodar`, `rodar_esquive`).
+- Granada: `basic_shooter/toss_grenade`.
+- Giro en el lugar: `pro_rifle/turn_90_*`, `crouching_turn_90_*`, `basic_shooter/turn_*`, `pro_longbow/standing_turn_90_*`.
+- Bloqueo: `pro_longbow/standing_block`.
+- Transición de pistola agachado: `pistol/pistol_stand_to_kneel`, `pistol_kneel_to_stand`.
+- Variantes `*_arc` de pistola (movimiento con apuntado en arco).
+- Idles alternos: `loose/idle_1`, `idle_2`, `pro_longbow/standing_idle_02_looking`, `standing_idle_03_examine` (se pueden usar como idle de espera largo).
+- Arco: `pro_longbow/standing_aim_*`, `draw_arrow`, `equip_bow`, `disarm_bow`.
+
+## Faltan (no existen en los packs; hay que conseguirlas en Mixamo u otro origen)
+
+1. **Melee con arma**: tajo horizontal, tajo vertical, estocada y golpe pesado (hacha, bate, machete, cuchillo). Hoy el ataque con arma usa el puñetazo, y por eso no coincide con lo que se ve.
+2. **Melee: caminar/correr agachado y apuntar**: en postura melee/desarmado agachado se usan los clips de rifle.
+3. **Recarga de pistola** (hoy se usa la de rifle).
+4. **Recarga de escopeta** (cartucho a cartucho) y de **francotirador** (cerrojo).
+5. **Ballesta**: apuntar, disparar y recargar. Hoy cae a la postura de rifle.
+6. **Disparo de pistola** (hoy se usa el de rifle) y **correr agachado con pistola**.
+7. **Equipar/guardar arma**: sacar pistola de la funda, colgar el rifle a la espalda, cambiar entre melee y arma de fuego.
+8. **Interacciones**: abrir puerta, recoger objeto del suelo, saquear contenedor, usar botiquín/medicina, construir/reparar en la base.
+9. **Reacciones a golpe direccional** (frente/espalda/costados) y **aturdimiento/derribo** (para golpes de mutados pesados).
+10. **Muerte por melee/explosión** (lanzado hacia atrás) y **muerte agachado** con arma larga (solo hay con headshot).
+11. **Compañeros**: sentarse junto al fuego, hablar/gesticular, dormir, curar a otro, hacer guardia (para la escena de campamento).
+12. **Trepar/saltar obstáculos** (vault) y escalera.
+13. **Mutados**: ataque por tipo (embestida, golpe en área, escupir/lanzar), aturdimiento y muerte por tipo; hoy `creature/mutant_*` y `scary_zombie/*` cubren lo básico.

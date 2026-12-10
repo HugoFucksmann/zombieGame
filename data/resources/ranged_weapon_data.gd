@@ -34,6 +34,7 @@ static func get_category_label(cat: WeaponCategory) -> String:
 
 @export var weapon_id: StringName = &"assault_rifle"
 @export var display_name: String = "Rifle de Asalto"
+@export var model_spec: WeaponModelSpec  ## Modelo 3D; si es null se usa el arma procedural de cajas.
 @export var category: WeaponCategory = WeaponCategory.ASSAULT_RIFLE
 @export var reticle_type: ReticleType = ReticleType.CARBINE_CROSS
 @export var is_silent: bool = false

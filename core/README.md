@@ -41,8 +41,8 @@ Mutados y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esc
 - `ui_horror_menu_button.gd` (`UiHorrorMenuButton`): botón de menú con gradiente lateral y barra de acento.
 - `ui_tab_strip.gd` (`UiTabStrip`): barra horizontal de pestañas con atajos `[Q/E]` y acento carmesí activo.
 - `ui_tactical_slider.gd` (`UiTacticalSlider`): deslizador minimalista con soporte de ratón, rueda y teclado.
-- `weapon_model_registry.gd` (`WeaponModelRegistry`): registro de `.glb` que reemplazan el arma procedural de un `weapon_id` (ruta, largo, punto de agarre, `heavy_forward`, `flip`); lo consulta `HumanoidRigBuilder`.
-- `weapon_model_fit_logic.gd` (`WeaponModelFitLogic`): lógica pura que calcula la transformación para llevar un modelo de orientación/escala arbitrarias a la convención del rig (cañón/hoja hacia -Z, empuñadura en el origen).
+- `weapon_model_registry.gd` (`WeaponModelRegistry`): registro de `.glb` que reemplazan el arma procedural de un `weapon_id` (ruta, largo, punto de agarre, `heavy_forward`, `flip`); lo consulta `HumanoidRigBuilder` a partir del `model_spec` (`WeaponModelSpec`) de cada arma en `data/weapons/`; con `auto_orient` endereza modelos guardados con rotación arbitraria.
+- `weapon_model_fit_logic.gd` (`WeaponModelFitLogic`): lógica pura que calcula la transformación para llevar un modelo de orientación/escala arbitrarias a la convención del rig (cañón/hoja hacia -Z, empuñadura en el origen) y `principal_axes` (PCA) para enderezar modelos rotados.
 - `ui_portrait_ring.gd` (`UiPortraitRing`): marco circular vectorial nativo con aro radial horario de vida opcional.
 - `game_settings.gd` (`GameSettings`): persistencia (`user://settings.cfg`), registro idempotente de buses (`ensure_audio_buses` para `Master`/`SFX`/`Ambient`/`Music`/`UI`) y aplicación en runtime de ajustes de vídeo, audio, sensibilidad, inversión de eje Y, sacudida de cámara y atajos HUD.
 - `dark_theme_factory.gd` (`DarkThemeFactory`): tema visual nativo (`StyleBoxFlat` + fondos oscuros atmosféricos) y carga segura de retratos, íconos, miniaturas y texturas de entorno 3D.

@@ -16,4 +16,4 @@ Estructura ordenada por dominio:
   - Previsualizar: `scenes/dev/anim_preview.tscn` (`-- --lib=pro_rifle --clips=walk_forward --out=DIR`)
 
 Prioridad sugerida por estado: jugador con rifle → `pro_rifle`; pistola → `pistol`; arco/ballesta → `pro_longbow`; fusil sin apuntar/recarga/granada/golpe → `basic_shooter`; zombis comunes → `scary_zombie`; tank/élite → `creature`.
-Faltan (no hay en los packs): melee con arma, agacharse con pistola corriendo, trepar.
+Estado completo de clips integrados, sin integrar y faltantes: `ANIMACIONES_FALTANTES.md` (raíz del proyecto).

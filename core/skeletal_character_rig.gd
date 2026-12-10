@@ -8,6 +8,7 @@ var model: Node3D
 var skeleton: Skeleton3D
 var hand_mount: Node3D
 var back_mount: Node3D
+var hip_mount: Node3D
 var flashlight_mount: Node3D
 var muzzle: Marker3D
 
@@ -45,7 +46,10 @@ static func try_build(parent: Node3D, model_path: String) -> SkeletalCharacterRi
 	rig.hand_mount = rig._add_follower(parent, &"RightHand", Basis(Vector3.RIGHT, deg_to_rad(-84.0)), Vector3(0.0, -0.07, -0.02))
 	# Arma al hombro: cañón hacia arriba, inclinado en diagonal sobre la espalda
 	var sling: Basis = Basis(Vector3.BACK, deg_to_rad(-22.0)) * Basis(Vector3.RIGHT, deg_to_rad(72.0))
-	rig.back_mount = rig._add_follower(parent, &"Chest", sling, Vector3(0.05, -0.16, 0.24))
+	rig.back_mount = rig._add_follower(parent, &"Chest", sling, Vector3(0.04, -0.12, 0.13))
+	# Pistolera en la cadera derecha: culata arriba, cañón hacia abajo y apenas inclinado hacia atrás
+	var holster: Basis = Basis(Vector3.RIGHT, deg_to_rad(-100.0))
+	rig.hip_mount = rig._add_follower(parent, &"Hips", holster, Vector3(0.19, -0.04, 0.02))
 	rig.flashlight_mount = rig._add_follower(parent, &"Chest", Basis.IDENTITY, Vector3(-0.20, 0.20, -0.22))
 	rig.muzzle = Marker3D.new()
 	rig.muzzle.name = "Muzzle"

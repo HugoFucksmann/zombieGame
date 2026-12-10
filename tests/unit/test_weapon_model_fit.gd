@@ -9,6 +9,7 @@ func run() -> void:
 	_test_up_axis_and_scale()
 	_test_degenerate_aabb()
 	_test_registry_without_override()
+	_test_principal_axes_straighten_diagonal_model()
 
 
 func _fit_firearm(centroid_x: float, flip: bool = false) -> Transform3D:
@@ -61,3 +62,21 @@ func _test_registry_without_override() -> void:
 	assert_true(WeaponModelRegistry.build_for(&"pistol") == null, "ruta inexistente no rompe")
 	assert_near(WeaponModelRegistry.get_muzzle_z(&"pistol"), -0.14, 0.001, "muzzle_z derivado del spec")
 	WeaponModelRegistry.clear_all()
+
+
+func _test_principal_axes_straighten_diagonal_model() -> void:
+	# Barra de 1 m tumbada a 45° en el plano XY, 0.1 de alto y 0.02 de espesor en Z
+	var diag: Vector3 = Vector3(1.0, 1.0, 0.0).normalized()
+	var side: Vector3 = Vector3(-1.0, 1.0, 0.0).normalized()
+	var pts := PackedVector3Array()
+	for i: int in 11:
+		for j: int in 3:
+			for k: int in 2:
+				pts.append(diag * (float(i) / 10.0 - 0.5) + side * (float(j) - 1.0) * 0.05 + Vector3(0.0, 0.0, float(k) * 0.02))
+	var basis: Basis = WeaponModelFitLogic.principal_axes(pts)
+	assert_near(absf(basis.x.dot(diag)), 1.0, 0.001, "el eje principal sigue la dirección larga")
+	assert_near(absf(basis.y.dot(side)), 1.0, 0.001, "el segundo eje es el del alto")
+	assert_true(basis.determinant() > 0.0, "la base es diestra (no refleja)")
+	var aligned: Vector3 = basis.transposed() * (diag * 0.5)
+	assert_near(absf(aligned.x), 0.5, 0.001, "tras alinear, el largo queda sobre X")
+	assert_eq(WeaponModelFitLogic.principal_axes(PackedVector3Array()), Basis.IDENTITY, "sin puntos devuelve la identidad")

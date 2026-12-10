@@ -5,6 +5,7 @@ Definiciones basadas en `Resource` personalizados (`.gd`) e instancias editables
 ## Recursos (`resources/`)
 
 - `ranged_weapon_data.gd` (`RangedWeaponData`): 6 familias de armas a distancia, miras y perfil de cámara.
+- `weapon_model_spec.gd` (`WeaponModelSpec`): modelo `.glb` de un arma (ruta, largo, punto de agarre, `flip`, `heavy_forward`, `auto_orient`); lo referencian `RangedWeaponData` y `MeleeWeaponData` vía `model_spec` y, si falta, se usa el arma procedural de cajas.
 - `melee_weapon_data.gd` (`MeleeWeaponData`): armas cuerpo a cuerpo y probabilidades de desmembrar, derribar o muerte instantánea.
 - `skill_node_data.gd` (`SkillNodeData`), `skill_tree_section_data.gd` (`SkillTreeSectionData`), `skill_tree_layout_config.gd` (`SkillTreeLayoutConfig`) y `skill_tree_data.gd` (`SkillTreeData`): nodos, secciones editables y árbol compartido de 318 nodos (Centro → Afuera en 3 anillos).
 - `stat_definition_data.gd` (`StatDefinitionData`): los 7 atributos del personaje (6 base tirados según `ProgressionConfigData` con `2d4+5` + overdrive `7..15` y `damage_reduction` iniciando en `0%`, con `mobility` unificada).

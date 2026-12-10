@@ -5,7 +5,8 @@ extends RefCounted
 ## `HumanoidRigBuilder` lo consulta al construir las armas de mano/espalda.
 ##
 ## Especificación (`Dictionary`): `path` (res://...glb), `length` (m), `grip_t` (0..1, desde atrás),
-## `heavy_forward` (melee: la cabeza pesada apunta adelante) y `flip` (invierte el sentido detectado).
+## `heavy_forward` (melee: la cabeza pesada apunta adelante), `flip` (invierte el sentido detectado)
+## y `auto_orient` (endereza por ejes principales un modelo guardado con rotación arbitraria).
 
 static var _overrides: Dictionary = {}
 static var _scene_cache: Dictionary = {}
@@ -56,6 +57,8 @@ static func build_model(spec: Dictionary) -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "WeaponModel"
 	holder.add_child(inst)  # antes de medir: `measure` usa el padre de `inst` como referencia
+	if bool(spec.get("auto_orient", false)):
+		inst.transform = Transform3D(WeaponModelFitLogic.principal_axes(_collect_points(inst)).transposed(), Vector3.ZERO) * inst.transform
 	var bounds: Dictionary = measure(inst)
 	if not bool(bounds["valid"]):
 		holder.queue_free()
@@ -69,6 +72,22 @@ static func build_model(spec: Dictionary) -> Node3D:
 		bool(spec.get("flip", false))
 	)
 	return holder
+
+
+## Vértices (muestreados) de todas las mallas bajo `root`, en el espacio del padre de `root`.
+static func _collect_points(root: Node3D) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var xf: Transform3D = _relative_transform(root, mi)
+		for s: int in mi.mesh.get_surface_count():
+			var pts := mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX] as PackedVector3Array
+			var stride: int = maxi(1, pts.size() / 1500)
+			for i: int in range(0, pts.size(), stride):
+				out.append(xf * pts[i])
+	return out
 
 
 ## AABB y centroide (media de vértices) de todas las mallas bajo `root`, en el espacio de `root`.

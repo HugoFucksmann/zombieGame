@@ -9,6 +9,8 @@ const ARMOR_SLOT_BODY: int = 1
 const ARMOR_SLOT_LEGS: int = 2
 const ARMOR_SLOT_FEET: int = 3
 
+static var _model_specs: Dictionary = {}  # weapon_id -> WeaponModelSpec (o null si el arma no define modelo)
+
 
 static func build_survivor_rig(parent_root: Node3D, tint_color: Color) -> Dictionary:
 	var shirt_mat := StandardMaterial3D.new()
@@ -100,6 +102,11 @@ static func build_survivor_rig(parent_root: Node3D, tint_color: Color) -> Dictio
 	back_mount.rotation_degrees = Vector3(14.0, 12.0, -36.0)
 	torso_pivot.add_child(back_mount)
 
+	var hip_mount := Node3D.new()
+	hip_mount.position = Vector3(0.21, 0.02, 0.0)
+	hip_mount.rotation_degrees = Vector3(-100.0, 0.0, 0.0)
+	torso_pivot.add_child(hip_mount)
+
 	var muzzle_marker := Marker3D.new()
 	muzzle_marker.position = Vector3(0.0, 0.04, -0.58)
 	hand_mount.add_child(muzzle_marker)
@@ -113,6 +120,7 @@ static func build_survivor_rig(parent_root: Node3D, tint_color: Color) -> Dictio
 		"right_arm": right_arm_pivot,
 		"hand_mount": hand_mount,
 		"back_mount": back_mount,
+		"hip_mount": hip_mount,
 		"muzzle": muzzle_marker,
 		"jacket_mat": shirt_mat,
 		"armor_head_mount": head_armor_mount,
@@ -244,53 +252,87 @@ static func build_ranged_weapon_mesh(weapon_id: StringName, installed_mods: Dict
 	var mag_pos := Vector3(0.0, -0.09, -0.15)
 	var underbarrel_pos := Vector3(0.0, -0.03, -0.36)
 
+	var spec: WeaponModelSpec = _get_model_spec(weapon_id, true)
+	var model: Node3D = WeaponModelRegistry.build_model(spec.to_registry_spec()) if spec != null else null
+	if model != null:
+		root.add_child(model)
+		muzzle_z = -WeaponModelFitLogic.muzzle_distance(spec.length_m, spec.grip_t)
+		optic_pos = Vector3(0.0, 0.095, muzzle_z * 0.25)
+		mag_pos = Vector3(0.0, -0.09, muzzle_z * 0.2)
+		underbarrel_pos = Vector3(0.0, -0.03, muzzle_z * 0.65)
+	else:
+		_add_procedural_ranged_body(root, weapon_id, steel, dark_polymer, wood)
+		match weapon_id:
+			&"shotgun":
+				muzzle_z = -0.76
+				optic_pos = Vector3(0.0, 0.095, -0.08)
+				underbarrel_pos = Vector3(0.0, -0.03, -0.54)
+			&"sniper":
+				muzzle_z = -0.96
+				optic_pos = Vector3(0.0, 0.125, -0.10)
+				mag_pos = Vector3(0.0, -0.07, -0.10)
+				underbarrel_pos = Vector3(0.0, -0.02, -0.66)
+			&"pistol":
+				muzzle_z = -0.24
+				optic_pos = Vector3(0.0, 0.085, -0.06)
+				mag_pos = Vector3(0.0, -0.10, -0.01)
+				underbarrel_pos = Vector3(0.0, -0.005, -0.16)
+			&"crossbow":
+				muzzle_z = -0.54
+				optic_pos = Vector3(0.0, 0.085, -0.12)
+				underbarrel_pos = Vector3(0.0, -0.025, -0.38)
+			&"smg":
+				muzzle_z = -0.50
+				optic_pos = Vector3(0.0, 0.095, -0.12)
+				mag_pos = Vector3(0.0, -0.14, -0.16)
+				underbarrel_pos = Vector3(0.0, -0.025, -0.32)
+			_:
+				muzzle_z = -0.74
+
+	muzzle_z = _add_ranged_mods(root, installed_mods, muzzle_z, optic_pos, mag_pos, underbarrel_pos)
+	return {"root": root, "muzzle_z": muzzle_z}
+
+
+## Caja procedural de reserva para armas sin `WeaponModelSpec` (o con el modelo ausente).
+static func _add_procedural_ranged_body(root: Node3D, weapon_id: StringName, steel: Material, dark_polymer: Material, wood: Material) -> void:
 	match weapon_id:
 		&"shotgun":
 			_add_box(root, Vector3(0.075, 0.11, 0.34), Vector3(0.0, 0.02, -0.06), steel)
 			_add_box(root, Vector3(0.065, 0.10, 0.28), Vector3(0.0, -0.01, 0.22), wood)
 			_add_box(root, Vector3(0.045, 0.045, 0.56), Vector3(0.0, 0.05, -0.46), steel)
 			_add_box(root, Vector3(0.062, 0.058, 0.22), Vector3(0.0, -0.01, -0.40), wood)
-			muzzle_z = -0.76
-			optic_pos = Vector3(0.0, 0.095, -0.08)
-			underbarrel_pos = Vector3(0.0, -0.03, -0.54)
 		&"sniper":
 			_add_box(root, Vector3(0.075, 0.10, 0.44), Vector3(0.0, 0.02, -0.04), dark_polymer)
 			_add_box(root, Vector3(0.065, 0.11, 0.30), Vector3(0.0, -0.01, 0.26), dark_polymer)
 			_add_box(root, Vector3(0.036, 0.036, 0.74), Vector3(0.0, 0.04, -0.58), steel)
 			_add_box(root, Vector3(0.055, 0.055, 0.28), Vector3(0.0, 0.11, -0.10), steel)
-			muzzle_z = -0.96
-			optic_pos = Vector3(0.0, 0.125, -0.10)
-			mag_pos = Vector3(0.0, -0.07, -0.10)
-			underbarrel_pos = Vector3(0.0, -0.02, -0.66)
 		&"pistol":
 			_add_box(root, Vector3(0.048, 0.065, 0.24), Vector3(0.0, 0.04, -0.10), steel)
 			_add_box(root, Vector3(0.044, 0.12, 0.065), Vector3(0.0, -0.04, -0.01), dark_polymer)
-			muzzle_z = -0.24
-			optic_pos = Vector3(0.0, 0.085, -0.06)
-			mag_pos = Vector3(0.0, -0.10, -0.01)
-			underbarrel_pos = Vector3(0.0, -0.005, -0.16)
 		&"crossbow":
 			_add_box(root, Vector3(0.06, 0.07, 0.66), Vector3(0.0, 0.02, -0.18), wood)
 			_add_box(root, Vector3(0.56, 0.035, 0.06), Vector3(0.0, 0.04, -0.48), steel)
 			_add_box(root, Vector3(0.02, 0.02, 0.32), Vector3(0.0, 0.055, -0.32), dark_polymer)
-			muzzle_z = -0.54
-			optic_pos = Vector3(0.0, 0.085, -0.12)
-			underbarrel_pos = Vector3(0.0, -0.025, -0.38)
 		&"smg":
 			_add_box(root, Vector3(0.065, 0.095, 0.34), Vector3(0.0, 0.03, -0.12), dark_polymer)
 			_add_box(root, Vector3(0.040, 0.040, 0.22), Vector3(0.0, 0.04, -0.38), steel)
 			_add_box(root, Vector3(0.042, 0.18, 0.055), Vector3(0.0, -0.09, -0.16), steel)
-			muzzle_z = -0.50
-			optic_pos = Vector3(0.0, 0.095, -0.12)
-			mag_pos = Vector3(0.0, -0.14, -0.16)
-			underbarrel_pos = Vector3(0.0, -0.025, -0.32)
 		_: # assault_rifle y fallback
 			_add_box(root, Vector3(0.070, 0.105, 0.42), Vector3(0.0, 0.02, -0.10), dark_polymer)
 			_add_box(root, Vector3(0.060, 0.10, 0.26), Vector3(0.0, -0.01, 0.22), dark_polymer)
 			_add_box(root, Vector3(0.038, 0.038, 0.46), Vector3(0.0, 0.04, -0.50), steel)
 			_add_box(root, Vector3(0.044, 0.16, 0.075), Vector3(0.0, -0.09, -0.15), steel)
-			muzzle_z = -0.74
 
+
+## Modificadores acoplados visibles sobre el arma. Devuelve la posición Z de la boca resultante (los supresores/compensadores la alargan).
+static func _add_ranged_mods(
+	root: Node3D,
+	installed_mods: Dictionary,
+	muzzle_z: float,
+	optic_pos: Vector3,
+	mag_pos: Vector3,
+	underbarrel_pos: Vector3
+) -> float:
 	# Modificadores acoplados visibles sobre el arma
 	var mod_ids: Array[StringName] = []
 	for mv: Variant in installed_mods.values():
@@ -337,11 +379,16 @@ static func build_ranged_weapon_mesh(weapon_id: StringName, installed_mods: Dict
 		_add_box(root, Vector3(0.040, 0.038, 0.10), underbarrel_pos + Vector3(0.02, -0.01, 0.0), tac_mat)
 		_add_box(root, Vector3(0.018, 0.018, 0.02), underbarrel_pos + Vector3(0.02, -0.01, -0.055), laser_tip)
 
-	return {"root": root, "muzzle_z": muzzle_z}
+	return muzzle_z
 
 
 static func build_melee_weapon_mesh(weapon_id: StringName) -> Node3D:
 	var root := Node3D.new()
+	var spec: WeaponModelSpec = _get_model_spec(weapon_id, false)
+	var model: Node3D = WeaponModelRegistry.build_model(spec.to_registry_spec()) if spec != null else null
+	if model != null:
+		root.add_child(model)
+		return root
 	var steel := StandardMaterial3D.new()
 	steel.albedo_color = Color(0.45, 0.47, 0.50, 1.0)
 	steel.metallic = 0.80
@@ -386,7 +433,8 @@ static func attach_equipped_weapons(
 	melee_id: StringName,
 	previous_meshes: Dictionary = {},
 	installed_mods: Dictionary = {},
-	skeletal: bool = false
+	skeletal: bool = false,
+	hip_mount: Node3D = null
 ) -> Dictionary:
 	if hand_mount == null or back_mount == null:
 		return previous_meshes
@@ -397,8 +445,8 @@ static func attach_equipped_weapons(
 			prev_node.queue_free()
 
 	var melee_hand: Node3D = build_melee_weapon_mesh(melee_id)
-	# En modo esquelético el anclaje de mano ya trae la orientación de reposo (-84° en X)
-	melee_hand.rotation_degrees = Vector3(68.0 if skeletal else -16.0, 0.0, 0.0)
+	# Esquelético: el anclaje de mano ya trae la orientación de reposo; 30° deja la hoja colgando junto al muslo sin atravesarlo
+	melee_hand.rotation_degrees = Vector3(30.0, 0.0, 0.0) if skeletal else Vector3(-16.0, 0.0, 0.0)
 	hand_mount.add_child(melee_hand)
 
 	var ranged_hand: Node3D = null
@@ -416,7 +464,11 @@ static func attach_equipped_weapons(
 
 		var built_back: Dictionary = build_ranged_weapon_mesh(ranged_id, installed_mods)
 		ranged_back = built_back["root"] as Node3D
-		back_mount.add_child(ranged_back)
+		# Las pistolas se enfundan en la cadera; el resto de armas largas van a la espalda
+		if hip_mount != null and _is_pistol(ranged_id):
+			hip_mount.add_child(ranged_back)
+		else:
+			back_mount.add_child(ranged_back)
 
 	return {
 		"melee_hand": melee_hand,
@@ -435,6 +487,24 @@ static func sync_weapon_visibility(meshes: Dictionary, holding_ranged: bool) -> 
 		ranged_back.visible = not holding_ranged
 	if melee_hand != null:
 		melee_hand.visible = not holding_ranged
+
+
+static func _is_pistol(weapon_id: StringName) -> bool:
+	var data := GameDataCatalog.load_ranged_weapon_map().get(weapon_id, null) as RangedWeaponData
+	return data != null and data.category == RangedWeaponData.WeaponCategory.PISTOL
+
+
+## `WeaponModelSpec` del arma (cacheado) o null si el arma no define modelo.
+static func _get_model_spec(weapon_id: StringName, ranged: bool) -> WeaponModelSpec:
+	var key: String = ("r:" if ranged else "m:") + String(weapon_id)
+	if not _model_specs.has(key):
+		var data: Resource = null
+		if ranged:
+			data = GameDataCatalog.load_ranged_weapon_map().get(weapon_id, null) as Resource
+		else:
+			data = GameDataCatalog.load_melee_weapon_map().get(weapon_id, null) as Resource
+		_model_specs[key] = data.get("model_spec") if data != null else null
+	return _model_specs[key] as WeaponModelSpec
 
 
 static func _make_mat(col: Color, roughness: float, metallic: float) -> StandardMaterial3D:

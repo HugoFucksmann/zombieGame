@@ -344,7 +344,8 @@ func rebuild_weapon_meshes(
 	muzzle_marker: Marker3D,
 	show_ranged: bool,
 	force_rebuild: bool = false,
-	skeletal: bool = false
+	skeletal: bool = false,
+	hip_mount: Node3D = null
 ) -> void:
 	var r_id: StringName = ranged_data.weapon_id if ranged_data != null else &""
 	var m_id: StringName = melee_data.weapon_id if melee_data != null else &"combat_knife"
@@ -359,7 +360,8 @@ func rebuild_weapon_meshes(
 			m_id,
 			weapon_meshes,
 			active_mods,
-			skeletal
+			skeletal,
+			hip_mount
 		)
 	sync_weapon_visibility(show_ranged)
 

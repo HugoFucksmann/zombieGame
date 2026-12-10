@@ -22,6 +22,7 @@ var _motion_state: Dictionary = {}
 
 var _hand_mount: Node3D
 var _back_mount: Node3D
+var _hip_mount: Node3D
 var _muzzle_marker: Marker3D
 var _weapon_meshes: Dictionary = {}
 var _rig_children: Array[Node] = []
@@ -65,6 +66,7 @@ func ensure_built() -> void:
 				_track_new_children(before_count)
 				_hand_mount = _skeletal.hand_mount
 				_back_mount = _skeletal.back_mount
+				_hip_mount = _skeletal.hip_mount
 				_muzzle_marker = _skeletal.muzzle
 				_motion_driver.set_base_tint(_base_tint)
 				_on_rig_rebuilt()
@@ -80,6 +82,7 @@ func ensure_built() -> void:
 	_track_new_children(proc_before)
 	_hand_mount = _rig["hand_mount"] as Node3D
 	_back_mount = _rig["back_mount"] as Node3D
+	_hip_mount = _rig["hip_mount"] as Node3D
 	_muzzle_marker = _rig["muzzle"] as Marker3D
 	_motion_driver.set_base_tint(_base_tint)
 	_on_rig_rebuilt()
@@ -107,6 +110,7 @@ func _clear_rig() -> void:
 	_clip_driver = null
 	_hand_mount = null
 	_back_mount = null
+	_hip_mount = null
 	_muzzle_marker = null
 	_built = false
 
@@ -124,6 +128,11 @@ func get_rig_dict() -> Dictionary:
 func get_hand_mount() -> Node3D:
 	ensure_built()
 	return _hand_mount
+
+
+func get_hip_mount() -> Node3D:
+	ensure_built()
+	return _hip_mount
 
 
 func get_back_mount() -> Node3D:
@@ -188,7 +197,8 @@ func rebuild_weapons(
 		melee_id,
 		_weapon_meshes,
 		active_mods,
-		_skeletal != null
+		_skeletal != null,
+		_hip_mount
 	)
 	sync_weapon_visibility(holding_ranged)
 

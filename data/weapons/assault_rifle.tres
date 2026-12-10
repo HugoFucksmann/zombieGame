@@ -1,9 +1,17 @@
-[gd_resource type="Resource" script_class="RangedWeaponData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="RangedWeaponData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://data/resources/ranged_weapon_data.gd" id="1_rw"]
+[ext_resource type="Script" path="res://data/resources/weapon_model_spec.gd" id="9_spec"]
+
+[sub_resource type="Resource" id="spec"]
+script = ExtResource("9_spec")
+model_path = "res://assets/models_v4/arma_fuego/low_poly_colt_m4a1.glb"
+length_m = 0.85
+grip_t = 0.38
 
 [resource]
 script = ExtResource("1_rw")
+model_spec = SubResource("spec")
 weapon_id = &"assault_rifle"
 display_name = "Rifle de Asalto"
 category = 4

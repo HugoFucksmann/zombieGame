@@ -74,3 +74,60 @@ static func _axis_vector(axis: int) -> Vector3:
 		0: return Vector3.RIGHT
 		1: return Vector3.UP
 		_: return Vector3.BACK
+
+
+## Base diestra cuyas columnas son los ejes principales de una nube de puntos (mayor, medio y menor varianza).
+## Sirve para enderezar modelos guardados con una rotación arbitraria: `basis.transposed()` los alinea con X, Y, Z.
+static func principal_axes(points: PackedVector3Array) -> Basis:
+	if points.size() < 4:
+		return Basis.IDENTITY
+	var mean := Vector3.ZERO
+	for q: Vector3 in points:
+		mean += q
+	mean /= float(points.size())
+	var cov: Array = [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]
+	for q: Vector3 in points:
+		var d: Vector3 = q - mean
+		for i: int in 3:
+			for j: int in 3:
+				cov[i][j] = float(cov[i][j]) + d[i] * d[j]
+	return _jacobi_basis(cov)
+
+
+## Autovectores de una matriz simétrica 3x3 (Jacobi), de mayor a menor autovalor.
+static func _jacobi_basis(m: Array) -> Basis:
+	var v: Array = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
+	for _sweep: int in 30:
+		if absf(float(m[0][1])) + absf(float(m[0][2])) + absf(float(m[1][2])) < 1e-12:
+			break
+		for p: int in 2:
+			for q: int in range(p + 1, 3):
+				var apq: float = float(m[p][q])
+				if absf(apq) < 1e-15:
+					continue
+				var theta: float = (float(m[q][q]) - float(m[p][p])) / (2.0 * apq)
+				var t: float = signf(theta) / (absf(theta) + sqrt(theta * theta + 1.0)) if theta != 0.0 else 1.0
+				var c: float = 1.0 / sqrt(t * t + 1.0)
+				var sn: float = t * c
+				for k: int in 3:
+					var akp: float = float(m[k][p])
+					var akq: float = float(m[k][q])
+					m[k][p] = c * akp - sn * akq
+					m[k][q] = sn * akp + c * akq
+				for k: int in 3:
+					var apk: float = float(m[p][k])
+					var aqk: float = float(m[q][k])
+					m[p][k] = c * apk - sn * aqk
+					m[q][k] = sn * apk + c * aqk
+				for k: int in 3:
+					var vkp: float = float(v[k][p])
+					var vkq: float = float(v[k][q])
+					v[k][p] = c * vkp - sn * vkq
+					v[k][q] = sn * vkp + c * vkq
+	var order: Array[int] = [0, 1, 2]
+	order.sort_custom(func(a: int, b: int) -> bool: return float(m[a][a]) > float(m[b][b]))
+	var cols: Array[Vector3] = []
+	for idx: int in order:
+		cols.append(Vector3(float(v[0][idx]), float(v[1][idx]), float(v[2][idx])).normalized())
+	cols[2] = cols[0].cross(cols[1])
+	return Basis(cols[0], cols[1], cols[2])

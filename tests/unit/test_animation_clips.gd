@@ -8,6 +8,7 @@ func run() -> void:
 	_test_direction_sectors()
 	_test_gait_and_idle()
 	_test_dodge_direction()
+	_test_death_clips()
 	_test_mutant_clip_keys()
 	_test_referenced_clips_exist()
 
@@ -34,6 +35,19 @@ func _test_dodge_direction() -> void:
 	assert_eq(ClipSelectionLogic.dodge_clip(0.0, -4.0), &"pro_longbow/standing_dodge_forward", "dodge forward")
 	assert_eq(ClipSelectionLogic.dodge_clip(0.0, 4.0), &"pro_longbow/standing_dodge_backward", "dodge back")
 	assert_eq(ClipSelectionLogic.dodge_clip(4.0, 0.0), &"pro_longbow/standing_dodge_right", "dodge right")
+
+
+func _test_death_clips() -> void:
+	for stance: String in ["rifle", "pistol", "sniper", "melee", "unarmed"]:
+		var clips: Array[StringName] = ClipSelectionLogic.death_clips(stance)
+		assert_true(clips.size() >= 3, "%s tiene varias muertes" % stance)
+		for c: StringName in clips:
+			var parts: PackedStringArray = String(c).split("/")
+			var lib: AnimationLibrary = ClipMotionDriver.load_library(parts[0])
+			assert_true(lib != null and lib.has_animation(StringName(parts[1])), "existe el clip de muerte %s" % c)
+	assert_eq(ClipSelectionLogic.pick_death_clip("rifle", 0), &"pro_rifle/death_from_the_front", "primer clip")
+	assert_eq(ClipSelectionLogic.pick_death_clip("rifle", 5), ClipSelectionLogic.pick_death_clip("rifle", 0), "el índice da la vuelta")
+	assert_eq(ClipSelectionLogic.pick_death_clip("rifle", -1), ClipSelectionLogic.pick_death_clip("rifle", 4), "índice negativo válido")
 
 
 func _test_mutant_clip_keys() -> void:

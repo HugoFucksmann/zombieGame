@@ -52,6 +52,21 @@ static func idle_clip(crouching: bool, aiming: bool, stance: String = "rifle") -
 			return StringName("%s/idle_aiming" % PACK) if aiming else StringName("%s/idle" % PACK)
 
 
+## Clips de muerte posibles según la postura de arma (se elige uno por muerte; el índice se reduce con módulo).
+static func death_clips(stance: String) -> Array[StringName]:
+	if stance == "melee" or stance == "unarmed":
+		return [&"pro_longbow/standing_death_forward_01", &"pro_longbow/standing_death_backward_01", &"pro_rifle/death_from_right"]
+	return [
+		&"pro_rifle/death_from_the_front", &"pro_rifle/death_from_the_back", &"pro_rifle/death_from_right",
+		&"pro_rifle/death_from_front_headshot", &"pro_rifle/death_from_back_headshot",
+	]
+
+
+static func pick_death_clip(stance: String, pick: int) -> StringName:
+	var clips: Array[StringName] = death_clips(stance)
+	return clips[posmod(pick, clips.size())]
+
+
 ## Clip de locomoción según postura de arma y dirección; cae a `pro_rifle` si no hay equivalente.
 static func locomotion_clip(
 	speed: float,

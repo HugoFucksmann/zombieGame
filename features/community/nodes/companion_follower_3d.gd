@@ -191,7 +191,8 @@ func configure(
 		_visual_rig.get_muzzle_marker(),
 		_show_ranged,
 		need_rebuild,
-		_visual_rig.is_skeletal()
+		_visual_rig.is_skeletal(),
+		_visual_rig.get_hip_mount()
 	)
 	if char_id != &"":
 		EventBus.companion_order_changed.emit(char_id, current_order)
@@ -622,7 +623,8 @@ func _on_loadout_updated(p_char_id: StringName, loadout: Dictionary) -> void:
 				_visual_rig.get_muzzle_marker(),
 				_show_ranged,
 				true,
-				_visual_rig.is_skeletal()
+				_visual_rig.is_skeletal(),
+				_visual_rig.get_hip_mount()
 			)
 
 

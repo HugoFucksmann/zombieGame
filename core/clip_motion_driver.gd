@@ -41,6 +41,7 @@ var _prev_cycle: float = 0.0
 var _melee_active: bool = false
 var _was_dodging: bool = false
 var _fire_pulse_until: float = 0.0
+var _death_clip: StringName = &""
 
 
 static var _lib_cache: Dictionary = {} # lib_name -> AnimationLibrary
@@ -181,9 +182,14 @@ func step(delta: float, state: Dictionary) -> void:
 	if bool(state.get("is_dead", false)):
 		_upper_blend_val = 0.0
 		tree.set(&"parameters/upper_blend/blend_amount", 0.0)
-		_set_clip(&"pro_rifle/death_from_right", 1.8)
+		if _death_clip == &"":
+			_death_clip = ClipSelectionLogic.pick_death_clip(stance, randi())
+			if not player.has_animation(_death_clip):
+				_death_clip = &"pro_rifle/death_from_right"
+		_set_clip(_death_clip, 1.8)
 		_advance(delta)
 		return
+	_death_clip = &""
 
 	if dodging:
 		if not _was_dodging:
