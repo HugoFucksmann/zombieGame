@@ -55,3 +55,7 @@ Simulación de mutados y hordas en 3 niveles (`SimLod.Tier`) para 200+ entidades
 - La IA sigue siendo plana: no hay navegación vertical, solo estos waypoints.
 - **Cruces por enlace (vault / izado):** en persecución, `TraversalPlanner.plan` puede ordenar iniciar un cruce (`MutantVaultLogic.start_link_traversal`, estado `VAULTING` con `TraversalState`) si el objetivo queda del otro lado y el borde no supera `MutantArchetypeData.link_max_edge_height_m` (0 = no los usa: tanque; reptador 0,9; común 2,2; largo 2,6). La animación fina (clips de izado) está pendiente: hoy reutiliza la pose de paso y la curva cinemática.
 - **Escaleras verticales y caídas:** `MutantArchetypeData.can_use_ladders` y `max_drop_height_m` (común: escalera y 3 m; largo: escalera y 4 m; reptador: 1,5 m; tanque: solo caída de 3 m). La escalera se monta pegado a su pie (`TraversalPlanner.LADDER_START_DIST_M`) y dura ~0,9 s + altura/1,4 m/s. Una caída por encima de `hard_fall_height` hace daño y derriba. Pose de trepa en `MutantActor3D` (provisional; sin clips).
+
+## Altura en MID/FAR (posados)
+
+Los registros sin cuerpo físico caminan en plano. Al pasar de NEAR a MID/FAR, un mutado elevado (`position.y > MutantAiLogic.PERCH_MIN_Y`, p. ej. en un andamio o azotea) **conserva su altura** y queda "posado" (`MutantAiLogic.is_perched`): no camina en el aire, pero sí puede iniciar un enlace de traversal (bajar por la escalera). Al volver a NEAR la física lo resuelve. Un registro a ras de suelo se asienta en `SIM_GROUND_Y` como antes.

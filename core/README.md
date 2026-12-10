@@ -63,6 +63,8 @@ Mutados y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esc
 ## `traversal/` — cruces cinemáticos compartidos
 - `TraversalMotion`: curvas puras (arco, paso erguido, vuelco) `(inicio, fin, altura, progreso) -> posición`.
 - `TraversalState`: estado de un cruce en curso (inicio/fin/progreso/duración/estilo) con guardado; lo llevan mutados (`MutantRecord.traversal`) y acompañantes. Base para trepa, escaleras verticales y enlaces de traversal.
+- `TraversalLinkFeed`: mantiene un `TraversalRegistry` al día escuchando `EventBus` (mutados y jugador usan uno cada uno).
+- `TraversalInteractionLogic`: qué enlace tiene al alcance un actor controlado a mano y qué `[E]` mostrar. El jugador lo usa en `PlayerCombatController` (`interact_pressed` en `PlayerInputFrame`, aviso por `EventBus.interact_prompt_changed`); el cruce va animado (`ClipSelectionLogic.traversal_clip`) y sin física.
 - `TraversalLink` (rampa, vault, izado, escalera, caída), `TraversalRegistry` (enlaces por chunk) y `TraversalPlanner` (`waypoint` para rampas; `plan` para cruces vault/izado según la capacidad del actor).
 - `TraversalMotion.mantle`: izado (agarre, subida pegada al borde, avance encima). Un cruce por enlace es siempre "controlado" (sin vuelco ni derribo).
 - `TraversalAbility`: lo que un actor sabe usar (borde máximo de vault/izado, escaleras, caída máxima); `TraversalPlanner.plan` lo recibe. Curvas nuevas: `ladder` (sube en vertical con vaivén por peldaño) y `drop` (salto hacia fuera y caída libre).

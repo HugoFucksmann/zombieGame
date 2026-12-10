@@ -114,3 +114,15 @@ static func dodge_clip(vx: float, vz: float) -> StringName:
 	if absf(vx) > absf(forward):
 		return &"pro_longbow/standing_dodge_right" if vx > 0.0 else &"pro_longbow/standing_dodge_left"
 	return &"pro_longbow/standing_dodge_forward" if forward >= 0.0 else &"pro_longbow/standing_dodge_backward"
+
+
+## Clip del jugador durante un cruce por enlace de traversal. `drop_height`: desnivel de una caída.
+static func traversal_clip(style: TraversalMotion.Style, drop_height: float) -> StringName:
+	match style:
+		TraversalMotion.Style.LADDER:
+			return &"loose/climbing_ladder"
+		TraversalMotion.Style.MANTLE:
+			return &"loose/hanging_idle"
+		TraversalMotion.Style.DROP:
+			return &"loose/fall_high_pj" if drop_height > 1.3 else &"loose/jump_over_pj"
+	return &"loose/jump_over_pj"

@@ -18,6 +18,7 @@ var melee_cycle_pressed: bool = false
 var use_medkit_pressed: bool = false
 var dodge_pressed: bool = false
 var crouch_pressed: bool = false
+var interact_pressed: bool = false
 var flashlight_pressed: bool = false
 
 
@@ -52,6 +53,7 @@ func to_dict() -> Dictionary:
 		"medkit": use_medkit_pressed,
 		"dodge": dodge_pressed,
 		"crouch": crouch_pressed,
+		"interact": interact_pressed,
 		"light": flashlight_pressed,
 	}
 
@@ -72,5 +74,6 @@ static func from_dict(data: Dictionary) -> PlayerInputFrame:
 	frame.use_medkit_pressed = bool(data.get("medkit", false))
 	frame.dodge_pressed = bool(data.get("dodge", false))
 	frame.crouch_pressed = bool(data.get("crouch", false))
+	frame.interact_pressed = bool(data.get("interact", false))
 	frame.flashlight_pressed = bool(data.get("light", false))
 	return frame.sanitize()

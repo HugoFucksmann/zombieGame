@@ -528,6 +528,10 @@ func _update_interaction() -> void:
 	var target: Dictionary = resolve_interact_target(player_pos, look_origin, look_dir, aim_collider)
 	var target_id: StringName = target.get("id", &"") as StringName
 	var target_kind: StringName = target.get("kind", &"") as StringName
+	# Subir/bajar el andamio lo gestiona ahora el sistema de traversal (escalera animada); aquí solo quedan las puertas.
+	if target_kind == &"scaffold_up" or target_kind == &"scaffold_down":
+		target_id = &""
+		target_kind = &""
 	_set_highlighted_interact(target_id, target_kind)
 
 	if target_id != &"" and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_action_just_pressed(InputActions.INTERACT):
@@ -671,6 +675,7 @@ func _spawn_structure_node(rec: Dictionary) -> void:
 		_door_ids[sid] = true
 	if piece.scaffold_enabled:
 		_scaffold_ids[sid] = true
+		_publish_traversal_links()
 
 
 func _despawn_structure_node(structure_id: StringName) -> void:
@@ -680,13 +685,21 @@ func _despawn_structure_node(structure_id: StringName) -> void:
 	_trap_ids.erase(structure_id)
 	_pit_ids.erase(structure_id)
 	_door_ids.erase(structure_id)
-	_scaffold_ids.erase(structure_id)
+	var had_scaffold: bool = _scaffold_ids.erase(structure_id)
 	var node3d: BaseStructure3D = structures_3d.get(structure_id, null) as BaseStructure3D
 	structures_3d.erase(structure_id)
 	if node3d != null and is_instance_valid(node3d):
 		if node3d.get_parent() != null:
 			node3d.get_parent().remove_child(node3d)
 		node3d.queue_free()
+	if had_scaffold:
+		_publish_traversal_links()
+
+
+## Publica las escaleras de andamio como enlaces de traversal (mutados y jugador los cruzan animados).
+func _publish_traversal_links() -> void:
+	var links: Array[TraversalLink] = BaseScaffoldCoordinator.build_links(_scaffold_ids, structures_3d)
+	EventBus.traversal_links_changed.emit(TraversalRegistry.BASE_KEY, links)
 
 
 func _clear_all_nodes() -> void:

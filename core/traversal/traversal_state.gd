@@ -12,6 +12,12 @@ var peak_y: float = 0.0
 var progress: float = 0.0
 var duration: float = 0.0
 
+## Escaleras verticales: segundos de montaje/desmontaje y velocidad de trepa (m/s).
+const LADDER_MOUNT_SEC: float = 0.9
+const LADDER_SPEED_MPS: float = 1.4
+## Caída controlada: tiempo base del salto hacia fuera.
+const DROP_BASE_SEC: float = 0.35
+
 
 func begin(new_style: TraversalMotion.Style, from_pos: Vector3, to_pos: Vector3, new_peak_y: float, new_duration: float) -> void:
 	style = new_style
@@ -20,6 +26,38 @@ func begin(new_style: TraversalMotion.Style, from_pos: Vector3, to_pos: Vector3,
 	peak_y = new_peak_y
 	progress = 0.0
 	duration = new_duration
+
+
+## Inicia el cruce de un enlace desde `actor_pos`. `vault_base_sec`: duración base de un vault del actor.
+func begin_link(link: TraversalLink, reverse: bool, actor_pos: Vector3, vault_base_sec: float) -> void:
+	var entry: Vector3 = link.to_pos if reverse else link.from_pos
+	var exit_pos: Vector3 = link.from_pos if reverse else link.to_pos
+	var edge_h: float = maxf(0.0, link.edge_height(reverse))
+	var start_pos: Vector3 = actor_pos
+	var new_style: TraversalMotion.Style = TraversalMotion.Style.ARC
+	var new_peak: float = link.edge_y + 0.25
+	var secs: float = vault_base_sec * (0.55 + 0.30 * edge_h)
+	match link.kind:
+		TraversalLink.Kind.MANTLE:
+			new_style = TraversalMotion.Style.MANTLE
+			new_peak = link.edge_y
+		TraversalLink.Kind.LADDER:
+			# Se monta desde el pie (o la cima) exacto de la escalera y la recorre a ritmo constante.
+			new_style = TraversalMotion.Style.LADDER
+			start_pos = entry
+			new_peak = maxf(entry.y, exit_pos.y)
+			secs = LADDER_MOUNT_SEC + link.height() / LADDER_SPEED_MPS
+		TraversalLink.Kind.DROP:
+			new_style = TraversalMotion.Style.DROP
+			new_peak = actor_pos.y
+			secs = DROP_BASE_SEC + sqrt(2.0 * link.height() / 9.8)
+	begin(new_style, start_pos, exit_pos, new_peak, maxf(0.35, secs))
+
+
+## Yaw (rad, convención del proyecto: frente = -Z) con que se mira al cruzar de `entry` a `exit_pos`.
+static func yaw_for(entry: Vector3, exit_pos: Vector3, fallback: float) -> float:
+	var dir := Vector3(exit_pos.x - entry.x, 0.0, exit_pos.z - entry.z)
+	return atan2(-dir.x, -dir.z) if dir.length_squared() > 0.001 else fallback
 
 
 func clear() -> void:

@@ -35,6 +35,7 @@ var _env_phase_id: StringName = &"day"
 var _env_weather_id: StringName = &"clear_haze"
 var _env_visibility_factor: float = 1.0
 var _bound_events: Array[Array] = []
+var _traversal_feed: TraversalLinkFeed = TraversalLinkFeed.new()
 var _last_horde_intensity: float = -1.0
 var _multimesh_accum: float = 0.0
 var _multimesh_dirty: bool = false
@@ -65,6 +66,7 @@ func _ready() -> void:
 
 	_near_pool.prewarm(MAX_POOL_SIZE + CORPSE_POOL_BUFFER, _build_prewarm_variant_specs())
 
+	_traversal_feed.bind(sim.traversal)
 	_bound_events = SignalBinder.bind([
 		[EventBus.noise_emitted, _on_noise_emitted],
 		[EventBus.melee_attack_performed, combat.on_melee_attack_performed],
@@ -85,7 +87,6 @@ func _ready() -> void:
 		[EventBus.world_chunk_loaded, _on_world_chunk_loaded],
 		[EventBus.world_chunk_lod_changed, _on_world_chunk_lod_changed],
 		[EventBus.world_chunk_unloaded, _on_world_chunk_unloaded],
-		[EventBus.traversal_links_changed, _on_traversal_links_changed],
 		[EventBus.world_state_reset, _on_world_state_reset],
 		[EventBus.base_nav_edges_synced, _on_base_nav_edges_synced],
 		[EventBus.base_nav_cells_synced, _on_base_nav_cells_synced],
@@ -97,6 +98,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	SignalBinder.unbind(_bound_events)
 	_bound_events.clear()
+	_traversal_feed.unbind()
 
 
 func _load_defaults() -> void:
@@ -415,12 +417,7 @@ func _on_world_chunk_lod_changed(chunk_coord: Vector2i, lod_tier: int) -> void:
 	chunk_director.on_chunk_lod_changed(chunk_coord, lod_tier)
 
 
-func _on_traversal_links_changed(chunk_coord: Vector2i, links: Array) -> void:
-	sim.traversal.set_chunk_links(chunk_coord, links)
-
-
 func _on_world_chunk_unloaded(chunk_coord: Vector2i) -> void:
-	sim.traversal.clear_chunk(chunk_coord)
 	var near_active: Dictionary = _near_pool.active_actors if _near_pool != null else {}
 	var recycled_ids: Array[StringName] = chunk_director.on_chunk_unloaded(chunk_coord, sim, near_active)
 	for z_id: StringName in recycled_ids:

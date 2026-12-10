@@ -17,6 +17,7 @@ var _points_label: Label
 var _points_key_badge: Control
 var _hud_hints_row: HBoxContainer
 var _interact_prompt: PanelContainer
+var _context_prompt: Label
 const ALERT_FADE_IN_SEC: float = 0.14
 const ALERT_TOTAL_SEC: float = 3.0
 
@@ -34,7 +35,10 @@ func setup(p_reticle_hud: WeaponReticleHud) -> void:
 	_reticle_hud = p_reticle_hud
 	_build_status_bar()
 	_build_interact_prompt()
+	_build_context_prompt()
 	_build_alert_banner()
+	if not EventBus.interact_prompt_changed.is_connected(_on_interact_prompt_changed):
+		EventBus.interact_prompt_changed.connect(_on_interact_prompt_changed)
 	sync_settings()
 
 
@@ -293,6 +297,31 @@ func _build_interact_prompt() -> void:
 	prompt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(prompt_lbl)
 	_interact_prompt.add_child(row)
+
+
+## Aviso contextual `[E] ...` de otros sistemas (traversal: escalera, trepar, saltar), publicado por `EventBus`.
+func _build_context_prompt() -> void:
+	_context_prompt = Label.new()
+	_context_prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_context_prompt.offset_left = -200.0
+	_context_prompt.offset_right = 200.0
+	_context_prompt.offset_top = -164.0
+	_context_prompt.offset_bottom = -134.0
+	_context_prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_context_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_context_prompt.add_theme_font_size_override("font_size", 14)
+	_context_prompt.add_theme_color_override("font_color", UiPalette.TEXT_TITLE)
+	DarkThemeFactory.apply_text_outline(_context_prompt, 3)
+	_context_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_context_prompt.visible = false
+	add_child(_context_prompt)
+
+
+func _on_interact_prompt_changed(_source: StringName, text: String) -> void:
+	if _context_prompt == null:
+		return
+	_context_prompt.text = text
+	_context_prompt.visible = text != ""
 
 
 func _build_alert_banner() -> void:

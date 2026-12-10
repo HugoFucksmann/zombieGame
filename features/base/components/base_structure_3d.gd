@@ -128,6 +128,12 @@ func get_scaffold_deck_world_pos() -> Vector3:
 	return base_pos + local_pt.rotated(Vector3.UP, rotation.y)
 
 
+## Pie de la escalera trasera del andamio (donde se empieza a trepar).
+func get_scaffold_ladder_foot_world_pos() -> Vector3:
+	var base_pos: Vector3 = global_position if is_inside_tree() else position
+	return base_pos + Vector3(0.0, 0.05, 1.55).rotated(Vector3.UP, rotation.y)
+
+
 func get_scaffold_ground_exit_world_pos() -> Vector3:
 	var local_pt := Vector3(0.0, 0.05, 1.85)
 	var base_pos: Vector3 = global_position if is_inside_tree() else position

@@ -16,6 +16,15 @@ const EVENT_FALL_DEATH: StringName = &"fall_death"
 const EVENT_BARRIER_IMPACT: StringName = &"barrier_impact"
 
 
+## Altura mínima sobre el suelo desde la que un registro sin física (MID/FAR) se considera "posado" y no camina.
+const PERCH_MIN_Y: float = 0.6
+
+
+## true si el registro está elevado (sobre una estructura) y no se está moviendo por un cruce.
+static func is_perched(rec: MutantRecord) -> bool:
+	return rec.position.y > PERCH_MIN_Y and not MutantStateMachine.is_in_air_crossing(rec.ai_state)
+
+
 static func step_mutant(
 	rec: MutantRecord,
 	arch: MutantArchetypeData,
@@ -174,7 +183,12 @@ static func step_mutant(
 			rec.desired_velocity = Vector3.ZERO
 
 	if integrate_position:
-		if MutantStateMachine.can_move(rec.ai_state):
+		if is_perched(rec):
+			# Sin cuerpo físico no hay suelo bajo un registro elevado (azotea, andamio, pasarela): se queda quieto
+			# hasta que un enlace de traversal lo baje o pase a NEAR y la física lo resuelva.
+			rec.desired_velocity = Vector3.ZERO
+			rec.knockback_velocity = Vector3.ZERO
+		elif MutantStateMachine.can_move(rec.ai_state):
 			rec.position = resolve_light_move(rec, rec.position + rec.desired_velocity * dt, move_blocker)
 		if rec.knockback_velocity.length_squared() > 0.001:
 			rec.position = resolve_light_move(rec, rec.position + rec.knockback_velocity * dt, move_blocker, false)

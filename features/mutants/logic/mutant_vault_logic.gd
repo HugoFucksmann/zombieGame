@@ -3,11 +3,7 @@ extends RefCounted
 
 ## Solo se inicia el cruce con el obstáculo a esta distancia (m) o menos: los mutados con sonda larga ya lo ven antes.
 const VAULT_TRIGGER_DISTANCE: float = 1.7
-## Escaleras verticales: segundos de montaje/desmontaje y velocidad de trepa (m/s).
-const LADDER_MOUNT_SEC: float = 0.9
-const LADDER_SPEED_MPS: float = 1.4
-## Caída controlada: tiempo base del salto hacia fuera.
-const DROP_BASE_SEC: float = 0.35
+const LADDER_SPEED_MPS: float = TraversalState.LADDER_SPEED_MPS
 
 ## Ciclo cinemático puro de desborde y salto sobre rejas/barricadas bajas (VAULTING),
 ## activado por presión de masa y con manejo explícito de casos límite.
@@ -160,33 +156,12 @@ static func start_vault(
 static func start_link_traversal(rec: MutantRecord, link: TraversalLink, reverse: bool, config: MutantHordeConfigData) -> void:
 	var entry: Vector3 = link.to_pos if reverse else link.from_pos
 	var exit_pos: Vector3 = link.from_pos if reverse else link.to_pos
-	var edge_h: float = maxf(0.0, link.edge_height(reverse))
-	var start_pos: Vector3 = rec.position
-	var style: TraversalMotion.Style = TraversalMotion.Style.ARC
-	var peak_y: float = link.edge_y + 0.25
-	var duration: float = config.vault_duration * (0.55 + 0.30 * edge_h)
-	match link.kind:
-		TraversalLink.Kind.MANTLE:
-			style = TraversalMotion.Style.MANTLE
-			peak_y = link.edge_y
-		TraversalLink.Kind.LADDER:
-			# Se monta desde el pie (o la cima) exacto de la escalera y la recorre a ritmo constante.
-			style = TraversalMotion.Style.LADDER
-			start_pos = Vector3(entry.x, entry.y, entry.z)
-			peak_y = maxf(entry.y, exit_pos.y)
-			duration = LADDER_MOUNT_SEC + link.height() / LADDER_SPEED_MPS
-		TraversalLink.Kind.DROP:
-			style = TraversalMotion.Style.DROP
-			peak_y = rec.position.y
-			duration = DROP_BASE_SEC + sqrt(2.0 * link.height() / 9.8)
 	rec.ai_state = MutantStateMachine.AiState.VAULTING
-	rec.traversal.begin(style, start_pos, exit_pos, peak_y, maxf(0.35, duration))
+	rec.traversal.begin_link(link, reverse, rec.position, config.vault_duration)
 	rec.barrier_pressure_timer = 0.0
 	rec.desired_velocity = Vector3.ZERO
 	rec.attack_pending = false
-	var dir: Vector3 = MathUtils.flat_direction(exit_pos - entry)
-	if dir.length_squared() > 0.001:
-		rec.yaw = atan2(-dir.x, -dir.z)
+	rec.yaw = TraversalState.yaw_for(entry, exit_pos, rec.yaw)
 
 
 static func step_vault(

@@ -195,6 +195,19 @@ func step(delta: float, state: Dictionary) -> void:
 		return
 	_death_clip = &""
 
+	# Cruce por enlace de traversal (escalera, izado, salto): un clip que dura lo que el cruce y gobierna todo el cuerpo
+	var trav_clip: StringName = state.get("traversal_clip", &"") as StringName
+	if trav_clip != &"" and player.has_animation(trav_clip):
+		_upper_blend_val = 0.0
+		tree.set(&"parameters/upper_blend/blend_amount", 0.0)
+		lean_correction_active = false
+		var anim: Animation = player.get_animation(trav_clip)
+		var climb: float = float(anim.get_meta("climb_speed", 0.0))
+		var t_scale: float = TraversalState.LADDER_SPEED_MPS / climb if climb > 0.05 else anim.length / maxf(0.2, float(state.get("traversal_duration", anim.length)))
+		_set_clip(trav_clip, clampf(t_scale, 0.5, 3.0))
+		_advance(delta)
+		return
+
 	if dodging:
 		if not _was_dodging:
 			var d_clip: StringName = ClipSelectionLogic.dodge_clip(vx, vz)

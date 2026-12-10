@@ -226,6 +226,12 @@ func set_aim_pitch(pitch_rad: float) -> void:
 	_aim_pitch_target = clampf(pitch_rad, deg_to_rad(-50.0), deg_to_rad(50.0))
 
 
+## Reproduce `clip` (estirado a `duration` s) en todo el cuerpo mientras dure un cruce; `&""` vuelve a la locomoción.
+func set_traversal_clip(clip: StringName, duration: float = 1.0) -> void:
+	_motion_state["traversal_clip"] = clip
+	_motion_state["traversal_duration"] = duration
+
+
 func step_motion(
 	delta: float,
 	flat_velocity: Vector3,

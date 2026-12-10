@@ -70,6 +70,12 @@ var build_mode_active: bool = false
 var _slow_factor: float = 1.0
 var _slow_timer: float = 0.0
 var _bound_events: Array[Array] = []
+## Traversal: enlaces del mundo al alcance (escalera, izado, vault, caída) y cruce en curso (animado, sin física).
+var _traversal: TraversalState = TraversalState.new()
+var _traversal_registry: TraversalRegistry = TraversalRegistry.new()
+var _traversal_feed: TraversalLinkFeed = TraversalLinkFeed.new()
+var _traversal_ability: TraversalAbility = TraversalAbility.make(2.2, true, 4.0)
+var _traversal_prompt: String = ""
 
 
 func _ready() -> void:
@@ -102,6 +108,7 @@ func _ready() -> void:
 	_weapons.setup(self, _arsenal, _mods, stamina, health_component, _camera_rig, _visual_rig, _locomotion)
 
 	_bound_events = SignalBinder.bind(_get_event_bindings())
+	_traversal_feed.bind(_traversal_registry)
 
 	_weapons.sync_equipped_visuals()
 	_emit_hud_snapshot()
@@ -110,6 +117,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	SignalBinder.unbind(_bound_events)
 	_bound_events.clear()
+	_traversal_feed.unbind()
 
 
 func _get_event_bindings() -> Array[Array]:
@@ -244,8 +252,15 @@ func get_radial_arsenal_snapshot() -> Dictionary:
 func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 	if health_component != null and health_component.logic.is_dead:
 		return
+	if _traversal.is_active():
+		_step_traversal(delta)
+		_emit_hud_snapshot(delta)
+		return
 	dodge.step(delta)
 	health_component.logic.invulnerable = dodge.is_evading_damage()
+	_update_traversal_interaction(frame)
+	if _traversal.is_active():
+		return
 
 	if frame.crouch_pressed:
 		is_crouching = not is_crouching
@@ -268,6 +283,50 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 		_weapons.is_reloading()
 	)
 	_emit_hud_snapshot(delta)
+
+
+## Busca un enlace de traversal al alcance, avisa del `[E]` y, si se pulsa, inicia el cruce animado.
+func _update_traversal_interaction(frame: PlayerInputFrame) -> void:
+	var hit: Dictionary = {}
+	if not dodge.is_dodging() and not build_mode_active:
+		hit = TraversalInteractionLogic.find(
+			_traversal_registry, global_position, _visual_rig.get_forward_dir(), _traversal_ability
+		)
+	var text: String = ""
+	if not hit.is_empty():
+		text = TraversalInteractionLogic.prompt_text(hit["link"] as TraversalLink, bool(hit["reverse"]))
+	if text != _traversal_prompt:
+		_traversal_prompt = text
+		EventBus.interact_prompt_changed.emit(&"traversal", text)
+	if hit.is_empty() or not frame.interact_pressed:
+		return
+	var link: TraversalLink = hit["link"] as TraversalLink
+	var reverse: bool = bool(hit["reverse"])
+	var entry: Vector3 = link.to_pos if reverse else link.from_pos
+	var exit_pos: Vector3 = link.from_pos if reverse else link.to_pos
+	_traversal.begin_link(link, reverse, global_position, 0.75)
+	_visual_rig.set_yaw(TraversalState.yaw_for(entry, exit_pos, _visual_rig.get_yaw()))
+	var clip: StringName = ClipSelectionLogic.traversal_clip(_traversal.style, link.height())
+	_visual_rig.set_traversal_clip(clip, _traversal.duration)
+	velocity = Vector3.ZERO
+	is_crouching = false
+	if _traversal_prompt != "":
+		_traversal_prompt = ""
+		EventBus.interact_prompt_changed.emit(&"traversal", "")
+
+
+func _step_traversal(delta: float) -> void:
+	var done: bool = _traversal.step(delta)
+	global_position = _traversal.position()
+	velocity = Vector3.ZERO
+	_last_flat_speed = 0.0
+	_last_sprinting = false
+	_camera_rig.update_rig(delta, false, 0.0, false)
+	_visual_rig.step_motion(delta, Vector3.ZERO, false, false, false, false, false, 0.0, _weapons.current_weapon_stance())
+	if done:
+		global_position = _traversal.end
+		_traversal.clear()
+		_visual_rig.set_traversal_clip(&"", 0.0)
 
 
 func _step_movement_and_noise(frame: PlayerInputFrame, delta: float) -> Dictionary:

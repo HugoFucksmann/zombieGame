@@ -46,6 +46,8 @@ signal character_vitals_updated(char_id: StringName, current_hp: float, max_hp: 
 signal loot_pickup_requested(pickup_id: StringName, char_id: StringName, pickup_type: StringName, amount: int)
 signal loot_pickup_resolved(pickup_id: StringName, remaining_amount: int)
 signal system_notification(message: String)
+## Aviso de interacción contextual (`[E] ...`) de una fuente; texto vacío = ocultar.
+signal interact_prompt_changed(source: StringName, text: String)
 
 # --- Guardado y estado global ---
 signal save_game_completed(slot_name: String, success: bool, message: String)

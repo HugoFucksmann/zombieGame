@@ -3,6 +3,9 @@ extends RefCounted
 
 ## Enlaces de traversal cargados, agrupados por chunk (se añaden y quitan con el streaming del mundo).
 
+## Clave de "chunk" para enlaces que no pertenecen a un chunk del mundo (la base portátil). Nunca se descarga.
+const BASE_KEY: Vector2i = Vector2i(1073741823, 1073741823)
+
 var _by_chunk: Dictionary = {} # Vector2i -> Array[TraversalLink]
 
 

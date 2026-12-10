@@ -21,6 +21,8 @@ func _run_all() -> void:
 		"res://tests/unit/test_mutants.gd",
 		"res://tests/unit/test_traversal_planner.gd",
 		"res://tests/unit/test_traversal_crossings.gd",
+		"res://tests/unit/test_traversal_player.gd",
+		"res://tests/unit/test_traversal_base.gd",
 		"res://tests/unit/test_traversal.gd",
 		"res://tests/unit/test_animation_clips.gd",
 		"res://tests/unit/test_save_and_serialization.gd",

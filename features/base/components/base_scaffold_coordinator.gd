@@ -6,6 +6,19 @@ extends RefCounted
 ## eyección segura al demoler y daño por derrumbe (50% de HP actual sin mitigar).
 
 
+## Enlaces de traversal (escalera vertical de doble sentido: pie → cubierta) de los andamios construidos.
+static func build_links(scaffold_ids: Dictionary, structures_3d: Dictionary) -> Array[TraversalLink]:
+	var links: Array[TraversalLink] = []
+	for sid_var: Variant in scaffold_ids.keys():
+		var node3d: BaseStructure3D = structures_3d.get(sid_var, null) as BaseStructure3D
+		if node3d == null or node3d.piece_data == null or not node3d.piece_data.scaffold_enabled:
+			continue
+		var foot: Vector3 = node3d.get_scaffold_ladder_foot_world_pos()
+		var deck: Vector3 = node3d.get_scaffold_deck_world_pos()
+		links.append(TraversalLink.crossing(TraversalLink.Kind.LADDER, foot, deck, deck.y, true))
+	return links
+
+
 func find_nearest_scaffold_id(
 	world_pos: Vector3,
 	scaffold_ids: Dictionary,

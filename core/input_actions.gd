@@ -94,6 +94,7 @@ static func read_local_frame(look_yaw: float, look_pitch: float, allow_combat_in
 		frame.use_medkit_pressed = Input.is_action_just_pressed(USE_MEDKIT)
 		frame.dodge_pressed = Input.is_action_just_pressed(DODGE)
 		frame.crouch_pressed = Input.is_action_just_pressed(CROUCH)
+		frame.interact_pressed = Input.is_action_just_pressed(INTERACT)
 		frame.flashlight_pressed = Input.is_action_just_pressed(TOGGLE_FLASHLIGHT)
 		var slot_actions: Array[StringName] = [
 			WEAPON_SLOT_1,
