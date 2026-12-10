@@ -58,10 +58,10 @@ static func get_category_label(cat: WeaponCategory) -> String:
 @export var supported_mod_slots: Array[int] = [0, 1, 2, 3]
 
 @export_group("Cámara al apuntar")
-@export var aim_fov: float = 44.0
-@export var aim_distance: float = 2.05
-@export var aim_lateral_offset: float = 0.85
-@export var aim_height_offset: float = 1.55
+@export var aim_fov: float = 40.0
+@export var aim_distance: float = 1.4
+@export var aim_lateral_offset: float = 0.6
+@export var aim_height_offset: float = 1.5
 
 
 func to_runtime_base_stats() -> Dictionary:

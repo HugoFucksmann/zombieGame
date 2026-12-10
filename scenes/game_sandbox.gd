@@ -6,6 +6,7 @@ extends Node3D
 var _player: PlayerCombatController
 var _progression: ProgressionService
 var _community: CommunityService
+var _weapon_table: SandboxWeaponTable
 var _mutants: MutantService
 var _world_atmosphere: WorldAtmosphereService
 var _world_chunks: WorldChunkService
@@ -56,6 +57,13 @@ func _ready() -> void:
 	reticle_hud.bind_player(_player)
 
 	_community.bind_player_node(_player)
+
+	_weapon_table = SandboxWeaponTable.new()
+	_weapon_table.name = "WeaponTable"
+	_weapon_table.position = Vector3(0.0, 0.0, -5.0)
+	add_child(_weapon_table)
+	_weapon_table.build()
+	_weapon_table.equip_requested.connect(_on_weapon_table_equip_requested)
 
 	_base_stash_chest = BaseStashChest3D.new()
 	_base_stash_chest.name = "BaseStashChest"
@@ -285,3 +293,31 @@ func _on_world_survivor_rescue_requested(
 
 	if _ui != null:
 		_ui.refresh_all()
+
+
+## Mesa de armas: entrega el arma elegida directamente a la ranura activa (a distancia) o a la de cuerpo a cuerpo,
+## sin pasar por la mochila (que suele estar llena); la que llevaba se queda "en la mesa". Suma munición para probarla.
+func _on_weapon_table_equip_requested(weapon_id: StringName, is_melee: bool) -> void:
+	var char_id: StringName = _community.roster.active_char_id
+	var inv: CharacterInventoryLogic = _community.get_inventory(char_id)
+	if inv == null:
+		return
+	var held: StringName = inv.get_equipped_melee_id() if is_melee else inv.get_equipped_ranged_id()
+	var display: String = GameDataCatalog.get_weapon_display_name(weapon_id)
+	if held == weapon_id:
+		EventBus.system_notification.emit("Ya llevas equipado: %s" % display)
+		return
+	if is_melee:
+		inv.melee_weapon = ItemInstanceLogic.new(inv.id_gen.next_id(&"mel"), weapon_id, 1)
+	else:
+		var data: RangedWeaponData = inv.templates.get(weapon_id, null) as RangedWeaponData
+		if data == null:
+			return
+		var inst := ItemInstanceLogic.new(inv.id_gen.next_id(&"wpn"), weapon_id, 1, data.magazine_size)
+		if inv.active_ranged_slot == 1:
+			inv.secondary_weapon = inst
+		else:
+			inv.primary_weapon = inst
+		inv.add_ammo(weapon_id, 60)
+	_community.publish_inventory(char_id, inv)
+	EventBus.system_notification.emit("Equipado: %s" % display)
