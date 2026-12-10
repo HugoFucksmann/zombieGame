@@ -33,6 +33,10 @@ func _ready() -> void:
 
 func configure_model(model_path: String, fallback_tint: Color = Color(0.24, 0.33, 0.42, 1.0)) -> bool:
 	_base_tint = fallback_tint
+	if not is_inside_tree() and not _built:
+		# El AnimationMixer necesita estar en el árbol para calibrar: se construye en `_ready`.
+		_model_path = model_path
+		return true
 	if _built and _built_model_path == model_path and (model_path.is_empty() or _skeletal != null):
 		apply_tint(fallback_tint)
 		return false
@@ -49,6 +53,9 @@ func ensure_built() -> void:
 	_built = true
 	_built_model_path = _model_path
 
+	if not _model_path.is_empty() and not ResourceLoader.exists(_model_path):
+		push_warning("HumanoidActorVisual3D: modelo no encontrado '%s', uso el modelo por defecto." % _model_path)
+		_model_path = GameDataCatalog.DEFAULT_CHARACTER_MODEL_PATH
 	if not _model_path.is_empty():
 		var before_count: int = get_child_count()
 		_skeletal = SkeletalCharacterRig.try_build(self, _model_path)

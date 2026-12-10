@@ -1,7 +1,7 @@
 extends Node3D
 ## godot --path . res://scenes/dev/anim_preview.tscn -- --model=res://... --lib=pro_rifle --clips=walk_forward,idle_crouching --out=DIR
 func _ready() -> void:
-	var model_path := "res://assets/models_v3/characters/breacher_rigged.glb"
+	var model_path := GameDataCatalog.DEFAULT_CHARACTER_MODEL_PATH
 	var lib_name := "pro_rifle"
 	var clips: PackedStringArray = ["walk_forward", "idle_crouching"]
 	var out := ""

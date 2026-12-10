@@ -2,7 +2,7 @@ class_name PlayerVisualRig
 extends HumanoidActorVisual3D
 
 ## Presentación 3D del superviviente activo (especialización de HumanoidActorVisual3D):
-## - Usa el modelo `.glb` `breacher_rigged.glb` con fallback al rig procedural.
+## - Usa el modelo `.glb` el modelo por defecto del catálogo con fallback al rig procedural.
 ## - Añade y controla el haz de linterna (`SpotLight3D`) anclado al pecho.
 
 const SKELETAL_MODEL_PATH: String = GameDataCatalog.DEFAULT_CHARACTER_MODEL_PATH

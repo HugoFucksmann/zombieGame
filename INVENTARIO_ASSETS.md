@@ -378,12 +378,12 @@ Presupuestos (MB / tris): arma 4 / 40k · accesorio 2 / 10k · melee 2 / 10k · 
 > Marcá con `[x]` lo que descargues. Lo dudoso está en **A confirmar**.
 
 ### Armas
-- [ ] Ballesta (el juego tiene `crossbow`, hoy no hay modelo; el RPG7 es solo un reemplazo de prueba)
-- [ ] Arco (la categoría `BOW_CROSSBOW` lo contempla)
+- [x] Ballesta (el juego tiene `crossbow`, hoy no hay modelo; el RPG7 es solo un reemplazo de prueba)
+- [x] Arco (la categoría `BOW_CROSSBOW` lo contempla)
 - [ ] Sniper de cerrojo real (solo hay AR-10 y Gepard como candidatos)
 - [ ] Escopeta de doble caño o recortada
-- [ ] Bate de madera (el juego tiene `spiked_bat`; hay bastones y mazas, no bate)
-- [ ] Machete (hay espada y cuchillos, pero no machete)
+- [x] Bate de madera (el juego tiene `spiked_bat`; hay bastones y mazas, no bate)
+- [x] Machete (hay espada y cuchillos, pero no machete)
 - [ ] Tubo o caño de metal
 - [ ] Munición suelta (cajas de balas, cartuchos, virotes de ballesta)
 

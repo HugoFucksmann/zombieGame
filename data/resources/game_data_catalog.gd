@@ -120,7 +120,7 @@ const BLUEPRINT_DISPLAY_NAMES: Dictionary = {}
 
 const DEFAULT_SURVIVOR_TINT: Color = Color(0.24, 0.36, 0.52, 1.0)
 const DEFAULT_SKIN_ID: StringName = &"survivor_01"
-const DEFAULT_CHARACTER_MODEL_PATH: String = "res://assets/models_v3/characters/breacher_rigged.glb"
+const DEFAULT_CHARACTER_MODEL_PATH: String = "res://assets/models_v3/characters/survivor_male_strong_opt.glb"
 
 const STARTER_RANGED_ID: StringName = &"pistol"
 const STARTER_MELEE_ID: StringName = &"combat_knife"
@@ -133,76 +133,41 @@ const STARTER_MEDICINES: Dictionary = {
 	&"med_painkiller": 1,
 }
 
+# Los 6 supervivientes jugables (3 hombres, 3 mujeres), personajes MPFB texturizados.
+# Usan la versión `_opt` (~17-21k tris); el tinte solo afecta al maniquí procedural de reserva.
 const SURVIVOR_SKINS: Array[Dictionary] = [
 	{
 		"id": &"survivor_01",
-		"label": "Azul Acero",
-		"tint": Color(0.24, 0.36, 0.52, 1.0),
-		"model": "res://assets/models_v3/characters/breacher_rigged.glb",
-	},
-	{
-		"id": &"survivor_02",
-		"label": "Óxido",
-		"tint": Color(0.55, 0.32, 0.24, 1.0),
-		"model": "res://assets/models_v3/characters/man_rigged.glb",
-	},
-	{
-		"id": &"survivor_03",
-		"label": "Pizarra",
-		"tint": Color(0.38, 0.34, 0.52, 1.0),
-		"model": "res://assets/models_v3/characters/man_rigged.glb",
-	},
-	{
-		"id": &"survivor_04",
-		"label": "Musgo",
-		"tint": Color(0.28, 0.45, 0.28, 1.0),
-		"model": "res://assets/models_v3/characters/man_rigged.glb",
-	},
-	{
-		"id": &"survivor_05",
-		"label": "Ocre",
-		"tint": Color(0.52, 0.44, 0.22, 1.0),
-		"model": "res://assets/models_v3/characters/breacher_rigged.glb",
-	},
-	{
-		"id": &"survivor_06",
-		"label": "Petróleo",
-		"tint": Color(0.24, 0.44, 0.48, 1.0),
-		"model": "res://assets/models_v3/characters/woman_rigged.glb",
-	},
-	# Personajes MPFB texturizados (versión `_opt` ~17-21k tris; el tinte solo afecta al maniquí del diorama).
-	{
-		"id": &"survivor_07",
 		"label": "Fortachón",
 		"tint": Color(0.20, 0.20, 0.18, 1.0),
 		"model": "res://assets/models_v3/characters/survivor_male_strong_opt.glb",
 	},
 	{
-		"id": &"survivor_08",
+		"id": &"survivor_02",
 		"label": "Flaco",
 		"tint": Color(0.42, 0.40, 0.34, 1.0),
 		"model": "res://assets/models_v3/characters/survivor_male_ragged_opt.glb",
 	},
 	{
-		"id": &"survivor_09",
+		"id": &"survivor_03",
 		"label": "Barbudo",
 		"tint": Color(0.55, 0.46, 0.20, 1.0),
 		"model": "res://assets/models_v3/characters/survivor_male_fat_opt.glb",
 	},
 	{
-		"id": &"survivor_10",
+		"id": &"survivor_04",
 		"label": "Mostaza",
 		"tint": Color(0.50, 0.38, 0.14, 1.0),
 		"model": "res://assets/models_v3/characters/survivor_female_a_opt.glb",
 	},
 	{
-		"id": &"survivor_11",
+		"id": &"survivor_05",
 		"label": "Medianoche",
 		"tint": Color(0.16, 0.22, 0.30, 1.0),
 		"model": "res://assets/models_v3/characters/survivor_female_b_opt.glb",
 	},
 	{
-		"id": &"survivor_12",
+		"id": &"survivor_06",
 		"label": "Castaña",
 		"tint": Color(0.40, 0.14, 0.12, 1.0),
 		"model": "res://assets/models_v3/characters/survivor_female_c_opt.glb",

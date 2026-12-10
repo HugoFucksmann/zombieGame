@@ -27,7 +27,7 @@ var _actors_root: Node3D
 var _fire_light: OmniLight3D
 var _fire_glow_mesh: MeshInstance3D
 
-# char_id -> {root, rig, motion_driver, motion_state, weapons, tint, armor_sig, ranged_id, melee_id, mods_sig, target_pos, target_yaw}
+# char_id -> {root (HumanoidActorVisual3D), model_path, stance, tint, armor_sig, ranged_id, melee_id, mods_sig, target_pos, target_yaw, fresh}
 var _actors: Dictionary = {}
 var _selected_id: StringName = &""
 var _time_acc: float = 0.0
@@ -63,11 +63,9 @@ func _process(delta: float) -> void:
 		root.position = MathUtils.damp_vec3(root.position, t_pos, 6.0, delta)
 		root.rotation.y = MathUtils.damp_angle(root.rotation.y, t_yaw, 6.0, delta)
 
-		var rig: Dictionary = entry.get("rig", {}) as Dictionary
-		var driver := entry.get("motion_driver", null) as HumanoidMotionDriver
-		var mstate: Dictionary = entry.get("motion_state", {}) as Dictionary
-		if driver != null and not rig.is_empty():
-			driver.step(rig, delta, mstate)
+		var visual := root as HumanoidActorVisual3D
+		if visual != null:
+			visual.step_motion(delta, Vector3.ZERO, false, false, false, false, false, 0.0, str(entry.get("stance", "unarmed")))
 
 
 func _build_viewport() -> void:
@@ -308,8 +306,7 @@ func sync_roster(roster: CommunityRosterLogic, inventories: Dictionary, selected
 
 	_prune_actors(alive_ids)
 
-	for idx: int in alive_ids.size():
-		var cid: StringName = alive_ids[idx]
+	for cid: StringName in alive_ids:
 		var rec: Dictionary = roster.members.get(cid, {}) as Dictionary
 		var tint_col: Color = rec.get("tint_color", GameDataCatalog.DEFAULT_SURVIVOR_TINT) as Color
 		var inv: CharacterInventoryLogic = inventories.get(cid, null) as CharacterInventoryLogic
@@ -321,7 +318,7 @@ func sync_roster(roster: CommunityRosterLogic, inventories: Dictionary, selected
 		var melee_id: StringName = m_raw if m_raw != &"" else GameDataCatalog.STARTER_MELEE_ID
 		var mods_sig: Dictionary = sig["mods_sig"] as Dictionary
 
-		_upsert_actor(cid, tint_col, armor_sig, ranged_id, melee_id, mods_sig, float(idx) * 0.9)
+		_upsert_actor(cid, GameDataCatalog.get_skin_model_path(StringName(str(rec.get("skin_id", "")))), tint_col, armor_sig, ranged_id, melee_id, mods_sig)
 
 	set_selected_char(selected_id, alive_ids)
 
@@ -383,57 +380,34 @@ func sync_creation_lineup(
 
 	var r_id: StringName = ranged_id if ranged_id != &"" else GameDataCatalog.STARTER_RANGED_ID
 	var m_id: StringName = melee_id if melee_id != &"" else GameDataCatalog.STARTER_MELEE_ID
-	for idx: int in skins.size():
-		var skin_entry: Dictionary = skins[idx]
+	for skin_entry: Dictionary in skins:
 		var sid: StringName = skin_entry["id"] as StringName
 		var tint_col: Color = skin_entry.get("tint", GameDataCatalog.DEFAULT_SURVIVOR_TINT) as Color
-		_upsert_actor(sid, tint_col, {}, r_id, m_id, {}, float(idx) * 0.85)
+		_upsert_actor(sid, str(skin_entry.get("model", GameDataCatalog.DEFAULT_CHARACTER_MODEL_PATH)), tint_col, {}, r_id, m_id, {})
 
 	set_selected_char(selected_id, ordered_ids)
 
 
 func _upsert_actor(
 	actor_key: Variant,
+	model_path: String,
 	tint_col: Color,
 	armor_sig: Dictionary,
 	ranged_id: StringName,
 	melee_id: StringName,
-	mods_sig: Dictionary,
-	phase_offset: float
+	mods_sig: Dictionary
 ) -> void:
+	var stance: String = HumanoidActorVisual3D.resolve_weapon_stance(true, ranged_id, true)
 	if not _actors.has(actor_key):
-		var root := Node3D.new()
-		_actors_root.add_child(root)
-		var rig: Dictionary = HumanoidRigBuilder.build_survivor_rig(root, tint_col)
-		var driver := HumanoidMotionDriver.new()
-		driver.anim_phase = phase_offset
-		driver.set_base_tint(tint_col)
-		var mstate: Dictionary = {
-			"flat_speed": 0.0,
-			"is_aiming": false,
-			"is_crouching": false,
-			"is_sprinting": false,
-			"is_dodging": false,
-			"is_reloading": false,
-			"melee_swing_t": 0.0,
-		}
-		HumanoidRigBuilder.apply_equipped_armor(rig, armor_sig)
-		var weapons: Dictionary = HumanoidRigBuilder.attach_equipped_weapons(
-			rig["hand_mount"] as Node3D,
-			rig["back_mount"] as Node3D,
-			rig["muzzle"] as Marker3D,
-			ranged_id,
-			melee_id,
-			{},
-			mods_sig
-		)
-		HumanoidRigBuilder.sync_weapon_visibility(weapons, true)
+		var visual := HumanoidActorVisual3D.new()
+		visual.configure_model(model_path, tint_col)
+		_actors_root.add_child(visual)
+		visual.apply_armor(armor_sig)
+		visual.rebuild_weapons(ranged_id, melee_id, mods_sig, true)
 		_actors[actor_key] = {
-			"root": root,
-			"rig": rig,
-			"motion_driver": driver,
-			"motion_state": mstate,
-			"weapons": weapons,
+			"root": visual,
+			"model_path": model_path,
+			"stance": stance,
 			"tint": tint_col,
 			"armor_sig": armor_sig.duplicate(true),
 			"ranged_id": ranged_id,
@@ -446,30 +420,24 @@ func _upsert_actor(
 		return
 
 	var entry: Dictionary = _actors[actor_key] as Dictionary
-	var rig: Dictionary = entry["rig"] as Dictionary
-	var driver := entry["motion_driver"] as HumanoidMotionDriver
-	if entry["tint"] != tint_col:
+	var existing := entry["root"] as HumanoidActorVisual3D
+	if existing == null or not is_instance_valid(existing):
+		return
+	if entry["model_path"] != model_path or entry["tint"] != tint_col:
+		entry["model_path"] = model_path
 		entry["tint"] = tint_col
-		HumanoidRigBuilder.set_rig_tint(rig, tint_col)
-		driver.set_base_tint(tint_col)
+		if existing.configure_model(model_path, tint_col):
+			entry["armor_sig"] = {}
+			entry["ranged_id"] = &""
 	if entry["armor_sig"] != armor_sig:
 		entry["armor_sig"] = armor_sig.duplicate(true)
-		HumanoidRigBuilder.apply_equipped_armor(rig, entry["armor_sig"] as Dictionary)
+		existing.apply_armor(armor_sig)
 	if entry["ranged_id"] != ranged_id or entry["melee_id"] != melee_id or entry["mods_sig"] != mods_sig:
 		entry["ranged_id"] = ranged_id
 		entry["melee_id"] = melee_id
 		entry["mods_sig"] = mods_sig.duplicate(true)
-		var new_weapons: Dictionary = HumanoidRigBuilder.attach_equipped_weapons(
-			rig["hand_mount"] as Node3D,
-			rig["back_mount"] as Node3D,
-			rig["muzzle"] as Marker3D,
-			ranged_id,
-			melee_id,
-			entry["weapons"] as Dictionary,
-			entry["mods_sig"] as Dictionary
-		)
-		HumanoidRigBuilder.sync_weapon_visibility(new_weapons, true)
-		entry["weapons"] = new_weapons
+		entry["stance"] = stance
+		existing.rebuild_weapons(ranged_id, melee_id, mods_sig, true)
 
 
 func _remove_actor(actor_key: Variant) -> void:

@@ -11,6 +11,7 @@ var back_mount: Node3D
 var flashlight_mount: Node3D
 var muzzle: Marker3D
 
+var _parent: Node3D
 var _skeleton_in_parent: Transform3D = Transform3D.IDENTITY
 var _followers: Array[Dictionary] = []
 
@@ -36,6 +37,9 @@ static func try_build(parent: Node3D, model_path: String) -> SkeletalCharacterRi
 	instance.rotation.y = PI  # el glTF mira a +Z; el juego usa -Z como frente
 	parent.add_child(instance)
 	rig._skeleton_in_parent = rig._relative_transform(found, parent)
+	# Pies en y=0 sea cual sea el origen del .glb (los exportados de Blender traen el origen a media altura).
+	rig._parent = parent
+	rig.ground_feet()
 
 	# Orientaciones de reposo deseadas (espacio del nodo padre; frente = -Z)
 	rig.hand_mount = rig._add_follower(parent, &"RightHand", Basis(Vector3.RIGHT, deg_to_rad(-84.0)), Vector3(0.0, -0.07, -0.02))
@@ -48,6 +52,14 @@ static func try_build(parent: Node3D, model_path: String) -> SkeletalCharacterRi
 	rig.hand_mount.add_child(rig.muzzle)
 	rig.update_mounts()
 	return rig
+
+
+## Baja/sube el modelo hasta que el vértice más bajo (con la pose actual) quede en y=0 del padre.
+func ground_feet() -> void:
+	var lowest: float = _lowest_skinned_y(model, _parent)
+	if is_finite(lowest):
+		model.position.y -= lowest
+		_skeleton_in_parent = _relative_transform(skeleton, _parent)
 
 
 func update_mounts() -> void:
@@ -79,6 +91,7 @@ func create_clip_driver(libs: Array[String]) -> ClipMotionDriver:
 		return null
 	var driver := ClipMotionDriver.new(model, libs)
 	driver.pose_reference(&"pro_rifle/idle_aiming")
+	ground_feet()  # la pose de apuntado cambia la altura de cadera respecto al reposo
 	calibrate_follower(hand_mount, Basis.IDENTITY, Vector3(0.0, 0.0, -0.05))
 	return driver
 
@@ -101,7 +114,38 @@ func _add_follower(parent: Node3D, bone_name: StringName, desired_rest: Basis, r
 	return node
 
 
-func _relative_transform(node: Node3D, ancestor: Node3D) -> Transform3D:
+## Y mínima (espacio del padre) de los vértices ya deformados por el esqueleto en pose de reposo
+## (el AABB de la malla no sirve: ignora el skinning). INF si no hay mallas con skin.
+func _lowest_skinned_y(model: Node3D, parent: Node3D) -> float:
+	var lowest: float = INF
+	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.mesh == null or mi.skin == null:
+			continue
+		var binds: Array[Transform3D] = []
+		for k: int in mi.skin.get_bind_count():
+			var bone: int = mi.skin.get_bind_bone(k)
+			if bone < 0:
+				bone = skeleton.find_bone(mi.skin.get_bind_name(k))
+			binds.append(_skeleton_in_parent * skeleton.get_bone_global_pose(maxi(bone, 0)) * mi.skin.get_bind_pose(k))
+		for surf: int in mi.mesh.get_surface_count():
+			var arrays: Array = mi.mesh.surface_get_arrays(surf)
+			var verts := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+			var bones := arrays[Mesh.ARRAY_BONES] as PackedInt32Array
+			var weights := arrays[Mesh.ARRAY_WEIGHTS] as PackedFloat32Array
+			if bones.size() < verts.size() * 4 or weights.size() < verts.size() * 4:
+				continue
+			for i: int in range(verts.size()):
+				var pos := Vector3.ZERO
+				for j: int in 4:
+					var w: float = weights[i * 4 + j]
+					if w > 0.0:
+						pos += w * (binds[bones[i * 4 + j]] * verts[i])
+				lowest = minf(lowest, pos.y)
+	return lowest
+
+
+static func _relative_transform(node: Node3D, ancestor: Node3D) -> Transform3D:
 	var xf: Transform3D = Transform3D.IDENTITY
 	var cur: Node = node
 	while cur != null and cur != ancestor:

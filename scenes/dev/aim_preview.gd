@@ -3,7 +3,7 @@ extends Node3D
 ## Dev: prueba del rig esquelético con arma y poses de estado (aim/idle/walk/melee). Capturas desde varios ángulos.
 ## Uso: godot --path . res://scenes/dev/aim_preview.tscn -- --out=C:/carpeta [--weapon=shotgun]
 
-const MODEL: String = "res://assets/models_v3/characters/breacher_rigged.glb"
+const MODEL: String = GameDataCatalog.DEFAULT_CHARACTER_MODEL_PATH
 
 
 func _ready() -> void:

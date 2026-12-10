@@ -3,7 +3,7 @@ extends Node3D
 ## Escena de desarrollo: muestra un modelo .glb de personaje dentro del entorno del sandbox.
 ## Uso: godot --path . res://scenes/dev/character_preview.tscn -- --model=res://ruta.glb --out=C:/carpeta
 
-const DEFAULT_MODEL: String = "res://assets/models_v3/characters/breacher_rigged.glb"
+const DEFAULT_MODEL: String = GameDataCatalog.DEFAULT_CHARACTER_MODEL_PATH
 const GAME_FOV: float = 66.0
 
 var _out_dir: String = ""

@@ -10,7 +10,7 @@ extends Control
 const BASE_CAM_POS: Vector3 = Vector3(-0.32, 1.34, 4.45)
 const BASE_CAM_TARGET: Vector3 = Vector3(0.56, 1.06, -1.35)
 
-const SURVIVOR_MODEL_PATH: String = "res://assets/models_v3/characters/man_rigged.glb"
+const SURVIVOR_MODEL_PATH: String = GameDataCatalog.DEFAULT_CHARACTER_MODEL_PATH
 const MUTANT_MODEL_A_PATH: String = "res://assets/models_v3/zombies/mutant_derm_ghoul.glb"
 const MUTANT_MODEL_B_PATH: String = "res://assets/models_v3/zombies/mutant_v2_host.glb"
 
