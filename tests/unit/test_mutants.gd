@@ -136,7 +136,7 @@ func _test_heavy_mutant_goes_around_short_and_steps_over_long() -> void:
 	var prev_z: float = 0.0
 	var monotonic: bool = true
 	for i: int in 41:
-		var pos: Vector3 = SteeringNavUtils.compute_step_over_position(a, b, 0.96, float(i) / 40.0)
+		var pos: Vector3 = TraversalMotion.step_over(a, b, 0.96, float(i) / 40.0)
 		max_y = maxf(max_y, pos.y)
 		if pos.z > prev_z + 0.0001:
 			monotonic = false
@@ -154,7 +154,7 @@ func _test_heavy_mutant_goes_around_short_and_steps_over_long() -> void:
 	z.vault_cooldown_timer = 0.0
 	var hp0: float = z.hp
 	MutantVaultLogic.start_vault(z, Vector3(0.0, 0.05, -2.6), 0.96, sim.config, MutantVaultLogic.duration_scale_for(tank_arch, long_s, sim.config), true)
-	assert_true(z.vault_graceful, "heavy vault is graceful")
+	assert_true(z.traversal.is_graceful(), "heavy vault is graceful")
 	var landed: bool = false
 	for _i: int in 60:
 		landed = MutantVaultLogic.step_vault(z, 0.1, RandomNumberGenerator.new(), sim.config)
@@ -163,7 +163,7 @@ func _test_heavy_mutant_goes_around_short_and_steps_over_long() -> void:
 	assert_true(landed, "heavy mutant finishes crossing")
 	assert_eq(z.ai_state, MutantStateMachine.AiState.CHASE, "lands upright and keeps chasing (no knockdown)")
 	assert_near(z.hp, hp0, 0.001, "no fall damage when stepping over")
-	assert_true(not z.vault_graceful, "graceful flag cleared after landing")
+	assert_true(not z.traversal.is_graceful(), "graceful flag cleared after landing")
 
 	# Steering: obstáculo corto -> velocidad lateral; largo -> presiona para cruzar
 	var z2 := sim.spawn_mutant(&"z_heavy2", &"tank", Vector3(0.0, 0.0, 5.0))
@@ -235,9 +235,9 @@ func _test_tumble_trajectory_and_medium_obstacle_crossing() -> void:
 	var a := Vector3(0.0, 0.05, 0.0)
 	var b := Vector3(0.0, 0.05, -2.6)
 	var top: float = 0.96
-	assert_true(SteeringNavUtils.compute_tumble_position(a, b, top, 0.0).is_equal_approx(a), "tumble starts at start position")
-	assert_true(SteeringNavUtils.compute_tumble_position(a, b, top, 1.0).is_equal_approx(b), "tumble ends at landing position")
-	var impact: Vector3 = SteeringNavUtils.compute_tumble_position(a, b, top, 0.10)
+	assert_true(TraversalMotion.tumble(a, b, top, 0.0).is_equal_approx(a), "tumble starts at start position")
+	assert_true(TraversalMotion.tumble(a, b, top, 1.0).is_equal_approx(b), "tumble ends at landing position")
+	var impact: Vector3 = TraversalMotion.tumble(a, b, top, 0.10)
 	assert_near(impact.y, a.y, 0.001, "no vertical movement during impact")
 	assert_true(impact.z > a.z, "impact recoils backwards, away from the obstacle")
 	var peak_y: float = 0.0
@@ -248,18 +248,18 @@ func _test_tumble_trajectory_and_medium_obstacle_crossing() -> void:
 	var prev_fall_y: float = INF
 	for i: int in 51:
 		var t: float = float(i) / 50.0
-		var pos: Vector3 = SteeringNavUtils.compute_tumble_position(a, b, top, t)
+		var pos: Vector3 = TraversalMotion.tumble(a, b, top, t)
 		if pos.y > peak_y:
 			peak_y = pos.y
 			peak_t = t
 		max_step = maxf(max_step, pos.distance_to(prev))
 		prev = pos
-		if t >= SteeringNavUtils.TUMBLE_TOP_END:
+		if t >= TraversalMotion.TUMBLE_TOP_END:
 			if pos.y > prev_fall_y + 0.0001:
 				falling_monotonic = false
 			prev_fall_y = pos.y
 	assert_near(peak_y, top + 0.12, 0.02, "body rises just above the barrier edge")
-	assert_near(peak_t, SteeringNavUtils.TUMBLE_TOP_END, 0.04, "highest point is when crossing the edge")
+	assert_near(peak_t, TraversalMotion.TUMBLE_TOP_END, 0.04, "highest point is when crossing the edge")
 	assert_true(falling_monotonic, "after the edge the body only falls")
 	assert_true(max_step < 0.45, "trajectory is continuous (no teleports)")
 
@@ -341,10 +341,10 @@ func _test_high_obstacle_climb_with_pile_and_hard_ceiling() -> void:
 	assert_near(MutantVaultLogic.duration_scale_for(arch, make_sensor.call(0.96, true), cfg), 1.0, 0.001, "medium obstacle uses base duration")
 	assert_near(MutantVaultLogic.duration_scale_for(arch, make_sensor.call(2.1, true), cfg), cfg.climb_duration_scale_max, 0.001, "ceiling-height obstacle uses the longest tumble")
 	MutantVaultLogic.start_vault(z, Vector3(0.0, 0.05, -1.0), 1.8, cfg, 1.2)
-	assert_near(z.vault_duration, cfg.vault_duration * 1.2, 0.001, "duration scale applied to the tumble")
+	assert_near(z.traversal.duration, cfg.vault_duration * 1.2, 0.001, "duration scale applied to the tumble")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
-	MutantVaultLogic.step_vault(z, z.vault_duration + 0.1, rng, cfg)
+	MutantVaultLogic.step_vault(z, z.traversal.duration + 0.1, rng, cfg)
 	assert_eq(z.ai_state, MutantStateMachine.AiState.KNOCKED_DOWN, "hard fall from 1.8 m always knocks down")
 	assert_near(z.state_timer, cfg.vault_stumble_duration * 1.5, 0.001, "hard fall takes longer to recover from")
 
@@ -960,17 +960,17 @@ func _test_vault_pressure_edge_cases_and_save_recovery() -> void:
 	assert_eq(z_blk.ai_state, MutantStateMachine.AiState.VAULTING, "started vault for mid-air kill test")
 	assert_true(sim.apply_damage(&"z_blk", 999.0, &"p1"), "kills mutant mid-vault")
 	assert_eq(z_blk.ai_state, MutantStateMachine.AiState.DEAD, "transitions to DEAD on mid-vault kill")
-	assert_near(z_blk.vault_duration, 0.0, 0.001, "clears vault duration on death")
+	assert_near(z_blk.traversal.duration, 0.0, 0.001, "clears vault duration on death")
 
 	# Caso límite 3: guardado/carga en mitad de VAULTING (válido vs corrupto)
 	var z_save := sim.spawn_mutant(&"z_vsave", &"common", Vector3(-2.0, 0.05, -2.5))
 	z_save.target_id = &"p1"
 	MutantVaultLogic.start_vault(z_save, Vector3(-2.0, 0.05, -1.0), 1.0, sim.config)
-	z_save.vault_progress = 0.5
+	z_save.traversal.progress = 0.5
 	var saved_valid: Dictionary = z_save.to_dict()
 	var restored_valid: MutantRecord = MutantRecord.from_dict(saved_valid)
 	assert_eq(restored_valid.ai_state, MutantStateMachine.AiState.VAULTING, "valid mid-vault save preserves VAULTING")
-	assert_near(restored_valid.vault_progress, 0.5, 0.01, "restores exact vault_progress")
+	assert_near(restored_valid.traversal.progress, 0.5, 0.01, "restores exact vault_progress")
 
 	var corrupt_save: Dictionary = saved_valid.duplicate()
 	corrupt_save["vault_duration"] = 0.0
@@ -1015,9 +1015,9 @@ func _test_vault_cancel_clears_graceful_and_mid_air_height() -> void:
 	# 1. cancel_vault limpia también vault_graceful
 	var z_grace := sim.spawn_mutant(&"z_grace", &"common", Vector3(0.0, 0.05, -2.0))
 	MutantVaultLogic.start_vault(z_grace, Vector3(0.0, 0.05, -0.5), 1.0, sim.config, 1.0, true)
-	assert_true(z_grace.vault_graceful, "graceful vault starts with flag enabled")
+	assert_true(z_grace.traversal.is_graceful(), "graceful vault starts with flag enabled")
 	MutantVaultLogic.cancel_vault(z_grace)
-	assert_false(z_grace.vault_graceful, "cancel_vault resets vault_graceful")
+	assert_false(z_grace.traversal.is_graceful(), "cancel_vault resets vault_graceful")
 
 	# 2. Derribo a mitad de salto cancela el vaulting y baja position.y al plano base
 	var z_kd := sim.spawn_mutant(&"z_kd_vault", &"common", Vector3(2.0, 0.05, -2.0))
@@ -1025,7 +1025,7 @@ func _test_vault_cancel_clears_graceful_and_mid_air_height() -> void:
 	z_kd.position.y = 1.65
 	var kd_res: Dictionary = sim.apply_melee_outcome(&"z_kd_vault", false, true, false)
 	assert_true(bool(kd_res["knocked_down"]), "mid-vault knockdown succeeds")
-	assert_false(z_kd.vault_graceful, "mid-vault knockdown clears vault_graceful")
+	assert_false(z_kd.traversal.is_graceful(), "mid-vault knockdown clears vault_graceful")
 	assert_true(z_kd.position.y <= 0.06, "mid-vault knockdown clamps airborne y down")
 
 	# 3. Muerte en MID a mitad de salto también baja position.y al suelo (sin nodo Actor3D)

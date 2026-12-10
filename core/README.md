@@ -59,3 +59,10 @@ Mutados y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esc
 - `ranged_weapon_runtime.gd` (`RangedWeaponRuntime`): estado puro de cargador, cadencia, recarga con reserva, seguimiento de disparos post-recarga/bajo cargador, multiplicadores de árbol por categoría y stats efectivos de arma a distancia (sin depender de `data/`).
 - `melee_combat_utils.gd` (`MeleeCombatUtils`): funciones puras de arco, costo de stamina, enfriamiento y tiradas especiales cuerpo a cuerpo.
 - `loadout_snapshot_utils.gd` (`LoadoutSnapshotUtils`): interpretación unificada del diccionario `character_loadout_updated` (ranuras, mods, cargador, reserva y medicinas).
+
+## `traversal/` — cruces cinemáticos compartidos
+- `TraversalMotion`: curvas puras (arco, paso erguido, vuelco) `(inicio, fin, altura, progreso) -> posición`.
+- `TraversalState`: estado de un cruce en curso (inicio/fin/progreso/duración/estilo) con guardado; lo llevan mutados (`MutantRecord.traversal`) y acompañantes. Base para trepa, escaleras verticales y enlaces de traversal.
+- `TraversalLink` (rampa, vault, izado, escalera, caída), `TraversalRegistry` (enlaces por chunk) y `TraversalPlanner` (`waypoint` para rampas; `plan` para cruces vault/izado según la capacidad del actor).
+- `TraversalMotion.mantle`: izado (agarre, subida pegada al borde, avance encima). Un cruce por enlace es siempre "controlado" (sin vuelco ni derribo).
+- `TraversalAbility`: lo que un actor sabe usar (borde máximo de vault/izado, escaleras, caída máxima); `TraversalPlanner.plan` lo recibe. Curvas nuevas: `ladder` (sube en vertical con vaivén por peldaño) y `drop` (salto hacia fuera y caída libre).

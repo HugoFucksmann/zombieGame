@@ -85,6 +85,7 @@ func _ready() -> void:
 		[EventBus.world_chunk_loaded, _on_world_chunk_loaded],
 		[EventBus.world_chunk_lod_changed, _on_world_chunk_lod_changed],
 		[EventBus.world_chunk_unloaded, _on_world_chunk_unloaded],
+		[EventBus.traversal_links_changed, _on_traversal_links_changed],
 		[EventBus.world_state_reset, _on_world_state_reset],
 		[EventBus.base_nav_edges_synced, _on_base_nav_edges_synced],
 		[EventBus.base_nav_cells_synced, _on_base_nav_cells_synced],
@@ -414,7 +415,12 @@ func _on_world_chunk_lod_changed(chunk_coord: Vector2i, lod_tier: int) -> void:
 	chunk_director.on_chunk_lod_changed(chunk_coord, lod_tier)
 
 
+func _on_traversal_links_changed(chunk_coord: Vector2i, links: Array) -> void:
+	sim.traversal.set_chunk_links(chunk_coord, links)
+
+
 func _on_world_chunk_unloaded(chunk_coord: Vector2i) -> void:
+	sim.traversal.clear_chunk(chunk_coord)
 	var near_active: Dictionary = _near_pool.active_actors if _near_pool != null else {}
 	var recycled_ids: Array[StringName] = chunk_director.on_chunk_unloaded(chunk_coord, sim, near_active)
 	for z_id: StringName in recycled_ids:

@@ -11,11 +11,7 @@ var stuck_timer: float = 0.0
 var stuck_anchor_pos: Vector3 = Vector3.ZERO
 var stuck_escape_timer: float = 0.0
 
-var vault_start: Vector3 = Vector3.ZERO
-var vault_end: Vector3 = Vector3.ZERO
-var vault_peak_y: float = 0.0
-var vault_progress: float = 0.0
-var vault_duration: float = 0.48
+var vault: TraversalState = TraversalState.new()
 var vault_cooldown_timer: float = 0.0
 
 
@@ -25,7 +21,7 @@ func reset_navigation(anchor_pos: Vector3) -> void:
 	stuck_timer = 0.0
 	stuck_anchor_pos = anchor_pos
 	stuck_escape_timer = 0.0
-	vault_progress = 0.0
+	vault.clear()
 	vault_cooldown_timer = 0.0
 
 
@@ -168,23 +164,17 @@ func compute_move_velocity(
 
 
 func start_vault(pos: Vector3, landing_pos: Vector3, barrier_top_y: float, config: CompanionAiConfigData) -> float:
-	vault_start = pos
-	vault_end = landing_pos
-	vault_peak_y = SteeringNavUtils.compute_vault_peak_y(pos.y, landing_pos.y, barrier_top_y, config.vault_arc_height)
-	vault_progress = 0.0
-	vault_duration = maxf(0.20, config.vault_duration)
+	var peak_y: float = TraversalMotion.arc_peak_y(pos.y, landing_pos.y, barrier_top_y, config.vault_arc_height)
+	vault.begin(TraversalMotion.Style.ARC, pos, landing_pos, peak_y, maxf(0.20, config.vault_duration))
 	var dir: Vector3 = MathUtils.flat_direction(landing_pos - pos)
 	return atan2(-dir.x, -dir.z) if dir.length_squared() > 0.001 else 0.0
 
 
 func step_vault(dt: float, config: CompanionAiConfigData) -> Dictionary:
-	var dur: float = maxf(0.20, vault_duration)
-	vault_progress = minf(1.0, vault_progress + dt / dur)
-	var pos: Vector3 = SteeringNavUtils.compute_vault_arc_position(vault_start, vault_end, vault_peak_y, vault_progress)
-	var finished: bool = (vault_progress >= 1.0)
+	var finished: bool = vault.step(dt)
+	var pos: Vector3 = vault.end if finished else vault.position()
 	if finished:
-		pos = vault_end
-		vault_progress = 0.0
+		vault.clear()
 		vault_cooldown_timer = config.vault_cooldown_sec
 	return {
 		"finished": finished,
@@ -193,5 +183,4 @@ func step_vault(dt: float, config: CompanionAiConfigData) -> Dictionary:
 
 
 func cancel_vault() -> void:
-	vault_progress = 0.0
-	vault_duration = 0.0
+	vault.clear()

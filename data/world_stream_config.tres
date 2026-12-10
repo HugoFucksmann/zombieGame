@@ -1,6 +1,9 @@
-[gd_resource type="Resource" script_class="WorldStreamConfigData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="WorldStreamConfigData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://data/resources/world_stream_config_data.gd" id="1_wscd"]
+[ext_resource type="Resource" path="res://data/world_city.tres" id="2_city"]
+
+[ext_resource type="Resource" path="res://data/world_town.tres" id="3_town"]
 
 [resource]
 script = ExtResource("1_wscd")
@@ -15,5 +18,7 @@ safe_camp_radius_m = 36.0
 suburb_radius_m = 260.0
 industrial_radius_m = 520.0
 max_danger_tier = 5
+city = ExtResource("2_city")
+town = ExtResource("3_town")
 loot_respawn_hours = 24.0
 spawner_respawn_hours = 12.0

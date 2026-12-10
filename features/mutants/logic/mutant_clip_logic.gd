@@ -2,9 +2,11 @@ class_name MutantClipLogic
 extends RefCounted
 
 ## Lógica pura: traduce el estado de un mutado a una clave de animación (idle, walk, run, attack, press, crawl, down,
-## death, getup, tumble). `MutantClipDriver` mapea cada clave a un clip concreto.
+## death, getup, tumble, vault, mantle, ladder, drop). `MutantClipDriver` mapea cada clave a un clip concreto.
 
-const KEYS: Array[String] = ["idle", "walk", "run", "attack", "press", "crawl", "down", "death", "getup", "tumble"]
+## Desnivel (m) a partir del cual una caída controlada se anima como caída dura (coincide con `hard_fall_height`).
+const HARD_DROP_M: float = 1.3
+const KEYS: Array[String] = ["idle", "walk", "run", "attack", "press", "crawl", "down", "death", "getup", "tumble", "vault", "mantle", "ladder", "drop"]
 
 
 static func clip_key(rec: MutantRecord, speed: float, clip_profile: StringName = &"common") -> String:
@@ -16,7 +18,19 @@ static func clip_key(rec: MutantRecord, speed: float, clip_profile: StringName =
 	if st == MutantStateMachine.AiState.GETTING_UP:
 		return "getup"
 	if MutantStateMachine.is_in_air_crossing(st):
-		return "run" if rec.vault_graceful else "tumble"
+		match rec.traversal.style:
+			TraversalMotion.Style.TUMBLE:
+				return "tumble"
+			TraversalMotion.Style.MANTLE:
+				return "mantle"
+			TraversalMotion.Style.LADDER:
+				return "ladder"
+			TraversalMotion.Style.DROP:
+				# El clip termina en el suelo (caída dura que derriba); una caída corta se aterriza corriendo.
+				return "drop" if rec.traversal.start.y - rec.traversal.end.y > HARD_DROP_M else "run"
+			TraversalMotion.Style.ARC:
+				return "vault"
+		return "run"
 	if rec.is_dismembered:
 		return "crawl"
 	if st == MutantStateMachine.AiState.ATTACK:

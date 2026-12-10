@@ -1,0 +1,152 @@
+{
+  "_doc": "t = a lo largo del arma (0 culata/mango, 1 boca/punta), h = altura (0 abajo, 1 arriba), side = lateral en metros (+ derecha). Ver normalize_weapon.py.",
+  "weapons": {
+    "pistol": {
+      "src": "assets/models_v4/arma_fuego/low_poly_g17.glb",
+      "class": "pistol",
+      "length_m": 0.2,
+      "forward": "+X",
+      "up": "+Z",
+      "grip": {
+        "t": 0.2,
+        "h": 0.4
+      },
+      "offhand": {
+        "t": 0.2,
+        "h": 0.4,
+        "side": -0.03
+      },
+      "muzzle": {
+        "t": 1.0,
+        "h": 0.8
+      }
+    },
+    "assault_rifle": {
+      "src": "assets/models_v4/arma_fuego/low_poly_colt_m4a1.glb",
+      "class": "long_gun",
+      "length_m": 0.85,
+      "forward": "+X",
+      "up": "+Z",
+      "grip": {
+        "t": 0.28,
+        "h": 0.31
+      },
+      "offhand": {
+        "t": 0.645,
+        "h": 0.86
+      },
+      "muzzle": {
+        "t": 1.0,
+        "h": 0.72
+      }
+    },
+    "crowbar": {
+      "src": "assets/models_v4/melee/crowbar_v1.glb",
+      "class": "melee_1h",
+      "length_m": 0.8,
+      "forward": "auto",
+      "head_forward": true,
+      "grip": {
+        "t": 0.2,
+        "h": 0.5
+      },
+      "muzzle": {
+        "t": 1.0,
+        "h": 0.5
+      }
+    },
+    "shotgun": {
+      "src": "assets/models_v4/arma_fuego/low-poly_benelli_m4.glb",
+      "class": "shotgun",
+      "length_m": 1.0,
+      "forward": "+X",
+      "up": "+Z",
+      "drop_objects": [
+        "Object_9",
+        "Object_10",
+        "Object_12",
+        "Object_13"
+      ],
+      "grip": {
+        "t": 0.28,
+        "h": 0.47
+      },
+      "offhand": {
+        "t": 0.58,
+        "h": 0.56
+      },
+      "muzzle": {
+        "t": 1.0,
+        "h": 0.79
+      }
+    },
+    "smg": {
+      "src": "assets/models_v4/arma_fuego/cz_scorpion_evo_3.glb",
+      "class": "long_gun",
+      "length_m": 0.52,
+      "forward": "+X",
+      "up": "+Z",
+      "grip": {
+        "t": 0.37,
+        "h": 0.38
+      },
+      "offhand": {
+        "t": 0.72,
+        "h": 0.84
+      },
+      "muzzle": {
+        "t": 1.0,
+        "h": 0.74
+      }
+    },
+    "sniper": {
+      "src": "assets/models_v4/arma_fuego/ar10_prototype_1.glb",
+      "class": "long_gun",
+      "length_m": 1.05,
+      "forward": "-X",
+      "up": "+Z",
+      "grip": {
+        "t": 0.26,
+        "h": 0.22
+      },
+      "offhand": {
+        "t": 0.58,
+        "h": 0.76
+      },
+      "muzzle": {
+        "t": 1.0,
+        "h": 0.68
+      }
+    },
+    "machete": {
+      "src": "assets/models_v4/melee/machete.glb",
+      "class": "melee_1h",
+      "length_m": 0.62,
+      "forward": "auto",
+      "head_forward": false,
+      "grip": {
+        "t": 0.1,
+        "h": 0.5
+      },
+      "muzzle": {
+        "t": 1.0,
+        "h": 0.5
+      }
+    },
+    "combat_knife": {
+      "src": "assets/models_v4/melee/ka-bar_knife.glb",
+      "class": "melee_1h",
+      "length_m": 0.3,
+      "forward": "-X",
+      "up": "+Z",
+      "grip": {
+        "t": 0.22,
+        "h": 0.54
+      },
+      "muzzle": {
+        "t": 1.0,
+        "h": 0.55
+      }
+    }
+  }
+}

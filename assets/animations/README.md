@@ -17,3 +17,6 @@ Estructura ordenada por dominio:
 
 Prioridad sugerida por estado: jugador con rifle → `pro_rifle`; pistola → `pistol`; arco/ballesta → `pro_longbow`; fusil sin apuntar/recarga/granada/golpe → `basic_shooter`; zombis comunes → `scary_zombie`; tank/élite → `creature`.
 Estado completo de clips integrados, sin integrar y faltantes: `ANIMACIONES_FALTANTES.md` (raíz del proyecto).
+
+## Clips de traversal (mutados)
+`mutant_jump_wall`, `mutant_jump_wall2`, `zombie_fall_land` (en `fbx/zombies/creature/`) y `Climbing Ladder` (en `fbx/shared/loose/`) se importan con el retarget Mixamo (`retarget/bone_map` = `bonemaps/mixamo_bonemap.tres`, ruta `PATH:Skeleton3D`) y `tools/build_anim_libraries.gd` les quita el desplazamiento de raíz (`TRAVERSAL_INPLACE`). **Ojo:** los `.fbx.import` antiguos no llevan retarget y regenerar *todas* las librerías con ese script las deja con huesos `Skeleton3D:mixamorig_*` en vez de `%GeneralSkeleton:*`; los clips nuevos se inyectaron en las librerías `creature` y `loose` existentes sin reconstruirlas.

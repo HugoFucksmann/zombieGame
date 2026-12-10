@@ -21,6 +21,12 @@ extends Resource
 @export var industrial_radius_m: float = 520.0
 @export var max_danger_tier: int = 5
 
+@export_group("Ciudad Fija")
+## Zona autorada con piezas del pack de ciudad; fuera de ella el mundo se genera por semilla.
+@export var city: WorldCityData
+## Generador de calles y parcelas por semilla para las zonas urbanas fuera de la ciudad fija.
+@export var town: WorldTownData
+
 @export_group("Ciclo de Repoblación")
 @export var loot_respawn_hours: float = 24.0
 @export var spawner_respawn_hours: float = 12.0

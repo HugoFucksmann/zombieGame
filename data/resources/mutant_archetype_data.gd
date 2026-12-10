@@ -49,6 +49,12 @@ extends Resource
 @export_group("Física y Recompensa")
 @export var body_radius: float = 0.36
 @export var body_height: float = 1.75
+## Borde más alto (m) que sabe salvar con un enlace de traversal (vault/izado). 0 = no los usa.
+@export var link_max_edge_height_m: float = 0.0
+## Puede usar escaleras verticales.
+@export var can_use_ladders: bool = false
+## Caída controlada máxima (m) que se atreve a hacer por un enlace de caída. 0 = no se tira.
+@export var max_drop_height_m: float = 0.0
 @export var xp_reward: int = 30
 @export var base_color: Color = Color(0.42, 0.50, 0.36, 1.0)
 
@@ -57,3 +63,13 @@ extends Resource
 @export var visual_scale: float = 1.0
 @export var variants: Array[MutantVariantData] = []
 
+
+
+var _ability: TraversalAbility = null
+
+
+## Capacidades de traversal derivadas de estos datos (se reconstruye si se editan los valores).
+func traversal_ability() -> TraversalAbility:
+	if _ability == null or _ability.max_edge_height_m != link_max_edge_height_m or _ability.can_ladder != can_use_ladders or _ability.max_drop_m != max_drop_height_m:
+		_ability = TraversalAbility.make(link_max_edge_height_m, can_use_ladders, max_drop_height_m)
+	return _ability

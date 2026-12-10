@@ -17,6 +17,8 @@ const GROUP_CLIMBABLE_OBSTACLE: StringName = &"climbable_obstacle"
 ## Legado: equivale a `GROUP_CLIMBABLE_OBSTACLE`. Se mantiene para no romper escenas existentes.
 const GROUP_VAULTABLE_OBSTACLE: StringName = &"vaultable_obstacle"
 const GROUP_HIGH_OBSTACLE: StringName = &"high_obstacle"
+## Edificio fijo de la ciudad autorada: sólido y permanente (no se poda al colocar una base).
+const GROUP_CITY_STRUCTURE: StringName = &"city_structure"
 const GROUP_BASE_STRUCTURE: StringName = &"base_structure"
 const GROUP_HAZARD_TRAP: StringName = &"hazard_trap"
 const GROUP_TRANSIENT_FX: StringName = &"combat_transient_fx"

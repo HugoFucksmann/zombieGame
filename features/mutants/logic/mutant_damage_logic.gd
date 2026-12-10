@@ -163,7 +163,7 @@ static func apply_melee_outcome(
 			var was_vaulting: bool = MutantStateMachine.is_in_air_crossing(rec.ai_state)
 			MutantVaultLogic.cancel_vault(rec)
 			if was_vaulting:
-				rec.position.y = minf(rec.position.y, maxf(rec.vault_start.y, rec.vault_end.y))
+				rec.position.y = minf(rec.position.y, maxf(rec.traversal.start.y, rec.traversal.end.y))
 			rec.ai_state = MutantStateMachine.AiState.KNOCKED_DOWN
 			rec.state_timer = arch.knockdown_duration
 			rec.attack_pending = false
@@ -240,7 +240,7 @@ static func mark_dead(rec: MutantRecord) -> void:
 	var was_vaulting: bool = MutantStateMachine.is_in_air_crossing(rec.ai_state)
 	MutantVaultLogic.cancel_vault(rec)
 	if was_vaulting and rec.lod_tier != SimLod.Tier.NEAR:
-		rec.position.y = minf(rec.position.y, maxf(rec.vault_start.y, rec.vault_end.y))
+		rec.position.y = minf(rec.position.y, maxf(rec.traversal.start.y, rec.traversal.end.y))
 	rec.is_dead = true
 	rec.ai_state = MutantStateMachine.AiState.DEAD
 	rec.desired_velocity = Vector3.ZERO

@@ -2,6 +2,23 @@
 
 Estado de los clips Mixamo del jugador/compañeros (`assets/animations/libs/survivors`, `shared`). Los de mutados están en `zombies/`.
 
+## Qué descargar primero (prioridad) y cómo
+
+Claude no puede bajar de Mixamo (pide login de Adobe; el MCP de Blender solo busca en Poly Haven, Sketchfab y Poly Pizza). Se descargan a mano:
+
+1. **Golpes melee con arma** (3–4 clips: tajo horizontal, tajo vertical, estocada, golpe pesado). Buscar "melee", "sword slash", "great sword slash", "axe swing", "baseball bat swing".
+2. **Recarga y disparo de pistola**; **recarga de escopeta**.
+3. **Ballesta / arco**: apuntar y disparar (ya hay `pro_longbow` para arco).
+4. **Agachado desarmado/melee**: caminar y correr.
+5. **Equipar / guardar arma**.
+
+Ajustes de exportación en Mixamo: *FBX Binary*, **Without Skin**, 30 fps, sin "In Place" si es un movimiento que avanza (carreras) y **con** "In Place" para golpes y recargas. Guardar en `assets/animations/fbx/survivors/<pack>/` y regenerar con `godot --headless --path . -s tools/build_anim_libraries.gd`.
+
+## Correcciones aplicadas
+
+- **Carreras "agachadas"**: los clips de carrera (sobre todo `pro_longbow/standing_run_*`, que usan melee y desarmado) inclinan el torso hasta ~30°. `ClipMotionDriver.straighten_torso` limita la inclinación a 12° mientras el personaje se desplaza.
+- **Golpe melee**: el arma hace un barrido procedural sincronizado con el golpe (`HumanoidRigBuilder.apply_melee_swing`), porque no hay clips de melee con arma.
+
 ## Integradas
 
 | Situación | Clip |
@@ -41,5 +58,5 @@ Estado de los clips Mixamo del jugador/compañeros (`assets/animations/libs/surv
 9. **Reacciones a golpe direccional** (frente/espalda/costados) y **aturdimiento/derribo** (para golpes de mutados pesados).
 10. **Muerte por melee/explosión** (lanzado hacia atrás) y **muerte agachado** con arma larga (solo hay con headshot).
 11. **Compañeros**: sentarse junto al fuego, hablar/gesticular, dormir, curar a otro, hacer guardia (para la escena de campamento).
-12. **Trepar/saltar obstáculos** (vault) y escalera.
+12. **Trepar/saltar obstáculos** (vault) y escalera. **Mutados ya integrados** (`creature/mutant_jump_wall` = vault, `creature/mutant_jump_wall2` = izado, `loose/climbing_ladder` = escalera, `creature/zombie_fall_land` = caída dura). **Pendientes**: lo mismo para el jugador/compañeros (en `Desktop/animations` hay `Climbing Ladder`, `Jumping_pj_run_mid`, `Hanging Idle`, `caida_pj_alto`, sin integrar) y un descenso de escalera (`ladder_down`; hoy se reutiliza la misma trepa).
 13. **Mutados**: ataque por tipo (embestida, golpe en área, escupir/lanzar), aturdimiento y muerte por tipo; hoy `creature/mutant_*` y `scary_zombie/*` cubren lo básico.

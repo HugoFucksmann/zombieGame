@@ -91,7 +91,7 @@ static func _setup_sky_and_sun(parent: Node3D) -> void:
 	env.fog_height = 1.65
 	env.fog_height_density = 0.22
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.08
+	env.tonemap_exposure = 1.3
 	env.ssao_enabled = GameSettings.is_ssao_enabled()
 	env_node.environment = env
 	parent.add_child(env_node)

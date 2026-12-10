@@ -3,6 +3,11 @@ extends RefCounted
 
 ## Solo se inicia el cruce con el obstáculo a esta distancia (m) o menos: los mutados con sonda larga ya lo ven antes.
 const VAULT_TRIGGER_DISTANCE: float = 1.7
+## Escaleras verticales: segundos de montaje/desmontaje y velocidad de trepa (m/s).
+const LADDER_MOUNT_SEC: float = 0.9
+const LADDER_SPEED_MPS: float = 1.4
+## Caída controlada: tiempo base del salto hacia fuera.
+const DROP_BASE_SEC: float = 0.35
 
 ## Ciclo cinemático puro de desborde y salto sobre rejas/barricadas bajas (VAULTING),
 ## activado por presión de masa y con manejo explícito de casos límite.
@@ -136,18 +141,50 @@ static func start_vault(
 	duration_scale: float = 1.0,
 	graceful: bool = false
 ) -> void:
-	rec.vault_graceful = graceful
 	rec.ai_state = MutantStateMachine.AiState.VAULTING
-	rec.vault_start = rec.position
-	rec.vault_end = landing_pos
-	# Para el vuelco, `vault_peak_y` guarda la altura del borde del obstáculo.
-	rec.vault_peak_y = barrier_top_y
-	rec.vault_progress = 0.0
-	rec.vault_duration = maxf(0.25, config.vault_duration * maxf(0.5, duration_scale))
+	# Para el vuelco, `peak_y` guarda la altura del borde del obstáculo.
+	rec.traversal.begin(
+		TraversalMotion.Style.STEP_OVER if graceful else TraversalMotion.Style.TUMBLE,
+		rec.position, landing_pos, barrier_top_y,
+		maxf(0.25, config.vault_duration * maxf(0.5, duration_scale))
+	)
 	rec.barrier_pressure_timer = 0.0
 	rec.desired_velocity = Vector3.ZERO
 	rec.attack_pending = false
 	var dir: Vector3 = MathUtils.flat_direction(landing_pos - rec.position)
+	if dir.length_squared() > 0.001:
+		rec.yaw = atan2(-dir.x, -dir.z)
+
+
+## Inicia el cruce de un enlace (vault o mantle) desde su extremo de entrada. Cruce controlado: sin vuelco.
+static func start_link_traversal(rec: MutantRecord, link: TraversalLink, reverse: bool, config: MutantHordeConfigData) -> void:
+	var entry: Vector3 = link.to_pos if reverse else link.from_pos
+	var exit_pos: Vector3 = link.from_pos if reverse else link.to_pos
+	var edge_h: float = maxf(0.0, link.edge_height(reverse))
+	var start_pos: Vector3 = rec.position
+	var style: TraversalMotion.Style = TraversalMotion.Style.ARC
+	var peak_y: float = link.edge_y + 0.25
+	var duration: float = config.vault_duration * (0.55 + 0.30 * edge_h)
+	match link.kind:
+		TraversalLink.Kind.MANTLE:
+			style = TraversalMotion.Style.MANTLE
+			peak_y = link.edge_y
+		TraversalLink.Kind.LADDER:
+			# Se monta desde el pie (o la cima) exacto de la escalera y la recorre a ritmo constante.
+			style = TraversalMotion.Style.LADDER
+			start_pos = Vector3(entry.x, entry.y, entry.z)
+			peak_y = maxf(entry.y, exit_pos.y)
+			duration = LADDER_MOUNT_SEC + link.height() / LADDER_SPEED_MPS
+		TraversalLink.Kind.DROP:
+			style = TraversalMotion.Style.DROP
+			peak_y = rec.position.y
+			duration = DROP_BASE_SEC + sqrt(2.0 * link.height() / 9.8)
+	rec.ai_state = MutantStateMachine.AiState.VAULTING
+	rec.traversal.begin(style, start_pos, exit_pos, peak_y, maxf(0.35, duration))
+	rec.barrier_pressure_timer = 0.0
+	rec.desired_velocity = Vector3.ZERO
+	rec.attack_pending = false
+	var dir: Vector3 = MathUtils.flat_direction(exit_pos - entry)
 	if dir.length_squared() > 0.001:
 		rec.yaw = atan2(-dir.x, -dir.z)
 
@@ -158,32 +195,36 @@ static func step_vault(
 	rng: RandomNumberGenerator,
 	config: MutantHordeConfigData
 ) -> bool:
-	var dur: float = maxf(0.20, rec.vault_duration)
-	rec.vault_progress = minf(1.0, rec.vault_progress + dt / dur)
-	if rec.vault_graceful:
-		rec.position = SteeringNavUtils.compute_step_over_position(rec.vault_start, rec.vault_end, rec.vault_peak_y, rec.vault_progress)
-	else:
-		rec.position = SteeringNavUtils.compute_tumble_position(rec.vault_start, rec.vault_end, rec.vault_peak_y, rec.vault_progress)
+	var finished: bool = rec.traversal.step(dt)
+	rec.position = rec.traversal.position()
 	rec.desired_velocity = Vector3.ZERO
 
-	if rec.vault_progress < 1.0:
+	if not finished:
 		return false
 
-	rec.position = rec.vault_end
-	rec.vault_progress = 0.0
-	rec.vault_duration = 0.0
+	rec.position = rec.traversal.end
+	var graceful: bool = rec.traversal.is_graceful()
+	var was_drop: bool = rec.traversal.style == TraversalMotion.Style.DROP
+	rec.traversal.clear()
 	rec.vault_cooldown_timer = config.vault_cooldown_sec
 
+	# Una caída controlada desde mucha altura sí hace daño y derriba, aunque el cruce sea "controlado".
+	if graceful and was_drop and rec.traversal.start.y - rec.traversal.end.y > config.hard_fall_height:
+		var drop_h: float = rec.traversal.start.y - rec.traversal.end.y
+		rec.hp = maxf(0.0, rec.hp - fall_damage(drop_h, config))
+		rec.ai_state = MutantStateMachine.AiState.KNOCKED_DOWN
+		rec.state_timer = maxf(0.4, config.vault_stumble_duration * 1.5)
+		return true
+
 	# Un pesado baja con aplomo: sigue su camino sin tropezar ni recibir daño
-	if rec.vault_graceful:
-		rec.vault_graceful = false
+	if graceful:
 		rec.ai_state = MutantStateMachine.AiState.CHASE if rec.target_id != &"" else MutantStateMachine.AiState.WANDER
 		if rec.target_id != &"":
 			rec.alert_timer = maxf(rec.alert_timer, 5.0)
 		return true
 
 	# Caídas desde mucha altura siempre derriban y cuestan más levantarse
-	var fall_height: float = rec.vault_peak_y - rec.vault_end.y
+	var fall_height: float = rec.traversal.peak_y - rec.traversal.end.y
 	var hard_fall: bool = fall_height > config.hard_fall_height
 	if hard_fall:
 		rec.hp = maxf(0.0, rec.hp - fall_damage(fall_height, config))
@@ -210,13 +251,12 @@ static func start_crossing(
 	var immune_kd: bool = (arch != null and arch.immune_to_fall_knockdown)
 	var step_over: bool = (arch != null and arch.steps_over_obstacles)
 	rec.ai_state = MutantStateMachine.AiState.CROSSING
-	rec.vault_graceful = immune_kd or step_over
 	rec.crossing_knockdown_sec = 0.0 if immune_kd else config.crossing_knockdown_sec
-	rec.vault_start = rec.position
-	rec.vault_end = landing_pos
-	rec.vault_peak_y = barrier_top_y
-	rec.vault_progress = 0.0
-	rec.vault_duration = maxf(0.25, config.vault_duration * maxf(0.5, duration_scale))
+	rec.traversal.begin(
+		TraversalMotion.Style.STEP_OVER if (immune_kd or step_over) else TraversalMotion.Style.TUMBLE,
+		rec.position, landing_pos, barrier_top_y,
+		maxf(0.25, config.vault_duration * maxf(0.5, duration_scale))
+	)
 	rec.barrier_pressure_timer = 0.0
 	rec.barrier_target_id = &""
 	rec.desired_velocity = Vector3.ZERO
@@ -231,22 +271,17 @@ static func step_crossing(
 	dt: float,
 	config: MutantHordeConfigData
 ) -> bool:
-	var dur: float = maxf(0.20, rec.vault_duration)
-	rec.vault_progress = minf(1.0, rec.vault_progress + dt / dur)
-	if rec.vault_graceful:
-		rec.position = SteeringNavUtils.compute_step_over_position(rec.vault_start, rec.vault_end, rec.vault_peak_y, rec.vault_progress)
-	else:
-		rec.position = SteeringNavUtils.compute_tumble_position(rec.vault_start, rec.vault_end, rec.vault_peak_y, rec.vault_progress)
+	var finished: bool = rec.traversal.step(dt)
+	rec.position = rec.traversal.position()
 	rec.desired_velocity = Vector3.ZERO
 
-	if rec.vault_progress < 1.0:
+	if not finished:
 		return false
 
-	rec.position = rec.vault_end
-	rec.vault_progress = 0.0
-	rec.vault_duration = 0.0
+	rec.position = rec.traversal.end
+	var graceful: bool = rec.traversal.is_graceful()
+	rec.traversal.clear()
 	rec.vault_cooldown_timer = config.vault_cooldown_sec
-	rec.vault_graceful = false
 
 	if rec.crossing_knockdown_sec > 0.0:
 		rec.ai_state = MutantStateMachine.AiState.KNOCKED_DOWN
@@ -266,7 +301,5 @@ static func fall_damage(fall_height: float, config: MutantHordeConfigData) -> fl
 
 
 static func cancel_vault(rec: MutantRecord) -> void:
-	rec.vault_progress = 0.0
-	rec.vault_duration = 0.0
-	rec.vault_graceful = false
+	rec.traversal.clear()
 	rec.barrier_pressure_timer = 0.0

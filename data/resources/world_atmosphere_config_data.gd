@@ -11,7 +11,15 @@ const WEATHER_HEAVY_FOG: StringName = &"heavy_fog"
 @export_group("Ciclo Día / Noche")
 @export var cycle_enabled: bool = true
 @export var day_duration_sec: float = 480.0
-@export var start_time_hours: float = 17.5
+@export var start_time_hours: float = 10.5
+
+@export_group("Visibilidad")
+## Multiplica la energía del sol y la luz ambiente del ciclo (1 = paleta original, más oscura).
+@export_range(0.5, 4.0, 0.05) var light_boost: float = 1.9
+## Luz ambiente mínima (también de noche) para que la escena siempre se lea.
+@export_range(0.0, 2.0, 0.05) var min_ambient_energy: float = 0.7
+## Multiplica la densidad de la niebla (1 = original).
+@export_range(0.0, 2.0, 0.05) var fog_scale: float = 0.6
 
 @export_group("Clima y Ciclos de Niebla")
 @export var initial_weather: StringName = WEATHER_GROUND_MIST

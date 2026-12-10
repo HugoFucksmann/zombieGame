@@ -57,6 +57,11 @@ static func build_model(spec: Dictionary) -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "WeaponModel"
 	holder.add_child(inst)  # antes de medir: `measure` usa el padre de `inst` como referencia
+	var grip_socket: Node3D = inst.find_child("Grip", true, false) as Node3D
+	if grip_socket != null:
+		# Modelo normalizado (tools/blender/normalize_weapon.py): origen = agarre, boca a -Z, escala real; sin heurísticas.
+		_read_sockets(holder, inst)
+		return holder
 	if bool(spec.get("auto_orient", false)):
 		inst.transform = Transform3D(WeaponModelFitLogic.principal_axes(_collect_points(inst)).transposed(), Vector3.ZERO) * inst.transform
 	var bounds: Dictionary = measure(inst)
@@ -71,7 +76,29 @@ static func build_model(spec: Dictionary) -> Node3D:
 		bool(spec.get("heavy_forward", false)),
 		bool(spec.get("flip", false))
 	)
+	holder.transform.origin += Vector3(0.0, float(spec.get("grip_drop", 0.0)), 0.0)
+	var marker: Node3D = inst.find_child("OffHand", true, false) as Node3D
+	if marker != null:
+		holder.set_meta("offhand_local", holder.transform * (_relative_to(marker, inst.get_parent()).origin))
 	return holder
+
+
+static func _read_sockets(holder: Node3D, inst: Node3D) -> void:
+	holder.set_meta("normalized", true)
+	for pair: Array in [["OffHand", "offhand_local"], ["Muzzle", "muzzle_local"]]:
+		var socket: Node3D = inst.find_child(String(pair[0]), true, false) as Node3D
+		if socket != null:
+			holder.set_meta(String(pair[1]), _relative_to(socket, holder).origin)
+
+
+## Transformación de `node` respecto a `ancestor` (acumulando las transformaciones locales de la cadena).
+static func _relative_to(node: Node3D, ancestor: Node) -> Transform3D:
+	var xf: Transform3D = Transform3D.IDENTITY
+	var cur: Node = node
+	while cur != null and cur != ancestor:
+		xf = (cur as Node3D).transform * xf
+		cur = cur.get_parent()
+	return xf
 
 
 ## Vértices (muestreados) de todas las mallas bajo `root`, en el espacio del padre de `root`.

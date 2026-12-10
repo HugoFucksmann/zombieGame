@@ -192,6 +192,7 @@ func _build_hud_layers() -> void:
 func _get_event_bindings() -> Array[Array]:
 	return [
 		[EventBus.aim_state_changed, _on_aim_state_changed],
+		[EventBus.aim_cursor_moved, _on_aim_cursor_moved],
 		[EventBus.shot_fired, _on_shot_fired],
 		[EventBus.damage_requested, _on_damage_requested],
 		[EventBus.mid_shot_hit, _on_mid_shot_hit],
@@ -397,6 +398,11 @@ func _is_active_or_unset(char_id: StringName) -> bool:
 func _on_system_notification(message: String) -> void:
 	if _banner_overlay != null:
 		_banner_overlay.show_notification(message)
+
+
+func _on_aim_cursor_moved(pos: Vector2) -> void:
+	_reticle_canvas.cursor_pos = pos
+	_reticle_canvas.queue_redraw()
 
 
 func _on_aim_state_changed(entity_id: StringName, is_aiming: bool, weapon_id: StringName, reticle_type: int) -> void:

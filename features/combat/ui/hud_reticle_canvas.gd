@@ -14,10 +14,12 @@ var reload_spin: float = 0.0
 var shot_bloom: float = 0.0
 var hit_flash: float = 0.0
 var hit_killed: bool = false
+## Posición del cursor de apuntado (px del lienzo); (-1,-1) = centro de pantalla.
+var cursor_pos: Vector2 = Vector2(-1.0, -1.0)
 
 
 func _draw() -> void:
-	var c: Vector2 = size * 0.5
+	var c: Vector2 = size * 0.5 if cursor_pos.x < 0.0 else cursor_pos
 	var shadow := Color(0.02, 0.025, 0.03, 0.72)
 
 	if is_reloading:
@@ -87,6 +89,10 @@ func _draw() -> void:
 				_draw_shadow_line(c + Vector2(0, -(13.0 + bloom)), c + Vector2(0, -(6.0 + bloom)), col, shadow, 1.8)
 				draw_circle(c, 2.5, shadow)
 				draw_circle(c, 1.7, col)
+	elif cursor_pos.x >= 0.0:
+		# Cursor discreto fuera de apuntado: se ve dónde está el cursor virtual (el ratón está capturado).
+		draw_arc(c, 6.0, 0.0, TAU, 20, shadow, 2.6, true)
+		draw_arc(c, 6.0, 0.0, TAU, 20, Color(0.96, 0.98, 0.94, 0.7), 1.4, true)
 
 	if hit_flash > 0.0:
 		var a: float = clampf(hit_flash, 0.0, 1.0)

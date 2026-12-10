@@ -38,8 +38,8 @@ func _test_shared_steering_nav_utils() -> void:
 	var flipped: float = SteeringNavUtils.flip_or_pick_turn_dir(1.0, 1.0)
 	assert_near(flipped, -1.0, 0.001, "flips committed detour side on stall")
 
-	var peak_y: float = SteeringNavUtils.compute_vault_peak_y(0.0, 0.0, 1.0, 0.55)
-	var mid_pos: Vector3 = SteeringNavUtils.compute_vault_arc_position(Vector3.ZERO, Vector3(0.0, 0.0, 2.0), peak_y, 0.5)
+	var peak_y: float = TraversalMotion.arc_peak_y(0.0, 0.0, 1.0, 0.55)
+	var mid_pos: Vector3 = TraversalMotion.arc(Vector3.ZERO, Vector3(0.0, 0.0, 2.0), peak_y, 0.5)
 	assert_true(mid_pos.y > 1.2, "vault arc midpoint rises cleanly above barrier top")
 	assert_near(mid_pos.z, 1.0, 0.01, "vault arc midpoint reaches horizontal halfway")
 

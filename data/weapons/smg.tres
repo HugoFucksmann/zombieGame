@@ -1,14 +1,15 @@
-[gd_resource type="Resource" script_class="RangedWeaponData" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="RangedWeaponData" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://data/resources/ranged_weapon_data.gd" id="1_rw"]
 [ext_resource type="Script" path="res://data/resources/weapon_model_spec.gd" id="9_spec"]
 
+[ext_resource type="Resource" path="res://data/hold_templates/long_gun.tres" id="10_hold"]
+
 [sub_resource type="Resource" id="spec"]
 script = ExtResource("9_spec")
-model_path = "res://assets/models_v4/arma_fuego/cz_scorpion_evo_3.glb"
+model_path = "res://assets/weapons/smg.glb"
+hold = ExtResource("10_hold")
 length_m = 0.52
-flip = true
-grip_t = 0.4
 
 [resource]
 script = ExtResource("1_rw")
@@ -32,6 +33,6 @@ grid_size = Vector2i(3, 2)
 ammo_item_id = &"ammo_smg"
 supported_mod_slots = Array[int]([0, 1, 2, 3])
 aim_fov = 42.0
-aim_distance = 1.4
-aim_lateral_offset = 0.6
-aim_height_offset = 1.5
+aim_distance = 18.0
+aim_lateral_offset = 0.0
+aim_height_offset = 0.5

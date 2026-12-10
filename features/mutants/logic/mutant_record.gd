@@ -69,12 +69,8 @@ var stuck_anchor_pos: Vector3 = Vector3.ZERO
 var stuck_timer: float = 0.0
 var stuck_escape_timer: float = 0.0
 
-var vault_start: Vector3 = Vector3.ZERO
-var vault_end: Vector3 = Vector3.ZERO
-var vault_peak_y: float = 0.0
-var vault_graceful: bool = false # true: paso por encima de un pesado (sin vuelco ni caída)
-var vault_progress: float = 0.0
-var vault_duration: float = 0.0
+## Cruce cinemático en curso (vault / paso / vuelco). `traversal.is_graceful()`: paso erguido de un pesado.
+var traversal: TraversalState = TraversalState.new()
 var vault_cooldown_timer: float = 0.0
 var barrier_pressure_timer: float = 0.0
 var crossing_knockdown_sec: float = 2.0
@@ -120,6 +116,12 @@ func is_attacking() -> bool:
 
 
 func to_dict() -> Dictionary:
+	var out: Dictionary = _core_dict()
+	out.merge(traversal.to_dict())
+	return out
+
+
+func _core_dict() -> Dictionary:
 	return {
 		"mutant_id": String(mutant_id),
 		"archetype_id": String(archetype_id),
@@ -160,12 +162,6 @@ func to_dict() -> Dictionary:
 		"stuck_anchor_pos": _vec3_to_array(stuck_anchor_pos),
 		"stuck_timer": stuck_timer,
 		"stuck_escape_timer": stuck_escape_timer,
-		"vault_start": _vec3_to_array(vault_start),
-		"vault_end": _vec3_to_array(vault_end),
-		"vault_peak_y": vault_peak_y,
-		"vault_graceful": vault_graceful,
-		"vault_progress": vault_progress,
-		"vault_duration": vault_duration,
 		"vault_cooldown_timer": vault_cooldown_timer,
 		"barrier_pressure_timer": barrier_pressure_timer,
 		"crossing_knockdown_sec": crossing_knockdown_sec,
@@ -243,12 +239,7 @@ static func from_dict(data: Dictionary) -> MutantRecord:
 	rec.stuck_timer = maxf(0.0, float(data.get("stuck_timer", 0.0)))
 	rec.stuck_escape_timer = maxf(0.0, float(data.get("stuck_escape_timer", 0.0)))
 
-	rec.vault_start = _array_to_vec3(data.get("vault_start", []))
-	rec.vault_end = _array_to_vec3(data.get("vault_end", []))
-	rec.vault_peak_y = float(data.get("vault_peak_y", rec.position.y))
-	rec.vault_graceful = bool(data.get("vault_graceful", false))
-	rec.vault_progress = clampf(float(data.get("vault_progress", 0.0)), 0.0, 1.0)
-	rec.vault_duration = maxf(0.0, float(data.get("vault_duration", 0.0)))
+	rec.traversal.from_dict(data, rec.position.y)
 	rec.vault_cooldown_timer = maxf(0.0, float(data.get("vault_cooldown_timer", 0.0)))
 	rec.barrier_pressure_timer = maxf(0.0, float(data.get("barrier_pressure_timer", 0.0)))
 	rec.crossing_knockdown_sec = maxf(0.0, float(data.get("crossing_knockdown_sec", 2.0)))
@@ -264,10 +255,9 @@ static func from_dict(data: Dictionary) -> MutantRecord:
 
 	# Recuperación segura si se cargó un guardado en medio de VAULTING/CROSSING/PIT_TRAPPED sin estado válido
 	if MutantStateMachine.is_in_air_crossing(rec.ai_state):
-		if rec.vault_duration <= 0.05 or rec.vault_start.distance_squared_to(rec.vault_end) < 0.04:
+		if rec.traversal.duration <= 0.05 or rec.traversal.start.distance_squared_to(rec.traversal.end) < 0.04:
 			rec.ai_state = MutantStateMachine.AiState.CHASE if rec.target_id != &"" else MutantStateMachine.AiState.WANDER
-			rec.vault_progress = 0.0
-			rec.vault_duration = 0.0
+			rec.traversal.clear()
 			rec.position.y = maxf(0.05, rec.position.y)
 	elif rec.ai_state == MutantStateMachine.AiState.PIT_TRAPPED and rec.pit_id == &"":
 		rec.ai_state = MutantStateMachine.AiState.CHASE if rec.target_id != &"" else MutantStateMachine.AiState.WANDER

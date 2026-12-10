@@ -422,11 +422,21 @@ func _update_visual_pose(delta: float) -> void:
 
 	var state: MutantStateMachine.AiState = _current_record.ai_state
 	if MutantStateMachine.is_in_air_crossing(state):
-		if _current_record.vault_graceful:
+		if _current_record.traversal.is_graceful():
 			# Pesado: pasa por encima a zancadas, erguido y sin caerse
-			var sp: float = _current_record.vault_progress
+			var sp: float = _current_record.traversal.progress
 			_visual_pivot.rotation.x = MathUtils.damp_float(_visual_pivot.rotation.x, -0.22, 10.0, delta)
 			_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, 0.0, 12.0, delta)
+			if _current_record.traversal.style == TraversalMotion.Style.LADDER:
+				# Trepa: cuerpo erguido pegado a la pared, brazos arriba y piernas alternando por peldaño
+				var rungs: float = maxf(1.0, absf(_current_record.traversal.end.y - _current_record.traversal.start.y) / TraversalMotion.LADDER_RUNG_M)
+				var climb: float = sin(sp * rungs * PI)
+				_visual_pivot.rotation.x = MathUtils.damp_float(_visual_pivot.rotation.x, -0.05, 10.0, delta)
+				_left_leg.rotation.x = -0.9 + climb * 0.8
+				_right_leg.rotation.x = -0.9 - climb * 0.8
+				_left_arm.rotation.x = -2.5 + climb * 0.35
+				_right_arm.rotation.x = -2.5 - climb * 0.35
+				return
 			var stride: float = sin(sp * 16.0)
 			_left_leg.rotation.x = stride * 0.9
 			_right_leg.rotation.x = -stride * 0.9
@@ -434,18 +444,18 @@ func _update_visual_pose(delta: float) -> void:
 			_right_arm.rotation.x = -1.2 - stride * 0.25
 			return
 		# Vuelco: choque (rebote hacia atrás) -> remonte inclinándose sobre el borde -> cae de bruces
-		var p: float = _current_record.vault_progress
+		var p: float = _current_record.traversal.progress
 		var pitch: float
 		var lift: float
-		if p < SteeringNavUtils.TUMBLE_IMPACT_END:
-			pitch = lerpf(-0.14, 0.20, p / SteeringNavUtils.TUMBLE_IMPACT_END)
+		if p < TraversalMotion.TUMBLE_IMPACT_END:
+			pitch = lerpf(-0.14, 0.20, p / TraversalMotion.TUMBLE_IMPACT_END)
 			lift = 0.0
-		elif p < SteeringNavUtils.TUMBLE_TOP_END:
-			var u: float = (p - SteeringNavUtils.TUMBLE_IMPACT_END) / (SteeringNavUtils.TUMBLE_TOP_END - SteeringNavUtils.TUMBLE_IMPACT_END)
+		elif p < TraversalMotion.TUMBLE_TOP_END:
+			var u: float = (p - TraversalMotion.TUMBLE_IMPACT_END) / (TraversalMotion.TUMBLE_TOP_END - TraversalMotion.TUMBLE_IMPACT_END)
 			pitch = lerpf(0.20, -1.15, u * u * (3.0 - 2.0 * u))
 			lift = 0.10 * u
 		else:
-			var u2: float = (p - SteeringNavUtils.TUMBLE_TOP_END) / (1.0 - SteeringNavUtils.TUMBLE_TOP_END)
+			var u2: float = (p - TraversalMotion.TUMBLE_TOP_END) / (1.0 - TraversalMotion.TUMBLE_TOP_END)
 			pitch = lerpf(-1.15, -1.48, u2)
 			lift = lerpf(0.10, 0.24, u2) # coincide con la pose de KNOCKED_DOWN
 		_visual_pivot.rotation.x = MathUtils.damp_float(_visual_pivot.rotation.x, pitch, 18.0, delta)

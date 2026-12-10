@@ -34,7 +34,8 @@ static func step_mutant(
 	move_blocker: Callable,
 	env_perception: Dictionary = {},
 	nav_graph: BaseNavGraphLogic = null,
-	is_night: bool = false
+	is_night: bool = false,
+	traversal: TraversalRegistry = null
 ) -> Dictionary:
 	if rec.attack_cooldown_timer > 0.0:
 		rec.attack_cooldown_timer = maxf(0.0, rec.attack_cooldown_timer - dt)
@@ -143,7 +144,8 @@ static func step_mutant(
 				spatial_grid,
 				aim_focuses,
 				config,
-				nav_graph
+				nav_graph,
+				traversal
 			)
 			if not vault_event.is_empty():
 				return vault_event
@@ -251,7 +253,8 @@ static func _step_chase(
 	spatial_grid: MutantSpatialGridLogic,
 	aim_focuses: Dictionary,
 	config: MutantHordeConfigData,
-	nav_graph: BaseNavGraphLogic = null
+	nav_graph: BaseNavGraphLogic = null,
+	traversal: TraversalRegistry = null
 ) -> Dictionary:
 	var to_target: Vector3 = rec.target_pos - rec.position
 	var vertical_dy: float = absf(to_target.y)
@@ -319,6 +322,19 @@ static func _step_chase(
 	else:
 		approach_pt = MutantTacticsLogic.compute_approach_point(rec, arch, rec.target_pos, config)
 
+	# Objetivo en otro nivel (pasarela, rampa): ir al enlace de subida más cercano; la rampa la sube la física.
+	var on_link: bool = false
+	if traversal != null and not is_light_lod:
+		var plan: Dictionary = TraversalPlanner.plan(traversal, rec.position, rec.target_pos, arch.traversal_ability())
+		var cross: TraversalLink = plan["link"] as TraversalLink
+		if cross != null and rec.vault_cooldown_timer <= 0.0 and not rec.is_dismembered:
+			MutantVaultLogic.start_link_traversal(rec, cross, bool(plan["reverse"]), config)
+			return {}
+		var climb_wp: Vector3 = plan["waypoint"] as Vector3
+		if climb_wp.is_finite():
+			approach_pt = climb_wp
+			on_link = true
+
 	var to_goal := Vector3(approach_pt.x - rec.position.x, 0.0, approach_pt.z - rec.position.z)
 	var goal_dir: Vector3 = MathUtils.flat_direction(to_goal)
 	if goal_dir.length_squared() < 0.001:
@@ -349,7 +365,9 @@ static func _step_chase(
 	rec.last_crowd_behind = crowd_behind
 
 	var sidestep_vec := Vector3.ZERO
-	if not is_light_lod:
+	# Siguiendo un enlace de subida: sin esquivar rampa/barandas (los sensores las ven como pared) ni piruetas laterales.
+	var steer_sensor: Dictionary = {} if on_link else sensor
+	if not is_light_lod and not on_link:
 		var aimed_at: bool = MutantPerceptionLogic.is_aimed_at(rec.position, aim_focuses)
 		sidestep_vec = MutantTacticsLogic.step_agile_sidestep(
 			rec,
@@ -369,7 +387,7 @@ static func _step_chase(
 		arch.chase_speed * speed_mult,
 		sep_vec,
 		sidestep_vec,
-		sensor,
+		steer_sensor,
 		is_light_lod,
 		config,
 		dt
@@ -378,7 +396,7 @@ static func _step_chase(
 	rec.yaw = float(steer_res["yaw"])
 
 	# Obstáculos escalables del mundo (no estructuras de base, que usan el modelo de presión/cruce)
-	if not is_light_lod and not bool(sensor.get("is_base_structure", false)):
+	if not is_light_lod and not on_link and not bool(sensor.get("is_base_structure", false)):
 		var pressing: bool = bool(steer_res["pressing_vaultable"])
 		if MutantVaultLogic.should_trigger_vault(rec, arch, sensor, crowd_behind, pressing, dt, config):
 			var landing_pos: Vector3 = sensor.get("landing_pos", rec.position + goal_dir * 1.45)

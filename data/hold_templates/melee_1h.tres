@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="WeaponHoldTemplate" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/resources/weapon_hold_template.gd" id="1_t"]
+
+[resource]
+script = ExtResource("1_t")
+hold_id = &"melee_1h"
+two_handed = false
+offhand_roll_deg = 0.0

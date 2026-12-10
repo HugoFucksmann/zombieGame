@@ -124,14 +124,14 @@ func _test_steering_nav_utils() -> void:
 	assert_true(zero_steer.is_equal_approx(Vector3.ZERO), "returns zero steer when clear and not escaping")
 
 	# 3) Trayectorias de paso por encima (pesados) y arco de salto
-	var step_start: Vector3 = SteeringNavUtils.compute_step_over_position(Vector3.ZERO, Vector3(0.0, 0.0, -2.0), 1.2, 0.0)
-	var step_mid: Vector3 = SteeringNavUtils.compute_step_over_position(Vector3.ZERO, Vector3(0.0, 0.0, -2.0), 1.2, 0.5)
-	var step_end: Vector3 = SteeringNavUtils.compute_step_over_position(Vector3.ZERO, Vector3(0.0, 0.0, -2.0), 1.2, 1.0)
+	var step_start: Vector3 = TraversalMotion.step_over(Vector3.ZERO, Vector3(0.0, 0.0, -2.0), 1.2, 0.0)
+	var step_mid: Vector3 = TraversalMotion.step_over(Vector3.ZERO, Vector3(0.0, 0.0, -2.0), 1.2, 0.5)
+	var step_end: Vector3 = TraversalMotion.step_over(Vector3.ZERO, Vector3(0.0, 0.0, -2.0), 1.2, 1.0)
 	assert_true(step_start.is_equal_approx(Vector3.ZERO), "step_over starts at start_pos")
 	assert_true(step_mid.is_equal_approx(Vector3(0.0, 1.25, -1.0)), "step_over clears barrier_top_y smoothly at midpoint")
 	assert_true(step_end.is_equal_approx(Vector3(0.0, 0.0, -2.0)), "step_over lands at end_pos")
 
-	var arc_mid: Vector3 = SteeringNavUtils.compute_vault_arc_position(Vector3.ZERO, Vector3(0.0, 0.0, -2.0), 1.5, 0.5)
+	var arc_mid: Vector3 = TraversalMotion.arc(Vector3.ZERO, Vector3(0.0, 0.0, -2.0), 1.5, 0.5)
 	assert_true(arc_mid.is_equal_approx(Vector3(0.0, 1.5, -1.0)), "vault_arc reaches peak_y at midpoint")
 
 	# 4) Dirección de desempate determinista por ID

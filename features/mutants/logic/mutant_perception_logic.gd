@@ -19,6 +19,8 @@ const PHASE_DUSK: StringName = &"dusk"
 const PHASE_NIGHT: StringName = &"night"
 const WEATHER_HEAVY_FOG: StringName = &"heavy_fog"
 const TARGET_EYE_HEIGHT: float = 1.35
+## Un objetivo más alto que esto sobre el mutado está en otra plataforma.
+const ELEVATED_TARGET_DY_M: float = 1.85
 
 
 static func compute_eye_height(arch: MutantArchetypeData, is_dismembered: bool = false) -> float:
@@ -272,6 +274,14 @@ static func live_target_pos_in_reach(
 	return null
 
 
+## Punto al que apunta la línea de visión. Si el objetivo está en una plataforma por encima (pasarela, rampa),
+## el piso taparía siempre el rayo: el mutado lo "oye" y mira a la vertical bajo sus pies, a su misma altura.
+static func los_target_point(mutant_pos: Vector3, eye_from: Vector3, target_pos: Vector3) -> Vector3:
+	if target_pos.y - mutant_pos.y > ELEVATED_TARGET_DY_M:
+		return Vector3(target_pos.x, eye_from.y, target_pos.z)
+	return target_pos + Vector3(0.0, TARGET_EYE_HEIGHT, 0.0)
+
+
 static func _find_detected_target(
 	rec: MutantRecord,
 	arch: MutantArchetypeData,
@@ -314,7 +324,7 @@ static func _find_detected_target(
 			else:
 				var eye_y: float = compute_eye_height(arch, rec.is_dismembered)
 				var eye_from: Vector3 = rec.position + Vector3(0.0, eye_y, 0.0)
-				var eye_to: Vector3 = t_pos + Vector3(0.0, TARGET_EYE_HEIGHT, 0.0)
+				var eye_to: Vector3 = los_target_point(rec.position, eye_from, t_pos)
 				los_ok = bool(los_checker.call(eye_from, eye_to))
 				if rec.lod_tier == SimLod.Tier.NEAR:
 					# Ventana < 0.10 s: escalona 60 Hz en ~5 frames y expira en pasos de prueba (dt >= 0.1)

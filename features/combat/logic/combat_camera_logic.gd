@@ -1,19 +1,19 @@
 class_name CombatCameraLogic
 extends RefCounted
 
-## Lógica pura de cámara estilo State of Decay 2/3 más cercana:
+## Lógica pura de cámara alta y lejana (isométrica, sin horizonte):
 ## - Exploración / melee: tercera persona cercana detrás del personaje.
 ## - Apuntado (clic derecho): zoom sobre el hombro más cerca y desplazamiento lateral según el arma.
 
-var explore_fov: float = 66.0
-var explore_distance: float = 3.25
-var explore_lateral_offset: float = 0.30
-var explore_height_offset: float = 1.62
+var explore_fov: float = 40.0
+var explore_distance: float = 18.0
+var explore_lateral_offset: float = 0.0
+var explore_height_offset: float = 0.5
 
 var aim_fov: float = 40.0
-var aim_distance: float = 1.4
-var aim_lateral_offset: float = 0.6
-var aim_height_offset: float = 1.5
+var aim_distance: float = 18.0
+var aim_lateral_offset: float = 0.0
+var aim_height_offset: float = 0.5
 
 var blend_speed: float = 12.0
 var aim_alpha: float = 0.0
@@ -28,9 +28,9 @@ var recoil_pitch: float = 0.0
 var recoil_decay: float = 11.0
 
 var _current_aim_fov: float = 40.0
-var _current_aim_distance: float = 1.4
-var _current_aim_lateral: float = 0.6
-var _current_aim_height: float = 1.5
+var _current_aim_distance: float = 18.0
+var _current_aim_lateral: float = 0.0
+var _current_aim_height: float = 0.5
 
 
 func apply_weapon_profile(weapon: RangedWeaponData, effective_aim_fov: float = -1.0) -> void:

@@ -43,6 +43,9 @@ var _wood_mat: StandardMaterial3D
 var _fence_rail_mat: StandardMaterial3D
 var _ground_meshes: Dictionary = {} # float (chunk_size_m) -> PlaneMesh
 var _ground_shapes: Dictionary = {} # float (chunk_size_m) -> BoxShape3D
+var _city: WorldCityBuilder = WorldCityBuilder.new()
+var _town: WorldTownBuilder = WorldTownBuilder.new()
+var _city_checked: bool = false
 
 
 func bind_chunk_service(p_service: WorldChunkService) -> void:
@@ -142,12 +145,32 @@ func _on_world_chunk_loaded(
 		_dispose_chunk_node(old_node)
 
 	_ensure_materials()
+	if not _city_checked:
+		_city_checked = true
+		if _chunk_service != null and _chunk_service.config != null:
+			_city.setup(_chunk_service.config.city, chunk_size_m)
+			_town.setup(_chunk_service.config.town, _city)
 	var chunk_root := Node3D.new()
 	chunk_root.name = "Chunk_%d_%d" % [chunk_coord.x, chunk_coord.y]
 	add_child(chunk_root)
 	_chunk_nodes[key] = chunk_root
 
 	_build_ground(chunk_root, world_origin, chunk_size_m)
+
+	var in_city: bool = _city.covers_chunk(chunk_coord)
+	var reserved: Array[Dictionary] = []
+	var links: Array[TraversalLink] = []
+	if in_city:
+		links = _city.build_pieces(chunk_root, chunk_coord)
+		reserved = _city.reserved_footprints(chunk_coord)
+	elif _town.is_active():
+		var generated: Dictionary = _town.generate(chunk_coord, world_origin, chunk_size_m, zone_id, _chunk_service.config.world_seed)
+		links = _town.build_chunk(chunk_root, generated)
+		reserved.assign(generated["footprints"] as Array)
+		in_city = not reserved.is_empty()
+
+	if not links.is_empty():
+		EventBus.traversal_links_changed.emit(chunk_coord, links)
 
 	var active_safe_radius: float = _safe_camp_radius_m if _base_placed else 0.0
 	var layout: Dictionary = WorldChunkLayoutLogic.build_chunk_layout(
@@ -160,7 +183,9 @@ func _on_world_chunk_loaded(
 		_base_center,
 		active_safe_radius,
 		_initial_spawn_clear_center,
-		_initial_spawn_clear_radius_m
+		_initial_spawn_clear_radius_m,
+		reserved,
+		in_city
 	)
 
 	for obs_var: Variant in layout.get("obstacles", []):
@@ -606,6 +631,10 @@ func _build_obstacle(parent: Node3D, obs: Dictionary) -> void:
 	col.shape = box
 	body.add_child(col)
 
+	var piece_id: StringName = StringName(String(obs["id"]))
+	var model_key: StringName = WorldPropCatalogLogic.prop_key(kind, obs["material_kind"] as StringName)
+	if _try_attach_model(body, model_key, piece_id, size_vec):
+		return
 	if kind == EntityTags.OBSTACLE_KIND_FENCE:
 		_build_fence_visuals(body, size_vec, mat)
 	else:
@@ -615,6 +644,45 @@ func _build_obstacle(parent: Node3D, obs: Dictionary) -> void:
 		mesh.mesh = bm
 		mesh.material_override = mat
 		body.add_child(mesh)
+
+
+## Coloca el modelo 3D del catálogo ajustado a la caja del obstáculo; false si no hay modelo (se usa el marcador).
+func _try_attach_model(body: StaticBody3D, key: StringName, piece_id: StringName, size_vec: Vector3) -> bool:
+	var path: String = WorldPropCatalogLogic.pick_model_path(key, piece_id)
+	if path == "" or not ResourceLoader.exists(path):
+		return false
+	var packed: PackedScene = load(path) as PackedScene
+	if packed == null:
+		return false
+	var inst: Node3D = packed.instantiate() as Node3D
+	if inst == null:
+		return false
+	var bounds: AABB = _model_bounds(inst)
+	var fit: Dictionary = WorldPropFitLogic.fit(bounds, size_vec)
+	var holder := Node3D.new()
+	holder.rotation.y = float(fit["yaw"])
+	holder.scale = Vector3.ONE * float(fit["scale"])
+	holder.position = fit["offset"] as Vector3
+	holder.add_child(inst)
+	body.add_child(holder)
+	return true
+
+
+func _model_bounds(root: Node3D) -> AABB:
+	var result := AABB()
+	var first: bool = true
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is MeshInstance3D:
+			var mi := n as MeshInstance3D
+			var rel: Transform3D = WorldMeshCollisionBuilder.relative_transform(mi, root)
+			var box: AABB = rel * mi.get_aabb()
+			result = box if first else result.merge(box)
+			first = false
+		for c: Node in n.get_children():
+			stack.append(c)
+	return result
 
 
 func _build_fence_visuals(body: StaticBody3D, size_vec: Vector3, post_mat: Material) -> void:

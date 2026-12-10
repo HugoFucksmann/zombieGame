@@ -1,13 +1,15 @@
-[gd_resource type="Resource" script_class="MeleeWeaponData" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="MeleeWeaponData" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://data/resources/melee_weapon_data.gd" id="1_mw"]
 [ext_resource type="Script" path="res://data/resources/weapon_model_spec.gd" id="9_spec"]
 
+[ext_resource type="Resource" path="res://data/hold_templates/melee_1h.tres" id="10_hold"]
+
 [sub_resource type="Resource" id="spec"]
 script = ExtResource("9_spec")
-model_path = "res://assets/models_v4/melee/ka-bar_knife.glb"
+model_path = "res://assets/weapons/combat_knife.glb"
+hold = ExtResource("10_hold")
 length_m = 0.3
-grip_t = 0.12
 
 [resource]
 script = ExtResource("1_mw")

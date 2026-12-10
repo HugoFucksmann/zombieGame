@@ -41,7 +41,9 @@ static func build_chunk_layout(
 	base_center: Vector3 = Vector3.ZERO,
 	safe_camp_radius_m: float = 36.0,
 	spawn_clear_center: Vector3 = Vector3.ZERO,
-	spawn_clear_radius_m: float = 0.0
+	spawn_clear_radius_m: float = 0.0,
+	reserved_footprints: Array[Dictionary] = [],
+	skip_obstacles: bool = false
 ) -> Dictionary:
 	var safe_size: float = maxf(16.0, chunk_size_m)
 	var rng := RandomNumberGenerator.new()
@@ -49,7 +51,8 @@ static func build_chunk_layout(
 
 	var obstacles: Array[Dictionary] = []
 	var loot_spots: Array[Dictionary] = []
-	var placed_footprints: Array[Dictionary] = [] # {"pos": Vector3, "radius": float}
+	# {"pos": Vector3, "radius": float}; arranca con las zonas ocupadas por piezas fijas (ciudad).
+	var placed_footprints: Array[Dictionary] = reserved_footprints.duplicate()
 
 	var edge_margin: float = clampf(4.8, 2.0, safe_size * 0.2)
 	var min_x: float = world_origin.x + edge_margin
@@ -59,7 +62,7 @@ static func build_chunk_layout(
 	var safe_clear_r: float = (safe_camp_radius_m + 3.0) if safe_camp_radius_m > 0.0 else 0.0
 	var spawn_clear_r: float = maxf(0.0, spawn_clear_radius_m)
 
-	var obstacle_count: int = _obstacle_count_for_zone(zone_id, danger_tier, rng)
+	var obstacle_count: int = 0 if skip_obstacles else _obstacle_count_for_zone(zone_id, danger_tier, rng)
 	for i: int in obstacle_count:
 		var spec: Dictionary = _pick_obstacle_spec(zone_id, rng)
 		var size_vec: Vector3 = spec["size"] as Vector3

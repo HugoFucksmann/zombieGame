@@ -33,7 +33,7 @@ Simulación de mutados y hordas en 3 niveles (`SimLod.Tier`) para 200+ entidades
 
 ## Eventos (`EventBus`)
 
-- **Escucha**: `noise_emitted`, `melee_attack_performed`, `melee_outcome_triggered`, `damage_requested`, `mid_hitscan_requested`, `projectile_segment_stepped`, `aim_state_changed`, `character_switched`, `character_progressed`, `character_died_permanently`, `world_time_updated`, `weather_changed`, `world_chunk_loaded`, `world_chunk_lod_changed`, `world_chunk_unloaded`, `base_nav_edges_synced`, `base_nav_cells_synced`, `base_zone_changed`, `pit_trap_triggered`, `world_state_reset`.
+- **Escucha**: `noise_emitted`, `melee_attack_performed`, `melee_outcome_triggered`, `damage_requested`, `mid_hitscan_requested`, `projectile_segment_stepped`, `aim_state_changed`, `character_switched`, `character_progressed`, `character_died_permanently`, `world_time_updated`, `weather_changed`, `world_chunk_loaded`, `world_chunk_lod_changed`, `world_chunk_unloaded`, `traversal_links_changed`, `base_nav_edges_synced`, `base_nav_cells_synced`, `base_zone_changed`, `pit_trap_triggered`, `world_state_reset`.
 - **Emite**: `damage_requested` (ataques melee y desgaste sobre estructuras de base), `hit_confirmed`, `melee_outcome_confirmed`, `mid_shot_hit`, `projectile_mid_hit`, `entity_died`, `kill_confirmed`, `horde_proximity_updated`, `noise_emitted` (`barrier_impact`).
 
 ## Modelos esqueléticos (NEAR)
@@ -48,3 +48,10 @@ Simulación de mutados y hordas en 3 niveles (`SimLod.Tier`) para 200+ entidades
   Si está vacío se usa el cuerpo de cajas. `MutantActor3D` instancia el modelo de su variante al activarse (cache por actor).
 - `MutantClipDriver` elige el clip (librerías `scary_zombie`, `creature` para el tank, `loose`, `pro_rifle`) según `MutantRecord.ai_state`,
   `clip_profile`, velocidad, desmembrado y presión contra obstáculos. Los niveles MID siguen usando MultiMesh de cajas por arquetipo.
+
+## Objetivos en altura (pasarelas y rampas)
+- **Contacto:** si el objetivo está más de 1,85 m sobre el mutado, la línea de visión mira a su vertical a la altura del mutado (`MutantPerceptionLogic.los_target_point`); el piso de la plataforma ya no corta la persecución.
+- **Enlaces de subida:** el mundo publica por `traversal_links_changed` sus `TraversalLink` (`core/traversal`). `TraversalPlanner` sobre el `TraversalRegistry` (`MutantSimLogic.traversal`) decide, sin estado, el waypoint: ir al punto frente a la escalera, alinearse con su pie, subir la rampa por física normal hasta la salida y, si el objetivo baja, el camino inverso. Solo aplica a mutados NEAR; MID/FAR siguen en 2D y quedan a nivel de suelo.
+- La IA sigue siendo plana: no hay navegación vertical, solo estos waypoints.
+- **Cruces por enlace (vault / izado):** en persecución, `TraversalPlanner.plan` puede ordenar iniciar un cruce (`MutantVaultLogic.start_link_traversal`, estado `VAULTING` con `TraversalState`) si el objetivo queda del otro lado y el borde no supera `MutantArchetypeData.link_max_edge_height_m` (0 = no los usa: tanque; reptador 0,9; común 2,2; largo 2,6). La animación fina (clips de izado) está pendiente: hoy reutiliza la pose de paso y la curva cinemática.
+- **Escaleras verticales y caídas:** `MutantArchetypeData.can_use_ladders` y `max_drop_height_m` (común: escalera y 3 m; largo: escalera y 4 m; reptador: 1,5 m; tanque: solo caída de 3 m). La escalera se monta pegado a su pie (`TraversalPlanner.LADDER_START_DIST_M`) y dura ~0,9 s + altura/1,4 m/s. Una caída por encima de `hard_fall_height` hace daño y derriba. Pose de trepa en `MutantActor3D` (provisional; sin clips).

@@ -254,9 +254,17 @@ static func build_ranged_weapon_mesh(weapon_id: StringName, installed_mods: Dict
 
 	var spec: WeaponModelSpec = _get_model_spec(weapon_id, true)
 	var model: Node3D = WeaponModelRegistry.build_model(spec.to_registry_spec()) if spec != null else null
+	var offhand: Variant = null  # Vector3 en espacio del arma, o null = la mano izquierda sigue la animación
+	var offhand_roll: float = 0.0
 	if model != null:
 		root.add_child(model)
-		muzzle_z = -WeaponModelFitLogic.muzzle_distance(spec.length_m, spec.grip_t)
+		if model.has_meta("muzzle_local"):
+			muzzle_z = (model.get_meta("muzzle_local") as Vector3).z
+		else:
+			muzzle_z = -WeaponModelFitLogic.muzzle_distance(spec.length_m, spec.grip_t)
+		if spec.effective_two_handed():
+			offhand = model.get_meta("offhand_local", spec.offhand_local())
+			offhand_roll = spec.effective_offhand_roll()
 		optic_pos = Vector3(0.0, 0.095, muzzle_z * 0.25)
 		mag_pos = Vector3(0.0, -0.09, muzzle_z * 0.2)
 		underbarrel_pos = Vector3(0.0, -0.03, muzzle_z * 0.65)
@@ -290,7 +298,9 @@ static func build_ranged_weapon_mesh(weapon_id: StringName, installed_mods: Dict
 				muzzle_z = -0.74
 
 	muzzle_z = _add_ranged_mods(root, installed_mods, muzzle_z, optic_pos, mag_pos, underbarrel_pos)
-	return {"root": root, "muzzle_z": muzzle_z}
+	if model == null:
+		offhand = Vector3(0.0, -0.03, muzzle_z * 0.45)
+	return {"root": root, "muzzle_z": muzzle_z, "offhand": offhand, "offhand_roll": offhand_roll}
 
 
 ## Caja procedural de reserva para armas sin `WeaponModelSpec` (o con el modelo ausente).
@@ -446,7 +456,7 @@ static func attach_equipped_weapons(
 
 	var melee_hand: Node3D = build_melee_weapon_mesh(melee_id)
 	# Esquelético: el anclaje de mano ya trae la orientación de reposo; 30° deja la hoja colgando junto al muslo sin atravesarlo
-	melee_hand.rotation_degrees = Vector3(30.0, 0.0, 0.0) if skeletal else Vector3(-16.0, 0.0, 0.0)
+	melee_hand.rotation_degrees = melee_hold_rotation(skeletal)
 	hand_mount.add_child(melee_hand)
 
 	var ranged_hand: Node3D = null
@@ -455,6 +465,9 @@ static func attach_equipped_weapons(
 		var built_hand: Dictionary = build_ranged_weapon_mesh(ranged_id, installed_mods)
 		ranged_hand = built_hand["root"] as Node3D
 		ranged_hand.rotation_degrees = Vector3.ZERO if skeletal else Vector3(-84.0, 0.0, 0.0)
+		if built_hand["offhand"] != null:
+			ranged_hand.set_meta("offhand_local", built_hand["offhand"])
+			ranged_hand.set_meta("offhand_roll", built_hand["offhand_roll"])
 		hand_mount.add_child(ranged_hand)
 		if muzzle_marker != null:
 			if skeletal:
@@ -475,6 +488,25 @@ static func attach_equipped_weapons(
 		"ranged_hand": ranged_hand,
 		"ranged_back": ranged_back,
 	}
+
+
+## Orientación del arma melee en reposo (relativa al anclaje de mano).
+static func melee_hold_rotation(skeletal: bool) -> Vector3:
+	return Vector3(30.0, 0.0, 0.0) if skeletal else Vector3(-16.0, 0.0, 0.0)
+
+
+## Barrido procedural del arma melee durante un golpe (no hay clips de melee con arma): la levanta hacia delante y la
+## baja cruzando de un lado a otro. `swing_t` va de 1 (inicio) a 0 (fin); fuera del golpe deja la pose de reposo.
+static func apply_melee_swing(melee_node: Node3D, skeletal: bool, swing_t: float) -> void:
+	if melee_node == null:
+		return
+	var base: Vector3 = melee_hold_rotation(skeletal)
+	if swing_t <= 0.0:
+		melee_node.rotation_degrees = base
+		return
+	var p: float = clampf(1.0 - swing_t, 0.0, 1.0)  # 0 → 1 a lo largo del golpe
+	var lift: float = sin(p * PI)                   # sube a mitad del golpe y vuelve
+	melee_node.rotation_degrees = base + Vector3(95.0 * lift, lerpf(-40.0, 40.0, p), 0.0)
 
 
 static func sync_weapon_visibility(meshes: Dictionary, holding_ranged: bool) -> void:

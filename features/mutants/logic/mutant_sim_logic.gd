@@ -47,6 +47,7 @@ var _cached_env_config: MutantHordeConfigData = null
 var config: MutantHordeConfigData = MutantHordeConfigData.new()
 var spatial_grid: MutantSpatialGridLogic = MutantSpatialGridLogic.new()
 var nav_graph: BaseNavGraphLogic = BaseNavGraphLogic.new()
+var traversal: TraversalRegistry = TraversalRegistry.new()
 var barrier_pressure: MutantBarrierPressureLogic = MutantBarrierPressureLogic.new()
 var aim_focuses: Dictionary = {} # shooter_id -> {"origin": Vector3, "dir": Vector3}
 var last_step_ai_usec: int = 0
@@ -384,7 +385,7 @@ func step_all(
 				var ev: Dictionary = MutantAiLogic.step_mutant(
 					rec, arch, delta, targets, false, los_checker,
 					records, spatial_grid, aim_focuses, config, _rng,
-					hostility_enabled, safe_zone_center, safe_zone_radius, move_blocker, _env_perception, nav_graph, is_night
+					hostility_enabled, safe_zone_center, safe_zone_radius, move_blocker, _env_perception, nav_graph, is_night, traversal
 				)
 				if not ev.is_empty():
 					_dispatch_step_event(ev, completed_attacks)
@@ -396,7 +397,7 @@ func step_all(
 					var ev_mid: Dictionary = MutantAiLogic.step_mutant(
 						rec, arch, step_dt, targets, true, los_checker,
 						records, spatial_grid, aim_focuses, config, _rng,
-						hostility_enabled, safe_zone_center, safe_zone_radius, move_blocker, _env_perception, nav_graph, is_night
+						hostility_enabled, safe_zone_center, safe_zone_radius, move_blocker, _env_perception, nav_graph, is_night, traversal
 					)
 					if not ev_mid.is_empty():
 						_dispatch_step_event(ev_mid, completed_attacks)
@@ -408,7 +409,7 @@ func step_all(
 					var ev_far: Dictionary = MutantAiLogic.step_mutant(
 						rec, arch, far_dt, targets, true, los_checker,
 						records, spatial_grid, aim_focuses, config, _rng,
-						hostility_enabled, safe_zone_center, safe_zone_radius, move_blocker, _env_perception, nav_graph, is_night
+						hostility_enabled, safe_zone_center, safe_zone_radius, move_blocker, _env_perception, nav_graph, is_night, traversal
 					)
 					if not ev_far.is_empty():
 						_dispatch_step_event(ev_far, completed_attacks)

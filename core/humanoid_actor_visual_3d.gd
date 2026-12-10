@@ -23,6 +23,8 @@ var _motion_state: Dictionary = {}
 var _hand_mount: Node3D
 var _back_mount: Node3D
 var _hip_mount: Node3D
+var _aim_pitch: float = 0.0  # suavizado
+var _aim_pitch_target: float = 0.0
 var _muzzle_marker: Marker3D
 var _weapon_meshes: Dictionary = {}
 var _rig_children: Array[Node] = []
@@ -219,6 +221,11 @@ func trigger_stagger(amount: float) -> void:
 		_clip_driver.trigger_stagger(amount)
 
 
+## Altura de la mira (rad, + = arriba) a la que debe apuntar el arma; 0 deja la pose de la animación.
+func set_aim_pitch(pitch_rad: float) -> void:
+	_aim_pitch_target = clampf(pitch_rad, deg_to_rad(-50.0), deg_to_rad(50.0))
+
+
 func step_motion(
 	delta: float,
 	flat_velocity: Vector3,
@@ -247,9 +254,17 @@ func step_motion(
 	_motion_state["is_dead"] = is_dead
 	if _clip_driver != null and _skeletal != null:
 		_clip_driver.step(delta, _motion_state)
+		if _clip_driver.lean_correction_active:
+			ClipMotionDriver.straighten_torso(_skeletal.skeleton)
+		_aim_pitch = MathUtils.damp_float(_aim_pitch, _aim_pitch_target if is_aiming else 0.0, 16.0, delta)
+		ClipMotionDriver.apply_aim_pitch(_skeletal.skeleton, _aim_pitch)
 		_skeletal.update_mounts()
+		var ranged_hand := _weapon_meshes.get("ranged_hand", null) as Node3D
+		var wants_offhand: bool = ranged_hand != null and ranged_hand.visible and not is_reloading and not is_dodging and not is_dead
+		_skeletal.update_offhand(ranged_hand, wants_offhand, delta)
 	else:
 		_motion_driver.step(_rig, delta, _motion_state)
+	HumanoidRigBuilder.apply_melee_swing(_weapon_meshes.get("melee_hand", null) as Node3D, _skeletal != null, melee_swing_t)
 	return was_footstep_triggered()
 
 

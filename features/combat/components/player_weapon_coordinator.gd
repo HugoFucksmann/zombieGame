@@ -335,7 +335,7 @@ func _execute_melee_attack(melee: MeleeWeaponLogic, entity_id: StringName) -> vo
 		return
 
 	_melee_anim_timer = 0.18
-	var atk_forward: Vector3 = _camera_rig.get_forward_flat() if _camera_rig != null else _visual_rig.get_forward_dir()
+	var atk_forward: Vector3 = _camera_rig.get_aim_forward_flat(_body.global_position + Vector3.UP * 1.3) if _camera_rig != null else _visual_rig.get_forward_dir()
 	if atk_forward.length_squared() <= 0.0001:
 		atk_forward = _visual_rig.get_forward_dir()
 	_melee_attack_yaw = atan2(-atk_forward.x, -atk_forward.z)

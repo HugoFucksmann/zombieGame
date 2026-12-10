@@ -5,6 +5,7 @@ extends Node
 ## toda comunicación cruzada pasa por estas señales usando IDs (StringName).
 
 # --- Combate ---
+signal aim_cursor_moved(position: Vector2)
 signal aim_state_changed(entity_id: StringName, is_aiming: bool, weapon_id: StringName, reticle_type: int)
 signal melee_attack_performed(attacker_id: StringName, origin: Vector3, direction: Vector3, weapon_id: StringName)
 signal melee_outcome_triggered(target_id: StringName, dismembered: bool, knocked_down: bool, instant_kill: bool, hit_position: Vector3, attacker_id: StringName)
@@ -58,6 +59,9 @@ signal world_region_changed(zone_id: StringName, danger_tier: int)
 signal world_chunk_loaded(chunk_coord: Vector2i, world_origin: Vector3, chunk_size_m: float, zone_id: StringName, danger_tier: int, chunk_seed: int, is_first_visit: bool)
 signal world_chunk_lod_changed(chunk_coord: Vector2i, lod_tier: int)
 signal world_chunk_unloaded(chunk_coord: Vector2i)
+## Enlaces de subida del chunk (rampas/pasarelas) para que los mutados persigan a objetivos en altura. Cada uno: {foot: Vector3, top: Vector3}.
+## Enlaces de traversal (`TraversalLink`) de un chunk: los publica quien conoce la geometría (mundo, base).
+signal traversal_links_changed(chunk_coord: Vector2i, links: Array)
 
 # --- Suministros y Base ---
 signal supply_consume_requested(request_id: StringName, char_id: StringName, item_id: StringName, amount: int, include_base_stash: bool)

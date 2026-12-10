@@ -37,7 +37,7 @@ func _ready() -> void:
 
 	_player = PlayerCombatController.new()
 	_player.name = "Player"
-	_player.position = Vector3(0.0, 0.1, 0.0)
+	_player.position = Vector3(0.0, 0.1, 0.0)  # se recoloca al empezar la partida (ver spawn_pos)
 	_player.set_physics_process(false)
 	add_child(_player)
 
@@ -185,6 +185,8 @@ func _on_main_character_confirmed(display_name: String, skin_id: StringName, rol
 		GameDataCatalog.COMPANION_STARTER_MELEE_ID
 	)
 	var spawn_pos := Vector3(0.0, 0.1, 0.0)
+	if _world_chunks != null and _world_chunks.config != null and _world_chunks.config.city != null:
+		spawn_pos = _world_chunks.config.city.player_spawn
 	if _player != null:
 		_player.global_position = spawn_pos
 		_player.velocity = Vector3.ZERO

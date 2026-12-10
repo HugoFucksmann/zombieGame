@@ -16,6 +16,9 @@ const LIB_SUBDIRS: Dictionary = {
 	"loose": "shared",
 }
 const BLEND := 0.18
+## Inclinación máxima del torso (grados hacia adelante) al desplazarse; los clips de carrera de Mixamo (sobre todo los de
+## arco/desarmado) van mucho más encorvados y se ven "agachados" en este rig.
+const MAX_TORSO_LEAN_DEG := 12.0
 const STEPS_PER_CYCLE := 2.0  # pasos por ciclo de locomoción
 const UPPER_BONES: Array[String] = [
 	"Spine", "Chest", "LeftShoulder", "LeftUpperArm", "LeftLowerArm", "LeftHand",
@@ -42,6 +45,7 @@ var _melee_active: bool = false
 var _was_dodging: bool = false
 var _fire_pulse_until: float = 0.0
 var _death_clip: StringName = &""
+var lean_correction_active: bool = false
 
 
 static var _lib_cache: Dictionary = {} # lib_name -> AnimationLibrary
@@ -222,9 +226,11 @@ func step(delta: float, state: Dictionary) -> void:
 	_upper_blend_val = move_toward(_upper_blend_val, want_upper, 10.0 * delta)
 	tree.set(&"parameters/upper_blend/blend_amount", _upper_blend_val)
 
+	lean_correction_active = false
 	if _clock < _once_until:
 		_advance(delta)
 		return
+	lean_correction_active = speed >= 0.25 and not dodging
 
 	var clip: StringName = &""
 	var speed_scale: float = 1.0
@@ -252,6 +258,52 @@ func step(delta: float, state: Dictionary) -> void:
 		if half < _prev_cycle:
 			footstep_triggered = true
 		_prev_cycle = half
+
+
+## Endereza el torso si va inclinado hacia adelante más de `max_lean_deg` (ángulo de Hips→Head respecto de la vertical,
+## frente = +Z del esqueleto glTF). Rota `Spine` en el plano sagital; llamar tras avanzar la animación y antes de leer poses.
+static func straighten_torso(skeleton: Skeleton3D, max_lean_deg: float = MAX_TORSO_LEAN_DEG) -> float:
+	var hips: int = skeleton.find_bone("Hips")
+	var head: int = skeleton.find_bone("Head")
+	var spine: int = skeleton.find_bone("Spine")
+	if hips < 0 or head < 0 or spine < 0:
+		return 0.0
+	var v: Vector3 = skeleton.get_bone_global_pose(head).origin - skeleton.get_bone_global_pose(hips).origin
+	var lean: float = rad_to_deg(atan2(v.z, v.y))
+	var excess: float = lean - max_lean_deg
+	if excess <= 0.0:
+		return 0.0
+	var g: Transform3D = skeleton.get_bone_global_pose(spine)
+	var parent: int = skeleton.get_bone_parent(spine)
+	var parent_g: Transform3D = skeleton.get_bone_global_pose(parent) if parent >= 0 else Transform3D.IDENTITY
+	var corrected := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-excess)) * g.basis, g.origin)
+	var local: Transform3D = parent_g.affine_inverse() * corrected  # la pose de un hueso es su transformación local completa
+	skeleton.set_bone_pose_rotation(spine, local.basis.get_rotation_quaternion())
+	skeleton.force_update_all_bone_transforms()  # las poses globales de los anclajes (manos, espalda) deben ver la corrección
+	return excess
+
+
+## Inclina el tronco superior (Spine/Chest/UpperChest) para que arma y brazos sigan la altura de la mira.
+## `pitch_rad` > 0 = mirando hacia arriba (misma convención que la cámara); el reparto entre huesos suma el ángulo total.
+static func apply_aim_pitch(skeleton: Skeleton3D, pitch_rad: float) -> void:
+	if absf(pitch_rad) < 0.003:
+		return
+	var chain: Array[int] = []
+	for bone_name: String in ["Spine", "Chest", "UpperChest"]:
+		var idx: int = skeleton.find_bone(bone_name)
+		if idx >= 0:
+			chain.append(idx)
+	if chain.is_empty():
+		return
+	var per_bone: float = -pitch_rad / float(chain.size())  # +X del esqueleto glTF (frente +Z) inclina hacia abajo
+	for idx: int in chain:
+		var g: Transform3D = skeleton.get_bone_global_pose(idx)
+		var parent: int = skeleton.get_bone_parent(idx)
+		var parent_g: Transform3D = skeleton.get_bone_global_pose(parent) if parent >= 0 else Transform3D.IDENTITY
+		var rotated := Transform3D(Basis(Vector3.RIGHT, per_bone) * g.basis, g.origin)
+		var local: Transform3D = parent_g.affine_inverse() * rotated
+		skeleton.set_bone_pose_rotation(idx, local.basis.get_rotation_quaternion())
+		skeleton.force_update_all_bone_transforms()
 
 
 func _advance(delta: float) -> void:

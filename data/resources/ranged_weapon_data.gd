@@ -59,9 +59,9 @@ static func get_category_label(cat: WeaponCategory) -> String:
 
 @export_group("Cámara al apuntar")
 @export var aim_fov: float = 40.0
-@export var aim_distance: float = 1.4
-@export var aim_lateral_offset: float = 0.6
-@export var aim_height_offset: float = 1.5
+@export var aim_distance: float = 18.0
+@export var aim_lateral_offset: float = 0.0
+@export var aim_height_offset: float = 0.5
 
 
 func to_runtime_base_stats() -> Dictionary:

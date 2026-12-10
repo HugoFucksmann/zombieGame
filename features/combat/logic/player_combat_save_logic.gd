@@ -58,7 +58,7 @@ static func apply_import_state(
 	var body_yaw: float = float(data.get("body_yaw", 0.0))
 	var camera_yaw: float = float(data.get("camera_yaw", 0.0))
 	var camera_pitch: float = clampf(
-		float(data.get("camera_pitch", -0.18)),
+		float(data.get("camera_pitch", -1.134)),
 		deg_to_rad(min_pitch_deg),
 		deg_to_rad(max_pitch_deg)
 	)

@@ -87,15 +87,15 @@ func apply_atmosphere(force_events: bool = false, delta: float = 0.0) -> void:
 	if _sun_light != null:
 		_sun_light.rotation_degrees = Vector3(float(snap["sun_pitch_deg"]), float(snap["sun_yaw_deg"]), 0.0)
 		_sun_light.light_color = snap["sun_color"] as Color
-		_sun_light.light_energy = float(snap["sun_energy"])
+		_sun_light.light_energy = float(snap["sun_energy"]) * logic.config.light_boost
 
 	if _world_env != null and _world_env.environment != null:
 		var env: Environment = _world_env.environment
-		env.ambient_light_energy = float(snap["ambient_energy"])
+		env.ambient_light_energy = maxf(float(snap["ambient_energy"]) * logic.config.light_boost, logic.config.min_ambient_energy)
 		env.fog_enabled = true
 		env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 		env.fog_light_color = snap["fog_color"] as Color
-		env.fog_density = float(snap["fog_density"])
+		env.fog_density = float(snap["fog_density"]) * logic.config.fog_scale
 		env.fog_height = float(snap["fog_height"])
 		env.fog_height_density = float(snap["fog_height_density"])
 		if env.sky != null and env.sky.sky_material is ProceduralSkyMaterial:

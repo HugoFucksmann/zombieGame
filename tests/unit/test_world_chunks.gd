@@ -15,6 +15,7 @@ func run() -> void:
 	_test_chunk_terrain_service_and_crate_integration()
 	_test_initial_spawn_clear_without_active_base()
 	_test_world_region_changed_events_and_cleanup()
+	_test_prop_catalog_and_fit()
 
 
 func _make_test_config() -> WorldStreamConfigData:
@@ -724,3 +725,22 @@ func _test_world_region_changed_events_and_cleanup() -> void:
 	)
 
 
+
+
+func _test_prop_catalog_and_fit() -> void:
+	assert_eq(WorldPropCatalogLogic.prop_key(&"wall", &"rust"), &"wall:rust", "muro oxidado")
+	assert_eq(WorldPropCatalogLogic.prop_key(&"wall", &"concrete"), &"wall:concrete", "muro de hormigón")
+	assert_eq(WorldPropCatalogLogic.prop_key(&"fence", &"rust"), &"fence", "otros tipos usan su tipo")
+	assert_eq(WorldPropCatalogLogic.pick_model_path(&"sin_modelo", &"obs_0_0_00"), "", "sin modelo → marcador")
+	var a: String = WorldPropCatalogLogic.pick_model_path(&"vehicle", &"obs_3_4_01")
+	assert_eq(a, WorldPropCatalogLogic.pick_model_path(&"vehicle", &"obs_3_4_01"), "variante determinista por id")
+	for key: StringName in WorldPropCatalogLogic.MODELS.keys():
+		for path: String in WorldPropCatalogLogic.model_paths(key):
+			assert_true(ResourceLoader.exists(path), "modelo del catálogo existe: " + path)
+	# Modelo largo en Z dentro de una caja larga en X: gira 90° y apoya la base.
+	var f: Dictionary = WorldPropFitLogic.fit(AABB(Vector3(-1, 0, -2), Vector3(2, 1, 4)), Vector3(4.0, 2.0, 1.0))
+	assert_near(float(f["yaw"]), PI * 0.5, 0.001, "gira para alinear el eje largo")
+	assert_near(float(f["scale"]), 1.0, 0.001, "escala por largo y alto")
+	assert_near((f["offset"] as Vector3).y, -1.0, 0.001, "base en el fondo de la caja")
+	var g: Dictionary = WorldPropFitLogic.fit(AABB(Vector3.ZERO, Vector3.ZERO), Vector3.ONE)
+	assert_near(float(g["scale"]), 1.0, 0.001, "modelo vacío: sin ajuste")

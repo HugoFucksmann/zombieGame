@@ -159,6 +159,10 @@ func _physics_process(delta: float) -> void:
 		return
 	var allow_combat: bool = (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED) and Time.get_ticks_msec() >= _combat_suppress_until_ms
 	var frame: PlayerInputFrame = InputActions.read_local_frame(_camera_rig.yaw, _camera_rig.pitch, allow_combat)
+	if _camera_rig.cursor_aim:
+		var aim_dir: Vector3 = _camera_rig.get_aim_forward_flat(global_position + Vector3.UP * 1.3)
+		frame.look_yaw = atan2(-aim_dir.x, -aim_dir.z)
+		frame.look_pitch = 0.0
 	if not _queued_radial_cmds.is_empty():
 		if _queued_radial_cmds.has("weapon_slot_requested"):
 			frame.weapon_slot_requested = int(_queued_radial_cmds["weapon_slot_requested"])
@@ -368,6 +372,7 @@ func _step_visual_rig(
 		_visual_rig.damp_yaw(move_yaw, 12.0, delta)
 
 	var swing_t: float = _weapons.step_swing_t(delta)
+	_visual_rig.set_aim_pitch(frame.look_pitch)
 	_visual_rig.step_motion(
 		delta,
 		Vector3(velocity.x, 0.0, velocity.z),
@@ -551,7 +556,7 @@ func export_state() -> Dictionary:
 		global_position,
 		_visual_rig.get_yaw() if _visual_rig != null else 0.0,
 		_camera_rig.yaw if _camera_rig != null else 0.0,
-		_camera_rig.pitch if _camera_rig != null else -0.18,
+		_camera_rig.pitch if _camera_rig != null else -1.134,
 		is_crouching,
 		flashlight_on,
 		stamina,
@@ -570,8 +575,8 @@ func import_state(data: Dictionary) -> void:
 			if health_component != null:
 				health_component.entity_id = entity_id
 
-	var min_pitch: float = _camera_rig.min_pitch_deg if _camera_rig != null else -58.0
-	var max_pitch: float = _camera_rig.max_pitch_deg if _camera_rig != null else 54.0
+	var min_pitch: float = _camera_rig.min_pitch_deg if _camera_rig != null else -85.0
+	var max_pitch: float = _camera_rig.max_pitch_deg if _camera_rig != null else -40.0
 	var applied: Dictionary = PlayerCombatSaveLogic.apply_import_state(
 		data,
 		entity_id,

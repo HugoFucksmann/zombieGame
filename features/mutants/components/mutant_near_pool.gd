@@ -10,6 +10,10 @@ var active_actors: Dictionary = {} # mutant_id -> MutantActor3D
 var _pending_prewarm: Array[Dictionary] = [] # {"actor": MutantActor3D, "path": String, "clip_profile": StringName}
 
 
+## Altura del suelo para registros sin cuerpo físico (el mundo es plano; ver `WorldChunkLayoutLogic.sample_ground_y`).
+const SIM_GROUND_Y: float = 0.0
+
+
 func prewarm(count: int, variant_specs: Array[Dictionary] = []) -> void:
 	_pending_prewarm.clear()
 	for i: int in count:
@@ -72,6 +76,9 @@ func sync_with_sim(delta: float, sim: MutantSimLogic, all_variants: Array[Mutant
 			elif not rec.is_dead and rec.lod_tier != SimLod.Tier.NEAR:
 				should_release = true
 		if should_release:
+			if rec != null and not rec.is_dead:
+				# La simulación MID/FAR es plana: solo un cuerpo NEAR puede estar elevado (pasarelas, rampas).
+				rec.position.y = SIM_GROUND_Y
 			actor.deactivate()
 			active_actors.erase(z_id)
 			free_actors.append(actor)

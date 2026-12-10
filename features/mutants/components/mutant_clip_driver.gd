@@ -18,6 +18,10 @@ const COMMON := {
 	"death": &"scary_zombie/zombie_death",
 	"getup": &"loose/push_up_to_idle",
 	"tumble": &"loose/zombie_reaction_hit",
+	"vault": &"creature/mutant_jump_wall",
+	"mantle": &"creature/mutant_jump_wall2",
+	"ladder": &"loose/climbing_ladder",
+	"drop": &"creature/zombie_fall_land",
 }
 const TANK := {
 	"idle": &"creature/mutant_breathing_idle",
@@ -30,6 +34,10 @@ const TANK := {
 	"death": &"creature/mutant_dying",
 	"getup": &"loose/push_up_to_idle",
 	"tumble": &"loose/zombie_reaction_hit",
+	"vault": &"creature/mutant_jump_wall",
+	"mantle": &"creature/mutant_jump_wall2",
+	"ladder": &"loose/climbing_ladder",
+	"drop": &"creature/zombie_fall_land",
 }
 const CRAWLER := {
 	"idle": &"scary_zombie/zombie_crawl",
@@ -42,6 +50,10 @@ const CRAWLER := {
 	"death": &"scary_zombie/zombie_death",
 	"getup": &"loose/push_up_to_idle",
 	"tumble": &"loose/zombie_reaction_hit",
+	"vault": &"creature/mutant_jump_wall",
+	"mantle": &"creature/mutant_jump_wall2",
+	"ladder": &"loose/climbing_ladder",
+	"drop": &"creature/zombie_fall_land",
 }
 const LONG := {
 	"idle": &"scary_zombie/zombie_idle",
@@ -54,11 +66,15 @@ const LONG := {
 	"death": &"scary_zombie/zombie_death",
 	"getup": &"loose/push_up_to_idle",
 	"tumble": &"loose/zombie_reaction_hit",
+	"vault": &"creature/mutant_jump_wall",
+	"mantle": &"creature/mutant_jump_wall2",
+	"ladder": &"loose/climbing_ladder",
+	"drop": &"creature/zombie_fall_land",
 }
 const CRAWLER_RUN_ALT: StringName = &"scary_zombie/running_crawl"
 
 ## Clips que deben repetirse aunque su nombre no lo indique.
-const FORCE_LOOP: Array[StringName] = [&"scary_zombie/zombie_attack", &"creature/mutant_punch", &"scary_zombie/zombie_scream", &"creature/mutant_roaring", &"loose/zombie_reaction_hit", &"scary_zombie/running_crawl"]
+const FORCE_LOOP: Array[StringName] = [&"scary_zombie/zombie_attack", &"creature/mutant_punch", &"scary_zombie/zombie_scream", &"creature/mutant_roaring", &"loose/zombie_reaction_hit", &"scary_zombie/running_crawl", &"loose/climbing_ladder"]
 const FORCE_ONCE: Array[StringName] = [&"loose/push_up_to_idle", &"pro_rifle/death_from_right", &"scary_zombie/zombie_dying", &"creature/mutant_dying", &"scary_zombie/zombie_death"]
 
 static var _libs_configured: bool = false
@@ -200,7 +216,13 @@ func update(rec: MutantRecord, speed: float, desync: float, clip_profile: String
 		else:
 			_oneshot_scale = 1.0
 		_current = clip
-	if key == "down":
+	if key == "vault" or key == "mantle" or key == "drop":
+		# El clip dura lo que el cruce: se estira o comprime a la duración del traversal
+		scale = clampf(_get_clip_length(clip) / maxf(rec.traversal.duration, 0.3), 0.5, 3.0)
+	elif key == "ladder":
+		var climb: float = float(player.get_animation(clip).get_meta("climb_speed", 0.0))
+		scale = clampf(MutantVaultLogic.LADDER_SPEED_MPS / climb, 0.5, 3.0) if climb > 0.05 else 1.0
+	elif key == "down":
 		scale = 3.2
 	elif key == "death":
 		scale = 2.1

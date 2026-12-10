@@ -9,6 +9,9 @@ func run() -> void:
 	_test_gait_and_idle()
 	_test_dodge_direction()
 	_test_death_clips()
+	_test_torso_lean_correction()
+	_test_melee_swing_pose()
+	_test_aim_pitch()
 	_test_mutant_clip_keys()
 	_test_referenced_clips_exist()
 
@@ -48,6 +51,51 @@ func _test_death_clips() -> void:
 	assert_eq(ClipSelectionLogic.pick_death_clip("rifle", 0), &"pro_rifle/death_from_the_front", "primer clip")
 	assert_eq(ClipSelectionLogic.pick_death_clip("rifle", 5), ClipSelectionLogic.pick_death_clip("rifle", 0), "el índice da la vuelta")
 	assert_eq(ClipSelectionLogic.pick_death_clip("rifle", -1), ClipSelectionLogic.pick_death_clip("rifle", 4), "índice negativo válido")
+
+
+func _test_torso_lean_correction() -> void:
+	var sk := Skeleton3D.new()
+	sk.add_bone("Hips")
+	sk.add_bone("Spine")
+	sk.set_bone_parent(1, 0)
+	sk.add_bone("Head")
+	sk.set_bone_parent(2, 1)
+	sk.set_bone_rest(0, Transform3D(Basis.IDENTITY, Vector3.ZERO))
+	sk.set_bone_rest(1, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.2, 0.0)))
+	sk.set_bone_rest(2, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.6, 0.4)))  # cabeza 26.6° inclinada hacia +Z
+	sk.reset_bone_poses()
+	var excess: float = ClipMotionDriver.straighten_torso(sk, 12.0)
+	assert_near(excess, 14.6, 0.2, "corrige el exceso sobre el máximo permitido")
+	# (se verifica la pose local del hueso: fuera del árbol Godot cachea las poses globales)
+	assert_near(rad_to_deg(sk.get_bone_pose(1).basis.get_euler().x), -14.6, 0.3, "Spine rota hacia atrás el exceso")
+	assert_near(ClipMotionDriver.straighten_torso(sk, 40.0), 0.0, 0.001, "dentro del máximo no corrige")
+	sk.free()
+
+
+func _test_melee_swing_pose() -> void:
+	var node := Node3D.new()
+	HumanoidRigBuilder.apply_melee_swing(node, true, 0.0)
+	assert_eq(node.rotation_degrees, HumanoidRigBuilder.melee_hold_rotation(true), "sin golpe: pose de reposo")
+	HumanoidRigBuilder.apply_melee_swing(node, true, 0.5)
+	assert_true(node.rotation_degrees.x > HumanoidRigBuilder.melee_hold_rotation(true).x + 60.0, "a mitad del golpe el arma sube hacia delante")
+	HumanoidRigBuilder.apply_melee_swing(node, true, 0.0)
+	assert_eq(node.rotation_degrees, HumanoidRigBuilder.melee_hold_rotation(true), "vuelve al reposo")
+	node.free()
+
+
+func _test_aim_pitch() -> void:
+	var sk := Skeleton3D.new()
+	sk.add_bone("Hips")
+	sk.add_bone("Spine")
+	sk.set_bone_parent(1, 0)
+	sk.add_bone("Chest")
+	sk.set_bone_parent(2, 1)
+	sk.reset_bone_poses()
+	ClipMotionDriver.apply_aim_pitch(sk, 0.0)
+	assert_eq(sk.get_bone_pose_rotation(1), Quaternion.IDENTITY, "pitch 0 no toca los huesos")
+	ClipMotionDriver.apply_aim_pitch(sk, deg_to_rad(20.0))
+	assert_true(absf(sk.get_bone_pose_rotation(1).get_angle()) > 0.05, "pitch rota el tronco")
+	sk.free()
 
 
 func _test_mutant_clip_keys() -> void:
