@@ -10,3 +10,6 @@ tools/compare_out/
 
 # Packs de assets descargados (MakeHuman CC0, Quaternius)
 tools/assets_cache/
+
+# Excepción: la config de retarget (bone map Mixamo) de los personajes survivor sí se versiona
+!assets/models_v3/characters/survivor_*.glb.import
