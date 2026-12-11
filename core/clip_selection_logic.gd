@@ -41,7 +41,7 @@ static func idle_clip(crouching: bool, aiming: bool, stance: String = "rifle") -
 		return StringName("%s/idle_crouching_aiming" % PACK) if aiming else StringName("%s/idle_crouching" % PACK)
 	match stance:
 		"pistol":
-			return &"pistol/pistol_idle"
+			return &"pistol/pistol_aim" if aiming else &"pistol/pistol_idle"
 		"sniper":
 			return &"basic_shooter/rifle_aiming_idle" if aiming else StringName("%s/idle" % PACK)
 		"melee":
@@ -55,7 +55,10 @@ static func idle_clip(crouching: bool, aiming: bool, stance: String = "rifle") -
 ## Clips de muerte posibles según la postura de arma (se elige uno por muerte; el índice se reduce con módulo).
 static func death_clips(stance: String) -> Array[StringName]:
 	if stance == "melee" or stance == "unarmed":
-		return [&"pro_longbow/standing_death_forward_01", &"pro_longbow/standing_death_backward_01", &"pro_rifle/death_from_right"]
+		return [
+			&"pro_longbow/standing_death_forward_01", &"pro_longbow/standing_death_backward_01", &"pro_rifle/death_from_right",
+			&"pro_melee/flying_back_death", &"pro_melee/shoulder_hit_and_fall",
+		]
 	return [
 		&"pro_rifle/death_from_the_front", &"pro_rifle/death_from_the_back", &"pro_rifle/death_from_right",
 		&"pro_rifle/death_from_front_headshot", &"pro_rifle/death_from_back_headshot",
@@ -88,7 +91,19 @@ static func locomotion_clip(
 			var m_clip: StringName = _unarmed_loco_clip(gait == "run", dir)
 			if m_clip != &"":
 				return m_clip
+	if crouching and (stance == "melee" or stance == "unarmed") and dir == "forward":
+		return &"pro_longbow/crouched_walk"
 	return StringName("%s/%s_%s" % [PACK, gait, dir])
+
+
+## Clip de recarga (tren superior) según la postura de arma.
+static func reload_clip(stance: String) -> StringName:
+	return &"pistol/pistol_reload" if stance == "pistol" else &"basic_shooter/reloading"
+
+
+## Clip de disparo (tren superior) según la postura de arma.
+static func fire_clip(stance: String) -> StringName:
+	return &"pistol/pistol_shoot" if stance == "pistol" else &"basic_shooter/firing_rifle"
 
 
 static func _pistol_loco_clip(is_run: bool, dir: String) -> StringName:

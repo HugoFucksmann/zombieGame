@@ -34,6 +34,19 @@ Ajustes de exportación en Mixamo: *FBX Binary*, **Without Skin**, 30 fps, sin "
 | Reacción a golpe | `basic_shooter/hit_reaction` (alterno `standing_react_small_from_front`) |
 | Muerte (**nuevo**: se elige al azar entre varias) | rifle/pistola: `pro_rifle/death_*` (5); melee/desarmado: `pro_longbow/standing_death_*` + `death_from_right` |
 
+## Integradas desde `mixamo_nuevas` (descarga reciente)
+
+| Clip | Librería / clave | Uso |
+|---|---|---|
+| Pistol Aim, Shooting Pistol, Reloading | `pistol/pistol_aim`, `pistol_shoot`, `pistol_reload` | Idle apuntando, disparo y recarga con pistola (`ClipSelectionLogic.idle_clip`/`fire_clip`/`reload_clip`) |
+| Crouched Walking / Run | `pro_longbow/crouched_walk`, `crouched_run` | Caminar agachado en melee/desarmado (hacia adelante) |
+| Great Sword Slash, Stabbing, Stable Sword Outward Slash, Melee 360 High | `pro_melee/great_sword_slash`, `stabbing`, `sword_outward_slash`, `melee_360_high` | **Disponibles, sin conectar**: faltan sus ventanas de golpe en `MeleeSwingClips` |
+| Flying Back Death, Shoulder Hit And Fall | `pro_melee/flying_back_death`, `shoulder_hit_and_fall` | Muertes posibles en melee/desarmado |
+| Standing Aim Idle 01 | `pro_longbow/standing_aim_idle_01` | Disponible (arco/ballesta) |
+| Open Door Outwards, Picking Up, Sitting Idle, Vault Over Box | `loose/open_door_outwards`, `picking_up`, `sitting_idle`, `vault_over_box` | **Disponibles, sin conectar**: no hay mecánica de puerta/recoger/campamento/vault de jugador |
+
+`Standing Aim Overdraw`, `Standing Draw Arrow` y `Standing React Small From Front` ya existían en `pro_longbow` y no se duplicaron.
+
 ## Disponibles pero sin integrar (no hay mecánica en el juego todavía)
 
 - Salto y caída: `pro_rifle/jump_up|loop|down`, `pistol/pistol_jump*`, `basic_shooter/rifle_jump`, `pro_longbow/fall_a_*`, `standing_dive_forward`, y los FBX `dodge_fall/` (`caer_simple`, `caer_y_rodar`, `rodar_esquive`).

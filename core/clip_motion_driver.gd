@@ -272,15 +272,17 @@ func step(delta: float, state: Dictionary) -> void:
 		want_upper = 1.0
 		upper_blend_speed = _upper_once_blend_speed
 	elif _clock >= _once_until:
-		if reloading and player.has_animation(&"basic_shooter/reloading"):
-			if _upper_anim.animation != &"basic_shooter/reloading":
-				_upper_anim.animation = &"basic_shooter/reloading"
+		var reload_anim: StringName = ClipSelectionLogic.reload_clip(stance)
+		var fire_anim: StringName = ClipSelectionLogic.fire_clip(stance)
+		if reloading and player.has_animation(reload_anim):
+			if _upper_anim.animation != reload_anim:
+				_upper_anim.animation = reload_anim
 				tree.set(&"parameters/upper_seek/seek_request", 0.0)
 			tree.set(&"parameters/upper_speed/scale", 1.7)
 			want_upper = 1.0
-		elif _clock < _fire_pulse_until and stance != "melee" and stance != "unarmed" and player.has_animation(&"basic_shooter/firing_rifle"):
-			if _upper_anim.animation != &"basic_shooter/firing_rifle":
-				_upper_anim.animation = &"basic_shooter/firing_rifle"
+		elif _clock < _fire_pulse_until and stance != "melee" and stance != "unarmed" and player.has_animation(fire_anim):
+			if _upper_anim.animation != fire_anim:
+				_upper_anim.animation = fire_anim
 				tree.set(&"parameters/upper_seek/seek_request", 0.0)
 			tree.set(&"parameters/upper_speed/scale", 1.35)
 			want_upper = 1.0

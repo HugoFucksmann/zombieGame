@@ -32,6 +32,11 @@ func _test_gait_and_idle() -> void:
 	assert_eq(ClipSelectionLogic.gait_name(5.2, false, false, true), "walk", "aiming walks")
 	assert_eq(ClipSelectionLogic.idle_clip(true, true), &"pro_rifle/idle_crouching_aiming", "crouch aim idle")
 	assert_eq(ClipSelectionLogic.idle_clip(false, false), &"pro_rifle/idle", "standing idle")
+	assert_eq(ClipSelectionLogic.idle_clip(false, true, "pistol"), &"pistol/pistol_aim", "pistol aim idle")
+	assert_eq(ClipSelectionLogic.reload_clip("pistol"), &"pistol/pistol_reload", "pistol reload")
+	assert_eq(ClipSelectionLogic.reload_clip("rifle"), &"basic_shooter/reloading", "rifle reload")
+	assert_eq(ClipSelectionLogic.fire_clip("pistol"), &"pistol/pistol_shoot", "pistol fire")
+	assert_eq(ClipSelectionLogic.locomotion_clip(2.0, 0.0, -2.0, true, false, false, "melee"), &"pro_longbow/crouched_walk", "melee crouch walk")
 
 
 func _test_dodge_direction() -> void:
@@ -145,6 +150,19 @@ func _test_referenced_clips_exist() -> void:
 		clips.append(MeleeSwingClips.clip_path(swing))
 	clips.append(&"pro_melee/block_idle")
 	clips.append(&"pro_melee/react_gut")
+	for stance: String in ["rifle", "pistol", "melee", "unarmed"]:
+		clips.append_array(ClipSelectionLogic.death_clips(stance))
+		clips.append(ClipSelectionLogic.reload_clip(stance))
+		clips.append(ClipSelectionLogic.fire_clip(stance))
+		for aim: bool in [false, true]:
+			clips.append(ClipSelectionLogic.idle_clip(false, aim, stance))
+	clips.append(ClipSelectionLogic.locomotion_clip(2.0, 0.0, -2.0, true, false, false, "melee"))
+	for extra: StringName in [
+		&"pro_melee/great_sword_slash", &"pro_melee/stabbing", &"pro_melee/sword_outward_slash", &"pro_melee/melee_360_high",
+		&"pro_longbow/crouched_run", &"pro_longbow/standing_aim_idle_01",
+		&"loose/open_door_outwards", &"loose/picking_up", &"loose/sitting_idle", &"loose/vault_over_box",
+	]:
+		clips.append(extra)
 	for dx: float in [-1.0, 1.0]:
 		clips.append(ClipSelectionLogic.dodge_clip(dx, 0.0))
 		clips.append(ClipSelectionLogic.dodge_clip(0.0, dx))

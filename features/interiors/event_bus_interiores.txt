@@ -1,0 +1,13 @@
+# --- Interiores (pegar en event_bus.gd) ---
+## Quien abre la puerta de un edificio emite esto con un `InteriorSpec`; `InteriorController` lo atiende.
+signal interior_enter_requested(spec: InteriorSpec)
+## El jugador ya está dentro. `space_origin` = origen de mundo del interior (muy por debajo del mundo).
+signal interior_entered(interior_id: StringName, chunk_coord: Vector2i, space_origin: Vector3)
+## El jugador ya volvió al mundo exterior y el interior fue liberado.
+signal interior_exited(interior_id: StringName, chunk_coord: Vector2i)
+## Enlaces/superficies del interior en coordenadas de mundo (vacíos al salir). Mismo formato que `traversal_changed`.
+signal interior_traversal_changed(interior_id: StringName, links: Array, surfaces: Array)
+## Puntos de aparición de mutados: Array de {key: StringName, pos: Vector3 (mundo), yaw: float, level: int, danger_tier: int}.
+signal interior_mutants_requested(interior_id: StringName, spots: Array)
+## Hay que despawnear los mutados de ese interior.
+signal interior_mutants_released(interior_id: StringName)
