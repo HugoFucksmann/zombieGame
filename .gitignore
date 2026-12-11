@@ -13,3 +13,30 @@ tools/compare_out/
 
 # Packs de assets descargados (MakeHuman CC0, Quaternius)
 tools/assets_cache/
+
+# Archivos generados por la importación de CSV (se regeneran solos)
+*.translation
+
+# Exportación del juego (puede llevar rutas y claves de firma)
+export_presets.cfg
+export_credentials.cfg
+/build/
+/export/
+
+# Configuración local de Claude y de editores
+.claude/settings.local.json
+.vscode/
+.idea/
+
+# Basura del sistema y de Blender/Python
+.DS_Store
+Thumbs.db
+*.blend1
+__pycache__/
+*.pyc
+
+# Node (servidor de previsualización de tools/)
+node_modules/
+
+# Logs de generación
+tools/logs/
