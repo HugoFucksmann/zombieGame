@@ -35,6 +35,10 @@ var _base_torso: Color = Color(0.32, 0.36, 0.42, 1.0)
 var _anim_phase: float = 0.0
 var _head_tilt: float = 0.0
 var _gravity_strength: float = 24.0
+## Mundo, aliados, otros mutados y rejas: con lo que choca al caminar.
+const MOVE_MASK: int = EntityTags.LAYER_WORLD_SOLID | EntityTags.LAYER_ALLY | EntityTags.LAYER_MUTANT | EntityTags.LAYER_BALLISTIC_TRANSPARENT
+## Altura del apoyo bajo el cadáver (se mide una vez al morir); NAN = aún sin medir.
+var _dead_floor_y: float = NAN
 var _current_record: MutantRecord
 var _current_arch: MutantArchetypeData
 var _current_variant: MutantVariantData
@@ -54,7 +58,7 @@ var _desync: float = 0.0
 
 func _ready() -> void:
 	collision_layer = 0
-	collision_mask = 1 | 2 | 4 | EntityTags.LAYER_BALLISTIC_TRANSPARENT
+	collision_mask = MOVE_MASK
 	visible = false
 
 	_collision_shape = CollisionShape3D.new()
@@ -147,9 +151,10 @@ func activate(rec: MutantRecord, arch: MutantArchetypeData, variant: MutantVaria
 	global_position = rec.position
 	velocity = Vector3.ZERO
 	_locomotion_vel = Vector2.ZERO
+	_dead_floor_y = NAN
 	_anim_phase = randf() * TAU
 	_head_tilt = randf_range(-0.22, 0.22)
-	_was_vaulting = MutantStateMachine.is_in_air_crossing(rec.ai_state)
+	_was_vaulting = MutantStateMachine.is_in_air_crossing(rec.ai_state) or MutantStateMachine.is_held(rec.ai_state)
 	_was_pit_trapped = (rec.ai_state == MutantStateMachine.AiState.PIT_TRAPPED)
 
 	_visual_pivot.position = Vector3.ZERO
@@ -160,8 +165,8 @@ func activate(rec: MutantRecord, arch: MutantArchetypeData, variant: MutantVaria
 	_left_leg.rotation = Vector3.ZERO
 	_right_leg.rotation = Vector3.ZERO
 
-	collision_layer = 4
-	collision_mask = 1 | 2 | 4 | EntityTags.LAYER_BALLISTIC_TRANSPARENT
+	collision_layer = EntityTags.LAYER_MUTANT
+	collision_mask = MOVE_MASK
 	visible = true
 	add_to_group(EntityTags.GROUP_MUTANT)
 	set_meta(EntityTags.META_ENTITY_ID, mutant_id)
@@ -272,13 +277,14 @@ func deactivate() -> void:
 	_was_pit_trapped = false
 	_locomotion_vel = Vector2.ZERO
 	_applied_dismembered = false
+	_dead_floor_y = NAN
 	for entry: Dictionary in _skel_models.values():
 		(entry["clips"] as MutantClipDriver).stop()
 	_skel = {}
 	_skel_active = false
 	visible = false
 	collision_layer = 0
-	collision_mask = 1 | 2 | 4 | EntityTags.LAYER_BALLISTIC_TRANSPARENT
+	collision_mask = MOVE_MASK
 	remove_from_group(EntityTags.GROUP_MUTANT)
 	velocity = Vector3.ZERO
 	if has_meta(EntityTags.META_ENTITY_ID):
@@ -344,12 +350,16 @@ func step_physics(delta: float) -> void:
 			global_position = _current_record.position
 		velocity = Vector3.ZERO
 		collision_layer = 0
-		collision_mask = 1
+		collision_mask = EntityTags.LAYER_WORLD_SOLID
 		if is_in_group(EntityTags.GROUP_MUTANT):
 			remove_from_group(EntityTags.GROUP_MUTANT)
-		# Si murió en pleno salto sobre una reja, deja caer el cuerpo hasta el suelo
-		if global_position.y > 0.06:
-			global_position.y = maxf(0.05, MathUtils.damp_float(global_position.y, 0.05, 10.0, delta))
+		# Si murió en pleno salto sobre una reja, deja caer el cuerpo hasta su apoyo (suelo, pasarela o azotea; no
+		# siempre el suelo del mundo: un mutado muerto en una cubierta no debe hundirse a través de ella).
+		if is_nan(_dead_floor_y):
+			_dead_floor_y = _measure_floor_y(global_position)
+		var rest_y: float = _dead_floor_y + 0.05
+		if global_position.y > rest_y + 0.01:
+			global_position.y = maxf(rest_y, MathUtils.damp_float(global_position.y, rest_y, 10.0, delta))
 			_current_record.position.y = global_position.y
 		if _skel_active:
 			_update_skeletal_pose(delta)
@@ -358,7 +368,8 @@ func step_physics(delta: float) -> void:
 		_visual_pivot.position.y = MathUtils.damp_float(_visual_pivot.position.y, 0.22, 14.0, delta)
 		return
 
-	if MutantStateMachine.is_in_air_crossing(_current_record.ai_state):
+	# Cruce cinemático o en una pila (cuerpo, escalón, ancla): la simulación manda la posición; sin chocar con nada.
+	if MutantStateMachine.is_in_air_crossing(_current_record.ai_state) or MutantStateMachine.is_held(_current_record.ai_state):
 		_was_vaulting = true
 		_locomotion_vel = Vector2.ZERO
 		collision_mask = 0
@@ -367,10 +378,11 @@ func step_physics(delta: float) -> void:
 		_update_visual_pose(delta)
 		return
 
-	if _current_record.ai_state == MutantStateMachine.AiState.PIT_TRAPPED:
+	# Atrapado en un foso o mordiendo pegado a su víctima: la simulación manda la posición; sigue siendo golpeable.
+	if _current_record.ai_state == MutantStateMachine.AiState.PIT_TRAPPED or _current_record.ai_state == MutantStateMachine.AiState.BITING:
 		_was_pit_trapped = true
 		_locomotion_vel = Vector2.ZERO
-		collision_layer = 4
+		collision_layer = EntityTags.LAYER_MUTANT
 		collision_mask = 0
 		velocity = Vector3.ZERO
 		global_position = _current_record.position
@@ -384,7 +396,7 @@ func step_physics(delta: float) -> void:
 		global_position = _current_record.position
 		velocity = Vector3.ZERO
 
-	collision_mask = 1 | 2 | 4 | EntityTags.LAYER_BALLISTIC_TRANSPARENT
+	collision_mask = MOVE_MASK
 	var kb: Vector3 = _current_record.knockback_velocity
 	var target_vel: Vector3 = _current_record.desired_velocity
 	if MutantStateMachine.can_move(_current_record.ai_state):
@@ -404,9 +416,36 @@ func step_physics(delta: float) -> void:
 	else:
 		velocity.y = 0.0
 
-	move_and_slide()
+	# Un nodo que no procesa (pausa, raíz deshabilitada en tests) sale del espacio físico: sin él no hay barrido.
+	if can_process():
+		move_and_slide()
 	_current_record.position = global_position
+	_current_record.wall_normal = _wall_contact_normal()
 	_update_visual_pose(delta)
+
+
+## Altura del primer sólido del mundo bajo `pos` (o 0 si no hay espacio físico o nada debajo).
+func _measure_floor_y(pos: Vector3) -> float:
+	if not is_inside_tree():
+		return 0.0
+	var hit: Dictionary = ObstacleProbeUtils.cast_ray(
+		get_world_3d().direct_space_state, pos + Vector3(0.0, 0.3, 0.0), pos + Vector3(0.0, -60.0, 0.0), [get_rid()],
+		EntityTags.LAYER_WORLD_SOLID
+	)
+	return (hit["position"] as Vector3).y if not hit.is_empty() else 0.0
+
+
+## Normal en planta (media) de los muros estáticos que toca el cuerpo tras moverse; cero si no toca ninguno.
+## Ignora suelos/rampas y otros cuerpos móviles (mutados, personajes): solo sirve para rodear obstáculos fijos.
+func _wall_contact_normal() -> Vector3:
+	var sum := Vector3.ZERO
+	for i: int in get_slide_collision_count():
+		var col: KinematicCollision3D = get_slide_collision(i)
+		var n: Vector3 = col.get_normal()
+		if absf(n.y) > 0.5 or col.get_collider() is CharacterBody3D:
+			continue
+		sum += Vector3(n.x, 0.0, n.z)
+	return sum.normalized() if sum.length_squared() > 0.0001 else Vector3.ZERO
 
 
 func _update_visual_pose(delta: float) -> void:

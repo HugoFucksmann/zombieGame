@@ -116,7 +116,7 @@ static func apply_to_runtime(values: Dictionary, tree: SceneTree = null) -> void
 		tree.root.msaa_3d = get_msaa_mode()
 		var ssao_on: bool = is_ssao_enabled()
 		var backdrop_msaa: Viewport.MSAA = get_backdrop_msaa_mode()
-		for vp_node: Node in tree.get_nodes_in_group(&"quality_scaled_viewport"):
+		for vp_node: Node in tree.get_nodes_in_group(EntityTags.GROUP_QUALITY_SCALED_VIEWPORT):
 			var sub_vp := vp_node as Viewport
 			if sub_vp != null:
 				sub_vp.msaa_3d = backdrop_msaa

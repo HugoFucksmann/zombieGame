@@ -15,6 +15,7 @@ func run() -> void:
 	_test_real_footbridge_proxy()
 	_test_collision_simplification()
 	_test_tree_trunks()
+	_test_block_links_from_collision()
 
 
 func _manifest() -> Array:
@@ -224,3 +225,45 @@ func _test_tree_trunks() -> void:
 	var bush_trunk: Dictionary = WorldMeshCollisionBuilder.find_trunk(bush)
 	bush.free()
 	assert_true(bush_trunk.is_empty(), "un seto ancho (tree_v146) no cuenta como tronco")
+
+
+func _box_faces(size: Vector3, center: Vector3) -> PackedVector3Array:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var out := PackedVector3Array()
+	for v: Vector3 in mesh.get_faces():
+		out.append(v + center)
+	return out
+
+
+func _test_block_links_from_collision() -> void:
+	# "Coche": cuerpo de 0,9 m y techo hasta 1,5 m en el centro
+	var faces: PackedVector3Array = _box_faces(Vector3(2.0, 0.9, 4.4), Vector3(0.0, 0.45, 0.0))
+	faces.append_array(_box_faces(Vector3(1.8, 0.6, 2.0), Vector3(0.0, 1.2, 0.0)))
+	var links: Array[TraversalLink] = WorldCityBlockLogic.local_links(faces)
+	var sides: Dictionary = {}
+	var heights: Dictionary = {}
+	for l: TraversalLink in links:
+		assert_true(l.survivors_only, "city block links are for survivors only (mutants vault them with their sensor)")
+		if l.kind == TraversalLink.Kind.MANTLE:
+			var out := Vector3(l.from_pos.x, 0.0, l.from_pos.z)
+			sides[Vector2i(signi(roundi(out.x)), 0) if absf(out.x) > 1.2 else Vector2i(0, signi(roundi(out.z)))] = true
+			heights[snappedf(l.to_pos.y, 0.1)] = true
+	assert_eq(sides.size(), 4, "a car can be climbed from its 4 sides")
+	assert_true(heights.has(1.5) and heights.has(0.9), "landing on the real surface: roof in the middle, hood at the ends")
+	var world: Array[TraversalLink] = WorldCityBlockLogic.to_world(links, Vector3(10.0, 0.0, 5.0), PI * 0.5)
+	assert_eq(world.size(), links.size(), "world copies")
+	assert_true(world[0].from_pos.distance_to(Vector3(10.0, 0.0, 5.0) + links[0].from_pos.rotated(Vector3.UP, PI * 0.5)) < 0.001, "moved and turned with the piece")
+	assert_true(WorldCityBlockLogic.local_links(_box_faces(Vector3(2.0, 0.3, 2.0), Vector3(0.0, 0.15, 0.0))).is_empty(), "a low slab gets no links")
+	# Coche real del pack (colisión horneada)
+	var city: WorldCityData = load("res://data/world_city.tres") as WorldCityData
+	var car := (load("%s/vehicles/car_j.glb" % city.models_dir) as PackedScene).instantiate() as Node3D
+	if car != null:
+		var car_faces: PackedVector3Array = WorldMeshCollisionBuilder.collect_faces(car, false)
+		car.free()
+		assert_true(WorldMeshCollisionBuilder.hull_shape(car_faces, Vector3.ONE) is ConvexPolygonShape3D, "climbable pieces collide as a closed hull (standable roof)")
+		var real: Array[TraversalLink] = WorldCityBlockLogic.local_links(car_faces)
+		assert_true(real.size() >= 8, "the real car_j gets climb/drop links (%d)" % real.size())
+		for l: TraversalLink in real:
+			var top: float = l.to_pos.y if l.kind == TraversalLink.Kind.MANTLE else l.from_pos.y
+			assert_true(top > 0.45 and top < 1.7, "car_j top between hood and roof (%.2f)" % top)

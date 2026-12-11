@@ -127,7 +127,7 @@ func _test_mutant_clip_keys() -> void:
 
 func _test_referenced_clips_exist() -> void:
 	var libs: Dictionary = {}
-	for lib: String in ["pro_rifle", "pro_longbow", "basic_shooter", "pistol", "scary_zombie", "creature", "loose"]:
+	for lib: String in ["pro_rifle", "pro_longbow", "basic_shooter", "pistol", "scary_zombie", "creature", "loose", "pro_melee"]:
 		var res := ClipMotionDriver.load_library(lib)
 		assert_true(res != null, "library %s loads" % lib)
 		if res != null:
@@ -141,6 +141,10 @@ func _test_referenced_clips_exist() -> void:
 	for crouch: bool in [false, true]:
 		for aim: bool in [false, true]:
 			clips.append(ClipSelectionLogic.idle_clip(crouch, aim))
+	for swing: StringName in MeleeSwingClips.WINDOWS.keys():
+		clips.append(MeleeSwingClips.clip_path(swing))
+	clips.append(&"pro_melee/block_idle")
+	clips.append(&"pro_melee/react_gut")
 	for dx: float in [-1.0, 1.0]:
 		clips.append(ClipSelectionLogic.dodge_clip(dx, 0.0))
 		clips.append(ClipSelectionLogic.dodge_clip(0.0, dx))

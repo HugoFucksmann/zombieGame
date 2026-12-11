@@ -12,6 +12,7 @@ const COMMON := {
 	"walk": &"scary_zombie/zombie_walk",
 	"run": &"scary_zombie/zombie_run",
 	"attack": &"scary_zombie/zombie_attack",
+	"bite": &"scary_zombie/zombie_neck_bite",
 	"press": &"scary_zombie/zombie_scream",
 	"crawl": &"scary_zombie/zombie_crawl",
 	"down": &"pro_rifle/death_from_right",
@@ -22,12 +23,15 @@ const COMMON := {
 	"mantle": &"creature/mutant_jump_wall2",
 	"ladder": &"loose/climbing_ladder",
 	"drop": &"creature/zombie_fall_land",
+	"pile": &"scary_zombie/zombie_crawl",
+	"brace": &"loose/climbing_ladder",
 }
 const TANK := {
 	"idle": &"creature/mutant_breathing_idle",
 	"walk": &"creature/mutant_walking",
 	"run": &"creature/mutant_run",
 	"attack": &"creature/mutant_punch",
+	"bite": &"creature/mutant_punch",
 	"press": &"creature/mutant_roaring",
 	"crawl": &"scary_zombie/zombie_crawl",
 	"down": &"pro_rifle/death_from_right",
@@ -38,12 +42,15 @@ const TANK := {
 	"mantle": &"creature/mutant_jump_wall2",
 	"ladder": &"loose/climbing_ladder",
 	"drop": &"creature/zombie_fall_land",
+	"pile": &"scary_zombie/zombie_crawl",
+	"brace": &"loose/climbing_ladder",
 }
 const CRAWLER := {
 	"idle": &"scary_zombie/zombie_crawl",
 	"walk": &"scary_zombie/zombie_crawl",
 	"run": &"scary_zombie/zombie_crawl",
 	"attack": &"scary_zombie/zombie_attack",
+	"bite": &"scary_zombie/zombie_biting",
 	"press": &"scary_zombie/zombie_scream",
 	"crawl": &"scary_zombie/zombie_crawl",
 	"down": &"pro_rifle/death_from_right",
@@ -54,12 +61,15 @@ const CRAWLER := {
 	"mantle": &"creature/mutant_jump_wall2",
 	"ladder": &"loose/climbing_ladder",
 	"drop": &"creature/zombie_fall_land",
+	"pile": &"scary_zombie/zombie_crawl",
+	"brace": &"loose/climbing_ladder",
 }
 const LONG := {
 	"idle": &"scary_zombie/zombie_idle",
 	"walk": &"scary_zombie/zombie_walk",
 	"run": &"scary_zombie/zombie_run",
 	"attack": &"scary_zombie/zombie_attack",
+	"bite": &"scary_zombie/zombie_neck_bite",
 	"press": &"scary_zombie/zombie_scream",
 	"crawl": &"scary_zombie/zombie_crawl",
 	"down": &"pro_rifle/death_from_right",
@@ -70,11 +80,13 @@ const LONG := {
 	"mantle": &"creature/mutant_jump_wall2",
 	"ladder": &"loose/climbing_ladder",
 	"drop": &"creature/zombie_fall_land",
+	"pile": &"scary_zombie/zombie_crawl",
+	"brace": &"loose/climbing_ladder",
 }
 const CRAWLER_RUN_ALT: StringName = &"scary_zombie/running_crawl"
 
 ## Clips que deben repetirse aunque su nombre no lo indique.
-const FORCE_LOOP: Array[StringName] = [&"scary_zombie/zombie_attack", &"creature/mutant_punch", &"scary_zombie/zombie_scream", &"creature/mutant_roaring", &"loose/zombie_reaction_hit", &"scary_zombie/running_crawl", &"loose/climbing_ladder"]
+const FORCE_LOOP: Array[StringName] = [&"scary_zombie/zombie_attack", &"scary_zombie/zombie_neck_bite", &"scary_zombie/zombie_biting", &"creature/mutant_punch", &"scary_zombie/zombie_scream", &"creature/mutant_roaring", &"loose/zombie_reaction_hit", &"scary_zombie/running_crawl", &"loose/climbing_ladder"]
 const FORCE_ONCE: Array[StringName] = [&"loose/push_up_to_idle", &"pro_rifle/death_from_right", &"scary_zombie/zombie_dying", &"creature/mutant_dying", &"scary_zombie/zombie_death"]
 
 static var _libs_configured: bool = false
@@ -221,13 +233,17 @@ func update(rec: MutantRecord, speed: float, desync: float, clip_profile: String
 		scale = clampf(_get_clip_length(clip) / maxf(rec.traversal.duration, 0.3), 0.5, 3.0)
 	elif key == "ladder":
 		var climb: float = float(player.get_animation(clip).get_meta("climb_speed", 0.0))
-		scale = clampf(MutantVaultLogic.LADDER_SPEED_MPS / climb, 0.5, 3.0) if climb > 0.05 else 1.0
+		scale = clampf(TraversalState.LADDER_SPEED_MPS / climb, 0.5, 3.0) if climb > 0.05 else 1.0
+		if rec.traversal.end.y < rec.traversal.start.y:
+			scale = -scale  # bajando: el ciclo de trepa se reproduce al revés
 	elif key == "down":
 		scale = 3.2
 	elif key == "death":
 		scale = 2.1
 	elif key == "attack":
 		scale = 1.65 if clip == &"scary_zombie/zombie_attack" else 1.0
+	elif key == "bite":
+		scale = 1.25
 	elif key == "tumble":
 		scale = 1.25
 	elif key == "getup":

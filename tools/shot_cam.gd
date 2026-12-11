@@ -19,7 +19,7 @@ func _ready() -> void:
 	await _wait(2.0)
 	var player: Node3D = sandbox.get_node("Player")
 	player.global_position = Vector3(18.0, 0.1, 8.0)
-	sandbox.call("_on_weapon_table_equip_requested", weapon, false)
+	sandbox.call("debug_give_weapon", weapon, false)
 	await _wait(1.0)
 	var rig: CombatCameraRig = player.get("_camera_rig")
 	var set_cam := func() -> void:

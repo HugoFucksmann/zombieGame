@@ -95,7 +95,8 @@ static func roll_chunk_encounters(
 	safe_clear_r: float,
 	spawn_clear_center: Vector3,
 	spawn_clear_r: float,
-	placed_footprints: Array[Dictionary]
+	placed_footprints: Array[Dictionary],
+	chance_mult: float = 1.0
 ) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if zone_id == WorldRegionLogic.ZONE_CAMP_PERIMETER or danger_tier <= 0:
@@ -103,7 +104,7 @@ static func roll_chunk_encounters(
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = absi(chunk_seed) + 419
-	var chance: float = clampf(0.28 + float(mini(danger_tier, 4)) * 0.05, 0.25, 0.50)
+	var chance: float = clampf(0.28 + float(mini(danger_tier, 4)) * 0.05, 0.25, 0.50) * maxf(0.0, chance_mult)
 	if rng.randf() >= chance:
 		return out
 

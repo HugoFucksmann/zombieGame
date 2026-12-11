@@ -37,6 +37,7 @@ pressure_weight = 1.25
 immune_to_fall_knockdown = false
 body_radius = 0.38
 body_height = 2.08
+pile_role = 2
 link_max_edge_height_m = 2.6
 can_use_ladders = true
 max_drop_height_m = 4.0

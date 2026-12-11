@@ -253,16 +253,21 @@ static func build_ranged_weapon_mesh(weapon_id: StringName, installed_mods: Dict
 	var underbarrel_pos := Vector3(0.0, -0.03, -0.36)
 
 	var spec: WeaponModelSpec = _get_model_spec(weapon_id, true)
-	var model: Node3D = WeaponModelRegistry.build_model(spec.to_registry_spec()) if spec != null else null
+	var overridden: bool = WeaponModelRegistry.has_override(weapon_id)
+	var model: Node3D = _build_weapon_model(weapon_id, spec)
 	var offhand: Variant = null  # Vector3 en espacio del arma, o null = la mano izquierda sigue la animación
 	var offhand_roll: float = 0.0
 	if model != null:
 		root.add_child(model)
 		if model.has_meta("muzzle_local"):
 			muzzle_z = (model.get_meta("muzzle_local") as Vector3).z
+		elif overridden:
+			muzzle_z = WeaponModelRegistry.get_muzzle_z(weapon_id)
 		else:
 			muzzle_z = -WeaponModelFitLogic.muzzle_distance(spec.length_m, spec.grip_t)
-		if spec.effective_two_handed():
+		if overridden:
+			offhand = model.get_meta("offhand_local", null)
+		elif spec.effective_two_handed():
 			offhand = model.get_meta("offhand_local", spec.offhand_local())
 			offhand_roll = spec.effective_offhand_roll()
 		optic_pos = Vector3(0.0, 0.095, muzzle_z * 0.25)
@@ -394,8 +399,7 @@ static func _add_ranged_mods(
 
 static func build_melee_weapon_mesh(weapon_id: StringName) -> Node3D:
 	var root := Node3D.new()
-	var spec: WeaponModelSpec = _get_model_spec(weapon_id, false)
-	var model: Node3D = WeaponModelRegistry.build_model(spec.to_registry_spec()) if spec != null else null
+	var model: Node3D = _build_weapon_model(weapon_id, _get_model_spec(weapon_id, false))
 	if model != null:
 		root.add_child(model)
 		return root
@@ -433,6 +437,27 @@ static func build_melee_weapon_mesh(weapon_id: StringName) -> Node3D:
 			_add_box(root, Vector3(0.042, 0.10, 0.10), Vector3(0.0, 0.03, -0.62), steel)
 
 	return root
+
+
+## Punta del arma en el espacio local de `weapon_root` (el origen es el agarre): la esquina de las cajas de sus mallas
+## más alejada del origen. Sirve para la estela del golpe; si no hay mallas, 0.6 m hacia -Z.
+static func estimate_weapon_tip(weapon_root: Node3D) -> Vector3:
+	var best: Vector3 = Vector3(0.0, 0.0, -0.6)
+	var best_d: float = 0.0
+	var inv: Transform3D = weapon_root.global_transform.affine_inverse()
+	for node: Node in weapon_root.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var to_root: Transform3D = inv * mi.global_transform
+		var box: AABB = mi.mesh.get_aabb()
+		for i: int in 8:
+			var corner: Vector3 = to_root * box.get_endpoint(i)
+			var d: float = corner.length_squared()
+			if d > best_d:
+				best_d = d
+				best = corner
+	return best
 
 
 static func attach_equipped_weapons(
@@ -524,6 +549,14 @@ static func sync_weapon_visibility(meshes: Dictionary, holding_ranged: bool) -> 
 static func _is_pistol(weapon_id: StringName) -> bool:
 	var data := GameDataCatalog.load_ranged_weapon_map().get(weapon_id, null) as RangedWeaponData
 	return data != null and data.category == RangedWeaponData.WeaponCategory.PISTOL
+
+
+## Modelo `.glb` del arma: el override de prueba de `WeaponModelRegistry` (rack de armas de dev) tiene prioridad sobre
+## el `WeaponModelSpec` de `data/`. null = sin modelo (se usa la caja procedural).
+static func _build_weapon_model(weapon_id: StringName, spec: WeaponModelSpec) -> Node3D:
+	if WeaponModelRegistry.has_override(weapon_id):
+		return WeaponModelRegistry.build_for(weapon_id)
+	return WeaponModelRegistry.build_model(spec.to_registry_spec()) if spec != null else null
 
 
 ## `WeaponModelSpec` del arma (cacheado) o null si el arma no define modelo.

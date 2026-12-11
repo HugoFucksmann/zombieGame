@@ -78,7 +78,7 @@ func sync_with_sim(delta: float, sim: MutantSimLogic, all_variants: Array[Mutant
 		if should_release:
 			if rec != null and not rec.is_dead:
 				# La simulación MID/FAR camina en plano: un registro elevado (azotea, andamio) conserva su altura y queda
-				# posado (`MutantAiLogic.is_perched`); uno a ras de suelo (escombros, rampa baja) se asienta.
+				# sobre su apoyo (`MutantAiLogic.settle_light_move`); uno a ras de suelo (escombros, rampa baja) se asienta.
 				if rec.position.y <= MutantAiLogic.PERCH_MIN_Y:
 					rec.position.y = SIM_GROUND_Y
 			actor.deactivate()

@@ -19,8 +19,9 @@ var _in_range: bool = false
 
 
 func _ready() -> void:
-	collision_layer = 1
+	collision_layer = EntityTags.LAYER_WORLD_SOLID
 	collision_mask = 0
+	add_to_group(EntityTags.GROUP_SELF_INTERACTABLE)
 	_build_visuals()
 	_apply_active_state()
 

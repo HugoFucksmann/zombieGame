@@ -94,9 +94,8 @@ func get_active_mods() -> Dictionary:
 	var inv_slot: int = _get_active_inventory_slot()
 	if inv_slot < 0:
 		return {}
-	if equipped_mods_by_slot.has(inv_slot):
-		return equipped_mods_by_slot[inv_slot] as Dictionary
-	return equipped_mods_by_slot.get(active_ranged_index, {}) as Dictionary
+	# Las claves son ranuras de inventario: sin entrada, el arma activa no lleva mods
+	return equipped_mods_by_slot.get(inv_slot, {}) as Dictionary
 
 
 func active_slot_has_mod(mod_id: StringName) -> bool:

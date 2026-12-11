@@ -10,6 +10,10 @@ signal crate_open_requested(crate: WorldLootCrate3D)
 
 const CRATE_WAKE_INTERVAL_SEC: float = 0.20
 const CRATE_WAKE_RADIUS_M: float = 12.0
+## Construcción repartida de las piezas de ciudad y pueblo: tiempo por frame (ms) y anillo de chunks alrededor del
+## jugador que se construye entero al cargarse (aparición, teletransporte, sin jugador en tests).
+const PIECE_BUILD_BUDGET_MS: float = 4.0
+const IMMEDIATE_BUILD_RING: int = 1
 
 var interact_suppressed: bool = false
 var can_recruit_provider: Callable = Callable():
@@ -37,6 +41,9 @@ var _crate_wake_accum: float = 0.0
 var _bound_events: Array[Array] = []
 
 var _ground_mat: StandardMaterial3D
+var _dirt_mat: StandardMaterial3D
+## Suelo teñido por tema de distrito: "tipo|color" -> StandardMaterial3D.
+var _ground_tints: Dictionary = {}
 var _concrete_mat: StandardMaterial3D
 var _rust_mat: StandardMaterial3D
 var _wood_mat: StandardMaterial3D
@@ -44,8 +51,14 @@ var _fence_rail_mat: StandardMaterial3D
 var _ground_meshes: Dictionary = {} # float (chunk_size_m) -> PlaneMesh
 var _ground_shapes: Dictionary = {} # float (chunk_size_m) -> BoxShape3D
 var _city: WorldCityBuilder = WorldCityBuilder.new()
-var _town: WorldTownBuilder = WorldTownBuilder.new()
+var _roads: WorldRoadBuilder = WorldRoadBuilder.new()
 var _city_checked: bool = false
+## Chunks con piezas por construir: clave -> {coord, root, pieces, next, links, surfaces}. Ver `_step_build_jobs`.
+var _build_jobs: Dictionary = {}
+## Modelos de obstáculos (coches, vallas...) leídos una vez y en segundo plano lejos del jugador.
+var _props: WorldPropModelCache = WorldPropModelCache.new()
+## Obstáculos cuyo modelo aún se lee del disco: [{body, path, size, kind, mat}]. Ver `_step_pending_props`.
+var _pending_props: Array[Dictionary] = []
 
 
 func bind_chunk_service(p_service: WorldChunkService) -> void:
@@ -95,6 +108,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	SignalBinder.unbind(_bound_events)
 	_bound_events.clear()
+	_pending_props.clear()
+	_props.release()
 
 
 func _ensure_materials() -> void:
@@ -105,6 +120,16 @@ func _ensure_materials() -> void:
 	_ground_mat.albedo_color = Color(0.56, 0.57, 0.55, 1.0)
 	_ground_mat.uv1_scale = Vector3(7.2, 7.2, 1.0)
 	_ground_mat.roughness = 0.94
+
+	# Tierra y hierba: sin la textura del asfalto (oscurece el tinte y le pone grietas); ruido suave en coordenadas
+	# de mundo (triplanar), así los cuadrantes de suelo empalman sin costura.
+	_dirt_mat = StandardMaterial3D.new()
+	_dirt_mat.albedo_texture = _natural_ground_texture()
+	_dirt_mat.albedo_color = Color(0.40, 0.37, 0.27, 1.0)
+	_dirt_mat.uv1_triplanar = true
+	_dirt_mat.uv1_world_triplanar = true
+	_dirt_mat.uv1_scale = Vector3(0.06, 0.06, 0.06)
+	_dirt_mat.roughness = 1.0
 
 	_concrete_mat = StandardMaterial3D.new()
 	_concrete_mat.albedo_texture = DarkThemeFactory.load_texture(DarkThemeFactory.TEX_ASPHALT_GROUND)
@@ -143,61 +168,52 @@ func _on_world_chunk_loaded(
 		var old_node: Node = _chunk_nodes[key] as Node
 		_chunk_nodes.erase(key)
 		_dispose_chunk_node(old_node)
+	_build_jobs.erase(key)
 
 	_ensure_materials()
 	if not _city_checked:
 		_city_checked = true
 		if _chunk_service != null and _chunk_service.config != null:
-			_city.setup(_chunk_service.config.city, chunk_size_m)
-			_town.setup(_chunk_service.config.town, _city)
+			_chunk_service.content_logic.ensure_loaded()
+			_city.setup(_chunk_service.config.city, chunk_size_m, _chunk_service.content_logic.city_layout)
+			_roads.setup(_chunk_service.config.generation)
 	var chunk_root := Node3D.new()
 	chunk_root.name = "Chunk_%d_%d" % [chunk_coord.x, chunk_coord.y]
 	add_child(chunk_root)
 	_chunk_nodes[key] = chunk_root
 
-	_build_ground(chunk_root, world_origin, chunk_size_m)
-
-	var in_city: bool = _city.covers_chunk(chunk_coord)
-	var reserved: Array[Dictionary] = []
-	var links: Array[TraversalLink] = []
-	if in_city:
-		links = _city.build_pieces(chunk_root, chunk_coord)
-		reserved = _city.reserved_footprints(chunk_coord)
-	elif _town.is_active():
-		var generated: Dictionary = _town.generate(chunk_coord, world_origin, chunk_size_m, zone_id, _chunk_service.config.world_seed)
-		links = _town.build_chunk(chunk_root, generated)
-		reserved.assign(generated["footprints"] as Array)
-		in_city = not reserved.is_empty()
-
-	if not links.is_empty():
-		EventBus.traversal_links_changed.emit(chunk_coord, links)
-
-	var active_safe_radius: float = _safe_camp_radius_m if _base_placed else 0.0
-	var layout: Dictionary = WorldChunkLayoutLogic.build_chunk_layout(
-		chunk_coord,
-		world_origin,
-		chunk_size_m,
-		zone_id,
-		danger_tier,
-		chunk_seed,
-		_base_center,
-		active_safe_radius,
-		_initial_spawn_clear_center,
-		_initial_spawn_clear_radius_m,
-		reserved,
-		in_city
+	# Con servicio de chunks el contenido sale de su lógica (no depende de la base); sin él (tests aislados) solo
+	# se generan obstáculos y cajas con los datos del evento.
+	var layout: Dictionary
+	if _chunk_service != null:
+		layout = _chunk_service.get_chunk_content(chunk_coord)
+		chunk_seed = int(layout["chunk_seed"])
+		_roads.build_roads(chunk_root, layout)
+		_start_build_job(key, chunk_coord, chunk_root, layout["pieces"] as Array, chunk_size_m)
+	else:
+		layout = WorldChunkLayoutLogic.build_chunk_layout(chunk_coord, world_origin, chunk_size_m, zone_id, danger_tier, chunk_seed)
+	_build_ground(
+		chunk_root, world_origin, chunk_size_m,
+		StringName(layout.get("ground", WorldChunkContentLogic.GROUND_ASPHALT)),
+		layout.get("ground_color", Color(0.0, 0.0, 0.0, 0.0)) as Color,
+		layout.get("ground_tiles", []) as Array
 	)
 
+	var immediate_props: bool = _is_immediate_chunk(chunk_coord, chunk_size_m)
 	for obs_var: Variant in layout.get("obstacles", []):
 		var obs: Dictionary = obs_var as Dictionary
 		var obs_id: StringName = obs["id"] as StringName
 		if _chunk_service != null and _chunk_service.is_obstacle_destroyed(chunk_coord, obs_id):
 			continue
-		_build_obstacle(chunk_root, obs)
+		if _is_cleared(obs["pos"] as Vector3, float(obs["footprint_r"])):
+			continue
+		_build_obstacle(chunk_root, obs, immediate_props)
 
 	var crates_in_chunk: Array[WorldLootCrate3D] = []
 	for spot_var: Variant in layout.get("loot_spots", []):
 		var spot: Dictionary = spot_var as Dictionary
+		if _is_cleared(spot["pos"] as Vector3, 2.5):
+			continue
 		var loot_key: StringName = spot["loot_key"] as StringName
 		var taken: bool = _chunk_service != null and _chunk_service.is_loot_taken(chunk_coord, loot_key)
 		var crate := WorldLootCrate3D.new()
@@ -232,6 +248,8 @@ func _on_world_chunk_loaded(
 		var enc_key: StringName = spot["encounter_key"] as StringName
 		if _chunk_service != null and _chunk_service.is_encounter_resolved(chunk_coord, enc_key):
 			continue
+		if _is_cleared(spot["pos"] as Vector3, 3.0):
+			continue
 		var enc := WorldSurvivorEncounter3D.new()
 		enc.name = String(enc_key)
 		enc.position = spot["pos"] as Vector3
@@ -248,7 +266,102 @@ func _on_world_chunk_loaded(
 	_chunk_sizes[key] = chunk_size_m
 
 
+## ¿El punto cae en la zona despejada de la base (si hay) o del punto de aparición inicial? `extra_r` es el
+## margen propio de lo que se coloca (huella del obstáculo, caja, superviviente).
+func _is_cleared(pos: Vector3, extra_r: float) -> bool:
+	if _base_placed and _safe_camp_radius_m > 0.0:
+		var base_r: float = _safe_camp_radius_m + 3.0 + extra_r
+		if SimLod.flat_distance_sq(pos, _base_center) < base_r * base_r:
+			return true
+	if _initial_spawn_clear_radius_m > 0.0:
+		var spawn_r: float = _initial_spawn_clear_radius_m + extra_r
+		if SimLod.flat_distance_sq(pos, _initial_spawn_clear_center) < spawn_r * spawn_r:
+			return true
+	return false
+
+
+## Construye las piezas del chunk ahora (cerca del jugador o sin jugador) o las encola para `_step_build_jobs`,
+## pidiendo ya sus modelos al disco en segundo plano. Los enlaces y superficies se publican al terminar.
+func _start_build_job(key: String, coord: Vector2i, chunk_root: Node3D, pieces: Array, chunk_size_m: float) -> void:
+	if pieces.is_empty():
+		return
+	var job: Dictionary = {
+		"coord": coord, "root": chunk_root, "pieces": pieces, "next": 0,
+		"links": [] as Array[TraversalLink], "surfaces": [] as Array[TraversalSurface],
+	}
+	if _is_immediate_chunk(coord, chunk_size_m):
+		while int(job["next"]) < pieces.size():
+			_build_next_piece(job)
+		_finish_build_job(job)
+		return
+	_city.request_models(pieces)
+	_build_jobs[key] = job
+
+
+## Chunk que se construye entero al cargarse: junto al jugador (aparición, teletransporte) o sin jugador (tests).
+func _is_immediate_chunk(coord: Vector2i, chunk_size_m: float) -> bool:
+	var player_node: Node3D = _resolve_player_node()
+	if player_node == null or not is_inside_tree():
+		return true
+	var pc: Vector2i = WorldChunkGridLogic.world_pos_to_chunk(player_node.global_position, chunk_size_m)
+	return absi(pc.x - coord.x) <= IMMEDIATE_BUILD_RING and absi(pc.y - coord.y) <= IMMEDIATE_BUILD_RING
+
+
+func _build_next_piece(job: Dictionary) -> void:
+	var piece: Dictionary = (job["pieces"] as Array)[int(job["next"])] as Dictionary
+	job["next"] = int(job["next"]) + 1
+	_city.build_piece(job["root"] as Node3D, piece, job["links"] as Array[TraversalLink], job["surfaces"] as Array[TraversalSurface])
+
+
+func _finish_build_job(job: Dictionary) -> void:
+	var links: Array[TraversalLink] = job["links"] as Array[TraversalLink]
+	var surfaces: Array[TraversalSurface] = job["surfaces"] as Array[TraversalSurface]
+	if not links.is_empty() or not surfaces.is_empty():
+		EventBus.traversal_changed.emit(job["coord"] as Vector2i, links, surfaces)
+
+
+## Construye piezas pendientes hasta agotar el presupuesto del frame, primero el chunk más cercano al jugador.
+## Una pieza cuyo modelo aún se lee del disco deja ese chunk en espera y se sigue con otro.
+func _step_build_jobs() -> void:
+	if _build_jobs.is_empty():
+		return
+	var t0: int = Time.get_ticks_usec()
+	var budget_us: int = int(PIECE_BUILD_BUDGET_MS * 1000.0)
+	var player_node: Node3D = _resolve_player_node()
+	var anchor: Vector3 = player_node.global_position if player_node != null else Vector3.ZERO
+	var order: Array = _build_jobs.keys()
+	order.sort_custom(func(a: Variant, b: Variant) -> bool:
+		return _job_dist_sq(_build_jobs[a] as Dictionary, anchor) < _job_dist_sq(_build_jobs[b] as Dictionary, anchor))
+	for key_var: Variant in order:
+		var job: Dictionary = _build_jobs[key_var] as Dictionary
+		var root: Node3D = job["root"] as Node3D
+		if not is_instance_valid(root) or root.is_queued_for_deletion() or not root.is_inside_tree():
+			_build_jobs.erase(key_var) # el chunk se descartó (descarga, base, reinicio)
+			continue
+		var pieces: Array = job["pieces"] as Array
+		while int(job["next"]) < pieces.size():
+			if Time.get_ticks_usec() - t0 >= budget_us:
+				return
+			if not _city.is_model_ready(pieces[int(job["next"])] as Dictionary):
+				break # su modelo aún se carga: otro chunk mientras tanto
+			_build_next_piece(job)
+		if int(job["next"]) >= pieces.size():
+			_build_jobs.erase(key_var)
+			_finish_build_job(job)
+
+
+func _job_dist_sq(job: Dictionary, anchor: Vector3) -> float:
+	var root: Node3D = job["root"] as Node3D
+	if not is_instance_valid(root):
+		return INF
+	var pieces: Array = job["pieces"] as Array
+	var p: Vector3 = (pieces[mini(int(job["next"]), pieces.size() - 1)] as Dictionary)["pos"] as Vector3
+	return Vector2(p.x - anchor.x, p.z - anchor.z).length_squared()
+
+
 func _process(delta: float) -> void:
+	_step_build_jobs()
+	_step_pending_props()
 	if _chunk_crates.is_empty() and _chunk_encounters.is_empty():
 		_nearby_crates.clear()
 		_nearby_encounters.clear()
@@ -426,6 +539,7 @@ func _on_world_chunk_unloaded(chunk_coord: Vector2i) -> void:
 	_chunk_encounters.erase(key)
 	_chunk_origins.erase(key)
 	_chunk_sizes.erase(key)
+	_build_jobs.erase(key)
 	if not _chunk_nodes.has(key):
 		return
 	var node: Node = _chunk_nodes[key] as Node
@@ -510,6 +624,8 @@ func _on_world_state_reset() -> void:
 		var node: Node = _chunk_nodes[key_var] as Node
 		_dispose_chunk_node(node)
 	_chunk_nodes.clear()
+	_build_jobs.clear()
+	_pending_props.clear()
 	_chunk_crates.clear()
 	_chunk_encounters.clear()
 	_chunk_origins.clear()
@@ -574,12 +690,16 @@ func _on_encounter_rescue_completed(coord: Vector2i, encounter_key: StringName, 
 	survivor_rescue_requested.emit(coord, encounter_key, survivor_profile)
 
 
-func _build_ground(parent: Node3D, world_origin: Vector3, chunk_size_m: float) -> void:
+func _build_ground(
+	parent: Node3D, world_origin: Vector3, chunk_size_m: float,
+	ground_kind: StringName = WorldChunkContentLogic.GROUND_ASPHALT, ground_color: Color = Color(0.0, 0.0, 0.0, 0.0),
+	tiles: Array = []
+) -> void:
 	var half: float = chunk_size_m * 0.5
 	var center := Vector3(world_origin.x + half, 0.0, world_origin.z + half)
 
 	var ground := StaticBody3D.new()
-	ground.collision_layer = 1
+	ground.collision_layer = EntityTags.LAYER_WORLD_SOLID
 	ground.collision_mask = 0
 	ground.position = center
 	parent.add_child(ground)
@@ -594,18 +714,76 @@ func _build_ground(parent: Node3D, world_origin: Vector3, chunk_size_m: float) -
 	col.position = Vector3(0.0, -0.5, 0.0)
 	ground.add_child(col)
 
+	# Cuadrantes con suelo distinto (una manzana por cuadrante): un plano por cuadrante; si no, uno solo.
+	var mixed: bool = false
+	for tile_var: Variant in tiles:
+		var tile: Dictionary = tile_var as Dictionary
+		if tile["kind"] != ground_kind or not (tile["color"] as Color).is_equal_approx(ground_color):
+			mixed = true
+			break
+	if not mixed:
+		ground.add_child(_ground_plane(chunk_size_m, Vector3.ZERO, _ground_material(ground_kind, ground_color)))
+		return
+	for tile_var: Variant in tiles:
+		var tile: Dictionary = tile_var as Dictionary
+		var r: Rect2 = tile["rect"] as Rect2
+		var c: Vector2 = r.get_center()
+		ground.add_child(_ground_plane(
+			r.size.x, Vector3(c.x - center.x, 0.0, c.y - center.z),
+			_ground_material(tile["kind"] as StringName, tile["color"] as Color, r.size.x / chunk_size_m)
+		))
+
+
+func _ground_plane(size_m: float, offset: Vector3, mat: Material) -> MeshInstance3D:
 	var mesh := MeshInstance3D.new()
-	var plane: PlaneMesh = _ground_meshes.get(chunk_size_m, null) as PlaneMesh
+	var plane: PlaneMesh = _ground_meshes.get(size_m, null) as PlaneMesh
 	if plane == null:
 		plane = PlaneMesh.new()
-		plane.size = Vector2(chunk_size_m, chunk_size_m)
-		_ground_meshes[chunk_size_m] = plane
+		plane.size = Vector2(size_m, size_m)
+		_ground_meshes[size_m] = plane
 	mesh.mesh = plane
-	mesh.material_override = _ground_mat
-	ground.add_child(mesh)
+	mesh.position = offset
+	mesh.material_override = mat
+	return mesh
 
 
-func _build_obstacle(parent: Node3D, obs: Dictionary) -> void:
+## Textura en escala de grises (78-100 %) para suelo natural: da variación sin oscurecer el color del tema.
+static func _natural_ground_texture() -> NoiseTexture2D:
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = 0.02
+	noise.fractal_octaves = 3
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(0.78, 0.78, 0.78))
+	ramp.set_color(1, Color(1.0, 1.0, 1.0))
+	var tex := NoiseTexture2D.new()
+	tex.width = 256
+	tex.height = 256
+	tex.seamless = true
+	tex.noise = noise
+	tex.color_ramp = ramp
+	return tex
+
+
+## Material del suelo según el tipo (asfalto con grano fino; tierra o hierba con grano grueso) y el color del
+## tema; color con alfa 0 = el de por defecto del tipo. `uv_mult` escala la textura en planos más pequeños que el
+## chunk para que el grano tenga el mismo tamaño en todos.
+func _ground_material(kind: StringName, color: Color, uv_mult: float = 1.0) -> StandardMaterial3D:
+	var base: StandardMaterial3D = _ground_mat if kind == WorldChunkContentLogic.GROUND_ASPHALT else _dirt_mat
+	if color.a <= 0.0 and is_equal_approx(uv_mult, 1.0):
+		return base
+	var key: String = "%s|%s|%.3f" % [kind, color.to_html(false), uv_mult]
+	if not _ground_tints.has(key):
+		var m: StandardMaterial3D = base.duplicate() as StandardMaterial3D
+		if color.a > 0.0:
+			m.albedo_color = Color(color.r, color.g, color.b, 1.0)
+		if not base.uv1_world_triplanar:
+			m.uv1_scale = Vector3(base.uv1_scale.x * uv_mult, base.uv1_scale.y * uv_mult, 1.0)
+		_ground_tints[key] = m
+	return _ground_tints[key] as StandardMaterial3D
+
+
+func _build_obstacle(parent: Node3D, obs: Dictionary, immediate: bool = true) -> void:
 	var size_vec: Vector3 = obs["size"] as Vector3
 	var pos: Vector3 = obs["pos"] as Vector3
 	var yaw: float = float(obs["yaw"])
@@ -615,7 +793,7 @@ func _build_obstacle(parent: Node3D, obs: Dictionary) -> void:
 
 	var body := StaticBody3D.new()
 	body.name = String(obs["id"])
-	body.collision_layer = 1
+	body.collision_layer = EntityTags.LAYER_WORLD_SOLID
 	body.collision_mask = 0
 	body.position = pos + Vector3(0.0, size_vec.y * 0.5, 0.0)
 	body.rotation.y = yaw
@@ -633,56 +811,67 @@ func _build_obstacle(parent: Node3D, obs: Dictionary) -> void:
 
 	var piece_id: StringName = StringName(String(obs["id"]))
 	var model_key: StringName = WorldPropCatalogLogic.prop_key(kind, obs["material_kind"] as StringName)
-	if _try_attach_model(body, model_key, piece_id, size_vec):
-		return
-	if kind == EntityTags.OBSTACLE_KIND_FENCE:
-		_build_fence_visuals(body, size_vec, mat)
+	var path: String = WorldPropCatalogLogic.pick_model_path(model_key, piece_id)
+	if path == "":
+		_build_marker_visuals(body, kind, size_vec, mat)
+	elif immediate:
+		if not _attach_model(body, path, size_vec):
+			_build_marker_visuals(body, kind, size_vec, mat)
 	else:
-		var mesh := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = size_vec
-		mesh.mesh = bm
-		mesh.material_override = mat
-		body.add_child(mesh)
+		# La colisión ya existe; el modelo llega cuando termine de leerse (sin tirones en el anillo lejano)
+		_props.request(path)
+		_pending_props.append({"body": body, "path": path, "size": size_vec, "kind": kind, "mat": mat})
 
 
-## Coloca el modelo 3D del catálogo ajustado a la caja del obstáculo; false si no hay modelo (se usa el marcador).
-func _try_attach_model(body: StaticBody3D, key: StringName, piece_id: StringName, size_vec: Vector3) -> bool:
-	var path: String = WorldPropCatalogLogic.pick_model_path(key, piece_id)
-	if path == "" or not ResourceLoader.exists(path):
+## Coloca los modelos de obstáculos que ya terminaron de cargarse (o su marcador si la carga falló).
+func _step_pending_props() -> void:
+	if _pending_props.is_empty():
+		return
+	var still: Array[Dictionary] = []
+	for job: Dictionary in _pending_props:
+		var body: StaticBody3D = job["body"] as StaticBody3D
+		if not is_instance_valid(body) or body.is_queued_for_deletion():
+			continue # chunk descargado, obstáculo retirado por la base o reinicio
+		var path: String = job["path"] as String
+		match _props.poll(path):
+			WorldPropModelCache.State.LOADING:
+				still.append(job)
+			WorldPropModelCache.State.READY:
+				if not _attach_model(body, path, job["size"] as Vector3):
+					_build_marker_visuals(body, job["kind"] as StringName, job["size"] as Vector3, job["mat"] as Material)
+			_:
+				_build_marker_visuals(body, job["kind"] as StringName, job["size"] as Vector3, job["mat"] as Material)
+	_pending_props = still
+
+
+## Coloca el modelo 3D del catálogo ajustado a la caja del obstáculo; false si no se pudo cargar.
+func _attach_model(body: StaticBody3D, path: String, size_vec: Vector3) -> bool:
+	if not _props.load_now(path):
 		return false
-	var packed: PackedScene = load(path) as PackedScene
-	if packed == null:
+	var made: Dictionary = _props.instantiate(path)
+	if made.is_empty():
 		return false
-	var inst: Node3D = packed.instantiate() as Node3D
-	if inst == null:
-		return false
-	var bounds: AABB = _model_bounds(inst)
-	var fit: Dictionary = WorldPropFitLogic.fit(bounds, size_vec)
+	var fit: Dictionary = WorldPropFitLogic.fit(made["bounds"] as AABB, size_vec)
 	var holder := Node3D.new()
 	holder.rotation.y = float(fit["yaw"])
 	holder.scale = Vector3.ONE * float(fit["scale"])
 	holder.position = fit["offset"] as Vector3
-	holder.add_child(inst)
+	holder.add_child(made["node"] as Node3D)
 	body.add_child(holder)
 	return true
 
 
-func _model_bounds(root: Node3D) -> AABB:
-	var result := AABB()
-	var first: bool = true
-	var stack: Array[Node] = [root]
-	while not stack.is_empty():
-		var n: Node = stack.pop_back()
-		if n is MeshInstance3D:
-			var mi := n as MeshInstance3D
-			var rel: Transform3D = WorldMeshCollisionBuilder.relative_transform(mi, root)
-			var box: AABB = rel * mi.get_aabb()
-			result = box if first else result.merge(box)
-			first = false
-		for c: Node in n.get_children():
-			stack.append(c)
-	return result
+## Forma de prueba (cajas o valla de postes) para obstáculos sin modelo.
+func _build_marker_visuals(body: StaticBody3D, kind: StringName, size_vec: Vector3, mat: Material) -> void:
+	if kind == EntityTags.OBSTACLE_KIND_FENCE:
+		_build_fence_visuals(body, size_vec, mat)
+		return
+	var mesh := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size_vec
+	mesh.mesh = bm
+	mesh.material_override = mat
+	body.add_child(mesh)
 
 
 func _build_fence_visuals(body: StaticBody3D, size_vec: Vector3, post_mat: Material) -> void:

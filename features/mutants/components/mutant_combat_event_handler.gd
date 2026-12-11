@@ -32,6 +32,8 @@ func clear_all() -> void:
 func on_melee_attack_performed(attacker_id: StringName, _origin: Vector3, direction: Vector3, weapon_id: StringName) -> void:
 	var mw: MeleeWeaponData = melee_catalog.get(weapon_id, null) as MeleeWeaponData
 	var kb: float = mw.knockback if mw != null else 4.0
+	if weapon_id == MeleeSwingClips.SHOVE_WEAPON_ID:
+		kb = MeleeSwingClips.SHOVE_KNOCKBACK
 	_recent_melee_attacks[attacker_id] = {
 		"dir": MathUtils.flat_direction(direction),
 		"knockback": kb,
@@ -89,13 +91,15 @@ func on_damage_requested(target_id: StringName, amount: float, source_id: String
 		)
 		applied_dmg = float(z_res["damage_applied"])
 		killed = bool(z_res["killed"])
+		if hit_zone == MutantDamageLogic.HitZone.HEAD and applied_dmg > 0.0:
+			EventBus.headshot_confirmed.emit(source_id, target_id, hit_position)
 
 	_svc.trigger_hit_flash(target_id)
 	EventBus.hit_confirmed.emit(target_id, applied_dmg, killed, hit_position)
 	if killed:
 		_svc.chunk_director.on_mutant_died(rec, _svc.get_total_world_hours())
 		EventBus.entity_died.emit(target_id, arch.entity_type, rec.position)
-		if source_id != &"":
+		if not EntityTags.is_environment_source(source_id):
 			EventBus.kill_confirmed.emit(source_id, target_id, arch.entity_type, rec.position)
 
 
@@ -130,7 +134,8 @@ func on_shot_fired(
 		var hit_pos: Vector3 = mid_hit["position"] as Vector3
 		if space_state != null and not ObstacleProbeUtils.has_line_of_sight(space_state, los_origin, hit_pos, [], 1 | 4 | 8):
 			break
-		if not _apply_mid_mutant_hit(mid_id, shooter_id, hit_pos, damage, weapon_id):
+		var mid_dmg: float = damage * (CombatBallisticsUtils.range_falloff_mult(origin.distance_to(hit_pos), rw.get_falloff()) if rw != null else 1.0)
+		if not _apply_mid_mutant_hit(mid_id, shooter_id, hit_pos, mid_dmg, weapon_id):
 			excluded_mid.append(mid_id)
 			continue
 		EventBus.mid_shot_hit.emit(shooter_id, hit_pos)
@@ -194,6 +199,8 @@ func _apply_mid_mutant_hit(z_id: StringName, shooter_id: StringName, hit_pos: Ve
 	)
 	var applied_dmg: float = float(z_res["damage_applied"])
 	var killed: bool = bool(z_res["killed"])
+	if hit_zone == MutantDamageLogic.HitZone.HEAD and applied_dmg > 0.0:
+		EventBus.headshot_confirmed.emit(shooter_id, z_id, hit_pos)
 	if bool(z_res["dismembered"]) or bool(z_res["knocked_down"]):
 		_svc.mark_multimesh_dirty()
 	EventBus.hit_confirmed.emit(z_id, applied_dmg, killed, hit_pos)

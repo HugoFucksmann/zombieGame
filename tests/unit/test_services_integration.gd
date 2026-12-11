@@ -39,13 +39,13 @@ func _test_progression_service_flow_and_persistence() -> void:
 
 	# Bonos de equipamiento recibidos antes de register_character se aplican al registrar
 	EventBus.character_loadout_updated.emit(&"c_pre", {
-		"equipment_modifiers": {&"carry_grid_rows_bonus": 2.0}
+		"equipment_modifiers": {&"max_hp_bonus": 20.0}
 	})
 	var stats: Dictionary = StatUpgradeLogic.roll_all_stats()
 	stats[StatDefinitionData.STAT_CARRY_CAPACITY] = 10
 	var c_pre: CharacterProgressionLogic = prog.register_character(&"c_pre", stats)
 	var c_other: CharacterProgressionLogic = prog.register_character(&"c_other", stats)
-	assert_eq(int(c_pre.compute_effective_stats()["carry_grid_rows"]), 6, "applies pre-cached equipment carry bonus on register_character")
+	assert_true(float(c_pre.compute_effective_stats()["max_hp"]) > float(c_other.compute_effective_stats()["max_hp"]), "applies pre-cached equipment bonus on register_character")
 
 	EventBus.character_switched.emit(&"c_pre", &"")
 	assert_eq(prog.active_char_id, &"c_pre", "character_switched updates active_char_id")
@@ -162,6 +162,25 @@ func _test_community_service_lifecycle_and_events() -> void:
 	EventBus.loot_pickup_resolved.disconnect(loot_cb)
 	assert_eq(resolved_rem, [0], "loot_pickup_requested resolves remaining amount 0")
 	assert_eq(inv2.backpack.get_total_count(&"ammo_pistol"), ammo_before + 15, "adds picked-up ammo to survivor backpack")
+
+	# Devolución de materiales con la mochila llena: en la base va al alijo, fuera de ella se informa como sobrante
+	for _i: int in 400:
+		if inv2.add_item_to_backpack(&"mat_scrap", 50) <= 0:
+			break
+	cs.set_base_zone(true, Vector3.ZERO, false)
+	player_dummy.global_position = Vector3.ZERO
+	var stash_before: int = cs.base_stash.grid.get_total_count(&"mat_scrap")
+	var refund_rem: Array[int] = []
+	var refund_cb := func(p_id: StringName, rem: int) -> void:
+		if p_id == &"refund_test_1" or p_id == &"refund_test_2":
+			refund_rem.append(rem)
+	EventBus.loot_pickup_resolved.connect(refund_cb)
+	EventBus.loot_pickup_requested.emit(&"refund_test_1", cid2, &"mat_scrap", 20)
+	player_dummy.global_position = Vector3(60.0, 0.0, 0.0)
+	EventBus.loot_pickup_requested.emit(&"refund_test_2", cid2, &"mat_scrap", 20)
+	EventBus.loot_pickup_resolved.disconnect(refund_cb)
+	assert_eq(refund_rem, [0, 20], "material refund overflows to base stash only while in base")
+	assert_eq(cs.base_stash.grid.get_total_count(&"mat_scrap"), stash_before + 20, "overflowing scrap lands in base stash")
 
 	# Uso de medicina vía EventBus y curación en base
 	player_dummy.global_position = Vector3.ZERO

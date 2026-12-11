@@ -1,9 +1,9 @@
 class_name MutantBarrierPressureLogic
 extends RefCounted
 
-## Coordina los cupos de ataque por celda de contacto (máx. 2 atacantes simultáneos),
-## la cola de presión en la celda pegada al borde, la histéresis de apilamiento U(h) = U_reja * (h/2)^2
-## y el paso periódico a estado `CROSSING`.
+## Coordina los cupos de ataque por celda de contacto (máx. 2 atacantes simultáneos), la cola de presión en la
+## celda pegada al borde y la histéresis de apilamiento U(h) = U_reja * (h/2)^2. Con la pila activa, informa la cara
+## y su cola a `MutantPileLogic`, que forma la pila física y decide quién trepa. Los ya apilados siguen sumando presión.
 
 var faces: Dictionary = {} # face_key ("structure_id:side") -> Dictionary
 
@@ -22,6 +22,7 @@ func get_face_state(structure_id: StringName, contact_side: int) -> Dictionary:
 	return (faces.get(k, {}) as Dictionary).duplicate(true)
 
 
+## Devuelve las caras con pila activa: `{face: MutantWallFace, contributors: Array[StringName]}` para `MutantPileLogic`.
 func step_barriers(
 	dt: float,
 	records: Dictionary,
@@ -29,7 +30,7 @@ func step_barriers(
 	archetypes: Dictionary,
 	config: MutantHordeConfigData
 ) -> Array[Dictionary]:
-	var crossings: Array[Dictionary] = []
+	var reports: Array[Dictionary] = []
 
 	for rec_var: Variant in records.values():
 		var rec := rec_var as MutantRecord
@@ -42,11 +43,20 @@ func step_barriers(
 
 	if nav_graph == null or not nav_graph.has_edges():
 		faces.clear()
-		return crossings
+		return reports
 
 	var fallback_arch := MutantArchetypeData.new()
 	if not archetypes.is_empty():
 		fallback_arch = archetypes.values()[0] as MutantArchetypeData
+
+	# 0. Presión de los ya apilados en cada cara (no hacen cola, pero su peso sigue empujando)
+	var pile_pressure: Dictionary = {} # face_key -> float
+	for rec_var: Variant in records.values():
+		var prec := rec_var as MutantRecord
+		if prec == null or prec.is_dead or prec.pile_key == "" or not MutantStateMachine.is_held(prec.ai_state):
+			continue
+		var parch: MutantArchetypeData = (archetypes[prec.archetype_id] as MutantArchetypeData) if archetypes.has(prec.archetype_id) else fallback_arch
+		pile_pressure[prec.pile_key] = float(pile_pressure.get(prec.pile_key, 0.0)) + maxf(0.0, parch.pressure_weight)
 
 	# 1. Agrupar mutados elegibles que están interactuando con cada cara de borde bloqueante
 	var candidates_by_face: Dictionary = {} # face_key -> {"edge": Dictionary, "side": int, "items": Array[Dictionary]}
@@ -91,9 +101,8 @@ func step_barriers(
 	var max_attackers: int = maxi(1, config.max_attackers_per_barrier_cell)
 	var u_reja: float = maxf(0.5, config.pressure_threshold_fence_2m)
 	var collapse_ratio: float = clampf(config.pressure_collapse_ratio, 0.1, 0.95)
-	var cross_interval: float = maxf(0.25, config.pressure_cross_interval_sec)
 
-	# 3. Asignar cupos (máx. 2 atacantes), calcular presión, histéresis y disparos de cruce
+	# 3. Asignar cupos (máx. 2 atacantes), calcular presión, histéresis e informe a la pila
 	for fk_var: Variant in candidates_by_face.keys():
 		var fk := str(fk_var)
 		var group: Dictionary = candidates_by_face[fk] as Dictionary
@@ -117,7 +126,6 @@ func step_barriers(
 				"threshold": compute_threshold(height_m, u_reja),
 				"collapse_threshold": compute_threshold(height_m, u_reja) * collapse_ratio,
 				"pile_active": false,
-				"cross_timer": 0.0,
 				"height_m": height_m,
 				"allow_stacking": allow_stacking,
 			}
@@ -171,7 +179,7 @@ func step_barriers(
 			arec.barrier_queue_face_pos = nav_graph.compute_attack_point(arec.position, edge)
 			arec.barrier_queue_hold_pos = arec.barrier_queue_face_pos
 
-		var pressure: float = 0.0
+		var pressure: float = float(pile_pressure.get(fk, 0.0))
 		for qid: StringName in queued_ids:
 			var qrec := (present_by_id[qid] as Dictionary)["rec"] as MutantRecord
 			var qarch: MutantArchetypeData = (archetypes[qrec.archetype_id] as MutantArchetypeData) if archetypes.has(qrec.archetype_id) else fallback_arch
@@ -193,53 +201,26 @@ func step_barriers(
 		var pile_active: bool = bool(face.get("pile_active", false))
 		if not allow_stacking:
 			pile_active = false
-			face["cross_timer"] = 0.0
 		elif not pile_active:
 			if pressure >= threshold:
 				pile_active = true
-				face["cross_timer"] = 0.0
 		else:
 			if pressure < collapse_threshold:
 				pile_active = false
-				face["cross_timer"] = 0.0
 		face["pile_active"] = pile_active
 
 		if allow_stacking and pile_active:
-			face["cross_timer"] = float(face.get("cross_timer", 0.0)) + dt
-			while float(face["cross_timer"]) >= cross_interval:
-				var climber_id: StringName = _pick_crossing_candidate(
-					queued_ids,
-					new_attackers,
-					present_by_id,
-					height_m,
-					archetypes,
-					fallback_arch
-				)
-				if climber_id == &"":
-					face["cross_timer"] = minf(float(face["cross_timer"]), cross_interval)
-					break
-				face["cross_timer"] = float(face["cross_timer"]) - cross_interval
-				queued_ids.erase(climber_id)
-				new_attackers.erase(climber_id)
-				var crec := (present_by_id[climber_id] as Dictionary)["rec"] as MutantRecord
-				var carch: MutantArchetypeData = (archetypes[crec.archetype_id] as MutantArchetypeData) if archetypes.has(crec.archetype_id) else fallback_arch
-				var landing: Vector3 = nav_graph.compute_crossing_landing(crec.position, edge, side)
-				var top_y: float = nav_graph.base_center.y + height_m
-				crec.barrier_role = MutantRecord.BarrierRole.NONE
-				crec.barrier_queue_structure_id = &""
-				MutantVaultLogic.start_crossing(crec, carch, landing, top_y, config, 1.0)
-				crossings.append({
-					"event": &"pressure_cross",
-					"mutant_id": climber_id,
-					"structure_id": sid,
-					"position": crec.position,
-				})
-				face["active_attackers"] = new_attackers
-				face["queued_mutants"] = queued_ids
+			var contributors: Array[StringName] = []
+			contributors.append_array(queued_ids)
+			contributors.append_array(new_attackers)
+			reports.append({
+				"face": MutantWallFace.from_base_edge(nav_graph, edge, side, fk),
+				"contributors": contributors,
+			})
 
 		faces[fk] = face
 
-	return crossings
+	return reports
 
 
 static func _detect_mutant_barrier_face(rec: MutantRecord, nav_graph: BaseNavGraphLogic) -> Dictionary:
@@ -289,30 +270,6 @@ static func _detect_mutant_barrier_face(rec: MutantRecord, nav_graph: BaseNavGra
 					}
 
 	return {}
-
-
-static func _pick_crossing_candidate(
-	queued_ids: Array[StringName],
-	attacker_ids: Array[StringName],
-	present_by_id: Dictionary,
-	height_m: float,
-	archetypes: Dictionary,
-	fallback_arch: MutantArchetypeData
-) -> StringName:
-	for pool: Array[StringName] in [queued_ids, attacker_ids]:
-		for zid: StringName in pool:
-			if not present_by_id.has(zid):
-				continue
-			var rec := (present_by_id[zid] as Dictionary)["rec"] as MutantRecord
-			if rec == null or rec.is_dead or rec.is_dismembered or rec.vault_cooldown_timer > 0.0:
-				continue
-			var arch: MutantArchetypeData = (archetypes[rec.archetype_id] as MutantArchetypeData) if archetypes.has(rec.archetype_id) else fallback_arch
-			if not MutantVaultLogic.can_cross(arch):
-				continue
-			var eff_climb_max: float = maxf(arch.max_climb_height, 4.0) if arch.can_vault else arch.max_climb_height
-			if height_m <= eff_climb_max + 0.05:
-				return zid
-	return &""
 
 
 static func _face_key(structure_id: StringName, contact_side: int) -> String:

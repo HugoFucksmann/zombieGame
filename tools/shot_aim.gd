@@ -18,7 +18,7 @@ func _ready() -> void:
 	await _wait(1.0)
 	sandbox.call("_on_main_character_confirmed", "Tester", &"survivor_01", StatUpgradeLogic.roll_all_stats())
 	await _wait(2.0)
-	sandbox.call("_on_weapon_table_equip_requested", weapon, false)
+	sandbox.call("debug_give_weapon", weapon, false)
 	await _wait(1.0)
 	await _shot(out, "1_explore")
 	Input.action_press(InputActions.AIM)

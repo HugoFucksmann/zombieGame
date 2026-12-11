@@ -100,19 +100,8 @@ const MUTANT_ARCHETYPE_PATHS: Array[String] = [
 	"res://data/mutants/long_mutant.tres",
 ]
 
-const WEAPON_DISPLAY_NAMES: Dictionary = {
-	&"shotgun": "Escopeta",
-	&"sniper": "Rifle Francotirador",
-	&"pistol": "Pistola 9mm",
-	&"crossbow": "Ballesta",
-	&"assault_rifle": "Rifle de Asalto",
-	&"smg": "Subfusil",
-	&"crowbar": "Palanca",
-	&"combat_knife": "Cuchillo de Combate",
-	&"spiked_bat": "Bate con Clavos",
-	&"machete": "Machete",
-	&"fire_axe": "Hacha de Bombero",
-}
+## Nombres legibles de armas: se leen de `display_name` de cada `.tres` (única fuente).
+static var _weapon_names: Dictionary = {} # weapon_id -> String (caché perezosa)
 
 ## Nombres legibles para piezas bloqueadas por plano (`BasePieceData.required_blueprint_id`).
 ## Se puebla cuando existan piezas en `data/base/` que requieran desbloqueo por plano.
@@ -436,13 +425,18 @@ static func get_item_display_name(item_id: StringName, templates: Dictionary = {
 		var dn: Variant = tmpl.get("display_name")
 		if dn != null and not str(dn).is_empty():
 			return str(dn)
-	if WEAPON_DISPLAY_NAMES.has(item_id):
-		return str(WEAPON_DISPLAY_NAMES[item_id])
-	return String(item_id)
+	return get_weapon_display_name(item_id)
 
 
 static func get_weapon_display_name(weapon_id: StringName) -> String:
-	return str(WEAPON_DISPLAY_NAMES.get(weapon_id, String(weapon_id)))
+	if _weapon_names.is_empty():
+		for rw: RangedWeaponData in load_ranged_weapons():
+			if not rw.display_name.is_empty():
+				_weapon_names[rw.weapon_id] = rw.display_name
+		for mw: MeleeWeaponData in load_melee_weapons():
+			if not mw.display_name.is_empty():
+				_weapon_names[mw.weapon_id] = mw.display_name
+	return str(_weapon_names.get(weapon_id, String(weapon_id)))
 
 
 static func get_blueprint_display_name(bp_id: StringName) -> String:

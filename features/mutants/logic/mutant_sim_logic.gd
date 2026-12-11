@@ -49,6 +49,8 @@ var spatial_grid: MutantSpatialGridLogic = MutantSpatialGridLogic.new()
 var nav_graph: BaseNavGraphLogic = BaseNavGraphLogic.new()
 var traversal: TraversalRegistry = TraversalRegistry.new()
 var barrier_pressure: MutantBarrierPressureLogic = MutantBarrierPressureLogic.new()
+## Pilas físicas contra muros (base y obstáculos altos del mundo).
+var piles: MutantPileLogic = MutantPileLogic.new()
 var aim_focuses: Dictionary = {} # shooter_id -> {"origin": Vector3, "dir": Vector3}
 var last_step_ai_usec: int = 0
 ## Choques contra obstáculos pendientes de emitir como ruido: {"origin": Vector3, "radius": float, "kind": StringName}.
@@ -58,6 +60,7 @@ var _barrier_noise_cooldown: float = 0.0
 
 var archetypes: Dictionary = {} # archetype_id -> MutantArchetypeData
 var records: Dictionary = {} # mutant_id -> MutantRecord
+var grabs: MutantGrabLogic = MutantGrabLogic.new()
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -235,6 +238,9 @@ func spawn_mutant(
 
 
 func remove_mutant(mutant_id: StringName) -> void:
+	var rec_rm: MutantRecord = records.get(mutant_id, null) as MutantRecord
+	if rec_rm != null and rec_rm.grab_target_id != &"":
+		grabs.release(rec_rm, true)
 	records.erase(mutant_id)
 
 
@@ -286,6 +292,11 @@ func apply_knockback(mutant_id: StringName, direction: Vector3, strength: float)
 	if rec == null or rec.is_dead or strength <= 0.0:
 		return
 	MutantDamageLogic.apply_knockback(rec, get_archetype(rec.archetype_id), direction, strength)
+
+
+## La víctima `target_id` se zafó de su mordedor empujando hacia `push_dir`.
+func break_grab(target_id: StringName, push_dir: Vector3) -> StringName:
+	return grabs.break_free(records, archetypes, target_id, push_dir, _rng)
 
 
 func apply_slow(mutant_id: StringName, factor: float, duration_sec: float) -> void:
@@ -360,20 +371,18 @@ func step_all(
 			if rec.lod_tier == SimLod.Tier.NEAR and sensor_map.has(rec.mutant_id):
 				rec.last_sensor = sensor_map[rec.mutant_id] as Dictionary
 
+	var pile_reports: Array[Dictionary] = []
 	if nav_graph.has_data():
 		var common_arch: MutantArchetypeData = get_archetype(&"common")
 		var ref_spd: float = common_arch.chase_speed if common_arch != null else 3.85
 		nav_graph.update_target_fields(targets, ref_spd, config.ref_barrier_break_dps)
 		if hostility_enabled and nav_graph.has_edges():
-			var p_crossings: Array[Dictionary] = barrier_pressure.step_barriers(
-				delta, records, nav_graph, archetypes, config
-			)
-			for pcross: Dictionary in p_crossings:
-				_queue_barrier_impact(pcross["position"] as Vector3, EntityTags.OBSTACLE_KIND_FENCE)
+			pile_reports = barrier_pressure.step_barriers(delta, records, nav_graph, archetypes, config)
 		else:
 			barrier_pressure.clear()
 	else:
 		barrier_pressure.clear()
+	_step_piles(delta, pile_reports)
 
 	var is_night: bool = (env_phase_id == MutantPerceptionLogic.PHASE_NIGHT)
 	for rec: MutantRecord in records.values():
@@ -414,13 +423,33 @@ func step_all(
 					if not ev_far.is_empty():
 						_dispatch_step_event(ev_far, completed_attacks)
 
+	grabs.validate(records)
 	last_step_ai_usec = Time.get_ticks_usec() - t_start_usec
 	return completed_attacks
 
 
+func _step_piles(delta: float, base_reports: Array[Dictionary]) -> void:
+	var reports: Array[Dictionary] = base_reports
+	reports.append_array(MutantPileLogic.collect_world_requests(records))
+	for ev: Dictionary in piles.step(delta, records, archetypes, config, reports):
+		match ev["event"]:
+			MutantPileLogic.EVENT_CLIMB, MutantPileLogic.EVENT_FALL:
+				_queue_barrier_impact(ev["position"] as Vector3, EntityTags.OBSTACLE_KIND_FENCE)
+			MutantPileLogic.EVENT_FALL_DEATH:
+				fall_deaths.append({"mutant_id": ev["mutant_id"], "position": ev["position"]})
+
+
 func _dispatch_step_event(ev: Dictionary, completed_attacks: Array[Dictionary]) -> void:
 	match ev.get("event", &""):
+		MutantGrabLogic.EVENT_RELEASED:
+			grabs.release(records.get(ev["mutant_id"], null) as MutantRecord, false)
 		MutantAiLogic.EVENT_ATTACK:
+			# Un ataque que conecta puede convertirse en agarre + primer mordisco si el objetivo no está ya agarrado
+			# y no está esquivando (invulnerable).
+			if bool(ev.get("grab", false)) and not bool(ev.get("target_invulnerable", false)):
+				var biter: MutantRecord = records.get(ev["mutant_id"], null) as MutantRecord
+				if biter != null:
+					grabs.try_start(biter, get_archetype(biter.archetype_id), ev["target_id"], ev.get("target_pos", biter.target_pos) as Vector3)
 			completed_attacks.append({
 				"mutant_id": ev["mutant_id"],
 				"target_id": ev["target_id"],
@@ -524,6 +553,8 @@ func to_dict(include_dead: bool = false) -> Dictionary:
 
 func from_dict(data: Dictionary) -> void:
 	records.clear()
+	grabs.clear()
+	piles.clear()
 	near_radius = maxf(5.0, float(data.get("near_radius", DEFAULT_NEAR_RADIUS)))
 	mid_radius = maxf(near_radius + 5.0, float(data.get("mid_radius", DEFAULT_MID_RADIUS)))
 	max_near_active = maxi(1, int(data.get("max_near_active", DEFAULT_MAX_NEAR_ACTIVE)))

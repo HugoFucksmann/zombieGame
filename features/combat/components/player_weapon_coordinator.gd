@@ -7,6 +7,11 @@ extends RefCounted
 
 const BASE_MEDKIT_COOLDOWN: float = 2.4
 
+## Un golpe cuerpo a cuerpo alcanzó a alguien (`hit_count` > 0) o un empujón apartó mutados: para la pausa de impacto,
+## el temblor de cámara y la estela.
+signal melee_impact(hit_count: int, is_finisher: bool, is_shove: bool)
+signal melee_swing_started(swing: StringName, duration: float)
+
 var is_aiming: bool = false
 
 var _body: CharacterBody3D
@@ -19,8 +24,10 @@ var _visual_rig: PlayerVisualRig
 var _locomotion: PlayerLocomotionLogic
 
 var _melee_shape: SphereShape3D = SphereShape3D.new()
-var _melee_anim_timer: float = 0.0
+var _combo: MeleeComboLogic = MeleeComboLogic.new()
 var _melee_attack_yaw: float = 0.0
+var _melee_attack_forward: Vector3 = Vector3.FORWARD
+var _melee_extra_mult: float = 1.0
 var _no_ammo_hint_cooldown: float = 0.0
 var _medkit_cooldown: float = 0.0
 
@@ -61,7 +68,11 @@ func is_reloading() -> bool:
 
 
 func is_melee_swinging() -> bool:
-	return _melee_anim_timer > 0.0
+	return _combo.is_swinging()
+
+
+func is_shoving() -> bool:
+	return _combo.is_swinging() and _combo.is_shove
 
 
 func get_melee_attack_yaw() -> float:
@@ -158,11 +169,34 @@ func step_fire_or_melee(
 			_execute_melee_attack(melee, entity_id)
 
 
-func step_swing_t(delta: float) -> float:
-	if _melee_anim_timer <= 0.0:
-		return 0.0
-	_melee_anim_timer = maxf(0.0, _melee_anim_timer - delta)
-	return _melee_anim_timer / 0.18
+func step_swing_t(_delta: float) -> float:
+	return _combo.swing_t()
+
+
+## Avanza el golpe en curso: resuelve el impacto en su instante y encadena el siguiente golpe si había un clic guardado.
+func step_melee(delta: float, entity_id: StringName) -> void:
+	var res: Dictionary = _combo.advance(delta)
+	if bool(res["impact"]):
+		_resolve_melee_impact(entity_id)
+	if bool(res["chain"]):
+		var melee: MeleeWeaponLogic = active_melee()
+		if melee != null and melee.try_swing(_stamina, _mods.melee_speed_mult, _mods.melee_stamina_cost_mult):
+			_begin_melee_swing(melee, entity_id)
+
+
+## Empujón (tecla de empujón): aparta a los mutados de delante. No corta un golpe en curso.
+func try_shove(entity_id: StringName) -> bool:
+	if _combo.is_swinging():
+		return false
+	if _stamina != null and not _stamina.try_spend(MeleeSwingClips.SHOVE_STAMINA_COST):
+		return false
+	_aim_melee_forward()
+	_combo.begin_shove()
+	if _visual_rig != null:
+		_visual_rig.set_melee_swing(MeleeSwingClips.SWING_KICK, _combo.swing_total)
+	melee_swing_started.emit(MeleeSwingClips.SWING_KICK, _combo.swing_total)
+	EventBus.noise_emitted.emit(_body.global_position, 4.0 * _mods.get_effective_noise_mult(), entity_id, &"melee")
+	return true
 
 
 func apply_loadout(loadout: Dictionary, entity_id: StringName) -> void:
@@ -217,7 +251,7 @@ func clear_aiming_for_death(dead_entity_id: StringName) -> void:
 
 
 func reset(previous_entity_id: StringName = &"") -> void:
-	_melee_anim_timer = 0.0
+	_combo.reset()
 	_no_ammo_hint_cooldown = 0.0
 	_medkit_cooldown = 0.0
 	_clear_active_combat_state(previous_entity_id)
@@ -331,33 +365,71 @@ func _handle_weapon_switch(frame: PlayerInputFrame, entity_id: StringName) -> vo
 
 
 func _execute_melee_attack(melee: MeleeWeaponLogic, entity_id: StringName) -> void:
+	if _combo.is_swinging():
+		_combo.try_queue()
+		return
 	if not melee.try_swing(_stamina, _mods.melee_speed_mult, _mods.melee_stamina_cost_mult):
 		return
+	_begin_melee_swing(melee, entity_id)
 
-	_melee_anim_timer = 0.18
+
+func _aim_melee_forward() -> void:
 	var atk_forward: Vector3 = _camera_rig.get_aim_forward_flat(_body.global_position + Vector3.UP * 1.3) if _camera_rig != null else _visual_rig.get_forward_dir()
 	if atk_forward.length_squared() <= 0.0001:
 		atk_forward = _visual_rig.get_forward_dir()
+	_melee_attack_forward = atk_forward
 	_melee_attack_yaw = atan2(-atk_forward.x, -atk_forward.z)
 	if _visual_rig != null:
 		_visual_rig.set_yaw(_melee_attack_yaw)
-	var atk_origin: Vector3 = _body.global_position + Vector3(0.0, 1.0, 0.0)
 
-	MeleeSlashVfx.spawn(_body.get_tree().current_scene, _body.global_position, _melee_attack_yaw, melee.data.attack_range)
-	EventBus.melee_attack_performed.emit(entity_id, atk_origin, atk_forward, melee.data.weapon_id)
+
+## Empieza un golpe del combo: orienta al personaje, lanza el clip y deja el daño para el instante del impacto.
+func _begin_melee_swing(melee: MeleeWeaponLogic, entity_id: StringName) -> void:
+	_aim_melee_forward()
+	_combo.begin_swing(melee.data.cooldown, _mods.melee_speed_mult)
+	_melee_extra_mult = 1.0
+	if _locomotion != null and _mods.post_dodge_damage_mult > 0.0 and _locomotion.consume_post_dodge_empower():
+		_melee_extra_mult += _mods.post_dodge_damage_mult
+	if _visual_rig != null:
+		_visual_rig.set_melee_swing(_combo.swing, _combo.swing_total)
+		# Estela en el tramo rápido del golpe (de media subida hasta justo después del impacto).
+		var impact_t: float = _combo.swing_total * MeleeSwingClips.impact_fraction(_combo.swing)
+		var finisher: bool = _combo.step == MeleeSwingClips.COMBO.size() - 1
+		MeleeWeaponTrail.spawn(_body.get_tree().current_scene, _visual_rig.get_melee_weapon_segment, impact_t * 0.45, impact_t * 0.55 + 0.08, finisher)
+	melee_swing_started.emit(_combo.swing, _combo.swing_total)
 	EventBus.noise_emitted.emit(_body.global_position, 5.5 * _mods.get_effective_noise_mult(), entity_id, &"melee")
 
-	var extra_melee_mult: float = 1.0
-	if _locomotion != null and _mods.post_dodge_damage_mult > 0.0 and _locomotion.consume_post_dodge_empower():
-		extra_melee_mult += _mods.post_dodge_damage_mult
 
-	PlayerMeleeStrike.resolve_hits(_body, melee, _melee_shape, entity_id, atk_forward, atk_origin, _mods, extra_melee_mult)
+func _resolve_melee_impact(entity_id: StringName) -> void:
+	if _combo.is_shove:
+		var pushed: int = PlayerMeleeStrike.resolve_shove(_body, entity_id, _melee_attack_forward)
+		melee_impact.emit(pushed, false, true)
+		return
+	var melee: MeleeWeaponLogic = active_melee()
+	if melee == null:
+		return
+	var atk_origin: Vector3 = _body.global_position + Vector3(0.0, 1.0, 0.0)
+	EventBus.melee_attack_performed.emit(entity_id, atk_origin, _melee_attack_forward, melee.data.weapon_id)
+	var step: int = _combo.step
+	var hits: int = PlayerMeleeStrike.resolve_hits(
+		_body,
+		melee,
+		_melee_shape,
+		entity_id,
+		_melee_attack_forward,
+		atk_origin,
+		_mods,
+		_melee_extra_mult * MeleeSwingClips.combo_damage_mult(step),
+		MeleeSwingClips.combo_knockdown_bonus(step)
+	)
+	melee_impact.emit(hits, step == MeleeSwingClips.COMBO.size() - 1, false)
 
 
 func _execute_ranged_shot(weapon: RangedWeaponLogic, entity_id: StringName, is_stationary: bool = false) -> void:
 	var recoil_kick: float = weapon.get_effective_recoil_kick(_mods.recoil_mult, is_stationary)
 	if _camera_rig != null:
 		_camera_rig.add_recoil(recoil_kick)
+		_camera_rig.add_trauma(clampf(weapon.data.damage * float(weapon.data.pellets) / 900.0, 0.03, 0.22))
 	if _visual_rig != null:
 		_visual_rig.trigger_shot_recoil(clampf(recoil_kick * 0.45, 0.4, 1.8))
 	EventBus.noise_emitted.emit(_body.global_position, weapon.effective_noise_radius * _mods.get_effective_noise_mult(), entity_id, &"gunshot")

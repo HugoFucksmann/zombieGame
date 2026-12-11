@@ -66,7 +66,7 @@ func _ready() -> void:
 
 	_near_pool.prewarm(MAX_POOL_SIZE + CORPSE_POOL_BUFFER, _build_prewarm_variant_specs())
 
-	_traversal_feed.bind(sim.traversal)
+	_traversal_feed.bind(sim.traversal, false) # sin enlaces solo para supervivientes (escaleras de base, bloques)
 	_bound_events = SignalBinder.bind([
 		[EventBus.noise_emitted, _on_noise_emitted],
 		[EventBus.melee_attack_performed, combat.on_melee_attack_performed],
@@ -84,6 +84,7 @@ func _ready() -> void:
 		[EventBus.character_died_permanently, _on_character_died_permanently],
 		[EventBus.world_time_updated, _on_world_time_updated],
 		[EventBus.weather_changed, _on_weather_changed],
+		[EventBus.world_chunk_profile_published, _on_world_chunk_profile_published],
 		[EventBus.world_chunk_loaded, _on_world_chunk_loaded],
 		[EventBus.world_chunk_lod_changed, _on_world_chunk_lod_changed],
 		[EventBus.world_chunk_unloaded, _on_world_chunk_unloaded],
@@ -92,6 +93,7 @@ func _ready() -> void:
 		[EventBus.base_nav_cells_synced, _on_base_nav_cells_synced],
 		[EventBus.base_zone_changed, _on_base_zone_changed],
 		[EventBus.pit_trap_triggered, _on_pit_trap_triggered],
+		[EventBus.grab_break_requested, _on_grab_break_requested],
 	])
 
 
@@ -247,6 +249,7 @@ func _physics_process(delta: float) -> void:
 			chunk_director.on_mutant_died(fall_rec, _total_world_hours)
 			var fall_arch: MutantArchetypeData = sim.get_archetype(fall_rec.archetype_id)
 			EventBus.entity_died.emit(fd["mutant_id"], fall_arch.entity_type, fd["position"])
+	_publish_grab_events()
 	for atk: Dictionary in attacks:
 		EventBus.damage_requested.emit(
 			atk["target_id"],
@@ -298,10 +301,25 @@ func _collect_targets() -> Array[Dictionary]:
 			result.append({
 				"id": n3.get_meta(EntityTags.META_ENTITY_ID) as StringName,
 				"pos": n3.global_position,
+				"invulnerable": EntityTags.is_actor_invulnerable(n3),
 				"visibility_mult": EntityTags.get_actor_stealth_visibility(n3),
 				"flashlight_on": EntityTags.is_actor_flashlight_on(n3),
 			})
 	return result
+
+
+## Publica en `EventBus` los agarres que empezaron o terminaron (los consumen el jugador y los acompañantes).
+func _publish_grab_events() -> void:
+	for ev: Dictionary in sim.grabs.drain_events():
+		if ev["event"] == MutantGrabLogic.EVENT_STARTED:
+			EventBus.mutant_grab_started.emit(ev["mutant_id"], ev["target_id"], ev["position"])
+		else:
+			EventBus.mutant_grab_ended.emit(ev["mutant_id"], ev["target_id"], bool(ev["broken"]))
+
+
+func _on_grab_break_requested(target_id: StringName, push_dir: Vector3) -> void:
+	sim.break_grab(target_id, push_dir)
+	_publish_grab_events()
 
 
 func _block_light_move(from_pos: Vector3, to_pos: Vector3) -> Vector3:
@@ -332,7 +350,10 @@ func _clear_all_mutants() -> void:
 	sim.fall_deaths.clear()
 	sim.barrier_events.clear()
 	sim.barrier_pressure.clear()
+	sim.piles.clear()
 	sim.records.clear()
+	_publish_grab_events()
+	sim.grabs.clear()
 	_last_horde_intensity = -1.0
 	_multimesh_accum = 0.0
 	_multimesh_dirty = false
@@ -382,6 +403,10 @@ func _on_weather_changed(weather_id: StringName, visibility_factor: float) -> vo
 	_env_weather_id = weather_id if weather_id != &"" else &"clear_haze"
 	_env_visibility_factor = visibility_factor
 	sim.set_environment_perception(_env_phase_id, _env_weather_id, _env_visibility_factor)
+
+
+func _on_world_chunk_profile_published(chunk_coord: Vector2i, blockers: PackedVector3Array, population_mult: float) -> void:
+	chunk_director.set_chunk_profile(chunk_coord, blockers, population_mult)
 
 
 func _on_world_chunk_loaded(

@@ -19,6 +19,7 @@ func run() -> void:
 	_test_clip_keys_follow_traversal_style()
 	_test_traversal_clips_exist_in_libraries()
 	_test_world_publishes_authored_crossings()
+	_test_investigate_uses_links_to_other_level()
 
 
 func _registry(link: TraversalLink) -> TraversalRegistry:
@@ -226,3 +227,34 @@ func _test_world_publishes_authored_crossings() -> void:
 	assert_eq(links[0].kind, TraversalLink.Kind.VAULT, "tipo vault")
 	assert_near(links[0].edge_y, 1.92, 0.001, "altura del borde en mundo")
 	assert_true(absf(links[0].from_pos.x - links[0].to_pos.x) > 1.0, "el giro de la pieza rota el sentido del cruce")
+
+
+func _test_investigate_uses_links_to_other_level() -> void:
+	var sim := MutantSimLogic.new(41)
+	sim.register_archetype(load("res://data/mutants/common_mutant.tres") as MutantArchetypeData)
+	var ladder: TraversalLink = TraversalLink.crossing(TraversalLink.Kind.LADDER, Vector3(0.0, 0.0, 0.5), Vector3(0.0, 4.0, -0.6), 4.0, true)
+	sim.traversal.set_chunk_links(Vector2i.ZERO, [ladder])
+	var targets: Array[Dictionary] = []
+	# Lejos del pie: camina hacia la escalera (en NEAR la posición la integra el cuerpo físico; aquí se mira la intención)
+	var far_z: MutantRecord = sim.spawn_mutant(&"z_inv_far", &"common", Vector3(0.0, 0.0, 4.0))
+	far_z.ai_state = MutantStateMachine.AiState.INVESTIGATE
+	far_z.investigate_pos = Vector3(0.0, 4.0, -1.0)  # en planta a 5 m, pero arriba
+	far_z.investigate_timer = 20.0
+	sim.step_all(0.1, Vector3.ZERO, targets)
+	assert_true(far_z.desired_velocity.z < -0.1, "investigando un punto en otro nivel, va hacia el pie de la escalera")
+	sim.remove_mutant(&"z_inv_far")
+	# Al pie: sube y, al terminar, sigue investigando
+	var z: MutantRecord = sim.spawn_mutant(&"z_inv", &"common", Vector3(0.0, 0.0, 0.9))
+	z.ai_state = MutantStateMachine.AiState.INVESTIGATE
+	z.investigate_pos = Vector3(0.0, 4.0, -1.5)
+	z.investigate_timer = 20.0
+	var climbed: bool = false
+	for _i: int in 80:
+		sim.step_all(0.1, Vector3.ZERO, targets)
+		if z.ai_state == MutantStateMachine.AiState.VAULTING:
+			climbed = true
+		if climbed and z.ai_state != MutantStateMachine.AiState.VAULTING:
+			break
+	assert_true(climbed, "al pie, usa la escalera para llegar al punto de arriba")
+	assert_near(z.position.y, 4.0, 0.1, "llega arriba")
+	assert_eq(z.ai_state, MutantStateMachine.AiState.INVESTIGATE, "tras el cruce sigue investigando (no se pone a vagar)")

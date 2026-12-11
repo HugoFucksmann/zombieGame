@@ -4,16 +4,22 @@
 
 ## Reglas
 
-- `core/` **no** depende de `data/` ni de `features/`.
+- `core/` **no** depende de `features/`. De `data/` solo lee el catálogo de armas (`GameDataCatalog`, `RangedWeaponData`, `WeaponModelSpec`) en `HumanoidRigBuilder` y el modelo por defecto en `HumanoidActorVisual3D`; no añadir más dependencias de `data/`.
 - La comunicación entre módulos ocurre mediante señales en `EventBus` e IDs (`StringName`).
 - La lectura de controles está aislada en `InputActions` -> `PlayerInputFrame`.
+
+## Contrato de actores
+
+Los nodos de jugador, acompañantes y mutados se leen desde otros módulos solo con los lectores de `EntityTags` (`is_actor_dead`, `is_actor_invulnerable`, `get_actor_current_hp`, `get_actor_aim_forward`, `get_actor_stealth_visibility`, `is_actor_flashlight_on`). Cada actor expone esas propiedades planas: `is_dead`, `is_invulnerable`, `current_hp`, `aim_forward_dir`, `stealth_visibility_mult`, `flashlight_on` (si falta una, el lector devuelve un valor neutro). Nadie fuera del módulo dueño entra a sus componentes internos (p. ej. `health_component`).
+
+Otros acuerdos de escena por grupo: `GROUP_SELF_INTERACTABLE` (objeto con su propia interacción `[E]`; la base no elige una puerta al apuntarlo) y `GROUP_QUALITY_SCALED_VIEWPORT` (viewports que siguen el ajuste de calidad). El esquive del jugador se publica en `EventBus.dodge_performed(entity_id, position, direction)`. Mordidas: `mutant_grab_started` / `mutant_grab_ended` (mutados → víctima) y `grab_break_requested` (víctima → mutados); `headshot_confirmed` para la marca del HUD. `MeleeSwingClips` (clips `pro_melee`, ventanas de golpe, combo y empujón) lo comparten el jugador y `ClipMotionDriver`, que reproduce el golpe solo en el tren superior (salvo la patada) y la pose de forcejeo (`HumanoidActorVisual3D.set_grabbed`).
 
 ## Contrato de obstáculos
 
 Mutados y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El escenario solo declara el **tipo**; la **altura la mide la sonda**.
 
 - Todo obstáculo sólido es un `StaticBody3D` en capa `EntityTags.LAYER_WORLD_SOLID` (`1`); las rejas atravesables por disparos/LOS usan `EntityTags.LAYER_BALLISTIC_TRANSPARENT` (`16`).
-- **Escalable**: añadir al grupo `EntityTags.GROUP_CLIMBABLE_OBSTACLE` (vallas, barricadas, vehículos; `GROUP_VAULTABLE_OBSTACLE` se mantiene como alias legado). Los muros sin ese grupo nunca se superan.
+- **Escalable**: añadir al grupo `EntityTags.GROUP_CLIMBABLE_OBSTACLE` (vallas, barricadas, vehículos). Los muros sin ese grupo nunca se superan.
 - **Metadato opcional**: `EntityTags.META_OBSTACLE_KIND` (`fence`, `barricade`, `vehicle`, `wall`) para sonido y reacciones.
 - **Requisitos geométricos**: espesor ~`0,15–0,8 m`, espacio libre encima y zona de caída detrás (~`1,2 m`); altura medible hasta `2,4 m` (por encima reporta `TOO_TALL_HEIGHT` y no se supera).
 - **Salida de la sonda**: bloqueos, `climbable`, `barrier_height`, `obstacle_kind`, `landing_pos`, `vault_landing_ok`, `landing_free`, `is_vaultable` (compatibilidad) y extensión lateral (`extent_left` / `extent_right`).
@@ -21,10 +27,11 @@ Mutados y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esc
 
 ## Archivos
 
-- `event_bus.gd` (Autoload `EventBus`): bus global de señales entre módulos (incluye `base_zone_changed`, `base_nav_edges_synced`, `base_nav_cells_synced`, `pit_trap_triggered`, `horde_proximity_updated` y `world_region_changed`).
+- `event_bus.gd` (Autoload `EventBus`): bus global de señales entre módulos (incluye `base_zone_changed`, `base_nav_edges_synced`, `base_nav_cells_synced`, `pit_trap_triggered`, `horde_proximity_updated`, `world_region_changed` y `world_chunk_profile_published`: zonas ocupadas de un chunk como `(x, z, radio)` y multiplicador de población del distrito, emitidos justo antes de `world_chunk_loaded`).
 - `signal_binder.gd` (`SignalBinder`): utilidad compartida para conectar/desconectar lotes de señales (`[Signal, Callable]`) de forma segura.
 - `entity_tags.gd` (`EntityTags`): capas/máscaras compartidas (`LAYER_WORLD_SOLID`, `LAYER_BALLISTIC_TRANSPARENT`, `MASK_ACTOR_MOVE_ENV`), grupos de escena (`GROUP_TRANSIENT_FX`, `GROUP_HAZARD_TRAP`, obstáculos, actores), metadatos (`entity_id`, `structure_id_ref`, `alerted`, `attacking`, `threat_id`, `obstacle_kind`, `hazard_radius`, `hazard_half_extent`), consulta unificada en escena (`find_actor_by_id` / `is_allied_actor_id`), fuente `SOURCE_HIGH_WALL_COLLAPSE`, lectores tipados del contrato de actores, tipos en `entity_died`, órdenes de acompañantes y métricas compartidas de postura/sigilo/pasos.
 - `id_generator.gd` (`IdGenerator`): generador de IDs únicos por prefijo con serialización para guardado.
+- `world_ground.gd` (`WorldGround`): punto único de altura del suelo del mundo (`sample_y`, hoy plano). Lo usan el generador de chunks y la aparición de mutados; al añadir relieve solo cambia esto y el suelo de `features/world/`.
 - `sim_lod.gd` (`SimLod`): clasificación de simulación en 3 niveles (`NEAR`, `MID`, `FAR`) con histéresis y distancias planas (`flat_distance`, `flat_distance_sq`).
 - `player_input_frame.gd` (`PlayerInputFrame`): instantánea de entrada desacoplada de `Input` y serializable.
 - `input_actions.gd` (`InputActions`): acciones de entrada (combate, inventario `[I]`, interacción `[E]`, mando `[C]`, pausa `[ESC]`, slots `1-8`), registro en `InputMap` y lectura a `PlayerInputFrame`.
@@ -41,7 +48,7 @@ Mutados y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esc
 - `ui_horror_menu_button.gd` (`UiHorrorMenuButton`): botón de menú con gradiente lateral y barra de acento.
 - `ui_tab_strip.gd` (`UiTabStrip`): barra horizontal de pestañas con atajos `[Q/E]` y acento carmesí activo.
 - `ui_tactical_slider.gd` (`UiTacticalSlider`): deslizador minimalista con soporte de ratón, rueda y teclado.
-- `weapon_model_registry.gd` (`WeaponModelRegistry`): registro de `.glb` que reemplazan el arma procedural de un `weapon_id` (ruta, largo, punto de agarre, `heavy_forward`, `flip`); lo consulta `HumanoidRigBuilder` a partir del `model_spec` (`WeaponModelSpec`) de cada arma en `data/weapons/`; con `auto_orient` endereza modelos guardados con rotación arbitraria.
+- `weapon_model_registry.gd` (`WeaponModelRegistry`): construye y ajusta los `.glb` de armas (ruta, largo, punto de agarre, `heavy_forward`, `flip`) a partir del `model_spec` (`WeaponModelSpec`) de cada arma en `data/weapons/`; los overrides por `weapon_id` (`set_override`, rack de armas de dev) tienen prioridad sobre el spec; con `auto_orient` endereza modelos guardados con rotación arbitraria.
 - `weapon_model_fit_logic.gd` (`WeaponModelFitLogic`): lógica pura que calcula la transformación para llevar un modelo de orientación/escala arbitrarias a la convención del rig (cañón/hoja hacia -Z, empuñadura en el origen) y `principal_axes` (PCA) para enderezar modelos rotados.
 - `ui_portrait_ring.gd` (`UiPortraitRing`): marco circular vectorial nativo con aro radial horario de vida opcional.
 - `game_settings.gd` (`GameSettings`): persistencia (`user://settings.cfg`), registro idempotente de buses (`ensure_audio_buses` para `Master`/`SFX`/`Ambient`/`Music`/`UI`) y aplicación en runtime de ajustes de vídeo, audio, sensibilidad, inversión de eje Y, sacudida de cámara y atajos HUD.
@@ -63,8 +70,12 @@ Mutados y compañeros evalúan obstáculos mediante `ObstacleProbeUtils`. El esc
 ## `traversal/` — cruces cinemáticos compartidos
 - `TraversalMotion`: curvas puras (arco, paso erguido, vuelco) `(inicio, fin, altura, progreso) -> posición`.
 - `TraversalState`: estado de un cruce en curso (inicio/fin/progreso/duración/estilo) con guardado; lo llevan mutados (`MutantRecord.traversal`) y acompañantes. Base para trepa, escaleras verticales y enlaces de traversal.
-- `TraversalLinkFeed`: mantiene un `TraversalRegistry` al día escuchando `EventBus` (mutados y jugador usan uno cada uno).
+- `TraversalLinkFeed`: mantiene un `TraversalRegistry` al día escuchando `EventBus` (`traversal_changed`, descarga de chunks, reinicio) (mutados y jugador usan uno cada uno).
 - `TraversalInteractionLogic`: qué enlace tiene al alcance un actor controlado a mano y qué `[E]` mostrar. El jugador lo usa en `PlayerCombatController` (`interact_pressed` en `PlayerInputFrame`, aviso por `EventBus.interact_prompt_changed`); el cruce va animado (`ClipSelectionLogic.traversal_clip`) y sin física.
-- `TraversalLink` (rampa, vault, izado, escalera, caída), `TraversalRegistry` (enlaces por chunk) y `TraversalPlanner` (`waypoint` para rampas; `plan` para cruces vault/izado según la capacidad del actor).
+- `TraversalLink` (rampa, vault, izado, escalera, caída) y `TraversalSurface` (superficie caminable elevada: rectángulo orientado a una altura), publicados juntos por `EventBus.traversal_changed`. Un enlace `survivors_only` (escalera del andamio, bloques de la ciudad) solo lo usan supervivientes (`TraversalAbility.is_survivor`).
+- `TraversalBlockLinks`: izado desde el suelo y caída desde arriba por cada cara libre de un bloque macizo (uno cada 1,5 m), según su altura (escalón < 0,45 m, izado ≤ 2,6 m, caída ≤ 4 m) y si cabe alguien arriba.
+- `TraversalRegistry`: enlaces y superficies por chunk, índice espacial (rejilla de `CELL_M` para enlaces, superficies y rampas), `surface_at` y `support_height` (altura de apoyo para la simulación sin física) y la caché de rutas.
+- `TraversalRouter`: ruta de varios saltos sobre el grafo (nodos = extremos de enlace; aristas = el enlace o caminar dentro del mismo nivel, que es la misma superficie o franja de altura). Campo de distancias por objetivo (Dijkstra inverso) cacheado y compartido por todos los que persiguen a ese objetivo; fuera de `ROUTE_RADIUS_M` se va en plano.
+- `TraversalPlanner.plan`: traduce el siguiente paso de la ruta a una acción (`link` = cruzar ya, `waypoint` = ir allí); vallas a nivel en el camino se cruzan al llegar.
 - `TraversalMotion.mantle`: izado (agarre, subida pegada al borde, avance encima). Un cruce por enlace es siempre "controlado" (sin vuelco ni derribo).
 - `TraversalAbility`: lo que un actor sabe usar (borde máximo de vault/izado, escaleras, caída máxima); `TraversalPlanner.plan` lo recibe. Curvas nuevas: `ladder` (sube en vertical con vaivén por peldaño) y `drop` (salto hacia fuera y caída libre).

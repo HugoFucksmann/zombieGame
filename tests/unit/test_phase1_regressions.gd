@@ -220,6 +220,20 @@ func _test_permadeath_transfer_no_respawn_and_scaffold_cleanup() -> void:
 	var hw_id: StringName = (hw_res["record"] as Dictionary)["id"] as StringName
 	assert_true(base_svc.grid.add_scaffold_occupant(hw_id, c1), "registers c1 on high-wall scaffold")
 
+	# 0) Morir un acompañante no mueve ni "releva" al activo, aunque haya base colocada
+	var c4: StringName = comm.recruit_survivor("Rastreador", &"survivor_01", stats, Color.RED)
+	assert_true(comm.toggle_companion(c4, true), "adds c4 as second expedition companion")
+	var switch_events: Array[StringName] = []
+	var switch_cb := func(new_id: StringName, _prev_id: StringName) -> void:
+		switch_events.append(new_id)
+	EventBus.character_switched.connect(switch_cb)
+	player.global_position = Vector3(5.0, 0.1, 5.0)
+	comm.kill_member_permanently(c4)
+	EventBus.character_switched.disconnect(switch_cb)
+	assert_eq(comm.roster.active_char_id, c1, "companion death keeps the same active survivor")
+	assert_true(player.global_position.is_equal_approx(Vector3(5.0, 0.1, 5.0)), "companion death does not teleport active player to base")
+	assert_true(switch_events.is_empty(), "companion death emits no character_switched")
+
 	# A) Al morir c1, el control pasa a c2 en su ubicación real de mundo (sin respawn) y limpia su ocupación en andamios
 	player.global_position = Vector3(5.0, 0.1, 5.0)
 	player.velocity = Vector3(4.0, 0.0, -3.0)

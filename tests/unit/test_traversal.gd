@@ -8,6 +8,7 @@ func run() -> void:
 	_test_curves_hit_endpoints()
 	_test_state_lifecycle()
 	_test_state_save_roundtrip()
+	_test_registry_spatial_height_queries()
 
 
 func _test_curves_hit_endpoints() -> void:
@@ -43,3 +44,43 @@ func _test_state_save_roundtrip() -> void:
 	assert_near(r.progress, 0.4, 0.001, "progreso restaurado")
 	assert_near(r.duration, 1.2, 0.001, "duración restaurada")
 	assert_false(r.is_graceful(), "estilo restaurado (vuelco)")
+	for style: TraversalMotion.Style in [TraversalMotion.Style.ARC, TraversalMotion.Style.MANTLE, TraversalMotion.Style.LADDER, TraversalMotion.Style.DROP]:
+		var src := TraversalState.new()
+		src.begin(style, Vector3.ZERO, Vector3(0.0, 2.0, -1.0), 2.0, 1.0)
+		var dst := TraversalState.new()
+		dst.from_dict(src.to_dict(), 0.0)
+		assert_eq(int(dst.style), int(style), "estilo %d sobrevive al guardado" % style)
+	var legacy := TraversalState.new()
+	legacy.from_dict({"vault_graceful": true, "vault_duration": 1.0}, 0.0)
+	assert_eq(int(legacy.style), int(TraversalMotion.Style.STEP_OVER), "guardado antiguo sin estilo: erguido")
+
+
+## Las consultas de altura usan la rejilla espacial y dan lo mismo que recorrer todo, también en bordes de celda.
+func _test_registry_spatial_height_queries() -> void:
+	var reg := TraversalRegistry.new()
+	var cell: float = TraversalRegistry.CELL_M
+	# Cubierta girada 45° que cruza la frontera de celda x = CELL_M; rampa que cruza dos celdas
+	var deck := TraversalSurface.make(Vector3(cell, 3.0, 4.0), Vector2(10.0, 4.0), PI * 0.25)
+	var far_deck := TraversalSurface.make(Vector3(cell * 20.0, 6.0, cell * 20.0), Vector2(6.0, 6.0))
+	var ramp := TraversalLink.ramp(Vector3(cell - 6.0, 0.0, -10.0), Vector3(cell + 6.0, 3.0, -10.0))
+	reg.set_chunk(Vector2i.ZERO, [ramp], [deck, far_deck])
+	var probes: Array[Vector3] = [
+		Vector3(cell - 0.5, 3.0, 4.0), Vector3(cell + 0.5, 3.0, 4.0), Vector3(cell + 3.0, 3.0, 7.0),
+		Vector3(cell - 3.4, 3.0, 0.6), Vector3(cell * 20.0 + 2.0, 6.0, cell * 20.0 - 2.0), Vector3(50.0, 3.0, 50.0),
+	]
+	for p: Vector3 in probes:
+		var expected_id: int = -1
+		var best_dy: float = TraversalRegistry.ON_SURFACE_TOL_M
+		var all_s: Array[TraversalSurface] = reg.surfaces()
+		for i: int in all_s.size():
+			var dy: float = absf(p.y - all_s[i].height())
+			if dy <= best_dy and all_s[i].contains_xz(p, TraversalRegistry.SURFACE_EDGE_MARGIN_M):
+				best_dy = dy
+				expected_id = i
+		assert_eq(reg.surface_at(p), expected_id, "surface_at via grid matches brute force at %s" % str(p))
+	assert_true(reg.surface_at(Vector3(cell + 0.5, 3.0, 4.0)) >= 0, "rotated deck found across a cell border")
+	assert_near(reg.support_height(Vector3(cell + 0.5, 2.6, 4.0)), 3.0, 0.01, "support_height finds deck from neighbour cell")
+	var mid_ramp_h: float = reg.support_height(Vector3(cell + 0.1, 1.2, -10.0))
+	assert_true(mid_ramp_h > 1.0 and mid_ramp_h < 2.0, "support_height follows ramp that spans two cells")
+	assert_near(reg.support_height(Vector3(cell - 5.0, 0.0, -10.0)), lerpf(0.0, 3.0, 1.0 / 12.0), 0.05, "ramp foot height in first cell")
+	assert_near(reg.support_height(Vector3(50.0, 0.0, 50.0), 0.0), 0.0, 0.001, "empty cell falls back to ground")

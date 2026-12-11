@@ -29,7 +29,6 @@ var _ambient_night_player: AudioStreamPlayer
 var _ambient_horde_player: AudioStreamPlayer
 
 var _bound_events: Array[Array] = []
-var _bound_player: Node
 var _recent_cues: Array[Dictionary] = []
 var _base_placed: bool = false
 var _base_pos: Vector3 = Vector3.ZERO
@@ -51,6 +50,7 @@ func _ready() -> void:
 		[EventBus.hit_confirmed, _on_hit_confirmed],
 		[EventBus.melee_outcome_confirmed, _on_melee_outcome_confirmed],
 		[EventBus.noise_emitted, _on_noise_emitted],
+		[EventBus.dodge_performed, _on_dodge_performed],
 		[EventBus.entity_died, _on_entity_died],
 		[EventBus.character_healed, _on_character_healed],
 		[EventBus.character_switched, _on_character_switched],
@@ -71,7 +71,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	_unbind_player()
+	_player_ref = null
 	SignalBinder.unbind(_bound_events)
 	_bound_events.clear()
 
@@ -87,20 +87,9 @@ func _process(delta: float) -> void:
 	_apply_mix_to_players(snap)
 
 
-func bind_player(player: Node) -> void:
-	_unbind_player()
-	_bound_player = player
-	_player_ref = player as Node3D
-	if player != null and is_instance_valid(player) and player.has_signal(&"dodge_performed"):
-		player.connect(&"dodge_performed", _on_player_dodge_performed)
-
-
-func _unbind_player() -> void:
-	if _bound_player != null and is_instance_valid(_bound_player):
-		if _bound_player.has_signal(&"dodge_performed") and _bound_player.is_connected(&"dodge_performed", _on_player_dodge_performed):
-			_bound_player.disconnect(&"dodge_performed", _on_player_dodge_performed)
-	_bound_player = null
-	_player_ref = null
+func bind_player(player: Node3D) -> void:
+	## Solo se usa su posición (zona de base para la música); los eventos llegan por EventBus.
+	_player_ref = player
 
 
 func set_gameplay_active(active: bool) -> void:
@@ -286,9 +275,8 @@ func _on_entity_died(_entity_id: StringName, entity_type: StringName, position: 
 	_dispatch_cue(cue_logic.build_entity_death_cue(entity_type, position, _now_ms()))
 
 
-func _on_player_dodge_performed(_entity_id: StringName, _direction: Vector3) -> void:
-	var origin: Vector3 = _player_ref.global_position if _player_ref != null and is_instance_valid(_player_ref) else Vector3.ZERO
-	_dispatch_cue(cue_logic.build_dodge_cue(origin, _now_ms()))
+func _on_dodge_performed(_entity_id: StringName, position: Vector3, _direction: Vector3) -> void:
+	_dispatch_cue(cue_logic.build_dodge_cue(position, _now_ms()))
 
 
 func _on_character_healed(_char_id: StringName, _heal_amount: float) -> void:

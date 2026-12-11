@@ -391,6 +391,11 @@ func _test_autosave_logic_and_multislot_repository() -> void:
 	assert_false(logic.step(1.0, false), "blocked when can_autosave is false")
 	# Becomes safe again:
 	assert_true(logic.step(0.1, true), "fires immediately once can_autosave becomes true")
+	# Un fallo no reintenta en el frame siguiente: espera el enfriamiento mínimo
+	logic.mark_failed()
+	assert_false(logic.step(0.016, true), "failed autosave does not retry on the next frame")
+	assert_false(logic.step(14.0, true), "failed autosave waits for min cooldown")
+	assert_true(logic.step(1.0, true), "failed autosave retries after min cooldown (15s)")
 	logic.mark_autosaved()
 	assert_near(logic.elapsed_since_autosave, 0.0, 0.001, "mark_autosaved resets timer")
 

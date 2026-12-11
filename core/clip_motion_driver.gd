@@ -11,6 +11,7 @@ const LIB_SUBDIRS: Dictionary = {
 	"pistol": "survivors",
 	"pro_longbow": "survivors",
 	"pro_rifle": "survivors",
+	"pro_melee": "survivors",
 	"scary_zombie": "zombies",
 	"creature": "zombies",
 	"loose": "shared",
@@ -21,7 +22,7 @@ const BLEND := 0.18
 const MAX_TORSO_LEAN_DEG := 12.0
 const STEPS_PER_CYCLE := 2.0  # pasos por ciclo de locomoción
 const UPPER_BONES: Array[String] = [
-	"Spine", "Chest", "LeftShoulder", "LeftUpperArm", "LeftLowerArm", "LeftHand",
+	"Spine", "Chest", "UpperChest", "LeftShoulder", "LeftUpperArm", "LeftLowerArm", "LeftHand",
 	"Neck", "Head", "RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand",
 ]
 
@@ -42,6 +43,11 @@ var _once_until: float = 0.0
 var _clock: float = 0.0
 var _prev_cycle: float = 0.0
 var _melee_active: bool = false
+## Capa superior de un solo uso (golpe con arma, reacción a un golpe): hasta cuándo manda sobre la locomoción.
+var _upper_once_until: float = 0.0
+var _upper_once_blend_speed: float = 10.0
+var _grab_clip_active: bool = false
+var _melee_swing_id: int = -1
 var _was_dodging: bool = false
 var _fire_pulse_until: float = 0.0
 var _death_clip: StringName = &""
@@ -107,9 +113,13 @@ func _build_tree(model: Node3D) -> void:
 	_upper_anim.animation = &"basic_shooter/reloading" if player.has_animation(&"basic_shooter/reloading") else &""
 	root.add_node(&"upper_anim", _upper_anim)
 
+	var upper_seek := AnimationNodeTimeSeek.new()
+	root.add_node(&"upper_seek", upper_seek)
+	root.connect_node(&"upper_seek", 0, &"upper_anim")
+
 	var upper_spd := AnimationNodeTimeScale.new()
 	root.add_node(&"upper_speed", upper_spd)
-	root.connect_node(&"upper_speed", 0, &"upper_anim")
+	root.connect_node(&"upper_speed", 0, &"upper_seek")
 
 	var upper_blend := AnimationNodeBlend2.new()
 	upper_blend.filter_enabled = true
@@ -159,9 +169,26 @@ func trigger_shot_recoil(strength: float = 1.0) -> void:
 
 func trigger_stagger(strength: float = 1.0) -> void:
 	hurt_stagger = clampf(maxf(hurt_stagger, 0.75 * strength), 0.0, 1.2)
-	if strength >= 0.5:
+	if strength < 0.5 or _grab_clip_active or _clock < _upper_once_until:
+		return
+	# Reacción en el tren superior (no corta la carrera): clip grande del pack melee si está, si no el corto.
+	var big: StringName = &"pro_melee/react_gut"
+	if player.has_animation(big):
+		_play_upper_once(big, 0.12, 0.72, 1.5, 14.0)
+	else:
 		var react_clip: StringName = &"basic_shooter/hit_reaction" if player.has_animation(&"basic_shooter/hit_reaction") else &"pro_longbow/standing_react_small_from_front"
 		_play_once(react_clip, 1.25)
+
+
+## Reproduce la ventana `start`..`end` (segundos) de `clip` en el tren superior a `speed`, mezclando a `blend_speed`/s.
+func _play_upper_once(clip: StringName, start: float, end: float, speed: float, blend_speed: float) -> void:
+	if not player.has_animation(clip):
+		return
+	_upper_anim.animation = clip
+	tree.set(&"parameters/upper_seek/seek_request", start)
+	tree.set(&"parameters/upper_speed/scale", speed)
+	_upper_once_until = _clock + (end - start) / maxf(speed, 0.05)
+	_upper_once_blend_speed = blend_speed
 
 
 func step(delta: float, state: Dictionary) -> void:
@@ -181,7 +208,11 @@ func step(delta: float, state: Dictionary) -> void:
 	var dodging: bool = bool(state.get("is_dodging", false))
 	var reloading: bool = bool(state.get("is_reloading", false))
 	var melee_t: float = float(state.get("melee_swing_t", 0.0))
+	var melee_swing: StringName = state.get("melee_swing", &"") as StringName
+	var melee_sec: float = float(state.get("melee_swing_sec", 0.5))
+	var melee_id: int = int(state.get("melee_swing_id", 0))
 	var stance: String = String(state.get("weapon_stance", "rifle"))
+	var grabbed: bool = bool(state.get("is_grabbed", false))
 
 	if bool(state.get("is_dead", false)):
 		_upper_blend_val = 0.0
@@ -204,9 +235,21 @@ func step(delta: float, state: Dictionary) -> void:
 		var anim: Animation = player.get_animation(trav_clip)
 		var climb: float = float(anim.get_meta("climb_speed", 0.0))
 		var t_scale: float = TraversalState.LADDER_SPEED_MPS / climb if climb > 0.05 else anim.length / maxf(0.2, float(state.get("traversal_duration", anim.length)))
-		_set_clip(trav_clip, clampf(t_scale, 0.5, 3.0))
+		_set_clip(trav_clip, clampf(t_scale, 0.5, 3.0) * (-1.0 if bool(state.get("traversal_reverse", false)) else 1.0))
 		_advance(delta)
 		return
+
+	# Agarrado por un mutado: todo el cuerpo en guardia/forcejeo, sin locomoción.
+	if grabbed and player.has_animation(&"pro_melee/block_idle"):
+		_grab_clip_active = true
+		_upper_once_until = 0.0
+		_upper_blend_val = 0.0
+		tree.set(&"parameters/upper_blend/blend_amount", 0.0)
+		lean_correction_active = false
+		_set_clip(&"pro_melee/block_idle", 1.6)
+		_advance(delta)
+		return
+	_grab_clip_active = false
 
 	if dodging:
 		if not _was_dodging:
@@ -214,29 +257,34 @@ func step(delta: float, state: Dictionary) -> void:
 			var d_spd: float = 4.2 if d_clip == &"pro_longbow/standing_dodge_backward" else 3.0
 			_play_once(d_clip, d_spd)
 	elif melee_t > 0.0:
-		if not _melee_active:
-			var melee_clip: StringName = &"pro_longbow/standing_melee_kick" if sprinting else &"pro_longbow/standing_melee_punch"
-			var m_spd: float = 2.0 if sprinting else 1.85
-			_play_once(melee_clip, m_spd)
+		if not _melee_active or melee_id != _melee_swing_id:
+			_start_melee(melee_swing, melee_sec, sprinting)
 		_melee_active = true
+		_melee_swing_id = melee_id
 	if melee_t <= 0.0:
 		_melee_active = false
 	_was_dodging = dodging
 
 	# Tren superior (recarga o disparo) superpuesto sobre locomoción de piernas
 	var want_upper: float = 0.0
-	if _clock >= _once_until:
+	var upper_blend_speed: float = 10.0
+	if _clock < _upper_once_until:
+		want_upper = 1.0
+		upper_blend_speed = _upper_once_blend_speed
+	elif _clock >= _once_until:
 		if reloading and player.has_animation(&"basic_shooter/reloading"):
 			if _upper_anim.animation != &"basic_shooter/reloading":
 				_upper_anim.animation = &"basic_shooter/reloading"
+				tree.set(&"parameters/upper_seek/seek_request", 0.0)
 			tree.set(&"parameters/upper_speed/scale", 1.7)
 			want_upper = 1.0
 		elif _clock < _fire_pulse_until and stance != "melee" and stance != "unarmed" and player.has_animation(&"basic_shooter/firing_rifle"):
 			if _upper_anim.animation != &"basic_shooter/firing_rifle":
 				_upper_anim.animation = &"basic_shooter/firing_rifle"
+				tree.set(&"parameters/upper_seek/seek_request", 0.0)
 			tree.set(&"parameters/upper_speed/scale", 1.35)
 			want_upper = 1.0
-	_upper_blend_val = move_toward(_upper_blend_val, want_upper, 10.0 * delta)
+	_upper_blend_val = move_toward(_upper_blend_val, want_upper, upper_blend_speed * delta)
 	tree.set(&"parameters/upper_blend/blend_amount", _upper_blend_val)
 
 	lean_correction_active = false
@@ -337,6 +385,22 @@ func _set_clip(clip: StringName, speed_scale: float) -> void:
 			tree.set(&"parameters/loco_xfade/transition_request", "state_1")
 		_current = clip
 	tree.set(&"parameters/loco_speed/scale", speed_scale)
+
+
+## Golpe cuerpo a cuerpo: clip real del pack melee (ventana medida en `MeleeSwingClips`) en el tren superior para que
+## las piernas sigan caminando; la patada (empujón) va en todo el cuerpo. Sin el pack cae al puñetazo de `pro_longbow`.
+func _start_melee(swing: StringName, duration: float, sprinting: bool) -> void:
+	var clip: StringName = MeleeSwingClips.clip_path(swing) if swing != &"" else &""
+	if clip != &"" and player.has_animation(clip) and MeleeSwingClips.has_window(swing):
+		var spd: float = MeleeSwingClips.playback_speed(swing, duration)
+		if swing == MeleeSwingClips.SWING_KICK:
+			_play_once(clip, spd)
+			_once_until = _clock + duration
+			return
+		_play_upper_once(clip, MeleeSwingClips.window_start(swing), MeleeSwingClips.window_start(swing) + duration * spd, spd, 30.0)
+		return
+	var melee_clip: StringName = &"pro_longbow/standing_melee_kick" if sprinting else &"pro_longbow/standing_melee_punch"
+	_play_once(melee_clip, 2.0 if sprinting else 1.85)
 
 
 func _play_once(clip: StringName, speed: float) -> void:

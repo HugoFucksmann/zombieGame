@@ -1,7 +1,8 @@
 class_name CombatVfxService
 extends Node
 
-## Escucha eventos de combate para dibujar trazadores, fogonazos, tajos y estallidos de impacto/sangre.
+## Escucha eventos de combate para dibujar trazadores, fogonazos y estallidos de impacto/sangre (con manchas en el
+## suelo). La estela del golpe cuerpo a cuerpo la dibuja quien golpea (sigue a su arma real).
 
 var active_player_id: StringName = &""
 var _last_muzzle_frame_by_shooter: Dictionary = {} # shooter_id -> int (physics frame)
@@ -14,10 +15,8 @@ func _ready() -> void:
 	_bound_events = SignalBinder.bind([
 		[EventBus.character_switched, _on_character_switched],
 		[EventBus.shot_visual_requested, _on_shot_visual_requested],
-		[EventBus.melee_attack_performed, _on_melee_attack_performed],
 		[EventBus.hit_confirmed, _on_hit_confirmed],
 		[EventBus.melee_outcome_confirmed, _on_melee_outcome_confirmed],
-		[EventBus.noise_emitted, _on_noise_emitted],
 		[EventBus.world_state_reset, _on_world_state_reset],
 	])
 
@@ -61,14 +60,6 @@ func _on_dodge_performed(entity_id: StringName, _direction: Vector3) -> void:
 		CombatImpactVfx.spawn_dust_puff(scene_root, actor.global_position, 1.45)
 
 
-func _on_noise_emitted(origin: Vector3, radius: float, _source_id: StringName, noise_type: StringName) -> void:
-	if noise_type != &"footstep" or radius < 2.5:
-		return
-	var scene_root: Node = get_tree().current_scene
-	if scene_root != null:
-		CombatImpactVfx.spawn_dust_puff(scene_root, origin, 0.85)
-
-
 func _spawn_companion_muzzle_once(scene_root: Node, shooter_id: StringName, origin: Vector3, direction: Vector3, weapon_id: StringName) -> void:
 	var rw: RangedWeaponData = _ranged_catalog.get(weapon_id, null) as RangedWeaponData
 	if rw != null and rw.uses_projectile:
@@ -90,15 +81,6 @@ func _on_shot_visual_requested(shooter_id: StringName, origin: Vector3, end_pos:
 		var dir: Vector3 = (end_pos - origin).normalized()
 		_spawn_companion_muzzle_once(scene_root, shooter_id, origin, dir, weapon_id)
 	ShotTracer.spawn(scene_root, origin, end_pos, hit_any)
-
-
-func _on_melee_attack_performed(attacker_id: StringName, origin: Vector3, direction: Vector3, _weapon_id: StringName) -> void:
-	if attacker_id == active_player_id:
-		return
-	var scene_root: Node = get_tree().current_scene
-	if scene_root != null:
-		var yaw: float = atan2(-direction.x, -direction.z)
-		MeleeSlashVfx.spawn(scene_root, origin - Vector3(0.0, 1.0, 0.0), yaw, 2.0)
 
 
 func _on_hit_confirmed(target_id: StringName, _amount: float, killed: bool, hit_pos: Vector3) -> void:

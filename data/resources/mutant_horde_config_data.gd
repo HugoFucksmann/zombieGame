@@ -43,9 +43,6 @@ extends Resource
 @export var vault_duration: float = 1.05
 ## Espera pegado al obstáculo antes de volcarse solo (obstáculos medios); baja con la multitud detrás.
 @export var hop_hesitation_sec: float = 0.30
-## Escalada de obstáculos altos: cada mutado apilado detrás suma `pile_height_per_mutant` de alcance (hasta `pile_max_count`).
-@export var pile_height_per_mutant: float = 0.35
-@export_range(1, 12, 1) var pile_max_count: int = 6
 ## Alcance extra de los mutados ágiles (`agile_dodger`) al trepar solos.
 @export var agile_climb_bonus: float = 0.45
 ## Espera pegado al obstáculo antes de trepar uno alto (los medios usan `hop_hesitation_sec`).
@@ -74,10 +71,20 @@ extends Resource
 @export_range(1, 8, 1) var max_attackers_per_barrier_cell: int = 2
 ## Umbral base de presión (U_reja a altura 2.0 m). Para altura h: U(h) = U_reja * (h / 2)^2.
 @export var pressure_threshold_fence_2m: float = 3.0
-## Intervalo (s) entre cada mutado que logra cruzar cuando la pila está activa.
-@export var pressure_cross_interval_sec: float = 2.0
 ## Histéresis: la pila se deshace si la presión cae por debajo de esta fracción de U(h).
 @export_range(0.1, 0.9, 0.05) var pressure_collapse_ratio: float = 0.5
+@export_group("Pila física contra muros")
+## Altura que suma cada cuerpo tumbado a la pila y altura máxima de la pila (sin contar el ancla).
+@export var pile_body_height: float = 0.4
+@export var pile_max_height: float = 2.8
+## Alcance de los brazos del ancla por encima de su cabeza (m) y extra de alcance de los trepadores sobre la pila.
+@export var pile_anchor_arm_reach: float = 0.5
+@export var pile_climber_bonus: float = 0.6
+## Ritmos (s): incorporar un mutado más a la pila y lanzar al siguiente trepador.
+@export var pile_join_interval_sec: float = 0.45
+@export var pile_climb_interval_sec: float = 0.9
+## Sin nadie esperando ni trepando este tiempo (s), la pila se deshace.
+@export var pile_dissolve_sec: float = 4.0
 ## Tiempo (s) que queda caído en el suelo un mutado tras completar el estado CROSSING.
 @export var crossing_knockdown_sec: float = 2.0
 ## DPS de referencia usado para estimar el tiempo de rotura de cada arista en el mapa de rutas.
@@ -85,7 +92,6 @@ extends Resource
 
 @export_group("Presupuesto de Rendimiento")
 @export_range(1, 72, 1) var max_sensor_probes_per_frame: int = 18
-@export var ai_budget_ms_target: float = 2.0
 
 @export_group("Población y Reciclaje por Chunks")
 @export var chunk_population_enabled: bool = true

@@ -48,15 +48,23 @@ var _locomotion: PlayerLocomotionLogic = PlayerLocomotionLogic.new()
 var _roster_state: PlayerRosterStateLogic = PlayerRosterStateLogic.new()
 var _hud_emitter: PlayerHudEmitterLogic = PlayerHudEmitterLogic.new()
 var _weapons: PlayerWeaponCoordinator = PlayerWeaponCoordinator.new()
+var _grab: PlayerGrabHandler = PlayerGrabHandler.new()
 
 var _camera_rig: CombatCameraRig
 var _visual_rig: PlayerVisualRig
 
 var is_crouching: bool = false
 ## Expuesto para consumidores externos (p. ej. selección de objetivos de mutados).
+# Contrato de actor (ver core/README.md): propiedades planas que otros módulos leen vía EntityTags.
 var is_dead: bool:
 	get:
 		return health_component != null and health_component.logic.is_dead
+var current_hp: float:
+	get:
+		return health_component.logic.current_hp if health_component != null else 0.0
+var is_invulnerable: bool:
+	get:
+		return health_component != null and health_component.logic.invulnerable
 var flashlight_on: bool = true
 var stealth_visibility_mult: float = 1.0
 var aim_forward_dir: Vector3 = Vector3.FORWARD
@@ -74,8 +82,11 @@ var _bound_events: Array[Array] = []
 var _traversal: TraversalState = TraversalState.new()
 var _traversal_registry: TraversalRegistry = TraversalRegistry.new()
 var _traversal_feed: TraversalLinkFeed = TraversalLinkFeed.new()
-var _traversal_ability: TraversalAbility = TraversalAbility.make(2.2, true, 4.0)
+var _traversal_ability: TraversalAbility = TraversalAbility.make(2.2, true, 4.0, true)
 var _traversal_prompt: String = ""
+## Freno de borde: no se camina hacia una caída mayor que esto (se baja con [E] por escalera o enlace de caída).
+const LEDGE_MAX_STEP_DOWN_M: float = 1.2
+const LEDGE_PROBE_AHEAD_M: float = 0.4
 
 
 func _ready() -> void:
@@ -106,6 +117,7 @@ func _ready() -> void:
 	)
 
 	_weapons.setup(self, _arsenal, _mods, stamina, health_component, _camera_rig, _visual_rig, _locomotion)
+	_weapons.melee_impact.connect(_on_melee_impact)
 
 	_bound_events = SignalBinder.bind(_get_event_bindings())
 	_traversal_feed.bind(_traversal_registry)
@@ -115,6 +127,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	HitStop.cancel()
 	SignalBinder.unbind(_bound_events)
 	_bound_events.clear()
 	_traversal_feed.unbind()
@@ -131,6 +144,8 @@ func _get_event_bindings() -> Array[Array]:
 		[EventBus.kill_confirmed, _on_kill_confirmed],
 		[EventBus.character_died_permanently, _on_character_died_permanently],
 		[EventBus.world_state_reset, _on_world_state_reset],
+		[EventBus.mutant_grab_started, _on_mutant_grab_started],
+		[EventBus.mutant_grab_ended, _on_mutant_grab_ended],
 	]
 
 
@@ -195,6 +210,7 @@ func _physics_process(delta: float) -> void:
 		frame.use_medkit_pressed = false
 		frame.weapon_slot_requested = -1
 		frame.weapon_cycle_delta = 0
+		frame.shove_pressed = false
 	apply_input_frame(frame, delta)
 
 
@@ -257,7 +273,11 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 		_emit_hud_snapshot(delta)
 		return
 	dodge.step(delta)
-	health_component.logic.invulnerable = dodge.is_evading_damage()
+	health_component.logic.invulnerable = dodge.is_evading_damage() or _grab.grace_remaining > 0.0
+	if _grab.is_grabbed():
+		_step_grabbed(frame, delta)
+		return
+	_grab.step(delta, frame, entity_id, global_position, _visual_rig)
 	_update_traversal_interaction(frame)
 	if _traversal.is_active():
 		return
@@ -273,6 +293,9 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 		_last_flat_speed, dodge.is_dodging(), frame.move_axes
 	)
 	_weapons.step_fire_or_melee(frame, entity_id, dodge.is_dodging(), stationary)
+	if frame.shove_pressed and not dodge.is_dodging():
+		_weapons.try_shove(entity_id)
+	_weapons.step_melee(delta, entity_id)
 
 	var move_res: Dictionary = _step_movement_and_noise(frame, delta)
 	_step_visual_rig(
@@ -283,6 +306,67 @@ func apply_input_frame(frame: PlayerInputFrame, delta: float) -> void:
 		_weapons.is_reloading()
 	)
 	_emit_hud_snapshot(delta)
+
+
+## Agarrado por un mutado: quieto, mirando al mordedor, forcejeando. Al zafarse empuja (patada) y recupera el control.
+func _step_grabbed(frame: PlayerInputFrame, delta: float) -> void:
+	_weapons.step_melee(delta, entity_id)
+	var broke: bool = _grab.step(delta, frame, entity_id, global_position, _visual_rig)
+	var to_mutant: Vector3 = _grab.struggle.mutant_position - global_position
+	if broke:
+		_weapons.try_shove(entity_id)
+	velocity.x = 0.0
+	velocity.z = 0.0
+	velocity.y = 0.0 if is_on_floor() else velocity.y - gravity_strength * delta
+	move_and_slide()
+	_last_flat_speed = 0.0
+	_last_sprinting = false
+	if to_mutant.length_squared() > 0.0001:
+		_visual_rig.damp_yaw(atan2(-to_mutant.x, -to_mutant.z), 14.0, delta)
+	_camera_rig.update_rig(delta, false, 0.0, false)
+	_visual_rig.step_motion(delta, Vector3.ZERO, false, false, false, false, false, _weapons.step_swing_t(delta), _weapons.current_weapon_stance())
+	_emit_hud_snapshot(delta)
+
+
+func _on_mutant_grab_started(mutant_id: StringName, target_id: StringName, mutant_pos: Vector3) -> void:
+	if health_component == null or health_component.logic.is_dead:
+		return
+	if target_id == entity_id:
+		_cancel_traversal(false)
+		dodge.active_timer = 0.0
+		is_crouching = false
+	_grab.on_grab_started(mutant_id, target_id, mutant_pos, entity_id, _visual_rig)
+
+
+func _on_mutant_grab_ended(mutant_id: StringName, target_id: StringName, _broken_free: bool) -> void:
+	_grab.on_grab_ended(mutant_id, target_id, entity_id, _visual_rig)
+
+
+## No deja caminar (ni esquivar) por encima de un borde alto: anula la componente de la velocidad que lleva al vacío
+## y conserva la que corre a lo largo del borde.
+func _guard_ledge() -> void:
+	if not is_on_floor() or not is_inside_tree():
+		return
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	if flat.length_squared() < 0.0001 or _has_ground_ahead(flat.normalized()):
+		return
+	if absf(velocity.x) > 0.01 and not _has_ground_ahead(Vector3(signf(velocity.x), 0.0, 0.0)):
+		velocity.x = 0.0
+	if absf(velocity.z) > 0.01 and not _has_ground_ahead(Vector3(0.0, 0.0, signf(velocity.z))):
+		velocity.z = 0.0
+	if not _has_ground_ahead(Vector3(velocity.x, 0.0, velocity.z).normalized()):
+		velocity.x = 0.0
+		velocity.z = 0.0
+
+
+func _has_ground_ahead(dir: Vector3) -> bool:
+	if dir.length_squared() < 0.0001:
+		return true
+	var probe: Vector3 = global_position + dir * LEDGE_PROBE_AHEAD_M
+	var query := PhysicsRayQueryParameters3D.create(
+		probe + Vector3.UP * 0.5, probe + Vector3.DOWN * LEDGE_MAX_STEP_DOWN_M, collision_mask, [get_rid()]
+	)
+	return not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
 ## Busca un enlace de traversal al alcance, avisa del `[E]` y, si se pulsa, inicia el cruce animado.
@@ -307,12 +391,18 @@ func _update_traversal_interaction(frame: PlayerInputFrame) -> void:
 	_traversal.begin_link(link, reverse, global_position, 0.75)
 	_visual_rig.set_yaw(TraversalState.yaw_for(entry, exit_pos, _visual_rig.get_yaw()))
 	var clip: StringName = ClipSelectionLogic.traversal_clip(_traversal.style, link.height())
-	_visual_rig.set_traversal_clip(clip, _traversal.duration)
+	# Bajar una escalera reproduce el ciclo de trepa al revés
+	_visual_rig.set_traversal_clip(clip, _traversal.duration, _traversal.style == TraversalMotion.Style.LADDER and exit_pos.y < entry.y)
 	velocity = Vector3.ZERO
 	is_crouching = false
 	if _traversal_prompt != "":
 		_traversal_prompt = ""
 		EventBus.interact_prompt_changed.emit(&"traversal", "")
+
+
+## true mientras el jugador recorre un enlace de traversal (control bloqueado).
+func is_traversing() -> bool:
+	return _traversal.is_active()
 
 
 func _step_traversal(delta: float) -> void:
@@ -326,6 +416,18 @@ func _step_traversal(delta: float) -> void:
 	if done:
 		global_position = _traversal.end
 		_traversal.clear()
+		_visual_rig.set_traversal_clip(&"", 0.0)
+
+
+## Corta un cruce en curso (cambio de personaje, carga, reinicio o muerte). Con `snap_to_ground` deja el cuerpo
+## en el extremo más cercano del enlace (ambos son suelo firme) en vez de colgado a media escalera o en el aire.
+func _cancel_traversal(snap_to_ground: bool) -> void:
+	if not _traversal.is_active():
+		return
+	if snap_to_ground:
+		global_position = _traversal.start if _traversal.progress < 0.5 else _traversal.end
+	_traversal.clear()
+	if _visual_rig != null:
 		_visual_rig.set_traversal_clip(&"", 0.0)
 
 
@@ -345,6 +447,7 @@ func _step_movement_and_noise(frame: PlayerInputFrame, delta: float) -> Dictiona
 			is_crouching = false
 			_locomotion.trigger_post_dodge_empower(_mods.get_resolved_post_dodge_shots())
 			dodge_performed.emit(entity_id, dodge.dodge_direction)
+			EventBus.dodge_performed.emit(entity_id, global_position, dodge.dodge_direction)
 			health_component.logic.invulnerable = true
 
 	var is_aiming: bool = _weapons.is_aiming
@@ -392,6 +495,7 @@ func _step_movement_and_noise(frame: PlayerInputFrame, delta: float) -> Dictiona
 		velocity.x = MathUtils.damp_float(velocity.x, target_vel.x, acceleration, delta)
 		velocity.z = MathUtils.damp_float(velocity.z, target_vel.z, acceleration, delta)
 
+	_guard_ledge()
 	if not is_on_floor():
 		velocity.y -= gravity_strength * delta
 	else:
@@ -450,17 +554,31 @@ func _step_visual_rig(
 	)
 
 
-func _on_health_changed(current_hp: float, p_max_hp: float) -> void:
-	if current_hp < _roster_state.prev_hp - 0.5 and _visual_rig != null:
+## Peso del golpe: pausa de impacto y temblor de cámara si conectó (más fuertes en el remate del combo).
+func _on_melee_impact(hit_count: int, is_finisher: bool, is_shove: bool) -> void:
+	if hit_count <= 0:
+		return
+	if is_shove:
+		_camera_rig.add_trauma(0.22)
+		return
+	HitStop.trigger(get_tree(), 0.085 if is_finisher else 0.05)
+	_camera_rig.add_trauma(0.42 if is_finisher else 0.26)
+
+
+func _on_health_changed(p_current_hp: float, p_max_hp: float) -> void:
+	var lost: float = _roster_state.prev_hp - p_current_hp
+	if lost > 0.5 and _camera_rig != null:
+		_camera_rig.add_trauma(clampf(lost / 40.0, 0.14, 0.5))
+	if p_current_hp < _roster_state.prev_hp - 0.5 and _visual_rig != null:
 		var stagger_scale: float = _mods.get_stagger_scale()
 		if stagger_scale > 0.01:
 			_visual_rig.trigger_stagger(stagger_scale)
-	_roster_state.prev_hp = current_hp
-	EventBus.character_vitals_updated.emit(entity_id, current_hp, p_max_hp)
+	_roster_state.prev_hp = p_current_hp
+	EventBus.character_vitals_updated.emit(entity_id, p_current_hp, p_max_hp)
 
 
-func _on_character_vitals_updated(char_id: StringName, current_hp: float, _max_hp: float) -> void:
-	_roster_state.record_vitals_for_load_or_inactive(entity_id, char_id, current_hp)
+func _on_character_vitals_updated(char_id: StringName, p_current_hp: float, _max_hp: float) -> void:
+	_roster_state.record_vitals_for_load_or_inactive(entity_id, char_id, p_current_hp)
 
 
 func _on_character_healed(target_id: StringName, heal_amount: float) -> void:
@@ -489,6 +607,8 @@ func _on_kill_confirmed(killer_id: StringName, _target_id: StringName, _target_t
 
 func _on_character_switched(new_active_id: StringName, previous_active_id: StringName) -> void:
 	_roster_state.save_before_switch(previous_active_id, health_component.logic, stamina)
+	_cancel_traversal(false)
+	_grab.reset(_visual_rig)
 
 	entity_id = new_active_id
 	dodge.active_timer = 0.0
@@ -515,6 +635,7 @@ func _on_character_switched(new_active_id: StringName, previous_active_id: Strin
 func _on_character_died_permanently(dead_id: StringName, _community_id: StringName) -> void:
 	_roster_state.erase_member(dead_id)
 	if dead_id == entity_id:
+		_cancel_traversal(true)
 		velocity = Vector3.ZERO
 		dodge.active_timer = 0.0
 		_weapons.clear_aiming_for_death(dead_id)
@@ -587,6 +708,8 @@ func emit_hud_now() -> void:
 
 func _on_world_state_reset() -> void:
 	var prev_entity_id: StringName = entity_id
+	_cancel_traversal(false)
+	_grab.reset(_visual_rig)
 	_roster_state.reset()
 	_locomotion.reset()
 	entity_id = &""
@@ -646,6 +769,7 @@ func import_state(data: Dictionary) -> void:
 		health_component.logic if health_component != null else null,
 		_roster_state
 	)
+	_cancel_traversal(false)
 	if bool(applied["has_position"]):
 		global_position = applied["position"] as Vector3
 

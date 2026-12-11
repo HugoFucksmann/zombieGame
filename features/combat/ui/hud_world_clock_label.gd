@@ -96,6 +96,10 @@ static func format_region_label(zone_id: StringName, danger_tier: int) -> String
 		ZONE_WILDERNESS:
 			return "Yermo · P%d" % maxi(1, tier)
 		_:
+			# Distritos del generador (`downtown`, `farmland`...) y zonas fijas: nombre del tema en sus datos.
+			var region_name: String = WorldGenerationData.display_name_for(zone_id)
+			if region_name != "":
+				return "%s · P%d" % [region_name, maxi(1, tier)]
 			return "Peligro %d" % tier if tier > 0 else "Zona segura"
 
 

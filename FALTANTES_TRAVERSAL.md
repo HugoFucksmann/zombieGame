@@ -21,6 +21,12 @@ Hoy se usan clips provisionales; al conseguirlos se reemplazan sin tocar código
 - Aterrizaje corto sin caída fuerte (`Zombie Landing` / `Zombie Jump Down`).
 - Mutado pesado subiendo un escalón o rampa (`Heavy Zombie Climb` / `Zombie Step Up`).
 
+- Pila de cuerpos: mutado tumbado retorciéndose bajo otros (`Zombie Pile` / `Zombie Crawl Over Bodies`). Hoy usa el gateo.
+- Trepar sobre una pila de cuerpos (`Climb Over Pile` / `Scramble Up`). Hoy se usa la voltereta de cruce.
+- Mutado agachado haciendo de escalón, empujando el muro (`Boost Crouch` / `Brace Against Wall`). Hoy usa el empuje contra barrera.
+- Mutado colgado del borde sosteniendo a otros (`Ledge Hang` / `Hanging Idle`). Hoy usa el clip de escalera.
+- Caída desde la pila (`Fall Off Ledge` / `Falling Back`).
+
 ## Assets 3D
 
 - Escalera de madera para el andamio del muro alto (`Wooden Ladder` / `Low Poly Ladder`). Hoy el andamio no tiene escalera visible; el enlace de traversal existe pero sin modelo.
@@ -36,6 +42,7 @@ Hoy se usan clips provisionales; al conseguirlos se reemplazan sin tocar código
 - Aterrizaje de caída corta y larga (`Land Thud` / `Hard Landing SFX`).
 - Esfuerzo al izarse (`Climb Grunt` / `Effort Grunt`).
 - Agarre y tirón de reja o valla (`Fence Rattle`).
+- Gruñidos de esfuerzo y cuerpos apilándose (`Zombie Effort Grunts` / `Body Pile Squish`).
 
 ## Pendiente de diseño (no son assets)
 

@@ -8,12 +8,14 @@ extends Node
 
 signal repair_channel_completed(actor_id: StringName, structure_id: StringName, ok: bool, message: String)
 
-const DOOR_INTERACT_RADIUS: float = BaseInteractResolver.DOOR_INTERACT_RADIUS
 const REPAIR_CHANNEL_DURATION: float = BaseRepairChannelLogic.DEFAULT_DURATION
 const REPAIR_MAX_MOVE_DIST: float = BaseRepairChannelLogic.MAX_MOVE_DIST
 const REPAIR_MAX_TARGET_DIST: float = BaseRepairChannelLogic.MAX_TARGET_DIST
 const PIT_PLAYER_COOLDOWN: float = 1.6
 const PIT_MUTANT_COOLDOWN: float = 1.2
+## Golpes que no destruyen (asedio, desgaste de trampas) solo cambian la vida de la arista: se agrupan y la
+## navegación de la base se republica como mucho con esta frecuencia, en vez de rehacerla en cada impacto.
+const NAV_DAMAGE_SYNC_SEC: float = 0.25
 
 var grid: BaseGridLogic = BaseGridLogic.new()
 var structures_3d: Dictionary = {} # StringName (structure_id) -> BaseStructure3D
@@ -38,6 +40,8 @@ var _highlighted_interact_id: StringName = &""
 var _highlighted_interact_kind: StringName = &""
 var _economy: BaseMaterialEconomy = BaseMaterialEconomy.new(grid)
 var _scaffold_sync_accum: float = 0.0
+var _nav_sync_pending: bool = false
+var _nav_sync_accum: float = 0.0
 var _bound_events: Array[Array] = []
 var _trap_ids: Dictionary = {} # StringName -> true
 var _pit_ids: Dictionary = {} # StringName -> true
@@ -88,7 +92,14 @@ func _physics_process(delta: float) -> void:
 			_scaffolds.sync_live_occupants(get_tree(), grid, _scaffold_ids, structures_3d)
 	else:
 		_scaffold_sync_accum = 0.0
+	_step_pending_nav_sync(delta)
 	_update_interaction()
+
+
+func _step_pending_nav_sync(delta: float) -> void:
+	_nav_sync_accum += delta
+	if _nav_sync_pending and _nav_sync_accum >= NAV_DAMAGE_SYNC_SEC:
+		_sync_nav_graph()
 
 
 func initialize_starter_outpost() -> Array[Dictionary]:
@@ -107,15 +118,6 @@ func execute_command(
 ) -> Dictionary:
 	var action := StringName(str(cmd.get("action", "")))
 	var actor_id: StringName = _resolve_actor_id(cmd)
-
-	if action == &"toggle_scaffold":
-		var sid := StringName(str(cmd.get("structure_id", "")))
-		var scaf_res: Dictionary = _scaffolds.execute_toggle(
-			sid, actor_id, grid, _scaffold_ids, structures_3d, Callable(self, "_find_actor_node"), _player_node
-		)
-		if bool(scaf_res.get("ok", false)) and actor_id != &"":
-			cancel_repair_channel(actor_id, "Reparación cancelada al usar andamio")
-		return scaf_res
 
 	var validation: Dictionary = grid.validate_command(cmd, actor_positions, unlocked_blueprints)
 	if not bool(validation["ok"]):
@@ -166,10 +168,6 @@ func toggle_door(structure_id: StringName) -> bool:
 	return bool(res.get("ok", false))
 
 
-func toggle_scaffold(structure_id: StringName, actor_id: StringName = &"") -> Dictionary:
-	return execute_command({"action": &"toggle_scaffold", "structure_id": structure_id, "actor_id": actor_id})
-
-
 func salvage_debris(debris_id: StringName, actor_id: StringName = &"") -> Dictionary:
 	return execute_command({"action": &"salvage_debris", "debris_id": debris_id, "actor_id": actor_id})
 
@@ -208,10 +206,6 @@ func get_channel_snapshot(actor_id: StringName) -> Dictionary:
 	return _repair_channels.get_snapshot(actor_id)
 
 
-func find_nearest_scaffold_id(world_pos: Vector3, max_dist: float = DOOR_INTERACT_RADIUS) -> StringName:
-	return _scaffolds.find_nearest_scaffold_id(world_pos, _scaffold_ids, structures_3d, max_dist)
-
-
 func has_active_interact_target() -> bool:
 	return not interact_suppressed and _highlighted_interact_id != &""
 
@@ -231,9 +225,7 @@ func resolve_interact_target(
 	look_dir: Vector3 = Vector3.ZERO,
 	aim_collider: Object = null
 ) -> Dictionary:
-	return BaseInteractResolver.resolve(
-		grid, _door_ids, _scaffold_ids, structures_3d, player_pos, look_origin, look_dir, aim_collider
-	)
+	return BaseInteractResolver.resolve(grid, _door_ids, player_pos, look_origin, look_dir, aim_collider)
 
 
 func damage_structure(
@@ -282,6 +274,8 @@ func damage_structure(
 			var max_hp: float = maxf(1.0, float(res["max_hp"]))
 			node3d.set_hp_ratio(float(res["hp"]) / max_hp)
 		EventBus.base_structure_damaged.emit(structure_id, float(res["hp"]), float(res["max_hp"]), source_id)
+		_nav_sync_pending = true
+		return res
 	_sync_nav_graph()
 	return res
 
@@ -504,7 +498,6 @@ func _update_interaction() -> void:
 		_set_highlighted_interact(&"", &"")
 		return
 	var player_pos: Vector3 = _player_node.global_position
-	var player_id: StringName = _player_node.get_meta(EntityTags.META_ENTITY_ID, &"player") as StringName
 
 	var look_origin: Vector3 = player_pos + Vector3(0.0, 1.35, 0.0)
 	var look_dir: Vector3 = EntityTags.get_actor_aim_forward(_player_node)
@@ -528,18 +521,10 @@ func _update_interaction() -> void:
 	var target: Dictionary = resolve_interact_target(player_pos, look_origin, look_dir, aim_collider)
 	var target_id: StringName = target.get("id", &"") as StringName
 	var target_kind: StringName = target.get("kind", &"") as StringName
-	# Subir/bajar el andamio lo gestiona ahora el sistema de traversal (escalera animada); aquí solo quedan las puertas.
-	if target_kind == &"scaffold_up" or target_kind == &"scaffold_down":
-		target_id = &""
-		target_kind = &""
 	_set_highlighted_interact(target_id, target_kind)
 
-	if target_id != &"" and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_action_just_pressed(InputActions.INTERACT):
-		match target_kind:
-			&"door":
-				toggle_door(target_id)
-			&"scaffold_down", &"scaffold_up":
-				toggle_scaffold(target_id, player_id)
+	if target_kind == &"door" and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_action_just_pressed(InputActions.INTERACT):
+		toggle_door(target_id)
 
 
 func _set_highlighted_interact(struct_id: StringName, kind: StringName) -> void:
@@ -551,16 +536,10 @@ func _set_highlighted_interact(struct_id: StringName, kind: StringName) -> void:
 			prev_node.set_prompt_visible(false)
 	_highlighted_interact_id = struct_id
 	_highlighted_interact_kind = kind
-	if struct_id != &"":
+	if struct_id != &"" and kind == &"door":
 		var cur_node: BaseStructure3D = structures_3d.get(struct_id, null) as BaseStructure3D
 		if cur_node != null:
-			match kind:
-				&"door":
-					cur_node.set_prompt_visible(true, "[E] Cerrar puerta" if cur_node.is_open else "[E] Abrir puerta")
-				&"scaffold_down":
-					cur_node.set_prompt_visible(true, "[E] Bajar del andamio")
-				&"scaffold_up":
-					cur_node.set_prompt_visible(true, "[E] Subir al andamio")
+			cur_node.set_prompt_visible(true, "[E] Cerrar puerta" if cur_node.is_open else "[E] Abrir puerta")
 
 
 func _resolve_actor_id(cmd: Dictionary = {}) -> StringName:
@@ -607,6 +586,8 @@ func _on_damage_requested(
 
 
 func _reset_runtime_state() -> void:
+	_nav_sync_pending = false
+	_nav_sync_accum = 0.0
 	_clear_all_nodes()
 	_repair_channels.clear()
 	_hazards.reset()
@@ -636,6 +617,8 @@ func _on_world_state_reset() -> void:
 
 
 func _sync_nav_graph() -> void:
+	_nav_sync_pending = false
+	_nav_sync_accum = 0.0
 	var bounds: Dictionary = grid.compute_nav_sync_bounds()
 	var anchor_cell: Vector2i = bounds["anchor_cell"] as Vector2i
 	var sync_center: Vector3 = bounds["center"] as Vector3
@@ -696,10 +679,11 @@ func _despawn_structure_node(structure_id: StringName) -> void:
 		_publish_traversal_links()
 
 
-## Publica las escaleras de andamio como enlaces de traversal (mutados y jugador los cruzan animados).
+## Publica las escaleras de andamio (enlaces) y sus cubiertas (superficies) para el traversal (mutados y jugador los cruzan animados).
 func _publish_traversal_links() -> void:
 	var links: Array[TraversalLink] = BaseScaffoldCoordinator.build_links(_scaffold_ids, structures_3d)
-	EventBus.traversal_links_changed.emit(TraversalRegistry.BASE_KEY, links)
+	var surfaces: Array[TraversalSurface] = BaseScaffoldCoordinator.build_surfaces(_scaffold_ids, structures_3d)
+	EventBus.traversal_changed.emit(TraversalRegistry.BASE_KEY, links, surfaces)
 
 
 func _clear_all_nodes() -> void:
@@ -715,3 +699,5 @@ func _clear_all_nodes() -> void:
 	for did_var: Variant in debris_nodes.keys().duplicate():
 		_hazards.despawn_debris_node(did_var as StringName, debris_nodes)
 	debris_nodes.clear()
+	# Sin andamios: retira sus escaleras y cubiertas del traversal (no depende de que alguien más reinicie el registro)
+	_publish_traversal_links()

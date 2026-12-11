@@ -1,13 +1,12 @@
 class_name TraversalPlanner
 extends RefCounted
 
-## Decide, sin estado, a qué punto debe ir un actor para llegar al nivel de su objetivo usando los enlaces cargados.
-## Por ahora resuelve las rampas (`WALK_RAMP`: foot/top); vault, trepa y escaleras verticales se añadirán aquí.
-## La decisión es 2D más un escalar de altura: las rampas se suben por física normal.
+## Decide, sin estado, qué hace un actor con los enlaces cargados: iniciar un cruce animado (vault, izado, escalera,
+## caída) o ir a un punto (rampa o entrada del siguiente enlace). La ruta entre niveles, de varios saltos, la calcula
+## `TraversalRouter` sobre el grafo de enlaces y superficies; aquí se traduce su siguiente paso a una acción.
 
 ## Diferencia de altura a partir de la cual el objetivo está "en otro nivel".
 const LEVEL_DIFF_M: float = 1.5
-const MAX_SEARCH_DIST_M: float = 70.0
 ## Distancia plana a la que un waypoint se da por alcanzado.
 const ARRIVE_DIST_M: float = 1.4
 ## Margen de altura para saber si el mutado está en la base o en la cima del enlace.
@@ -19,8 +18,6 @@ const APPROACH_DIST_M: float = 3.5
 const ALIGN_DIST_M: float = 0.8
 ## El carril incluye el primer tramo de rampa (donde la altura aún es baja) para no oscilar al subir.
 const LANE_RAMP_START_M: float = 1.5
-## Tolerancia entre la altura de la cima del enlace y la del objetivo.
-const TOP_MATCH_M: float = 2.5
 
 ## Distancia plana al punto de entrada a la que se inicia un cruce (vault/mantle).
 const CROSS_START_DIST_M: float = 1.1
@@ -28,26 +25,28 @@ const CROSS_START_DIST_M: float = 1.1
 const LADDER_START_DIST_M: float = 0.6
 ## Desnivel mínimo para tratar un cruce como cambio de nivel (hay que ir hasta su entrada).
 const CROSS_LEVEL_CHANGE_M: float = 0.75
-## Radio máximo en que se busca un cruce utilizable.
-const CROSS_SEARCH_DIST_M: float = 22.0
 
 
 ## Plan completo para un actor: `{waypoint, link, reverse}`. `link` no nulo = iniciar ya ese cruce (vault, izado,
-## escalera o caída); si no, `waypoint` (finito) es el punto al que ir (rampa o aproximación a un cruce de cambio de
-## nivel), o `Vector3.INF` si no hace falta. `ability`: lo que el actor sabe usar (null = nada).
-static func plan(registry: TraversalRegistry, pos: Vector3, target_pos: Vector3, ability: TraversalAbility) -> Dictionary:
+## escalera o caída); si no, `waypoint` (finito) es el punto al que ir (rampa o entrada del siguiente enlace de la
+## ruta), o `Vector3.INF` si no hace falta (mismo nivel o sin ruta conocida). `ability`: lo que el actor sabe usar
+## (null = solo rampas). `reach_bonus`: metros extra para dar por alcanzada una entrada (actores de paso largo, MID).
+static func plan(
+	registry: TraversalRegistry, pos: Vector3, target_pos: Vector3, ability: TraversalAbility, reach_bonus: float = 0.0
+) -> Dictionary:
 	var out: Dictionary = {"waypoint": Vector3.INF, "link": null, "reverse": false}
 	if registry == null or registry.is_empty():
 		return out
+	# 1) Obstáculo a nivel (valla) en el camino: la persecución normal lleva hasta él y aquí solo se inicia al llegar.
 	if ability != null:
-		var best_d: float = CROSS_SEARCH_DIST_M
-		for link: TraversalLink in registry.all_links():
-			if link.kind == TraversalLink.Kind.WALK_RAMP:
+		var best_d: float = CROSS_START_DIST_M + reach_bonus
+		# Solo cuentan entradas a `best_d` o menos, y el índice espacial guarda los enlaces por sus extremos.
+		for link: TraversalLink in registry.links_near(pos, best_d):
+			if link.kind == TraversalLink.Kind.WALK_RAMP or link.height() >= CROSS_LEVEL_CHANGE_M:
 				continue
-			for reverse: bool in [false, true]:
-				if reverse and not link.two_way:
-					continue
-				if not ability.can_use(link, reverse):
+			for r: int in 2:
+				var reverse: bool = r == 1
+				if not TraversalRouter.usable(link, reverse, ability):
 					continue
 				var entry: Vector3 = link.to_pos if reverse else link.from_pos
 				var exit_pos: Vector3 = link.from_pos if reverse else link.to_pos
@@ -56,81 +55,50 @@ static func plan(registry: TraversalRegistry, pos: Vector3, target_pos: Vector3,
 				# Solo si el objetivo queda claramente del lado de salida.
 				if target_pos.distance_to(exit_pos) + 1.0 >= target_pos.distance_to(entry):
 					continue
-				var level_change: bool = absf(exit_pos.y - entry.y) >= CROSS_LEVEL_CHANGE_M
-				if level_change and absf(target_pos.y - exit_pos.y) > TOP_MATCH_M:
-					continue
 				var d: float = _flat(pos, entry)
-				if d >= best_d:
-					continue
-				best_d = d
-				var start_dist: float = LADDER_START_DIST_M if link.kind == TraversalLink.Kind.LADDER else CROSS_START_DIST_M
-				if d <= start_dist:
+				if d <= best_d:
+					best_d = d
 					out["link"] = link
 					out["reverse"] = reverse
-					out["waypoint"] = Vector3.INF
-				elif level_change:
-					out["link"] = null
-					out["waypoint"] = entry
-				else:
-					# Obstáculo a nivel: la dirección normal de persecución ya lo lleva; solo se inicia al llegar.
-					out["link"] = null
-					out["waypoint"] = Vector3.INF
-	if out["link"] != null or (out["waypoint"] as Vector3).is_finite():
+		if out["link"] != null:
+			return out
+	# 2) Cambio de nivel: siguiente enlace de la ruta más corta sobre el grafo.
+	var step: Dictionary = TraversalRouter.next_step(registry, pos, target_pos, ability)
+	if step.is_empty():
 		return out
-	out["waypoint"] = waypoint(registry, pos, target_pos)
+	var next: TraversalLink = step["link"] as TraversalLink
+	var rev: bool = bool(step["reverse"])
+	if next.kind == TraversalLink.Kind.WALK_RAMP:
+		out["waypoint"] = ramp_waypoint(pos, next, not rev)
+		return out
+	var next_entry: Vector3 = next.to_pos if rev else next.from_pos
+	var start_dist: float = (LADDER_START_DIST_M if next.kind == TraversalLink.Kind.LADDER else CROSS_START_DIST_M) + reach_bonus
+	if _flat(pos, next_entry) <= start_dist and absf(pos.y - next_entry.y) <= 1.0:
+		out["link"] = next
+		out["reverse"] = rev
+	else:
+		out["waypoint"] = next_entry
 	return out
 
 
-## Punto 3D al que debe dirigirse el mutado para llegar al nivel del objetivo; `Vector3.INF` si no hace falta
-## (mismo nivel) o no hay enlace utilizable. Sin estado: se recalcula cada paso a partir de las dos posiciones.
+## Punto 3D al que debe dirigirse el actor para llegar al nivel del objetivo por rampas; `Vector3.INF` si no hace
+## falta. Atajo de `plan` sin habilidades (solo rampas).
 static func waypoint(registry: TraversalRegistry, pos: Vector3, target_pos: Vector3) -> Vector3:
-	var dy: float = target_pos.y - pos.y
-	if registry == null or registry.is_empty():
-		return Vector3.INF
-	# Mismo nivel: solo se sigue usando un enlace si el mutado ya está subiendo por su rampa.
-	var same_level: bool = absf(dy) < LEVEL_DIFF_M
-	var going_up: bool = dy > 0.0 or same_level
-	var best: TraversalLink = null
-	var best_d: float = MAX_SEARCH_DIST_M
-	for link: TraversalLink in registry.all_links():
-		if link.kind != TraversalLink.Kind.WALK_RAMP:
-			continue
-		var foot: Vector3 = link.from_pos
-		var top: Vector3 = link.to_pos
-		var near: Vector3 = foot if going_up else top
-		var far: Vector3 = top if going_up else foot
-		# El mutado debe estar al nivel del extremo por el que entra (o ya subido en la rampa).
-		var on_entry_level: bool = absf(pos.y - near.y) <= LEVEL_DIFF_M
-		var on_ramp: bool = _is_on_ramp(pos, foot, top)
-		if same_level and not on_ramp:
-			continue
-		if not (on_entry_level or on_ramp):
-			continue
-		if absf(far.y - target_pos.y) > TOP_MATCH_M and absf(near.y - target_pos.y) > TOP_MATCH_M:
-			continue
-		var d: float = _flat(pos, near)
-		if on_ramp:
-			d = 0.0
-		if d < best_d:
-			best_d = d
-			best = link
-	if best == null:
-		return Vector3.INF
-	var b_foot: Vector3 = best.from_pos
-	var b_top: Vector3 = best.to_pos
-	if same_level:
-		# Ya en la rampa con alturas parecidas: el sentido lo da el extremo cuyo nivel es el del objetivo.
-		going_up = absf(target_pos.y - b_top.y) <= absf(target_pos.y - b_foot.y)
+	return plan(registry, pos, target_pos, null)["waypoint"] as Vector3
+
+
+## Punto al que ir para recorrer la rampa `ramp` en el sentido indicado: entrar a su carril por el frente (las
+## barandas laterales bloquean), subir recto hasta la cima; bajando, ir a la cima y salir por el frente del pie.
+static func ramp_waypoint(pos: Vector3, ramp: TraversalLink, going_up: bool) -> Vector3:
+	var b_foot: Vector3 = ramp.from_pos
+	var b_top: Vector3 = ramp.to_pos
 	if going_up:
-		# En el suelo: entrar al carril de la escalera por el frente (las barandas laterales bloquean) y luego
-		# subir en línea recta; una vez sobre la rampa, hacia la cima.
 		if pos.y < b_foot.y + LEVEL_MARGIN_M:
 			if not _in_lane(pos, b_foot, b_top):
 				return _approach_point(b_foot, b_top)
 			if _lane_u(pos, b_foot, b_top) > ALIGN_DIST_M:
 				return b_foot # alinearse con el centro de la rampa antes de entrar
 		return b_top
-	# Bajando: hasta la cima por la plataforma; una vez allí, hacia el pie (salida por el frente de la escalera).
 	if pos.y > b_top.y - LEVEL_MARGIN_M and _flat(pos, b_top) > ARRIVE_DIST_M:
 		return b_top
 	return _approach_point(b_foot, b_top) if _flat(pos, b_foot) > APPROACH_DIST_M + 1.0 else b_foot
@@ -163,19 +131,3 @@ static func _in_lane(pos: Vector3, foot: Vector3, top: Vector3) -> bool:
 
 static func _flat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
-
-
-## En la rampa: altura entre la del pie y la de la plataforma, antes de llegar a la salida y cerca del eje en planta.
-## Así el mutado no suelta el enlace a medio subir cuando su altura ya se acerca a la del objetivo.
-static func _is_on_ramp(pos: Vector3, foot: Vector3, top: Vector3) -> bool:
-	if pos.y < foot.y + LEVEL_MARGIN_M or pos.y > top.y + 0.3:
-		return false
-	var seg := Vector2(top.x - foot.x, top.z - foot.z)
-	var len_sq: float = seg.length_squared()
-	if len_sq < 0.0001:
-		return false
-	var t: float = Vector2(pos.x - foot.x, pos.z - foot.z).dot(seg) / len_sq
-	if t < 0.0 or t >= 0.93:
-		return false
-	var closest: Vector2 = Vector2(foot.x, foot.z) + seg * t
-	return Vector2(pos.x, pos.z).distance_to(closest) <= 1.2

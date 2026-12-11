@@ -10,10 +10,20 @@ extends RefCounted
 var _chunk_states: Dictionary = {} # String ("cx,cz") -> Dictionary
 var spawn_exclusion_center: Vector3 = Vector3.ZERO
 var spawn_exclusion_radius: float = 0.0
+## Zonas ocupadas por chunk (edificios, coches, obstáculos), publicadas por el mundo: "cx,cz" -> PackedVector3Array
+## de (centro_x, centro_z, radio). Un mutado nunca aparece dentro de una.
+var _chunk_blockers: Dictionary = {}
+## Multiplicador de población por chunk según el distrito ("cx,cz" -> float); 1 si no se publicó.
+var _chunk_population_mult: Dictionary = {}
+
+## Holgura alrededor de cada zona ocupada: radio de la cápsula del mutado.
+const BLOCKER_CLEARANCE_M: float = 0.6
 
 
 func reset() -> void:
 	_chunk_states.clear()
+	_chunk_blockers.clear()
+	_chunk_population_mult.clear()
 	spawn_exclusion_center = Vector3.ZERO
 	spawn_exclusion_radius = 0.0
 
@@ -26,6 +36,43 @@ func set_spawn_exclusion(center: Vector3, radius_m: float) -> void:
 func clear_spawn_exclusion() -> void:
 	spawn_exclusion_center = Vector3.ZERO
 	spawn_exclusion_radius = 0.0
+
+
+func set_chunk_blockers(coord: Vector2i, blockers: PackedVector3Array) -> void:
+	if blockers.is_empty():
+		_chunk_blockers.erase(chunk_key(coord))
+	else:
+		_chunk_blockers[chunk_key(coord)] = blockers
+
+
+func clear_chunk_blockers(coord: Vector2i) -> void:
+	_chunk_blockers.erase(chunk_key(coord))
+	_chunk_population_mult.erase(chunk_key(coord))
+
+
+## Perfil del chunk publicado por el mundo: zonas ocupadas y multiplicador de población del distrito.
+func set_chunk_profile(coord: Vector2i, blockers: PackedVector3Array, population_mult: float) -> void:
+	set_chunk_blockers(coord, blockers)
+	if is_equal_approx(population_mult, 1.0):
+		_chunk_population_mult.erase(chunk_key(coord))
+	else:
+		_chunk_population_mult[chunk_key(coord)] = maxf(0.0, population_mult)
+
+
+func population_mult(coord: Vector2i) -> float:
+	return float(_chunk_population_mult.get(chunk_key(coord), 1.0))
+
+
+## ¿El punto cae dentro de una zona ocupada del chunk?
+func is_blocked(coord: Vector2i, pos: Vector3) -> bool:
+	var blockers: PackedVector3Array = _chunk_blockers.get(chunk_key(coord), PackedVector3Array()) as PackedVector3Array
+	for b: Vector3 in blockers:
+		var r: float = b.z + BLOCKER_CLEARANCE_M
+		var dx: float = pos.x - b.x
+		var dz: float = pos.z - b.y
+		if dx * dx + dz * dz < r * r:
+			return true
+	return false
 
 
 static func chunk_key(coord: Vector2i) -> String:
@@ -94,7 +141,7 @@ func on_chunk_loaded(
 		st["last_populated_hours"] = total_world_hours
 		return spawns
 
-	var target_pop: int = compute_target_population(danger_tier, chunk_seed, cfg)
+	var target_pop: int = int(roundf(float(compute_target_population(danger_tier, chunk_seed, cfg)) * population_mult(coord)))
 	if not bool(st["initialized"]):
 		st["initialized"] = true
 		st["remaining_quota"] = target_pop
@@ -134,14 +181,12 @@ func on_chunk_loaded(
 		var valid: bool = false
 		var rejected_by_safe: bool = false
 		for _attempt: int in 16:
-			var cand := Vector3(
-				rng.randf_range(min_x, max_x),
-				0.05,
-				rng.randf_range(min_z, max_z)
-			)
+			var cx: float = rng.randf_range(min_x, max_x)
+			var cz: float = rng.randf_range(min_z, max_z)
+			var cand := Vector3(cx, WorldGround.sample_y(cx, cz) + 0.05, cz)
 			var in_safe: bool = safe_r_sq > 0.0 and SimLod.flat_distance_sq(cand, sim.safe_zone_center) < safe_r_sq
 			var in_spawn_excl: bool = excl_r_sq > 0.0 and SimLod.flat_distance_sq(cand, spawn_exclusion_center) < excl_r_sq
-			if not in_safe and not in_spawn_excl:
+			if not in_safe and not in_spawn_excl and not is_blocked(coord, cand):
 				chosen_pos = cand
 				valid = true
 				break
@@ -178,6 +223,8 @@ func on_chunk_unloaded(
 ) -> Array[StringName]:
 	var to_remove: Array[StringName] = []
 	var key: String = chunk_key(coord)
+	_chunk_blockers.erase(key)
+	_chunk_population_mult.erase(key)
 	var chunk_size_m: float = 64.0
 	if _chunk_states.has(key):
 		var st: Dictionary = _chunk_states[key] as Dictionary

@@ -3,7 +3,7 @@
 Estructura ordenada por dominio:
 
 - `fbx/`: clips `.fbx` originales sin skin (esqueleto `mixamorig:*`):
-  - `survivors/`: `pro_rifle/` (49), `pro_longbow/` (39), `pistol/` (20), `basic_shooter/` (15) y `dodge_fall/` (`caer_simple`, `caer_y_rodar`, `rodar_esquive`, clips extra listos para integrar).
+  - `survivors/`: `pro_rifle/` (49), `pro_longbow/` (39), `pistol/` (20), `basic_shooter/` (15), `pro_melee/` (11, del "Pro Melee Axe Pack": golpes `melee_horizontal`/`backhand`/`downward`/`low`/`run_attack`, `melee_kick`, `block_idle`, `block_react`, `react_gut`/`left`/`right`; importados con retarget e inyectados con `tools/inject_anim_clips.gd` en `libs/survivors/pro_melee.res`; ventanas de golpe medidas en `core/melee_swing_clips.gd`) y `dodge_fall/` (`caer_simple`, `caer_y_rodar`, `rodar_esquive`, clips extra listos para integrar).
   - `zombies/`: `scary_zombie/` (12), `creature/` (19) y `extra/` (`Zombie_Agonizing`, `zombie_kill_back`, clips extra listos para integrar).
   - `shared/`: `loose/` (8 clips compartidos: `Idle*`, `Neutral Idle`, `Push Up To Idle`, `Zombie Reaction Hit`, `Zombie Stumbling`).
   - `reference/`: `X Bot.fbx` (maniquí de referencia único).

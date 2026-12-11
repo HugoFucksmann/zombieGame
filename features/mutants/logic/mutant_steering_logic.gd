@@ -30,6 +30,11 @@ static func update_stuck_detector(
 	rec.stuck_anchor_pos = progress["anchor_pos"] as Vector3
 
 	if bool(progress["stalled"]):
+		# Obstáculo ancho (coche, esquina, muro largo) que el cuerpo toca: rodeo persistente por un lado. No si el
+		# atasco es entre mutados (sin muro), ni ante rejas que se cruzan o estructuras de la base, donde atascarse es
+		# empujar a propósito (presión de horda, vuelco). Sin física (MID/FAR) lo inicia `resolve_light_move`.
+		if rec.wall_normal.length_squared() > 0.01 and _can_detour(rec, rec.last_sensor):
+			MutantDetourLogic.on_stalled(rec, rec.desired_velocity)
 		var fallback_dir: float = 1.0 if (posmod(rec.mutant_id.hash(), 2) == 0) else -1.0
 		rec.avoid_turn_dir = SteeringNavUtils.flip_or_pick_turn_dir(rec.avoid_turn_dir, fallback_dir)
 		rec.avoid_commit_timer = maxf(rec.avoid_commit_timer, config.stuck_escape_duration)
@@ -37,6 +42,19 @@ static func update_stuck_detector(
 		return true
 
 	return false
+
+
+static func _can_detour(rec: MutantRecord, sensor: Dictionary) -> bool:
+	if bool(sensor.get("is_base_structure", false)):
+		return false
+	if bool(sensor.get("climbable", false)):
+		# Escalable sin sitio donde caer al otro lado (coche visto de costado): no se salta, se rodea.
+		if not bool(sensor.get("vault_landing_ok", false)) or not bool(sensor.get("landing_free", false)):
+			return true
+		# Fuera de su alcance y sin nadie detrás ni pila que lo suba: lo rodea.
+		var too_high: bool = float(sensor.get("barrier_height", -1.0)) > rec.solo_climb_reach + 0.01
+		return too_high and rec.last_crowd_behind == 0 and rec.pile_key == ""
+	return not bool(sensor.get("is_vaultable", false))
 
 
 static func compute_move_velocity(
@@ -64,6 +82,13 @@ static func compute_move_velocity(
 	var obstacle_steer := Vector3.ZERO
 	var pressing_vaultable: bool = false
 
+	# Rodeando un obstáculo ancho: la marcha sigue el muro y sustituye al esquive local de este tick.
+	var detour_dir: Vector3 = MutantDetourLogic.steer(rec, flat_desired, dt, true)
+	var detouring: bool = detour_dir.length_squared() > 0.001
+	if detouring:
+		flat_desired = detour_dir
+		right_vec = Vector3(-flat_desired.z, 0.0, flat_desired.x)
+
 	var center_blocked: bool = bool(sensor.get("center_blocked", false))
 	var left_blocked: bool = bool(sensor.get("left_blocked", false))
 	var right_blocked: bool = bool(sensor.get("right_blocked", false))
@@ -71,7 +96,9 @@ static func compute_move_velocity(
 
 	# Cruzable: salteable clásico o escalable alto medido (dentro del techo duro de su arquetipo)
 	var crossable: bool = is_vaultable or MutantVaultLogic.is_climb_candidate(arch, sensor)
-	if arch.steps_over_obstacles and not rec.is_dismembered and center_blocked and MutantVaultLogic.is_climb_candidate(arch, sensor):
+	if detouring:
+		pass # el rodeo ya decide la marcha; ni esquive local ni escape de atasco este tick
+	elif arch.steps_over_obstacles and not rec.is_dismembered and center_blocked and MutantVaultLogic.is_climb_candidate(arch, sensor):
 		# Pesado: rodea el obstáculo si es corto; si es largo, presiona para pasar por encima sin volcarse
 		var around: float = MutantVaultLogic.step_around_dir(sensor, config)
 		if around != 0.0:
@@ -88,7 +115,7 @@ static func compute_move_velocity(
 		# Un obstáculo medio no se esquiva: todos chocan contra él y se vuelcan por encima
 		# ...ni uno alto que ya alcanza (base + agilidad + pila de mutados detrás): se salta, no se rodea
 		var hop_alone: bool = MutantVaultLogic.is_hoppable_alone(arch, sensor)
-		var reachable: bool = float(sensor.get("barrier_height", -1.0)) <= MutantVaultLogic.climb_reach(rec, arch, rec.last_crowd_behind, config)
+		var reachable: bool = float(sensor.get("barrier_height", -1.0)) <= MutantVaultLogic.climb_reach(rec, arch, config)
 		if is_flanker and not hop_alone and not reachable and (not left_blocked or not right_blocked):
 			var flank_dir: float = _pick_turn_dir(rec, left_blocked, right_blocked)
 			rec.avoid_turn_dir = flank_dir

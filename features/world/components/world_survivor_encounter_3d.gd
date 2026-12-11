@@ -65,7 +65,7 @@ func can_recruit() -> bool:
 
 
 func _ready() -> void:
-	collision_layer = 1
+	collision_layer = EntityTags.LAYER_WORLD_SOLID
 	collision_mask = 0
 	_build_visuals()
 	_refresh_visual_state()

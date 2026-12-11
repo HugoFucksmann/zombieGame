@@ -19,9 +19,18 @@ signal projectile_segment_stepped(projectile_id: int, shooter_id: StringName, fr
 signal projectile_mid_hit(projectile_id: int, hit_pos: Vector3)
 signal damage_requested(target_id: StringName, amount: float, source_id: StringName, hit_position: Vector3, is_melee: bool, weapon_id: StringName)
 signal hit_confirmed(target_id: StringName, amount: float, killed: bool, hit_position: Vector3)
+## Un disparo de `shooter_id` dio en la cabeza de `target_id` (para la marca de headshot del HUD).
+signal headshot_confirmed(shooter_id: StringName, target_id: StringName, hit_position: Vector3)
 signal entity_died(entity_id: StringName, entity_type: StringName, position: Vector3)
 signal kill_confirmed(killer_id: StringName, target_id: StringName, target_type: StringName, position: Vector3)
 signal noise_emitted(origin: Vector3, radius: float, source_id: StringName, noise_type: StringName)
+signal dodge_performed(entity_id: StringName, position: Vector3, direction: Vector3)
+## Mordidas: un mutado agarró a `target_id` y lo muerde (el daño llega por `damage_requested`); termina al zafarse
+## la víctima (`broken_free`), al caer o morir el mordedor, o si se separan.
+signal mutant_grab_started(mutant_id: StringName, target_id: StringName, mutant_position: Vector3)
+signal mutant_grab_ended(mutant_id: StringName, target_id: StringName, broken_free: bool)
+## La víctima `target_id` se zafa de su mordedor empujando hacia `push_dir` (lo atienden los mutados).
+signal grab_break_requested(target_id: StringName, push_dir: Vector3)
 
 # --- Comunidad ---
 signal character_recruited(char_id: StringName, community_id: StringName, skin_id: StringName)
@@ -58,12 +67,16 @@ signal world_state_reset()
 signal world_time_updated(time_of_day_hours: float, phase_id: StringName, day_count: int)
 signal weather_changed(weather_id: StringName, visibility_factor: float)
 signal world_region_changed(zone_id: StringName, danger_tier: int)
+## Zonas ocupadas (edificios, coches, obstáculos) de un chunk que va a cargarse: se emite justo antes de
+## `world_chunk_loaded`. Cada Vector3 es (centro_x, centro_z, radio) en metros de mundo. `population_mult` escala
+## la población de mutados según el distrito (1 = normal).
+signal world_chunk_profile_published(chunk_coord: Vector2i, blockers: PackedVector3Array, population_mult: float)
 signal world_chunk_loaded(chunk_coord: Vector2i, world_origin: Vector3, chunk_size_m: float, zone_id: StringName, danger_tier: int, chunk_seed: int, is_first_visit: bool)
 signal world_chunk_lod_changed(chunk_coord: Vector2i, lod_tier: int)
 signal world_chunk_unloaded(chunk_coord: Vector2i)
-## Enlaces de subida del chunk (rampas/pasarelas) para que los mutados persigan a objetivos en altura. Cada uno: {foot: Vector3, top: Vector3}.
-## Enlaces de traversal (`TraversalLink`) de un chunk: los publica quien conoce la geometría (mundo, base).
-signal traversal_links_changed(chunk_coord: Vector2i, links: Array)
+## Traversal de un chunk: enlaces (`TraversalLink`) y superficies elevadas caminables (`TraversalSurface`). Lo publica
+## quien conoce la geometría (mundo, base); cada publicación sustituye lo anterior de ese chunk.
+signal traversal_changed(chunk_coord: Vector2i, links: Array, surfaces: Array)
 
 # --- Suministros y Base ---
 signal supply_consume_requested(request_id: StringName, char_id: StringName, item_id: StringName, amount: int, include_base_stash: bool)

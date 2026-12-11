@@ -49,6 +49,11 @@ func mark_autosaved() -> void:
 	elapsed_since_autosave = 0.0
 
 
+func mark_failed() -> void:
+	## Un autoguardado fallido se reintenta tras `min_cooldown_sec`, no en el frame siguiente.
+	elapsed_since_autosave = maxf(0.0, interval_sec - maxf(min_cooldown_sec, 0.0))
+
+
 static func is_autosave_slot(slot_name: String) -> bool:
 	return SaveRepositoryLogic.sanitize_slot_name(slot_name) == SLOT_AUTOSAVE
 

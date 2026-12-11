@@ -59,6 +59,20 @@ func _test_health_and_stamina() -> void:
 	assert_true(stam.try_spend(20.0), "spends stamina")
 	assert_false(stam.try_spend(40.0), "rejects overspending stamina")
 
+	# Agotada por sprint, no vuelve a esprintar hasta recuperar `sprint_recover_ratio` (sin tirones de un frame)
+	var run := StaminaLogic.new(100.0)
+	for _i: int in 400:
+		if not run.step(0.05, true):
+			break
+	assert_near(run.current_stamina, 0.0, 0.01, "sprint drains stamina to zero")
+	for _i: int in 22:
+		run.step(0.05, true)
+	assert_true(run.current_stamina > 0.0, "exhausted stamina regenerates while sprint is still held")
+	assert_false(run.step(0.05, true), "exhausted player cannot sprint below recover threshold")
+	for _i: int in 20:
+		run.step(0.05, true)
+	assert_true(run.step(0.05, true), "sprint resumes once stamina reaches recover threshold")
+
 
 func _test_dodge_cooldown_and_zero_stamina() -> void:
 	var dodge := DodgeLogic.new()
@@ -452,6 +466,16 @@ func _test_arsenal_unarmed_ranged_clears_slots() -> void:
 	assert_true(arsenal.active_ranged() == null, "active_ranged returns null when unarmed")
 	assert_eq(arsenal.get_active_inventory_slot(), -1, "active inventory slot is -1 when unarmed")
 	assert_true(arsenal.get_active_mods().is_empty(), "get_active_mods returns empty dict when unarmed")
+	# Los mods se buscan por ranura de inventario, nunca por posición en la lista de armas
+	var mods_arsenal := PlayerArsenalLogic.new()
+	mods_arsenal.setup([pistol], GameDataCatalog.load_melee_weapons())
+	mods_arsenal.apply_loadout({
+		"ranged_slot_weapon_ids": [&"pistol"],
+		"ranged_slot_indices": [2],
+		"equipped_mod_ids_by_slot": {0: {&"optic": &"red_dot"}},
+	}, &"c_mods")
+	assert_eq(mods_arsenal.get_active_inventory_slot(), 2, "active weapon maps to inventory slot 2")
+	assert_true(mods_arsenal.get_active_mods().is_empty(), "mods of inventory slot 0 do not leak onto weapon in slot 2")
 	assert_eq(arsenal.resolve_ranged_switch(0, 1), 0, "resolve_ranged_switch handles empty slots safely")
 	assert_true(arsenal.active_melee() != null and arsenal.active_melee().data.weapon_id == &"combat_knife", "melee weapon remains equipped when unarmed")
 
@@ -595,12 +619,10 @@ func _test_player_locomotion_roster_state_and_save() -> void:
 
 
 func _test_combat_submodules_edge_cases() -> void:
-	# 1) PlayerRosterStateLogic: filtro activo en record_vitals_if_inactive, erase_member y delta max_hp en activo
+	# 1) PlayerRosterStateLogic: filtro del activo en record_vitals_for_load_or_inactive, erase_member y delta max_hp en activo
 	var rs := PlayerRosterStateLogic.new()
 	rs.stats_cache[&"c_1"] = {"max_hp": 100.0}
 	rs.loadout_cache[&"c_1"] = {"equipped_ranged_id": &"pistol"}
-	rs.record_vitals_if_inactive(&"c_1", &"c_1", 25.0)
-	assert_false(rs.char_vitals.has(&"c_1"), "record_vitals_if_inactive ignores active entity_id")
 	rs.record_vitals_for_load_or_inactive(&"c_1", &"c_1", 44.0)
 	assert_near(float((rs.char_vitals[&"c_1"] as Dictionary)["hp"]), 44.0, 0.01, "record_vitals_for_load_or_inactive caches HP before active char initialization")
 	rs.active_initialized_char_id = &"c_1"
@@ -608,7 +630,7 @@ func _test_combat_submodules_edge_cases() -> void:
 	assert_near(float((rs.char_vitals[&"c_1"] as Dictionary)["hp"]), 44.0, 0.01, "record_vitals_for_load_or_inactive ignores live active emissions after initialization")
 	rs.active_initialized_char_id = &""
 	rs.char_vitals.erase(&"c_1")
-	rs.record_vitals_if_inactive(&"c_1", &"c_2", 62.0)
+	rs.record_vitals_for_load_or_inactive(&"c_1", &"c_2", 62.0)
 	assert_near(float((rs.char_vitals[&"c_2"] as Dictionary)["hp"]), 62.0, 0.01, "records inactive member HP")
 
 	rs.stats_cache[&"c_2"] = {"max_hp": 90.0}
@@ -628,7 +650,7 @@ func _test_combat_submodules_edge_cases() -> void:
 
 	# Fallback de stamina para inactivos sin entrada previa usa su stats_cache y no la del activo
 	rs.stats_cache[&"c_inactive"] = {"max_hp": 100.0, "max_stamina": 145.0}
-	rs.record_vitals_if_inactive(&"c_1", &"c_inactive", 70.0)
+	rs.record_vitals_for_load_or_inactive(&"c_1", &"c_inactive", 70.0)
 	var exp_vitals: Dictionary = rs.export_char_vitals(&"c_1", hp, stam)
 	assert_near(float((exp_vitals["c_inactive"] as Dictionary)["stamina"]), 145.0, 0.01, "export_char_vitals uses inactive member stats_cache max_stamina fallback")
 	var imp_rs := PlayerRosterStateLogic.new()

@@ -39,6 +39,7 @@ func run() -> void:
 	_test_mutant_service_mid_projectile_single_step_pierce()
 	_test_four_mutant_archetypes_and_variants()
 	_test_crawler_los_hitzone_and_threat_scaling()
+	_test_environment_damage_does_not_retarget()
 
 
 func _test_mid_mutants_respect_move_blocker() -> void:
@@ -323,16 +324,17 @@ func _test_high_obstacle_climb_with_pile_and_hard_ceiling() -> void:
 	z.agile_dodger = false
 	var wall_1_8: Dictionary = make_sensor.call(1.8, true)
 	assert_false(tries.call(z, wall_1_8, 0, 3.0), "a lone non-agile mutant cannot climb a 1.8 m climbable")
-	assert_true(tries.call(z, wall_1_8, 2, 3.0), "a pile of mutants behind lets it climb the 1.8 m climbable")
+	assert_false(tries.call(z, wall_1_8, 4, 3.0), "the crowd no longer adds abstract reach (the physical pile does)")
+	assert_true(MutantVaultLogic.world_pile_face(z, arch, wall_1_8, true, cfg) != null, "pressing a 1.8 m climbable it can't reach asks for a pile")
+	assert_true(MutantVaultLogic.world_pile_face(z, arch, make_sensor.call(1.0, true), true, cfg) == null, "a reachable one needs no pile")
 	z.agile_dodger = true
-	assert_false(tries.call(z, wall_1_8, 0, 3.0), "agility alone is not enough for 1.8 m")
-	assert_true(tries.call(z, wall_1_8, 1, 3.0), "agile mutant + 1 helper reaches 1.8 m")
+	assert_true(tries.call(z, make_sensor.call(1.5, true), 0, 3.0), "agile mutant climbs 1.5 m alone")
 	z.agile_dodger = false
 
-	# Techo duro y tipo: ni con la pila máxima se supera lo muy alto ni lo no escalable
-	assert_false(tries.call(z, make_sensor.call(2.5, true), 12, 4.0), "above the hard ceiling nothing crosses, even with a full pile")
+	# Techo duro y tipo: solo, nunca lo muy alto ni lo no escalable
+	assert_false(tries.call(z, make_sensor.call(2.5, true), 12, 4.0), "above the hard ceiling nothing crosses alone")
 	assert_false(tries.call(z, make_sensor.call(1.8, false), 12, 4.0), "non-climbable wall is never crossed")
-	assert_true(tries.call(z, make_sensor.call(2.1, true), 6, 3.0), "a full pile reaches exactly the hard ceiling")
+	assert_true(MutantVaultLogic.world_pile_face(z, arch, make_sensor.call(1.8, false), true, cfg) == null, "non-climbable never gets a pile")
 	assert_true(MutantVaultLogic.is_climb_candidate(arch, make_sensor.call(1.8, true)), "1.8 m climbable is a climb candidate")
 	assert_false(MutantVaultLogic.is_climb_candidate(arch, make_sensor.call(2.5, true)), "2.5 m is not a candidate")
 	assert_false(MutantVaultLogic.is_climb_candidate(arch, make_sensor.call(1.8, false)), "smooth wall is not a candidate")
@@ -1185,21 +1187,23 @@ func _test_post_refactor_mutant_edge_cases() -> void:
 		return Vector3(to.x, to.y, maxf(from.z, to.z))
 	var moved: Vector3 = MutantAiLogic.resolve_light_move(z_det, Vector3(0.0, 0.0, -2.0), wall_only_z, true)
 	assert_true(absf(moved.x) > 0.2, "resolve_light_move takes lateral detour when straight Z is blocked")
-	assert_true(z_det.avoid_commit_timer >= MutantAiLogic.LIGHT_DETOUR_COMMIT, "commits light detour timer")
-	var first_dir: float = z_det.avoid_turn_dir
-	assert_true(absf(first_dir) > 0.5, "sets non-zero avoid_turn_dir")
+	assert_true(MutantDetourLogic.is_active(z_det), "starts a persistent detour (MutantDetourLogic)")
+	var first_dir: float = z_det.detour_side
+	assert_true(absf(first_dir) > 0.5, "sets a non-zero detour side")
 
 	var boxed_blocker := func(from: Vector3, _to: Vector3) -> Vector3:
 		return from
 	var stuck_res: Vector3 = MutantAiLogic.resolve_light_move(z_det, Vector3(0.0, 0.0, -2.0), boxed_blocker, true)
 	assert_true(stuck_res.is_equal_approx(Vector3.ZERO), "returns blocked origin when detour also fails")
-	assert_near(z_det.avoid_turn_dir, -first_dir, 0.001, "flips avoid_turn_dir when committed side is also blocked")
+	assert_near(z_det.detour_side, first_dir, 0.001, "one stall keeps the detour side (no left/right oscillation)")
+	MutantAiLogic.resolve_light_move(z_det, Vector3(0.0, 0.0, -2.0), boxed_blocker, true)
+	assert_near(z_det.detour_side, -first_dir, 0.001, "repeated stalls flip the detour side (closed corner)")
 
 	var z_kb := MutantRecord.new()
 	z_kb.mutant_id = &"z_kb"
 	z_kb.position = Vector3.ZERO
 	MutantAiLogic.resolve_light_move(z_kb, Vector3(0.0, 0.0, -2.0), boxed_blocker, false)
-	assert_near(z_kb.avoid_turn_dir, 0.0, 0.001, "detour=false (knockback) skips detour commitment")
+	assert_false(MutantDetourLogic.is_active(z_kb), "detour=false (knockback) skips detour")
 
 	# 5) Serialización de MutantSimLogic con include_dead=true, clave dict sin mutant_id interno y formato Array legado
 	sim.hostility_enabled = true
@@ -1595,7 +1599,14 @@ func _test_crawler_los_hitzone_and_threat_scaling() -> void:
 	assert_near(restored_rec.threat_spd_mult, scaled_rec.threat_spd_mult, 0.001, "save/load preserves mutant threat_spd_mult")
 
 
-
-
-
-
+func _test_environment_damage_does_not_retarget() -> void:
+	var rec := MutantRecord.new()
+	rec.mutant_id = &"z_env"
+	rec.hp = 100.0
+	rec.max_hp = 100.0
+	rec.ai_state = MutantStateMachine.AiState.CHASE
+	rec.target_id = &"p1"
+	MutantDamageLogic.apply_damage(rec, 10.0, EntityTags.SOURCE_HIGH_WALL_COLLAPSE, Vector3(1.0, 0.0, 1.0))
+	assert_eq(rec.target_id, &"p1", "a wall collapse does not steal the mutant's target")
+	MutantDamageLogic.apply_damage(rec, 10.0, &"c2", Vector3(1.0, 0.0, 1.0))
+	assert_eq(rec.target_id, &"c2", "an actor that hurts the mutant becomes its target")

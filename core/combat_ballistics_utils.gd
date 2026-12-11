@@ -4,7 +4,7 @@ extends RefCounted
 ## Utilidades y constantes físicas compartidas de balística hitscan y proyectiles en core/.
 ## Evita duplicar raycasts, eventos de impacto MID, perforación y parámetros de virotes entre módulos.
 
-const HITSCAN_COLLISION_MASK: int = 1 | 4 | 8
+const HITSCAN_COLLISION_MASK: int = EntityTags.LAYER_WORLD_SOLID | EntityTags.LAYER_MUTANT | EntityTags.LAYER_TARGET_DUMMY
 
 const CROSSBOW_BOLT_SPEED: float = 68.0
 const CROSSBOW_BOLT_GRAVITY: float = 3.4
@@ -67,6 +67,15 @@ static func compute_distance_damage_mult(
 	return 1.0 + bonus
 
 
+## Multiplicador de daño por distancia: 1 hasta `falloff.x` m, baja lineal hasta `falloff.z` en `falloff.y` m.
+## Sin caída si `falloff.y <= falloff.x`.
+static func range_falloff_mult(distance: float, falloff: Vector3) -> float:
+	if falloff.y <= falloff.x or distance <= falloff.x:
+		return 1.0
+	var t: float = clampf((distance - falloff.x) / (falloff.y - falloff.x), 0.0, 1.0)
+	return lerpf(1.0, clampf(falloff.z, 0.0, 1.0), t)
+
+
 static func resolve_hitscan_ray(
 	space_state: PhysicsDirectSpaceState3D,
 	fire_origin: Vector3,
@@ -79,7 +88,8 @@ static func resolve_hitscan_ray(
 	emit_mid_shot: bool = true,
 	pierce_count: int = 0,
 	close_range_damage_mult: float = 0.0,
-	point_blank_damage_mult: float = 0.0
+	point_blank_damage_mult: float = 0.0,
+	falloff: Vector3 = Vector3.ZERO
 ) -> Dictionary:
 	var dir_norm: Vector3 = fire_dir.normalized()
 	var fire_end: Vector3 = fire_origin + dir_norm * max_range
@@ -116,7 +126,7 @@ static func resolve_hitscan_ray(
 			var hit_dist: float = fire_origin.distance_to(impact_pos)
 			var applied_dmg: float = damage * compute_distance_damage_mult(
 				hit_dist, close_range_damage_mult, point_blank_damage_mult
-			)
+			) * range_falloff_mult(hit_dist, falloff)
 			EventBus.damage_requested.emit(target_id, applied_dmg, shooter_id, impact_pos, false, weapon_id)
 
 		if entities_hit >= max_entity_hits:
@@ -267,6 +277,7 @@ static func fire_hitscan_pellet(
 		true,
 		pierce_count,
 		stats.close_range_damage_mult,
-		stats.point_blank_damage_mult
+		stats.point_blank_damage_mult,
+		shot_params.get("falloff", Vector3.ZERO) as Vector3
 	)
 

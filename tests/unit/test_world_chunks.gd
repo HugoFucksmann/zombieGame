@@ -146,6 +146,15 @@ func _test_chunk_state_deltas_and_respawn() -> void:
 	var restored := WorldChunkStateLogic.new()
 	restored.from_dict(saved)
 	assert_eq(restored.get_discovered_count(), 1, "roundtrip preserves discovered count")
+	var only_visited := WorldChunkStateLogic.new()
+	only_visited.mark_chunk_visited(Vector2i(7, -3), 2.0)
+	var compact_rec: Dictionary = (only_visited.to_dict()["chunks"] as Dictionary)[WorldChunkGridLogic.chunk_key(Vector2i(7, -3))] as Dictionary
+	assert_false(compact_rec.has("looted") or compact_rec.has("destroyed_obstacles"), "save omits empty containers of visited-only chunk")
+	var reloaded := WorldChunkStateLogic.new()
+	reloaded.from_dict(only_visited.to_dict())
+	reloaded.mark_loot_taken(Vector2i(7, -3), &"crate_a", 3.0)
+	reloaded.mark_obstacle_destroyed(Vector2i(7, -3), &"obs_a")
+	assert_true(reloaded.is_loot_taken(Vector2i(7, -3), &"crate_a", 3.0) and reloaded.is_obstacle_destroyed(Vector2i(7, -3), &"obs_a"), "compact record accepts new deltas after load")
 	assert_true(restored.is_loot_taken(c, &"crate_02", 15.0, 24.0), "roundtrip preserves active loot delta")
 	assert_true(restored.is_obstacle_destroyed(c, &"fence_west"), "roundtrip preserves destroyed obstacles")
 

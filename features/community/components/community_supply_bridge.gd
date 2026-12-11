@@ -68,11 +68,24 @@ func on_loot_pickup_requested(pickup_id: StringName, char_id: StringName, pickup
 	if msg != "":
 		EventBus.system_notification.emit(msg)
 	var added: int = int(res["added"])
+	var remaining: int = int(res["remaining"])
+	# Materiales que no caben en la mochila: en la base van al alijo (igual que el cobro, que también tira del alijo).
+	# Así no se pierden devoluciones de construcción, reparación o escombros con la mochila llena.
+	var stashed: int = 0
+	if remaining > 0 and _is_base_material(pickup_type) and _svc.base_stash != null and _svc.is_player_in_base():
+		stashed = _svc.base_stash.grid.add_stackable(pickup_type, remaining, _svc.get_item_templates(), _svc.id_gen)
+		remaining -= stashed
+		if stashed > 0:
+			_svc.roster_changed.emit()
+			EventBus.system_notification.emit(
+				"+%d %s guardado en el alijo" % [stashed, GameDataCatalog.get_item_display_name(pickup_type, _svc.get_item_templates())]
+			)
 	if added > 0:
 		var rec: Dictionary = _svc.roster.members.get(char_id, {})
 		EventBus.character_loadout_updated.emit(char_id, CommunitySupplyLogic.build_loadout_snapshot(inv, rec))
+	if added > 0 or stashed > 0:
 		emit_supply_counts(char_id, pickup_type)
-	EventBus.loot_pickup_resolved.emit(pickup_id, int(res["remaining"]))
+	EventBus.loot_pickup_resolved.emit(pickup_id, remaining)
 
 
 func on_supply_consume_requested(
@@ -99,8 +112,12 @@ func on_supply_consume_requested(
 	EventBus.supply_consume_resolved.emit(request_id, ok, consumed)
 
 
+static func _is_base_material(item_id: StringName) -> bool:
+	return item_id == &"mat_scrap" or item_id == &"mat_alloy"
+
+
 func emit_supply_counts(char_id: StringName, item_id: StringName) -> void:
-	if item_id != &"mat_scrap" and item_id != &"mat_alloy":
+	if not _is_base_material(item_id):
 		return
 	var inv: CharacterInventoryLogic = _svc.get_inventory(char_id)
 	var bp_cnt: int = inv.backpack.get_total_count(item_id) if inv != null else 0

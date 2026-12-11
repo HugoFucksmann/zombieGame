@@ -8,10 +8,13 @@ var max_edge_height_m: float = 0.0
 var can_ladder: bool = false
 ## Caída controlada máxima (m). 0 = no se tira.
 var max_drop_m: float = 0.0
+## Puede usar enlaces `survivors_only` (escaleras de la base).
+var is_survivor: bool = false
 
 
-static func make(edge_m: float, ladder: bool, drop_m: float) -> TraversalAbility:
+static func make(edge_m: float, ladder: bool, drop_m: float, survivor: bool = false) -> TraversalAbility:
 	var a := TraversalAbility.new()
+	a.is_survivor = survivor
 	a.max_edge_height_m = edge_m
 	a.can_ladder = ladder
 	a.max_drop_m = drop_m
@@ -19,6 +22,8 @@ static func make(edge_m: float, ladder: bool, drop_m: float) -> TraversalAbility
 
 
 func can_use(link: TraversalLink, reverse: bool) -> bool:
+	if link.survivors_only and not is_survivor:
+		return false
 	match link.kind:
 		TraversalLink.Kind.VAULT, TraversalLink.Kind.MANTLE:
 			return max_edge_height_m > 0.0 and link.edge_height(reverse) <= max_edge_height_m

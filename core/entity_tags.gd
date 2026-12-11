@@ -14,14 +14,16 @@ const GROUP_COMPANION: StringName = &"companion_actor"
 ## Obstáculo que los mutados/compañeros pueden superar (vallas, barricadas, vehículos).
 ## La ALTURA no se declara: la sonda (`ObstacleProbeUtils`) la mide. Ver `core/README.md`.
 const GROUP_CLIMBABLE_OBSTACLE: StringName = &"climbable_obstacle"
-## Legado: equivale a `GROUP_CLIMBABLE_OBSTACLE`. Se mantiene para no romper escenas existentes.
-const GROUP_VAULTABLE_OBSTACLE: StringName = &"vaultable_obstacle"
 const GROUP_HIGH_OBSTACLE: StringName = &"high_obstacle"
 ## Edificio fijo de la ciudad autorada: sólido y permanente (no se poda al colocar una base).
 const GROUP_CITY_STRUCTURE: StringName = &"city_structure"
 const GROUP_BASE_STRUCTURE: StringName = &"base_structure"
 const GROUP_HAZARD_TRAP: StringName = &"hazard_trap"
 const GROUP_TRANSIENT_FX: StringName = &"combat_transient_fx"
+## Objeto con su propia interacción `[E]` (p. ej. el cofre de la base): apuntarlo no selecciona puertas.
+const GROUP_SELF_INTERACTABLE: StringName = &"self_interactable"
+## Viewports cuya resolución sigue el ajuste de calidad (`GameSettings`).
+const GROUP_QUALITY_SCALED_VIEWPORT: StringName = &"quality_scaled_viewport"
 
 # Capas/máscaras físicas compartidas (1=Suelo/Muros, 2=Aliados, 4=Mutados, 8=Blancos, 16=Reja pasante a tiros/LOS)
 const LAYER_WORLD_SOLID: int = 1
@@ -60,6 +62,7 @@ const TYPE_PLAYER: StringName = &"player"
 const TYPE_SURVIVOR: StringName = &"survivor"
 const TYPE_COMPANION: StringName = &"companion"
 const TYPE_TARGET_DUMMY: StringName = &"target_dummy"
+## Contrato de tipos de mutado: `MutantArchetypeData.entity_type` debe usar estos valores (lo verifica test_data_integrity).
 const TYPE_MUTANT_COMMON: StringName = &"mutant_common"
 const TYPE_MUTANT_TANK: StringName = &"mutant_tank"
 const TYPE_MUTANT_CRAWLER: StringName = &"mutant_crawler"
@@ -137,16 +140,12 @@ static func is_actor_invulnerable(node: Node) -> bool:
 	if node == null:
 		return false
 	var inv_val: Variant = node.get(&"is_invulnerable")
-	if inv_val is bool and bool(inv_val):
-		return true
-	var hc: Variant = node.get(&"health_component")
-	if hc is Object:
-		var logic_val: Variant = (hc as Object).get(&"logic")
-		if logic_val is Object:
-			var logic_inv: Variant = (logic_val as Object).get(&"invulnerable")
-			if logic_inv is bool:
-				return bool(logic_inv)
-	return false
+	return bool(inv_val) if inv_val is bool else false
+
+
+## True si `source_id` de un daño no es un actor (sin fuente o un suceso del entorno): no se persigue ni cuenta como baja.
+static func is_environment_source(source_id: StringName) -> bool:
+	return source_id == &"" or source_id == SOURCE_HIGH_WALL_COLLAPSE
 
 
 static func find_actor_by_id(
@@ -181,13 +180,6 @@ static func get_actor_aim_forward(node: Node3D) -> Vector3:
 static func get_actor_current_hp(node: Node) -> float:
 	if node == null:
 		return 0.0
-	var hc: Variant = node.get(&"health_component")
-	if hc is Object:
-		var logic_val: Variant = (hc as Object).get(&"logic")
-		if logic_val is Object:
-			var cur_val: Variant = (logic_val as Object).get(&"current_hp")
-			if cur_val is float or cur_val is int:
-				return maxf(0.0, float(cur_val))
 	var direct_hp: Variant = node.get(&"current_hp")
 	if direct_hp is float or direct_hp is int:
 		return maxf(0.0, float(direct_hp))

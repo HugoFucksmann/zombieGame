@@ -26,6 +26,12 @@ var bob_strength: float = 0.0
 
 var recoil_pitch: float = 0.0
 var recoil_decay: float = 11.0
+## Temblor por impactos (0..1): sube con golpes, daño y disparos fuertes y baja solo. El desplazamiento crece con
+## el cuadrado del trauma para que los golpes leves apenas muevan la cámara.
+var trauma: float = 0.0
+var trauma_decay: float = 2.2
+var shake_max_offset: float = 0.32
+var _shake_time: float = 0.0
 
 var _current_aim_fov: float = 40.0
 var _current_aim_distance: float = 18.0
@@ -66,10 +72,29 @@ func step(
 
 	if recoil_pitch > 0.0:
 		recoil_pitch = maxf(0.0, recoil_pitch - recoil_decay * delta * maxf(0.35, recoil_pitch))
+	_shake_time += delta
+	trauma = maxf(0.0, trauma - trauma_decay * delta)
 
 
 func add_recoil(amount: float) -> void:
 	recoil_pitch = minf(0.22, recoil_pitch + amount * 0.024)
+
+
+func add_trauma(amount: float) -> void:
+	trauma = clampf(trauma + maxf(0.0, amount), 0.0, 1.0)
+
+
+## Desplazamiento local de la cámara por temblor (ruido de senos desfasados, sin aleatoriedad por frame).
+func get_shake_offset() -> Vector3:
+	if trauma <= 0.001:
+		return Vector3.ZERO
+	var amp: float = trauma * trauma * shake_max_offset
+	var t: float = _shake_time
+	return Vector3(
+		(sin(t * 37.0) * 0.6 + sin(t * 61.0 + 1.3) * 0.4) * amp,
+		(sin(t * 43.0 + 2.1) * 0.6 + sin(t * 71.0 + 0.4) * 0.4) * amp,
+		0.0
+	)
 
 
 func get_fov() -> float:

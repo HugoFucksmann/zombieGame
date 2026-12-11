@@ -42,6 +42,11 @@ var state_timer: float = 0.0
 var attack_cooldown_timer: float = 0.0
 var attack_windup_timer: float = 0.0
 var attack_pending: bool = false
+# Mordida en curso (no se guarda: al cargar el mutado vuelve a perseguir)
+var grab_target_id: StringName = &""
+var grab_elapsed: float = 0.0
+var bite_tick_timer: float = 0.0
+var grab_cooldown_timer: float = 0.0
 var alert_timer: float = 0.0
 var awareness: float = 0.0 # 0..1: confirmación gradual de un avistamiento
 
@@ -68,6 +73,32 @@ var sidestep_dir: float = 1.0
 var stuck_anchor_pos: Vector3 = Vector3.ZERO
 var stuck_timer: float = 0.0
 var stuck_escape_timer: float = 0.0
+
+## Rodeo de obstáculos anchos (seguimiento de pared, `MutantDetourLogic`). Transitorio: no se guarda.
+## `wall_normal`: normal en planta del muro que frena al mutado (NEAR: contactos del cuerpo; MID/FAR: estimada por
+## `MutantAiLogic.resolve_light_move`); cero si no toca ninguno.
+var wall_normal: Vector3 = Vector3.ZERO
+## Lado de rodeo: +1 = muro a la izquierda (gira a la derecha), -1 = al revés, 0 = sin rodeo.
+var detour_side: float = 0.0
+var detour_timer: float = 0.0
+var detour_free_time: float = 0.0
+var detour_stalls: int = 0
+## Último muro tocado durante el rodeo (para doblar sus esquinas y saber si el objetivo sigue detrás).
+var detour_last_normal: Vector3 = Vector3.ZERO
+## Memoria del último lado usado: al chocar otra cara del mismo obstáculo sigue por el mismo lado.
+var detour_memory_timer: float = 0.0
+
+## Pila contra un muro (`MutantPileLogic`). Transitorio: no se guarda (al cargar, la pila se rehace).
+enum PileRole { NONE = 0, BODY = 1, BRACE = 2, ANCHOR = 3, CLIMBER = 4 }
+## Clave de la cara de muro de la pila en la que participa ("" = ninguna).
+var pile_key: String = ""
+var pile_role: int = PileRole.NONE
+## Al terminar el cruce en curso, se deja caer hasta aquí (subida por un ancla: escalera y luego caída).
+var pending_drop_pos: Vector3 = Vector3.INF
+## Cara de un obstáculo del mundo contra la que empuja este tick sin poder trepar solo (la recoge la simulación).
+var pile_request: MutantWallFace = null
+## Alcance para trepar solo (último tick): con algo escalable más alto y nadie para apilarse, se rodea.
+var solo_climb_reach: float = 0.0
 
 ## Cruce cinemático en curso (vault / paso / vuelco). `traversal.is_graceful()`: paso erguido de un pesado.
 var traversal: TraversalState = TraversalState.new()
@@ -106,6 +137,7 @@ func is_alerted() -> bool:
 		ai_state == MutantStateMachine.AiState.INVESTIGATE
 		or ai_state == MutantStateMachine.AiState.CHASE
 		or ai_state == MutantStateMachine.AiState.ATTACK
+		or ai_state == MutantStateMachine.AiState.BITING
 		or target_id != &""
 	)
 
@@ -127,7 +159,8 @@ func _core_dict() -> Dictionary:
 		"archetype_id": String(archetype_id),
 		"variant_id": String(variant_id),
 		"spawn_chunk_key": spawn_chunk_key,
-		"position": _vec3_to_array(position),
+		# En una pila está elevado sobre otros cuerpos: se guarda a ras de suelo (al cargar la pila no existe).
+		"position": _vec3_to_array(Vector3(position.x, 0.0, position.z) if MutantStateMachine.is_held(ai_state) else position),
 		"yaw": yaw,
 		"desired_velocity": _vec3_to_array(desired_velocity),
 		"knockback_velocity": _vec3_to_array(knockback_velocity),
@@ -138,7 +171,7 @@ func _core_dict() -> Dictionary:
 		"is_dead": is_dead,
 		"is_dismembered": is_dismembered,
 		"lod_tier": int(lod_tier),
-		"ai_state": int(ai_state),
+		"ai_state": int(MutantStateMachine.AiState.CHASE) if (MutantStateMachine.is_held(ai_state) or ai_state == MutantStateMachine.AiState.BITING) else int(ai_state),
 		"state_timer": state_timer,
 		"attack_cooldown_timer": attack_cooldown_timer,
 		"attack_windup_timer": attack_windup_timer,

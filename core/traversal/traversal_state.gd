@@ -91,6 +91,7 @@ func to_dict() -> Dictionary:
 		"vault_end": [end.x, end.y, end.z],
 		"vault_peak_y": peak_y,
 		"vault_graceful": is_graceful(),
+		"vault_style": int(style),
 		"vault_progress": progress,
 		"vault_duration": duration,
 	}
@@ -100,7 +101,12 @@ func from_dict(data: Dictionary, default_peak_y: float) -> void:
 	start = _vec(data.get("vault_start", []))
 	end = _vec(data.get("vault_end", []))
 	peak_y = float(data.get("vault_peak_y", default_peak_y))
-	style = TraversalMotion.Style.STEP_OVER if bool(data.get("vault_graceful", false)) else TraversalMotion.Style.TUMBLE
+	var raw_style: int = int(data.get("vault_style", -1))
+	if raw_style in TraversalMotion.Style.values():
+		style = raw_style as TraversalMotion.Style
+	else:
+		# Guardados antiguos solo traían `vault_graceful`.
+		style = TraversalMotion.Style.STEP_OVER if bool(data.get("vault_graceful", false)) else TraversalMotion.Style.TUMBLE
 	progress = clampf(float(data.get("vault_progress", 0.0)), 0.0, 1.0)
 	duration = maxf(0.0, float(data.get("vault_duration", 0.0)))
 

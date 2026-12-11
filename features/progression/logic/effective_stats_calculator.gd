@@ -351,11 +351,6 @@ static func _compute_core_attributes(
 	var eq_regen_bonus: float = float(equipment_bonuses.get(&"stamina_regen_bonus", 0.0))
 	var eq_mobility_bonus: float = float(equipment_bonuses.get(&"mobility_mult_bonus", 0.0))
 	var eq_dodge_mult_bonus: float = float(equipment_bonuses.get(&"dodge_cooldown_mult_bonus", 0.0))
-	var eq_carry_rows: int = clampi(
-		int(roundf(float(equipment_bonuses.get(&"carry_grid_rows_bonus", 0.0)))),
-		0,
-		config.max_carry_equipment_rows
-	)
 	var eq_dr: float = clampf(float(equipment_bonuses.get(&"damage_reduction_pct", 0.0)), 0.0, config.max_damage_reduction)
 
 	var stat_bonus_hp: float = stat_logic.get_stat_upgrade_bonus(StatDefinitionData.STAT_MAX_HP)
@@ -386,12 +381,8 @@ static func _compute_core_attributes(
 	var carry_roll_bonus: int = config.get_carry_roll_bonus_rows(carry_roll)
 	var carry_pts_bonus: int = config.get_carry_points_bonus_rows(carry_pts)
 	var clamped_skill_carry_rows: int = clampi(int(acc["skill_carry_rows"]), 0, config.max_carry_skill_rows)
+	# Solo la parte del personaje; la mochila suma su base y el equipo (CharacterInventoryLogic)
 	var carry_stat_rows_bonus: int = carry_roll_bonus + carry_pts_bonus + clamped_skill_carry_rows
-	var carry_grid_rows: int = clampi(
-		config.base_grid_rows + carry_stat_rows_bonus + eq_carry_rows,
-		config.base_grid_rows,
-		config.max_grid_rows
-	)
 
 	var dodge_roll_factor: float = maxf(
 		config.min_dodge_roll_factor,
@@ -420,7 +411,6 @@ static func _compute_core_attributes(
 		"damage_reduction": total_dr,
 		"mobility_mult": mobility_mult,
 		"carry_stat_rows_bonus": carry_stat_rows_bonus,
-		"carry_grid_rows": carry_grid_rows,
 		"dodge_cooldown": dodge_cooldown,
 		"tree_attribute_points": tree_pts,
 		"effective_attribute_points": eff_attr_points,

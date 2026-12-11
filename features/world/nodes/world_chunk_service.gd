@@ -10,6 +10,8 @@ const DEFAULT_CONFIG_PATH: String = "res://data/world_stream_config.tres"
 
 var config: WorldStreamConfigData
 var grid_logic: WorldChunkGridLogic
+## Contenido determinista de cada chunk (piezas, calles, obstáculos, cajas, zonas ocupadas); ver `get_chunk_content`.
+var content_logic: WorldChunkContentLogic
 var state_logic: WorldChunkStateLogic = WorldChunkStateLogic.new()
 var follow_target: Node3D
 var base_placed: bool = false
@@ -23,6 +25,9 @@ var _region_dirty: bool = true
 var _last_emitted_zone_id: StringName = &""
 var _last_emitted_danger_tier: int = -1
 var _bound_events: Array[Array] = []
+var _content_cache: Dictionary = {} # Vector2i -> Dictionary (solo chunks cargados)
+## Semilla de la configuración: la de las partidas guardadas sin semilla propia.
+var _default_seed: int = 0
 
 
 func _init(p_config: WorldStreamConfigData = null) -> void:
@@ -30,10 +35,13 @@ func _init(p_config: WorldStreamConfigData = null) -> void:
 		config = p_config
 	elif ResourceLoader.exists(DEFAULT_CONFIG_PATH):
 		var loaded_cfg: Resource = load(DEFAULT_CONFIG_PATH)
-		config = loaded_cfg as WorldStreamConfigData if loaded_cfg is WorldStreamConfigData else WorldStreamConfigData.new()
+		# Copia propia: la semilla cambia por partida y el recurso cargado es compartido.
+		config = (loaded_cfg as WorldStreamConfigData).duplicate() as WorldStreamConfigData if loaded_cfg is WorldStreamConfigData else WorldStreamConfigData.new()
 	else:
 		config = WorldStreamConfigData.new()
+	_default_seed = config.world_seed
 	grid_logic = WorldChunkGridLogic.new(config)
+	content_logic = WorldChunkContentLogic.new(config)
 
 
 func _ready() -> void:
@@ -64,6 +72,7 @@ func step_streaming_now(force_full_step: bool = false) -> Dictionary:
 	var diff: Dictionary = grid_logic.step_streaming(anchor_pos, force_full_step)
 
 	for coord: Vector2i in diff.get("unloaded", []):
+		_content_cache.erase(coord)
 		EventBus.world_chunk_unloaded.emit(coord)
 
 	for ch_var: Variant in diff.get("tier_changed", []):
@@ -75,6 +84,8 @@ func step_streaming_now(force_full_step: bool = false) -> Dictionary:
 		var coord: Vector2i = ld["coord"] as Vector2i
 		var info: Dictionary = WorldRegionLogic.evaluate_chunk(coord, config, base_center, base_placed)
 		var is_first_visit: bool = state_logic.mark_chunk_visited(coord, _total_world_hours)
+		var content: Dictionary = get_chunk_content(coord)
+		EventBus.world_chunk_profile_published.emit(coord, content["blockers"] as PackedVector3Array, float(content.get("population_mult", 1.0)))
 		EventBus.world_chunk_loaded.emit(
 			coord,
 			info["origin"] as Vector3,
@@ -105,6 +116,37 @@ func _sync_current_region(force_emit: bool = false) -> void:
 		_last_emitted_zone_id = next_zone
 		_last_emitted_danger_tier = next_tier
 		EventBus.world_region_changed.emit(next_zone, next_tier)
+
+
+## Contenido del chunk (ver `WorldChunkContentLogic.build`), calculado una vez mientras está cargado.
+func get_chunk_content(coord: Vector2i) -> Dictionary:
+	if not _content_cache.has(coord):
+		_content_cache[coord] = content_logic.build(coord)
+	return _content_cache[coord] as Dictionary
+
+
+## Empieza un mundo nuevo: semilla dada, sorteada (`random_seed_per_game`) o la de la configuración.
+## Descarta los chunks ya cargados para que se regeneren con la semilla nueva.
+func begin_new_world(p_seed: int = -1) -> void:
+	if p_seed >= 0:
+		set_world_seed(p_seed)
+	elif config.random_seed_per_game:
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		set_world_seed(rng.randi() & 0x7fffffff)
+	else:
+		set_world_seed(_default_seed)
+
+
+func set_world_seed(p_seed: int) -> void:
+	if config.world_seed == p_seed:
+		return
+	config.world_seed = p_seed
+	_content_cache.clear()
+	for coord_var: Variant in grid_logic.active_chunks.keys():
+		EventBus.world_chunk_unloaded.emit(coord_var as Vector2i)
+	grid_logic.reset()
+	_region_dirty = true
 
 
 func get_chunk_coord_at(world_pos: Vector3) -> Vector2i:
@@ -152,10 +194,15 @@ func is_encounter_resolved(coord: Vector2i, encounter_key: StringName) -> bool:
 
 
 func export_state() -> Dictionary:
-	return state_logic.to_dict()
+	var out: Dictionary = state_logic.to_dict()
+	out["world_seed"] = config.world_seed
+	return out
 
 
 func import_state(data: Dictionary) -> void:
+	# Las partidas anteriores a la semilla guardada usan la de la configuración.
+	set_world_seed(int(data.get("world_seed", _default_seed)))
+	_content_cache.clear()
 	grid_logic.reset()
 	state_logic.from_dict(data)
 	_region_dirty = true
@@ -178,6 +225,8 @@ func _on_base_zone_changed(placed: bool, p_base_center: Vector3, _safe_radius_m:
 func _on_world_state_reset() -> void:
 	grid_logic.reset()
 	state_logic.reset()
+	_content_cache.clear()
+	config.world_seed = _default_seed
 	base_placed = false
 	base_center = Vector3.ZERO
 	_total_world_hours = 0.0

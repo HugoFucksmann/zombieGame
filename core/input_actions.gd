@@ -30,6 +30,8 @@ const TOGGLE_COMMUNITY_UI: StringName = &"toggle_community_ui"
 const TOGGLE_MOUSE: StringName = &"toggle_mouse"
 const USE_MEDKIT: StringName = &"use_medkit"
 const DODGE: StringName = &"dodge"
+## Empujón / patada: aparta mutados de delante y, si te muerden, ayuda a zafarte.
+const SHOVE: StringName = &"shove"
 const CROUCH: StringName = &"crouch"
 const TOGGLE_FLASHLIGHT: StringName = &"toggle_flashlight"
 const QUICK_SAVE: StringName = &"quick_save"
@@ -66,6 +68,7 @@ static func ensure_registered() -> void:
 	_ensure_key(TOGGLE_MOUSE, [KEY_ESCAPE])
 	_ensure_key(USE_MEDKIT, [KEY_H])
 	_ensure_key(DODGE, [KEY_SPACE])
+	_ensure_key(SHOVE, [KEY_X])
 	_ensure_key(CROUCH, [KEY_CTRL])
 	_ensure_key(TOGGLE_FLASHLIGHT, [KEY_T])
 	_ensure_key(QUICK_SAVE, [KEY_F5])
@@ -93,6 +96,7 @@ static func read_local_frame(look_yaw: float, look_pitch: float, allow_combat_in
 		frame.melee_cycle_pressed = Input.is_action_just_pressed(MELEE_NEXT)
 		frame.use_medkit_pressed = Input.is_action_just_pressed(USE_MEDKIT)
 		frame.dodge_pressed = Input.is_action_just_pressed(DODGE)
+		frame.shove_pressed = Input.is_action_just_pressed(SHOVE)
 		frame.crouch_pressed = Input.is_action_just_pressed(CROUCH)
 		frame.interact_pressed = Input.is_action_just_pressed(INTERACT)
 		frame.flashlight_pressed = Input.is_action_just_pressed(TOGGLE_FLASHLIGHT)

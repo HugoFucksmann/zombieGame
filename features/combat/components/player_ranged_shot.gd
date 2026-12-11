@@ -30,6 +30,7 @@ static func fire(
 		extra_damage_bonus,
 		0.02
 	)
+	shot_params["falloff"] = weapon.data.get_falloff()
 	var spread_rad: float = float(shot_params["spread_rad"])
 	var shot_damage: float = float(shot_params["damage"])
 	var max_range: float = float(shot_params["max_range"])

@@ -71,6 +71,25 @@ static func mirror_faces(faces: PackedVector3Array) -> PackedVector3Array:
 
 
 ## Forma trimesh con las caras dadas; si no hay malla, una caja del tamaño de respaldo.
+## Sólido convexo cerrado que envuelve las caras (coches, cajas, barriles): se puede pisar encima y no tiene huecos
+## por donde colarse. Los vértices se agrupan a 5 cm para que el casco quede chico.
+static func hull_shape(faces: PackedVector3Array, fallback_size: Vector3) -> Shape3D:
+	var seen: Dictionary = {}
+	var points := PackedVector3Array()
+	for v: Vector3 in faces:
+		var key: Vector3 = v.snapped(Vector3.ONE * 0.05)
+		if not seen.has(key):
+			seen[key] = true
+			points.append(key)
+	if points.size() < 4:
+		var box := BoxShape3D.new()
+		box.size = fallback_size
+		return box
+	var hull := ConvexPolygonShape3D.new()
+	hull.points = points
+	return hull
+
+
 static func shape_from_faces(faces: PackedVector3Array, fallback_size: Vector3) -> Shape3D:
 	if faces.size() >= 3:
 		var concave := ConcavePolygonShape3D.new()

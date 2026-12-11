@@ -3,7 +3,7 @@ extends RefCounted
 
 ## Sonda física compartida de entorno:
 ## - Rayos frontal y diagonales a altura de cintura para rodeo de muros.
-## - Detección de obstáculos etiquetados como salteables (`GROUP_VAULTABLE_OBSTACLE`)
+## - Detección de obstáculos etiquetados como escalables (`GROUP_CLIMBABLE_OBSTACLE`)
 ##   con chequeo de espacio superior, piso firme y aterrizaje despejado.
 ## - Consulta de línea de visión (`has_line_of_sight`).
 
@@ -217,10 +217,7 @@ static func is_climbable_collider(collider: Object) -> bool:
 	var node := collider as Node
 	if node == null:
 		return false
-	return (
-		node.is_in_group(EntityTags.GROUP_CLIMBABLE_OBSTACLE)
-		or node.is_in_group(EntityTags.GROUP_VAULTABLE_OBSTACLE)
-	)
+	return node.is_in_group(EntityTags.GROUP_CLIMBABLE_OBSTACLE)
 
 
 static func has_line_of_sight(

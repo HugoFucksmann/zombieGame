@@ -121,7 +121,7 @@ static func apply_damage(
 
 	# Al recibir daño, se alerta hacia el origen del ataque si puede detectar
 	if MutantStateMachine.can_detect(rec.ai_state):
-		if source_id != &"":
+		if not EntityTags.is_environment_source(source_id):
 			rec.target_id = source_id
 		if hit_pos != Vector3.ZERO:
 			rec.investigate_pos = hit_pos

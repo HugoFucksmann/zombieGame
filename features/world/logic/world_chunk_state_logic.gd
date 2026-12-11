@@ -203,10 +203,20 @@ func is_encounter_resolved(coord: Vector2i, encounter_key: StringName) -> bool:
 	return (resolved_var as Dictionary).has(String(encounter_key))
 
 
+## Guarda solo lo que no está vacío: un chunk solo visitado ocupa `visited` y sus horas, no 6 contenedores vacíos
+## (la partida acumula un registro por chunk explorado). Los lectores toleran claves ausentes.
 func to_dict() -> Dictionary:
-	return {
-		"chunks": _chunk_deltas.duplicate(true),
-	}
+	var out: Dictionary = {}
+	for key_var: Variant in _chunk_deltas.keys():
+		var rec: Dictionary = _chunk_deltas[key_var] as Dictionary
+		var compact: Dictionary = {}
+		for field_var: Variant in rec.keys():
+			var value: Variant = rec[field_var]
+			if (value is Dictionary and (value as Dictionary).is_empty()) or (value is Array and (value as Array).is_empty()):
+				continue
+			compact[field_var] = value
+		out[key_var] = compact.duplicate(true)
+	return {"chunks": out}
 
 
 func from_dict(data: Dictionary) -> void:

@@ -1,8 +1,9 @@
 class_name WeaponModelRegistry
 extends RefCounted
 
-## Registro de modelos `.glb` que reemplazan al arma procedural de un `weapon_id`.
-## `HumanoidRigBuilder` lo consulta al construir las armas de mano/espalda.
+## Construye y ajusta modelos `.glb` de armas a la convención del rig. `HumanoidRigBuilder` lo usa con el
+## `WeaponModelSpec` de cada arma (`data/weapons/`); los overrides por `weapon_id` (`set_override`) son para el rack de
+## pruebas de dev y tienen prioridad sobre el spec.
 ##
 ## Especificación (`Dictionary`): `path` (res://...glb), `length` (m), `grip_t` (0..1, desde atrás),
 ## `heavy_forward` (melee: la cabeza pesada apunta adelante), `flip` (invierte el sentido detectado)
@@ -96,7 +97,8 @@ static func _relative_to(node: Node3D, ancestor: Node) -> Transform3D:
 	var xf: Transform3D = Transform3D.IDENTITY
 	var cur: Node = node
 	while cur != null and cur != ancestor:
-		xf = (cur as Node3D).transform * xf
+		if cur is Node3D:
+			xf = (cur as Node3D).transform * xf
 		cur = cur.get_parent()
 	return xf
 
@@ -150,11 +152,4 @@ static func measure(root: Node3D) -> Dictionary:
 
 ## Transformación de `node` en el espacio del padre de `root` (incluye la propia transformación de `root`).
 static func _relative_transform(root: Node3D, node: Node3D) -> Transform3D:
-	var xf: Transform3D = Transform3D.IDENTITY
-	var stop: Node = root.get_parent()
-	var cur: Node = node
-	while cur != null and cur != stop:
-		if cur is Node3D:
-			xf = (cur as Node3D).transform * xf
-		cur = cur.get_parent()
-	return xf
+	return _relative_to(node, root.get_parent())

@@ -90,7 +90,6 @@ func _test_audio_service_integration_and_cleanup() -> void:
 		tree.root.add_child(root)
 
 	var player := Node3D.new()
-	player.add_user_signal("dodge_performed")
 	var svc := AudioService.new()
 	root.add_child(player)
 	player.global_position = Vector3(2.0, 0.0, -3.0)
@@ -103,7 +102,7 @@ func _test_audio_service_integration_and_cleanup() -> void:
 	EventBus.mid_hitscan_requested.emit(&"p1", Vector3(0.0, 1.0, -5.0), Vector3.FORWARD, &"assault_rifle", 35.0, 35.0, 1)
 	EventBus.skill_unlocked.emit(&"p1", &"start_raider", 1)
 	EventBus.stat_upgraded.emit(&"p1", StatDefinitionData.STAT_MAX_HP, 2)
-	player.emit_signal("dodge_performed", &"p1", Vector3.BACK)
+	EventBus.dodge_performed.emit(&"p1", player.global_position, Vector3.BACK)
 	svc.notify_menu_opened(&"inventory", 0)
 	svc.notify_menu_closed(&"inventory", 0)
 
@@ -113,7 +112,7 @@ func _test_audio_service_integration_and_cleanup() -> void:
 	assert_eq(cues[1]["cue_id"], AudioCueLogic.CUE_SHOT_CROSSBOW, "dispatches crossbow cue on shot_fired")
 	assert_eq(cues[2]["cue_id"], &"ui_skill_unlock", "dispatches skill_unlocked UI cue")
 	assert_eq(cues[3]["cue_id"], &"ui_stat_upgrade", "dispatches stat_upgraded UI cue")
-	assert_eq(cues[4]["cue_id"], &"sfx_dodge", "dispatches dodge cue via bound player signal")
+	assert_eq(cues[4]["cue_id"], &"sfx_dodge", "dispatches dodge cue from EventBus.dodge_performed")
 	assert_eq(cues[5]["cue_id"], &"ui_menu_open", "dispatches menu open cue")
 	assert_eq(cues[6]["cue_id"], &"ui_menu_close", "dispatches menu close cue")
 

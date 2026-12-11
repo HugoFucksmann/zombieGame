@@ -284,10 +284,9 @@ func _refresh_role_summary(prog: CharacterProgressionLogic, eff: Dictionary) -> 
 			float(eff.get("mobility_mult", 1.0)),
 			float(eff.get("noise_mult", 1.0)),
 		],
-		"• Cooldown esquive: %.2fs   |   Mochila: 8x%d filas (máx %d)" % [
+		"• Cooldown esquive: %.2fs   |   Mochila: +%d filas (atributos y árbol)" % [
 			float(eff.get("dodge_cooldown", prog.config.base_dodge_cooldown)),
-			int(eff.get("carry_grid_rows", prog.config.base_grid_rows)),
-			prog.config.max_grid_rows,
+			int(eff.get("carry_stat_rows_bonus", 0)),
 		],
 		"",
 		"COMBATE Y MAESTRÍAS",

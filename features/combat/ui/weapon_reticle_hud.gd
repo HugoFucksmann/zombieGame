@@ -98,10 +98,6 @@ func _index_weapon_names() -> void:
 	for mw: MeleeWeaponData in GameDataCatalog.load_melee_weapons():
 		if not mw.display_name.is_empty():
 			_weapon_name_to_id[mw.display_name] = mw.weapon_id
-	for wid: StringName in GameDataCatalog.WEAPON_DISPLAY_NAMES.keys():
-		var disp: String = str(GameDataCatalog.WEAPON_DISPLAY_NAMES[wid])
-		if not _weapon_name_to_id.has(disp):
-			_weapon_name_to_id[disp] = wid
 
 
 func _build_hud_layers() -> void:
@@ -197,6 +193,7 @@ func _get_event_bindings() -> Array[Array]:
 		[EventBus.damage_requested, _on_damage_requested],
 		[EventBus.mid_shot_hit, _on_mid_shot_hit],
 		[EventBus.hit_confirmed, _on_hit_confirmed],
+		[EventBus.headshot_confirmed, _on_headshot_confirmed],
 		[EventBus.melee_outcome_confirmed, _on_melee_outcome_confirmed],
 		[EventBus.system_notification, _on_system_notification],
 		[EventBus.character_recruited, _on_character_recruited],
@@ -269,6 +266,7 @@ func _sync_reticle_feedback() -> void:
 		return
 	_reticle_canvas.hit_flash = _feedback.hit_flash
 	_reticle_canvas.hit_killed = _feedback.hit_killed
+	_reticle_canvas.hit_headshot = _feedback.hit_headshot
 	_reticle_canvas.shot_bloom = _feedback.shot_bloom
 	_reticle_canvas.reload_spin = _feedback.reload_spin
 	_reticle_canvas.queue_redraw()
@@ -432,6 +430,11 @@ func _on_mid_shot_hit(shooter_id: StringName, _hit_pos: Vector3) -> void:
 
 func _on_hit_confirmed(target_id: StringName, amount: float, killed: bool, _hit_pos: Vector3) -> void:
 	if _feedback.record_kill_confirmed(target_id, amount, killed, Time.get_ticks_msec()):
+		_sync_reticle_feedback()
+
+
+func _on_headshot_confirmed(shooter_id: StringName, _target_id: StringName, _hit_pos: Vector3) -> void:
+	if _feedback.record_headshot(shooter_id, Time.get_ticks_msec(), _squad_row.get_active_char_id()):
 		_sync_reticle_feedback()
 
 

@@ -19,6 +19,17 @@ extends Resource
 @export var attack_cooldown: float = 1.15
 @export var sight_range: float = 16.0
 @export var proximity_sense_range: float = 4.0
+
+@export_group("Mordida")
+## Si puede agarrar y morder a su objetivo (si no, solo golpea).
+@export var can_grab: bool = true
+## Probabilidad de que un ataque que conecta sea un agarre con mordida en vez de un golpe.
+@export_range(0.0, 1.0, 0.05) var grab_chance: float = 0.35
+## Vida que quita por segundo mientras muerde, en mordiscos cada `bite_tick_sec`.
+@export var bite_damage_per_sec: float = 8.0
+@export var bite_tick_sec: float = 0.5
+## Si nadie lo suelta, deja de morder tras este tiempo.
+@export var grab_max_sec: float = 7.0
 @export var hearing_sensitivity: float = 1.0
 
 @export_group("Estados y Resistencias")
@@ -43,6 +54,12 @@ extends Resource
 @export var obstacle_lookahead: float = 1.55
 ## Peso de presión al apilarse contra barreras (el tanque pesa 3).
 @export var pressure_weight: float = 1.0
+## Papel en una pila contra un muro demasiado alto (`MutantPileLogic`): cuerpo (se tumba y hace rampa), escalón
+## (se planta contra el muro y vale `pile_brace_height` de pila), ancla (se agarra del borde y los demás trepan por
+## él) o trepador (nunca se apila: es el primero en trepar).
+@export_enum("Cuerpo", "Escalón", "Ancla", "Trepador") var pile_role: int = 0
+## Altura de pila que aporta como escalón.
+@export var pile_brace_height: float = 1.1
 ## True si es inmune al derribo de 2 s al aterrizar tras cruzar un obstáculo/medio muro.
 @export var immune_to_fall_knockdown: bool = false
 

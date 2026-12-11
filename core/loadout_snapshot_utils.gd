@@ -47,15 +47,13 @@ static func resolve_owned_melee_ids(loadout: Dictionary) -> Array[StringName]:
 	return result
 
 
-static func resolve_slot_mods(mods_by_slot: Dictionary, inv_slot: int, list_idx: int = -1) -> Dictionary:
+## Mods de la ranura de inventario `inv_slot` (las claves de `equipped_mod_ids_by_slot` son ranuras de inventario, no
+## índices de la lista de armas: buscar por índice de lista podría devolver los mods de otra arma).
+static func resolve_slot_mods(mods_by_slot: Dictionary, inv_slot: int) -> Dictionary:
 	if inv_slot >= 0 and mods_by_slot.has(inv_slot):
 		var raw_inv: Variant = mods_by_slot[inv_slot]
 		if raw_inv is Dictionary:
 			return (raw_inv as Dictionary).duplicate(true)
-	if list_idx >= 0 and mods_by_slot.has(list_idx):
-		var raw_list: Variant = mods_by_slot[list_idx]
-		if raw_list is Dictionary:
-			return (raw_list as Dictionary).duplicate(true)
 	return {}
 
 
@@ -98,7 +96,7 @@ static func resolve_active_ranged_selection(loadout: Dictionary, resolved_weapon
 
 	var mods_by_slot_raw: Variant = loadout.get("equipped_mod_ids_by_slot", {})
 	var mods_by_slot: Dictionary = mods_by_slot_raw as Dictionary if mods_by_slot_raw is Dictionary else {}
-	var mods: Dictionary = resolve_slot_mods(mods_by_slot, active_inv_slot, list_idx)
+	var mods: Dictionary = resolve_slot_mods(mods_by_slot, active_inv_slot)
 
 	var eff_stats: Dictionary = {}
 	var raw_eff: Variant = loadout.get("slot_effective_stats", [])

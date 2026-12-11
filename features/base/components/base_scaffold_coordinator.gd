@@ -1,9 +1,9 @@
 class_name BaseScaffoldCoordinator
 extends RefCounted
 
-## Coordinador de escena para andamios elevados de `BaseService`:
-## subida/bajada con [E], detección de proximidad, sincronización de ocupantes vivos,
-## eyección segura al demoler y daño por derrumbe (50% de HP actual sin mitigar).
+## Coordinador de escena para andamios elevados de `BaseService`: publica la escalera (enlace de traversal) y la
+## cubierta (superficie), sincroniza ocupantes vivos, expulsa al suelo al demoler y aplica daño por derrumbe
+## (50% de HP actual sin mitigar). Subir y bajar es un cruce animado del sistema de traversal.
 
 
 ## Enlaces de traversal (escalera vertical de doble sentido: pie → cubierta) de los andamios construidos.
@@ -15,86 +15,21 @@ static func build_links(scaffold_ids: Dictionary, structures_3d: Dictionary) -> 
 			continue
 		var foot: Vector3 = node3d.get_scaffold_ladder_foot_world_pos()
 		var deck: Vector3 = node3d.get_scaffold_deck_world_pos()
-		links.append(TraversalLink.crossing(TraversalLink.Kind.LADDER, foot, deck, deck.y, true))
+		var ladder: TraversalLink = TraversalLink.crossing(TraversalLink.Kind.LADDER, foot, deck, deck.y, true)
+		ladder.survivors_only = true # los mutados solo llegan arriba apilándose contra el muro
+		links.append(ladder)
 	return links
 
 
-func find_nearest_scaffold_id(
-	world_pos: Vector3,
-	scaffold_ids: Dictionary,
-	structures_3d: Dictionary,
-	max_dist: float
-) -> StringName:
-	if scaffold_ids.is_empty():
-		return &""
-	var best_id: StringName = &""
-	var best_sq: float = max_dist * max_dist
+## Cubiertas de los andamios construidos como superficies elevadas (la simulación sin física camina sobre ellas).
+static func build_surfaces(scaffold_ids: Dictionary, structures_3d: Dictionary) -> Array[TraversalSurface]:
+	var out: Array[TraversalSurface] = []
 	for sid_var: Variant in scaffold_ids.keys():
 		var node3d: BaseStructure3D = structures_3d.get(sid_var, null) as BaseStructure3D
 		if node3d == null or node3d.piece_data == null or not node3d.piece_data.scaffold_enabled:
 			continue
-		if node3d.is_world_pos_on_scaffold(world_pos):
-			return sid_var as StringName
-		var base_pos: Vector3 = node3d.global_position if node3d.is_inside_tree() else node3d.position
-		var rel: Vector3 = (world_pos - base_pos).rotated(Vector3.UP, -node3d.rotation.y)
-		if rel.z < 0.0:
-			continue
-		var rear_ladder_pos: Vector3 = base_pos + Vector3(0.0, 0.0, 1.45).rotated(Vector3.UP, node3d.rotation.y)
-		if absf(world_pos.y - base_pos.y) > 1.8:
-			continue
-		var d_sq: float = SimLod.flat_distance_sq(world_pos, rear_ladder_pos)
-		if d_sq <= best_sq:
-			best_sq = d_sq
-			best_id = sid_var as StringName
-	return best_id
-
-
-func execute_toggle(
-	sid: StringName,
-	p_actor_id: StringName,
-	grid: BaseGridLogic,
-	scaffold_ids: Dictionary,
-	structures_3d: Dictionary,
-	actor_lookup: Callable,
-	player_node: Node3D
-) -> Dictionary:
-	if sid == &"" or not grid.has_scaffold(sid):
-		return {"ok": false, "reason": "Andamio no encontrado"}
-	var node3d: BaseStructure3D = structures_3d.get(sid, null) as BaseStructure3D
-	if node3d == null:
-		return {"ok": false, "reason": "Andamio no disponible"}
-
-	var actor_id: StringName = p_actor_id
-	var actor_node: Node3D = actor_lookup.call(actor_id) as Node3D if actor_lookup.is_valid() else null
-	if actor_node == null and player_node != null and is_instance_valid(player_node):
-		actor_node = player_node
-		actor_id = player_node.get_meta(EntityTags.META_ENTITY_ID, &"player") as StringName
-	if actor_id == &"":
-		actor_id = &"player"
-
-	var on_scaffold: bool = false
-	for occ_sid_var: Variant in scaffold_ids.keys():
-		if grid.get_scaffold_occupants(occ_sid_var as StringName).has(actor_id):
-			on_scaffold = true
-			break
-	if not on_scaffold and actor_node != null and node3d.is_world_pos_on_scaffold(actor_node.global_position):
-		on_scaffold = true
-
-	if on_scaffold:
-		for occ_sid_var: Variant in scaffold_ids.keys():
-			grid.remove_scaffold_occupant(occ_sid_var as StringName, actor_id)
-		if actor_node != null:
-			actor_node.global_position = node3d.get_scaffold_ground_exit_world_pos()
-			EntityTags.reset_actor_velocity(actor_node)
-		return {"ok": true, "on_scaffold": false, "structure_id": sid}
-
-	if not grid.can_enter_scaffold(sid, actor_id):
-		return {"ok": false, "reason": "Andamio lleno (máx. 2)"}
-	grid.add_scaffold_occupant(sid, actor_id)
-	if actor_node != null:
-		actor_node.global_position = node3d.get_scaffold_deck_world_pos()
-		EntityTags.reset_actor_velocity(actor_node)
-	return {"ok": true, "on_scaffold": true, "structure_id": sid}
+		out.append(node3d.get_scaffold_deck_surface())
+	return out
 
 
 func sync_live_occupants(

@@ -11,10 +11,12 @@ func run() -> void:
 	_test_find_ladder_both_ends()
 	_test_find_respects_ability_and_height()
 	_test_prompt_text()
+	_test_drop_only_at_edge()
 	_test_begin_link_styles()
 	_test_clip_selection_and_libs()
 	_test_input_frame_interact_roundtrip()
 	_test_feed_tracks_event_bus()
+	_test_registry_spatial_index()
 
 
 func _reg(link: TraversalLink) -> TraversalRegistry:
@@ -111,12 +113,12 @@ func _test_feed_tracks_event_bus() -> void:
 	var r := TraversalRegistry.new()
 	var feed := TraversalFeedProbe.make(r)
 	var link := TraversalLink.crossing(TraversalLink.Kind.VAULT, Vector3(0, 0, 1), Vector3(0, 0, -1), 1.5, true)
-	EventBus.traversal_links_changed.emit(Vector2i(3, 3), [link])
+	EventBus.traversal_changed.emit(Vector2i(3, 3), [link], [])
 	assert_eq(r.link_count(), 1, "el feed recibe los enlaces del chunk")
 	EventBus.world_chunk_unloaded.emit(Vector2i(3, 3))
 	assert_eq(r.link_count(), 0, "y los quita al descargar")
 	feed.unbind()
-	EventBus.traversal_links_changed.emit(Vector2i(3, 3), [link])
+	EventBus.traversal_changed.emit(Vector2i(3, 3), [link], [])
 	assert_eq(r.link_count(), 0, "desenlazado no recibe más")
 
 
@@ -125,3 +127,32 @@ class TraversalFeedProbe:
 		var f := TraversalLinkFeed.new()
 		f.bind(r)
 		return f
+
+
+func _test_registry_spatial_index() -> void:
+	var r := TraversalRegistry.new()
+	var near := TraversalLink.crossing(TraversalLink.Kind.VAULT, Vector3(1, 0, 1), Vector3(1, 0, -1), 1.5, true)
+	var far := TraversalLink.crossing(TraversalLink.Kind.VAULT, Vector3(500, 0, 1), Vector3(500, 0, -1), 1.5, true)
+	var ramp := TraversalLink.ramp(Vector3(40, 0, 0), Vector3(40, 3, 10))
+	r.set_chunk_links(Vector2i(0, 0), [near, ramp])
+	r.set_chunk_links(Vector2i(30, 0), [far])
+	assert_eq(r.link_count(), 3, "cuenta todos los enlaces")
+	assert_eq(r.ramp_links().size(), 1, "índice de rampas")
+	var q: Array[TraversalLink] = r.links_near(Vector3(0, 0, 0), 5.0)
+	assert_true(q.has(near) and not q.has(far), "la consulta espacial devuelve solo lo cercano")
+	var span := TraversalLink.crossing(TraversalLink.Kind.LADDER, Vector3(0, 0, 0), Vector3(40, 4, 0), 4.0, true)
+	r.set_chunk_links(Vector2i(1, 0), [span])
+	var again: Array[TraversalLink] = r.links_near(Vector3(20, 0, 0), 30.0)
+	assert_eq(again.count(span), 1, "un enlace indexado por dos celdas no se duplica")
+	r.clear_chunk(Vector2i(30, 0))
+	assert_eq(r.link_count(), 3, "se reconstruye tras descargar un chunk")
+	assert_false(r.all_links().has(far), "el enlace descargado desaparece del caché")
+
+
+func _test_drop_only_at_edge() -> void:
+	var drop := TraversalLink.crossing(TraversalLink.Kind.DROP, Vector3(0, 3, -2.6), Vector3(0, 0, -4.4), 3.0, false)
+	var r: TraversalRegistry = _reg(drop)
+	var out: Vector3 = Vector3(0, 0, -1)
+	assert_true(TraversalInteractionLogic.find(r, Vector3(0, 3, -1.2), out, _ability()).is_empty(), "lejos del borde no se ofrece la caída")
+	assert_false(TraversalInteractionLogic.find(r, Vector3(0, 3, -2.2), out, _ability()).is_empty(), "en el borde sí")
+	assert_true(TraversalInteractionLogic.find(r, Vector3(0, 3, -2.2), Vector3(0, 0, 1), _ability()).is_empty(), "de espaldas al vacío no")

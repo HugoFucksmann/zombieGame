@@ -212,6 +212,7 @@ func perform_shot(
 		0.0,
 		0.03
 	)
+	shot_params["falloff"] = ranged_data.get_falloff()
 	var spread_rad: float = float(shot_params["spread_rad"])
 	var dmg: float = float(shot_params["damage"])
 	var max_range: float = float(shot_params["max_range"])

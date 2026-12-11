@@ -7,8 +7,12 @@ extends RefCounted
 ## Alcance plano al punto de entrada (m); la escalera exige estar más pegado.
 const REACH_M: float = 1.6
 const LADDER_REACH_M: float = 1.3
+## Una caída solo se ofrece estando casi en el borde.
+const DROP_REACH_M: float = 0.8
 ## Cuánto debe mirar hacia la salida (producto punto) para vault/izado/caída.
 const FACING_MIN_DOT: float = 0.2
+## Desnivel máximo con la entrada del enlace (más, y la entrada es de otro piso: p. ej. el pie de un bloque bajo).
+const ENTRY_MAX_DY_M: float = 0.6
 
 
 ## `{link, reverse}` del enlace usable más cercano, o `{}`. `facing`: dirección plana a la que mira el actor.
@@ -21,19 +25,24 @@ static func find(registry: TraversalRegistry, pos: Vector3, facing: Vector3, abi
 		flat_facing = flat_facing.normalized()
 	var best: Dictionary = {}
 	var best_d: float = INF
-	for link: TraversalLink in registry.all_links():
+	for link: TraversalLink in registry.links_near(pos, maxf(REACH_M, maxf(LADDER_REACH_M, DROP_REACH_M))):
 		if link.kind == TraversalLink.Kind.WALK_RAMP:
 			continue
-		for reverse: bool in [false, true]:
+		for r: int in 2:
+			var reverse: bool = r == 1
 			if reverse and not link.two_way:
 				continue
 			if not ability.can_use(link, reverse):
 				continue
 			var entry: Vector3 = link.to_pos if reverse else link.from_pos
 			var exit_pos: Vector3 = link.from_pos if reverse else link.to_pos
-			if absf(pos.y - entry.y) > 1.0:
+			if absf(pos.y - entry.y) > ENTRY_MAX_DY_M:
 				continue
-			var reach: float = LADDER_REACH_M if link.kind == TraversalLink.Kind.LADDER else REACH_M
+			var reach: float = REACH_M
+			if link.kind == TraversalLink.Kind.LADDER:
+				reach = LADDER_REACH_M
+			elif link.kind == TraversalLink.Kind.DROP:
+				reach = DROP_REACH_M
 			var d: float = Vector2(pos.x - entry.x, pos.z - entry.z).length()
 			if d > reach or d >= best_d:
 				continue

@@ -3,7 +3,6 @@ extends RefCounted
 
 ## Solo se inicia el cruce con el obstáculo a esta distancia (m) o menos: los mutados con sonda larga ya lo ven antes.
 const VAULT_TRIGGER_DISTANCE: float = 1.7
-const LADDER_SPEED_MPS: float = TraversalState.LADDER_SPEED_MPS
 
 ## Ciclo cinemático puro de desborde y salto sobre rejas/barricadas bajas (VAULTING),
 ## activado por presión de masa y con manejo explícito de casos límite.
@@ -47,7 +46,7 @@ static func should_trigger_vault(
 			hold = maxf(0.08, config.hop_hesitation_sec * (1.0 - 0.15 * float(crowd_behind)))
 		else:
 			# Alto: solo trepa si su alcance (base + agilidad + pila de mutados detrás) llega al borde.
-			if height > climb_reach(rec, arch, crowd_behind, config):
+			if height > climb_reach(rec, arch, config):
 				rec.barrier_pressure_timer = maxf(0.0, rec.barrier_pressure_timer - dt)
 				return false
 			hold = config.climb_hold_sec
@@ -82,16 +81,35 @@ static func step_around_dir(sensor: Dictionary, config: MutantHordeConfigData) -
 	return -1.0 if left <= right else 1.0
 
 
-## Alcance (m) para trepar: base de salto + bonus si es ágil + pila de mutados detrás. Nunca pasa del techo duro.
-static func climb_reach(
-	rec: MutantRecord,
-	arch: MutantArchetypeData,
-	crowd_behind: int,
-	config: MutantHordeConfigData
-) -> float:
-	var pile: float = float(mini(crowd_behind, config.pile_max_count)) * config.pile_height_per_mutant
+## Alcance (m) para trepar solo: base de salto + bonus si es ágil (nunca pasa del techo duro). Lo que no alcanza
+## solo lo resuelve la pila física (`MutantPileLogic`).
+static func climb_reach(rec: MutantRecord, arch: MutantArchetypeData, config: MutantHordeConfigData) -> float:
 	var agile: float = config.agile_climb_bonus if rec.agile_dodger else 0.0
-	return minf(arch.max_climb_height, arch.max_hop_height + agile + pile)
+	return minf(arch.max_climb_height, arch.max_hop_height + agile)
+
+
+## Petición de pila contra un obstáculo escalable del mundo que no alcanza solo (lo recoge `MutantPileLogic`), o null.
+static func world_pile_face(rec: MutantRecord, arch: MutantArchetypeData, sensor: Dictionary, pressing: bool, config: MutantHordeConfigData) -> MutantWallFace:
+	if not pressing or not arch.can_vault or rec.is_dismembered or not bool(sensor.get("climbable", false)):
+		return null
+	if not bool(sensor.get("vault_landing_ok", false)) or not bool(sensor.get("landing_free", false)):
+		return null
+	var height: float = float(sensor.get("barrier_height", -1.0))
+	if height <= climb_reach(rec, arch, config) or height > ObstacleProbeUtils.MAX_MEASURE_HEIGHT:
+		return null
+	var hit: Vector3 = sensor.get("hit_pos", rec.position) as Vector3
+	var n := Vector3(rec.position.x - hit.x, 0.0, rec.position.z - hit.z)
+	if n.length_squared() < 0.0001:
+		n = Vector3(sin(rec.yaw), 0.0, cos(rec.yaw))
+	# Normal cuantizada a 8 direcciones y punto a 1.5 m: todos los que empujan el mismo tramo comparten cara.
+	var octant: int = posmod(roundi(atan2(n.x, n.z) / (PI * 0.25)), 8)
+	var ang: float = float(octant) * PI * 0.25
+	n = Vector3(sin(ang), 0.0, cos(ang))
+	var cell := Vector2i(roundi(hit.x / 1.5), roundi(hit.z / 1.5))
+	var key: String = "w:%d:%d:%d" % [cell.x, cell.y, octant]
+	var foot := Vector3(float(cell.x) * 1.5, rec.position.y, float(cell.y) * 1.5) + n * 0.15
+	var top_y: float = float(sensor.get("barrier_top_y", rec.position.y + height))
+	return MutantWallFace.make(key, foot, n, top_y, sensor.get("landing_pos", foot - n * 1.5) as Vector3, 1.6)
 
 
 ## Radio de ruido (m) del choque contra un obstáculo según su tipo (`EntityTags.META_OBSTACLE_KIND`).
@@ -154,6 +172,7 @@ static func start_vault(
 
 ## Inicia el cruce de un enlace (vault o mantle) desde su extremo de entrada. Cruce controlado: sin vuelco.
 static func start_link_traversal(rec: MutantRecord, link: TraversalLink, reverse: bool, config: MutantHordeConfigData) -> void:
+	MutantDetourLogic.cancel(rec)
 	var entry: Vector3 = link.to_pos if reverse else link.from_pos
 	var exit_pos: Vector3 = link.from_pos if reverse else link.to_pos
 	rec.ai_state = MutantStateMachine.AiState.VAULTING
@@ -193,7 +212,12 @@ static func step_vault(
 
 	# Un pesado baja con aplomo: sigue su camino sin tropezar ni recibir daño
 	if graceful:
-		rec.ai_state = MutantStateMachine.AiState.CHASE if rec.target_id != &"" else MutantStateMachine.AiState.WANDER
+		if rec.target_id != &"":
+			rec.ai_state = MutantStateMachine.AiState.CHASE
+		elif rec.investigate_timer > 0.0:
+			rec.ai_state = MutantStateMachine.AiState.INVESTIGATE  # sigue buscando donde iba (p. ej. arriba de la pasarela)
+		else:
+			rec.ai_state = MutantStateMachine.AiState.WANDER
 		if rec.target_id != &"":
 			rec.alert_timer = maxf(rec.alert_timer, 5.0)
 		return true
@@ -254,9 +278,24 @@ static func step_crossing(
 		return false
 
 	rec.position = rec.traversal.end
-	var graceful: bool = rec.traversal.is_graceful()
+	# Subida por un ancla (escalera hasta el borde): sigue con la caída al otro lado.
+	if rec.pending_drop_pos.is_finite():
+		var drop_to: Vector3 = rec.pending_drop_pos
+		var drop_h: float = maxf(0.0, rec.position.y - drop_to.y)
+		rec.pending_drop_pos = Vector3.INF
+		rec.traversal.begin(TraversalMotion.Style.DROP, rec.position, drop_to, rec.position.y,
+			TraversalState.DROP_BASE_SEC + sqrt(2.0 * drop_h / 9.8))
+		rec.crossing_knockdown_sec = config.vault_stumble_duration if drop_h > config.hard_fall_height else 0.0
+		return false
+	# La caída al otro lado tras subir por un ancla hace el mismo daño que cualquier otra caída alta.
+	if rec.traversal.style == TraversalMotion.Style.DROP:
+		var fall_h: float = rec.traversal.start.y - rec.traversal.end.y
+		if fall_h > config.hard_fall_height:
+			rec.hp = maxf(0.0, rec.hp - fall_damage(fall_h, config))
 	rec.traversal.clear()
 	rec.vault_cooldown_timer = config.vault_cooldown_sec
+	rec.pile_key = ""
+	rec.pile_role = MutantRecord.PileRole.NONE
 
 	if rec.crossing_knockdown_sec > 0.0:
 		rec.ai_state = MutantStateMachine.AiState.KNOCKED_DOWN
@@ -264,6 +303,8 @@ static func step_crossing(
 	elif rec.target_id != &"":
 		rec.ai_state = MutantStateMachine.AiState.CHASE
 		rec.alert_timer = maxf(rec.alert_timer, 5.0)
+	elif rec.investigate_timer > 0.0:
+		rec.ai_state = MutantStateMachine.AiState.INVESTIGATE
 	else:
 		rec.ai_state = MutantStateMachine.AiState.WANDER
 
@@ -277,4 +318,5 @@ static func fall_damage(fall_height: float, config: MutantHordeConfigData) -> fl
 
 static func cancel_vault(rec: MutantRecord) -> void:
 	rec.traversal.clear()
+	rec.pending_drop_pos = Vector3.INF
 	rec.barrier_pressure_timer = 0.0

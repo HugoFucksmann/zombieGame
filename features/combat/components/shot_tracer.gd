@@ -4,10 +4,11 @@ extends Node3D
 ## Trazador visual de disparos: un destello corto y cálido que viaja de la boca al impacto
 ## (no un haz que cruza toda la distancia) y una chispa al golpear algo.
 
-const MAX_LIFE: float = 0.09
-const STREAK_LENGTH: float = 1.6  # largo del destello en metros
+## Grosor y largo pensados para la cámara alta (unos 30 px por metro a distancia de juego).
+const MAX_LIFE: float = 0.11
+const STREAK_LENGTH: float = 3.2  # largo del destello en metros
 const MIN_DISTANCE: float = 0.4   # tramos más cortos no se dibujan
-const THICKNESS: float = 0.014
+const THICKNESS: float = 0.055
 
 var _material: StandardMaterial3D
 var _streak: MeshInstance3D
@@ -38,14 +39,14 @@ func _setup(start_pos: Vector3, end_pos: Vector3, hit: bool) -> void:
 	_end = end_pos
 	_dist = start_pos.distance_to(end_pos)
 	_life = MAX_LIFE
-	_base_alpha = 0.7 if hit else 0.32
+	_base_alpha = 0.95 if hit else 0.6
 
 	_material = StandardMaterial3D.new()
 	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_material.albedo_color = Color(1.0, 0.72, 0.36, _base_alpha)
+	_material.albedo_color = Color(1.6, 1.15, 0.6, _base_alpha)
 
 	_streak_box = BoxMesh.new()
 	_streak = MeshInstance3D.new()
@@ -56,8 +57,8 @@ func _setup(start_pos: Vector3, end_pos: Vector3, hit: bool) -> void:
 
 	if hit:
 		var sphere := SphereMesh.new()
-		sphere.radius = 0.04
-		sphere.height = 0.08
+		sphere.radius = 0.09
+		sphere.height = 0.18
 		_spark = MeshInstance3D.new()
 		_spark.mesh = sphere
 		_spark.material_override = _material

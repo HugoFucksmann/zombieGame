@@ -8,21 +8,29 @@ extends RefCounted
 ## Al llegar a un punto de investigación sin hallar a nadie, el mutado busca durante este tiempo (s) girando sobre sí mismo.
 const SEARCH_DURATION: float = 2.5
 const SEARCH_TURN_SPEED: float = 1.3
-## Tiempo (s) que un mutado MID/FAR mantiene el lado elegido al rodear un muro.
-const LIGHT_DETOUR_COMMIT: float = 1.4
 
 const EVENT_ATTACK: StringName = &"attack"
 const EVENT_FALL_DEATH: StringName = &"fall_death"
 const EVENT_BARRIER_IMPACT: StringName = &"barrier_impact"
 
 
-## Altura mínima sobre el suelo desde la que un registro sin física (MID/FAR) se considera "posado" y no camina.
+## Altura por encima de la cual un registro sin física (MID/FAR) se considera elevado: al salir de NEAR conserva su
+## altura y, si al moverse se quedaría sin apoyo conocido (borde de una cubierta, estructura sin superficie
+## publicada), no avanza.
 const PERCH_MIN_Y: float = 0.6
+## En MID/FAR el paso de un tick es largo: margen extra para dar por alcanzada la entrada de un enlace.
+const LIGHT_LOD_REACH_BONUS_M: float = 1.5
 
 
-## true si el registro está elevado (sobre una estructura) y no se está moviendo por un cruce.
-static func is_perched(rec: MutantRecord) -> bool:
-	return rec.position.y > PERCH_MIN_Y and not MutantStateMachine.is_in_air_crossing(rec.ai_state)
+## Movimiento de un registro sin física de `from_pos` a `to_pos` (plano) asentado en su apoyo: sube rampas, se
+## mantiene sobre las cubiertas y no camina en el aire (devuelve `from_pos` si en destino no hay apoyo a su nivel).
+static func settle_light_move(from_pos: Vector3, to_pos: Vector3, traversal: TraversalRegistry) -> Vector3:
+	if traversal == null:
+		return to_pos
+	var support: float = traversal.support_height(Vector3(to_pos.x, from_pos.y, to_pos.z))
+	if support < from_pos.y - PERCH_MIN_Y:
+		return from_pos
+	return Vector3(to_pos.x, support, to_pos.z)
 
 
 static func step_mutant(
@@ -52,6 +60,13 @@ static func step_mutant(
 		rec.vault_cooldown_timer = maxf(0.0, rec.vault_cooldown_timer - dt)
 	if rec.pit_cooldown_timer > 0.0:
 		rec.pit_cooldown_timer = maxf(0.0, rec.pit_cooldown_timer - dt)
+	if rec.grab_cooldown_timer > 0.0:
+		rec.grab_cooldown_timer = maxf(0.0, rec.grab_cooldown_timer - dt)
+
+	# Mordiendo: pegado a la víctima, mordisco cada `bite_tick_sec` (ver `MutantGrabLogic`).
+	if rec.ai_state == MutantStateMachine.AiState.BITING:
+		var bite_night: float = config.night_dmg_mult if (is_night and config != null and config.threat_scaling_enabled) else 1.0
+		return MutantGrabLogic.step_biting(rec, arch, dt, targets, maxf(0.5, rec.threat_dmg_mult) * bite_night)
 	if rec.slow_timer > 0.0:
 		rec.slow_timer = maxf(0.0, rec.slow_timer - dt)
 		if rec.slow_timer <= 0.0:
@@ -66,7 +81,16 @@ static func step_mutant(
 
 	# Estado CRUZANDO sobre medio muro o pila de barrera (sin colisión con jugadores/piezas, cae 2 s al aterrizar)
 	if rec.ai_state == MutantStateMachine.AiState.CROSSING:
-		MutantVaultLogic.step_crossing(rec, dt, config)
+		if MutantVaultLogic.step_crossing(rec, dt, config) and rec.hp <= 0.0:
+			MutantDamageLogic.mark_dead(rec)
+			return {"event": EVENT_FALL_DEATH, "mutant_id": rec.mutant_id, "position": rec.position}
+		return {}
+
+	# En una pila (cuerpo, escalón o ancla): quieto; `MutantPileLogic` lo coloca y decide cuándo sale.
+	if MutantStateMachine.is_held(rec.ai_state):
+		rec.desired_velocity = Vector3.ZERO
+		rec.knockback_velocity = Vector3.ZERO
+		rec.attack_pending = false
 		return {}
 
 	# Estados incapacitados: derribo y levantarse
@@ -140,7 +164,7 @@ static func step_mutant(
 
 	match rec.ai_state:
 		MutantStateMachine.AiState.ATTACK:
-			step_event = _step_attack(rec, arch, dt, targets, los_checker, config, is_night)
+			step_event = _step_attack(rec, arch, dt, targets, los_checker, config, is_night, rng)
 
 		MutantStateMachine.AiState.CHASE:
 			var vault_event: Dictionary = _step_chase(
@@ -162,7 +186,7 @@ static func step_mutant(
 				return {}
 
 		MutantStateMachine.AiState.INVESTIGATE:
-			_step_investigate(rec, arch, dt, speed_mult, sensor, is_light_lod, spatial_grid, config)
+			_step_investigate(rec, arch, dt, speed_mult, sensor, is_light_lod, spatial_grid, config, traversal)
 
 		MutantStateMachine.AiState.WANDER:
 			_step_wander(
@@ -183,15 +207,12 @@ static func step_mutant(
 			rec.desired_velocity = Vector3.ZERO
 
 	if integrate_position:
-		if is_perched(rec):
-			# Sin cuerpo físico no hay suelo bajo un registro elevado (azotea, andamio, pasarela): se queda quieto
-			# hasta que un enlace de traversal lo baje o pase a NEAR y la física lo resuelva.
-			rec.desired_velocity = Vector3.ZERO
-			rec.knockback_velocity = Vector3.ZERO
-		elif MutantStateMachine.can_move(rec.ai_state):
-			rec.position = resolve_light_move(rec, rec.position + rec.desired_velocity * dt, move_blocker)
+		if MutantStateMachine.can_move(rec.ai_state):
+			var walked: Vector3 = resolve_light_move(rec, rec.position + rec.desired_velocity * dt, move_blocker)
+			rec.position = settle_light_move(rec.position, walked, traversal)
 		if rec.knockback_velocity.length_squared() > 0.001:
-			rec.position = resolve_light_move(rec, rec.position + rec.knockback_velocity * dt, move_blocker, false)
+			var pushed: Vector3 = resolve_light_move(rec, rec.position + rec.knockback_velocity * dt, move_blocker, false)
+			rec.position = settle_light_move(rec.position, pushed, traversal)
 			rec.knockback_velocity = rec.knockback_velocity.move_toward(Vector3.ZERO, 18.0 * dt)
 
 	return step_event
@@ -204,7 +225,8 @@ static func _step_attack(
 	targets: Array[Dictionary],
 	los_checker: Callable,
 	config: MutantHordeConfigData = null,
-	is_night: bool = false
+	is_night: bool = false,
+	rng: RandomNumberGenerator = null
 ) -> Dictionary:
 	rec.desired_velocity = Vector3.ZERO
 	var night_dmg: float = config.night_dmg_mult if (is_night and config != null and config.threat_scaling_enabled) else 1.0
@@ -245,16 +267,28 @@ static func _step_attack(
 			var live_pos: Variant = MutantPerceptionLogic.live_target_pos_in_reach(rec, arch, targets, los_checker)
 			if live_pos != null and rec.target_id != &"":
 				var dmg: float = arch.attack_damage * dmg_scale * (0.65 if rec.is_dismembered else 1.0)
+				var roll: float = rng.randf() if rng != null else randf()
 				return {
 					"event": EVENT_ATTACK,
 					"mutant_id": rec.mutant_id,
 					"target_id": rec.target_id,
 					"damage": dmg,
 					"position": (live_pos as Vector3) + Vector3(0.0, 1.0, 0.0),
+					# Intento de agarre: lo concreta la simulación si el objetivo está libre (`MutantGrabLogic`).
+					"grab": arch.can_grab and rec.grab_cooldown_timer <= 0.0 and roll < arch.grab_chance,
+					"target_pos": live_pos as Vector3,
+					"target_invulnerable": _target_flag(targets, rec.target_id, "invulnerable"),
 				}
 	elif rec.attack_cooldown_timer <= arch.attack_cooldown * 0.25 or to_t.length() > arch.attack_range + 0.35:
 		rec.ai_state = MutantStateMachine.AiState.CHASE
 	return {}
+
+
+static func _target_flag(targets: Array[Dictionary], target_id: StringName, key: String) -> bool:
+	for t: Dictionary in targets:
+		if t.get("id", &"") == target_id:
+			return bool(t.get(key, false))
+	return false
 
 
 static func _step_chase(
@@ -336,10 +370,13 @@ static func _step_chase(
 	else:
 		approach_pt = MutantTacticsLogic.compute_approach_point(rec, arch, rec.target_pos, config)
 
-	# Objetivo en otro nivel (pasarela, rampa): ir al enlace de subida más cercano; la rampa la sube la física.
+	# Objetivo en otro nivel (pasarela, andamio): siguiente enlace de la ruta (`TraversalPlanner`/`TraversalRouter`).
+	# En NEAR la rampa la sube la física; en MID/FAR la altura la pone `settle_light_move`.
 	var on_link: bool = false
-	if traversal != null and not is_light_lod:
-		var plan: Dictionary = TraversalPlanner.plan(traversal, rec.position, rec.target_pos, arch.traversal_ability())
+	if traversal != null:
+		var plan: Dictionary = TraversalPlanner.plan(
+			traversal, rec.position, rec.target_pos, arch.traversal_ability(), LIGHT_LOD_REACH_BONUS_M if is_light_lod else 0.0
+		)
 		var cross: TraversalLink = plan["link"] as TraversalLink
 		if cross != null and rec.vault_cooldown_timer <= 0.0 and not rec.is_dismembered:
 			MutantVaultLogic.start_link_traversal(rec, cross, bool(plan["reverse"]), config)
@@ -377,6 +414,7 @@ static func _step_chase(
 	var sep_vec: Vector3 = nbr["separation"]
 	var crowd_behind: int = int(nbr["behind_crowd_count"])
 	rec.last_crowd_behind = crowd_behind
+	rec.solo_climb_reach = MutantVaultLogic.climb_reach(rec, arch, config)
 
 	var sidestep_vec := Vector3.ZERO
 	# Siguiendo un enlace de subida: sin esquivar rampa/barandas (los sensores las ven como pared) ni piruetas laterales.
@@ -412,6 +450,8 @@ static func _step_chase(
 	# Obstáculos escalables del mundo (no estructuras de base, que usan el modelo de presión/cruce)
 	if not is_light_lod and not on_link and not bool(sensor.get("is_base_structure", false)):
 		var pressing: bool = bool(steer_res["pressing_vaultable"])
+		# Demasiado alto para él solo: pide pila (la forma `MutantPileLogic` con los que empujan el mismo tramo).
+		rec.pile_request = MutantVaultLogic.world_pile_face(rec, arch, sensor, pressing, config)
 		if MutantVaultLogic.should_trigger_vault(rec, arch, sensor, crowd_behind, pressing, dt, config):
 			var landing_pos: Vector3 = sensor.get("landing_pos", rec.position + goal_dir * 1.45)
 			var top_y: float = float(sensor.get("barrier_top_y", rec.position.y + 1.0))
@@ -450,12 +490,29 @@ static func _step_investigate(
 	sensor: Dictionary,
 	is_light_lod: bool,
 	spatial_grid: MutantSpatialGridLogic,
-	config: MutantHordeConfigData
+	config: MutantHordeConfigData,
+	traversal: TraversalRegistry = null
 ) -> void:
 	rec.investigate_timer -= dt
-	var to_inv: Vector3 = rec.investigate_pos - rec.position
+	var goal: Vector3 = rec.investigate_pos
+	# El punto a investigar puede estar en otro nivel (pasarela, andamio): se usan los mismos enlaces que al perseguir.
+	if traversal != null:
+		var plan: Dictionary = TraversalPlanner.plan(
+			traversal, rec.position, rec.investigate_pos, arch.traversal_ability(), LIGHT_LOD_REACH_BONUS_M if is_light_lod else 0.0
+		)
+		var cross: TraversalLink = plan["link"] as TraversalLink
+		if cross != null and rec.vault_cooldown_timer <= 0.0 and not rec.is_dismembered:
+			MutantVaultLogic.start_link_traversal(rec, cross, bool(plan["reverse"]), config)
+			return
+		var wp: Vector3 = plan["waypoint"] as Vector3
+		if wp.is_finite():
+			goal = wp
+	var to_inv: Vector3 = goal - rec.position
+	var same_level: bool = absf(rec.investigate_pos.y - rec.position.y) <= TraversalPlanner.LEVEL_DIFF_M
 	to_inv.y = 0.0
 	var dist_inv: float = to_inv.length()
+	if not same_level or goal != rec.investigate_pos:
+		dist_inv = maxf(dist_inv, 1.5)  # aún no llegó: el punto está en otro nivel
 	if rec.investigate_timer <= 0.0:
 		rec.desired_velocity = Vector3.ZERO
 		rec.ai_state = MutantStateMachine.AiState.WANDER
@@ -466,7 +523,7 @@ static func _step_investigate(
 		rec.desired_velocity = Vector3.ZERO
 		rec.yaw += SEARCH_TURN_SPEED * (1.0 if posmod(rec.mutant_id.hash(), 2) == 0 else -1.0) * dt
 	else:
-		var inv_dir: Vector3 = to_inv / dist_inv
+		var inv_dir: Vector3 = MathUtils.flat_direction(to_inv)
 		var inv_speed: float = lerpf(arch.walk_speed, arch.chase_speed, 0.55) * speed_mult
 		var nbr_inv: Dictionary = _query_grid_if_active(rec, inv_dir, spatial_grid, config)
 		var steer_inv: Dictionary = MutantSteeringLogic.compute_move_velocity(
@@ -562,6 +619,18 @@ static func _query_grid_if_active(
 	return spatial_grid.query_neighborhood(rec, forward_dir, config.separation_radius, config.vault_crowd_radius)
 
 
+## Normal en planta (hacia el mutado) del muro que frenó un avance `wanted` reducido a `moved`.
+static func _estimate_wall_normal(wanted: Vector3, moved: Vector3) -> Vector3:
+	var w := Vector3(wanted.x, 0.0, wanted.z)
+	if moved.length_squared() < 0.0004:
+		return -w.normalized()
+	var along: Vector3 = moved.normalized()
+	var cancelled: Vector3 = w - along * w.dot(along)
+	if cancelled.length_squared() < 0.0001:
+		return -w.normalized()
+	return -cancelled.normalized()
+
+
 static func resolve_light_move(
 	rec: MutantRecord,
 	to: Vector3,
@@ -576,20 +645,28 @@ static func resolve_light_move(
 	var wanted_len: float = wanted.length()
 	if not detour or wanted_len < 0.01:
 		return result
-	var progress: float = Vector3(result.x - from.x, 0.0, result.z - from.z).dot(wanted / wanted_len)
+	var moved := Vector3(result.x - from.x, 0.0, result.z - from.z)
+	# Sin física no hay contactos: si el bloqueador recortó el avance, la normal del muro se estima con lo que anuló
+	# (`MutantDetourLogic` la usa para seguir el muro y doblar sus esquinas).
+	var touched: bool = Vector2(result.x - to.x, result.z - to.z).length() > 0.02
+	rec.wall_normal = _estimate_wall_normal(wanted, moved) if touched else Vector3.ZERO
+	var progress: float = moved.dot(wanted / wanted_len)
 	if progress >= wanted_len * 0.5:
 		return result
-	# Chocó de frente contra un muro: se desvía hacia un lado comprometido (sin sensores no podría rodearlo)
-	if rec.avoid_commit_timer <= 0.0 or rec.avoid_turn_dir == 0.0:
-		rec.avoid_turn_dir = 1.0 if posmod(rec.mutant_id.hash(), 2) == 0 else -1.0
-	rec.avoid_commit_timer = maxf(rec.avoid_commit_timer, LIGHT_DETOUR_COMMIT)
+	# Ya rodeando: deslizarse a lo largo del muro es justo el rodeo; solo cuenta como atasco si apenas avanza (tras
+	# varios, el rodeo cambia de lado). Si no rodeaba, empieza y prueba ese lado en este mismo paso.
+	if MutantDetourLogic.is_active(rec):
+		if moved.length() < wanted_len * 0.3:
+			MutantDetourLogic.on_stalled(rec, wanted)
+		return result
+	MutantDetourLogic.start(rec, wanted)
 	var dir: Vector3 = wanted / wanted_len
-	var side := Vector3(-dir.z, 0.0, dir.x) * rec.avoid_turn_dir
+	var side := Vector3(-dir.z, 0.0, dir.x) * rec.detour_side
 	var detour_to: Vector3 = from + (side * 0.9 + dir * 0.4).normalized() * wanted_len
 	var alt: Vector3 = move_blocker.call(from, detour_to) as Vector3
 	var alt_progress: float = Vector3(alt.x - from.x, 0.0, alt.z - from.z).length()
 	if alt_progress > Vector3(result.x - from.x, 0.0, result.z - from.z).length():
 		return alt
-	# El lado elegido también está cerrado: prueba el opuesto
-	rec.avoid_turn_dir = -rec.avoid_turn_dir
+	# El lado elegido también está cerrado: el rodeo irá por el opuesto
+	rec.detour_side = -rec.detour_side
 	return result

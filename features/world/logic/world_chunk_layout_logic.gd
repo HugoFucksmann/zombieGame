@@ -26,9 +26,9 @@ const RARE_LOOT_POOL: Array[StringName] = [
 ]
 
 
-static func sample_ground_y(_world_x: float, _world_z: float) -> float:
-	## Punto único de elevación del terreno (actualmente plano en y = 0).
-	return 0.0
+static func sample_ground_y(world_x: float, world_z: float) -> float:
+	## Delegado de `WorldGround.sample_y` (core), el punto único de altura del suelo.
+	return WorldGround.sample_y(world_x, world_z)
 
 
 static func build_chunk_layout(
@@ -43,7 +43,10 @@ static func build_chunk_layout(
 	spawn_clear_center: Vector3 = Vector3.ZERO,
 	spawn_clear_radius_m: float = 0.0,
 	reserved_footprints: Array[Dictionary] = [],
-	skip_obstacles: bool = false
+	skip_obstacles: bool = false,
+	obstacle_mult: float = 1.0,
+	loot_mult: float = 1.0,
+	survivor_mult: float = 1.0
 ) -> Dictionary:
 	var safe_size: float = maxf(16.0, chunk_size_m)
 	var rng := RandomNumberGenerator.new()
@@ -62,7 +65,8 @@ static func build_chunk_layout(
 	var safe_clear_r: float = (safe_camp_radius_m + 3.0) if safe_camp_radius_m > 0.0 else 0.0
 	var spawn_clear_r: float = maxf(0.0, spawn_clear_radius_m)
 
-	var obstacle_count: int = 0 if skip_obstacles else _obstacle_count_for_zone(zone_id, danger_tier, rng)
+	# Los multiplicadores (tema del distrito) escalan la cuenta después de la tirada: la secuencia del rng no cambia.
+	var obstacle_count: int = 0 if skip_obstacles else int(roundf(float(_obstacle_count_for_zone(zone_id, danger_tier, rng)) * maxf(0.0, obstacle_mult)))
 	for i: int in obstacle_count:
 		var spec: Dictionary = _pick_obstacle_spec(zone_id, rng)
 		var size_vec: Vector3 = spec["size"] as Vector3
@@ -90,7 +94,8 @@ static func build_chunk_layout(
 			"material_kind": spec["material_kind"] as StringName,
 		})
 
-	var loot_count: int = _loot_count_for_zone(zone_id, danger_tier, rng)
+	var loot_raw: int = _loot_count_for_zone(zone_id, danger_tier, rng)
+	var loot_count: int = 0 if loot_raw <= 0 else maxi(0, int(roundf(float(loot_raw) * maxf(0.0, loot_mult))))
 	var loot_clear_r: float = 4.2
 	var loot_min_base: float = (safe_clear_r + 2.5) if safe_clear_r > 0.0 else 0.0
 	var loot_min_spawn: float = (spawn_clear_r + 2.5) if spawn_clear_r > 0.0 else 0.0
@@ -122,7 +127,8 @@ static func build_chunk_layout(
 		safe_clear_r,
 		spawn_clear_center,
 		spawn_clear_r,
-		placed_footprints
+		placed_footprints,
+		survivor_mult
 	)
 
 	return {

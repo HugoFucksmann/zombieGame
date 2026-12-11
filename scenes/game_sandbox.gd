@@ -6,7 +6,6 @@ extends Node3D
 var _player: PlayerCombatController
 var _progression: ProgressionService
 var _community: CommunityService
-var _weapon_table: SandboxWeaponTable
 var _mutants: MutantService
 var _world_atmosphere: WorldAtmosphereService
 var _world_chunks: WorldChunkService
@@ -57,13 +56,6 @@ func _ready() -> void:
 	reticle_hud.bind_player(_player)
 
 	_community.bind_player_node(_player)
-
-	_weapon_table = SandboxWeaponTable.new()
-	_weapon_table.name = "WeaponTable"
-	_weapon_table.position = Vector3(0.0, 0.0, -5.0)
-	add_child(_weapon_table)
-	_weapon_table.build()
-	_weapon_table.equip_requested.connect(_on_weapon_table_equip_requested)
 
 	_base_stash_chest = BaseStashChest3D.new()
 	_base_stash_chest.name = "BaseStashChest"
@@ -184,6 +176,8 @@ func _on_main_character_confirmed(display_name: String, skin_id: StringName, rol
 		comp_tint,
 		GameDataCatalog.COMPANION_STARTER_MELEE_ID
 	)
+	if _world_chunks != null:
+		_world_chunks.begin_new_world() # semilla propia de la partida (se guarda con ella)
 	var spawn_pos := Vector3(0.0, 0.1, 0.0)
 	if _world_chunks != null and _world_chunks.config != null and _world_chunks.config.city != null:
 		spawn_pos = _world_chunks.config.city.player_spawn
@@ -297,9 +291,9 @@ func _on_world_survivor_rescue_requested(
 		_ui.refresh_all()
 
 
-## Mesa de armas: entrega el arma elegida directamente a la ranura activa (a distancia) o a la de cuerpo a cuerpo,
-## sin pasar por la mochila (que suele estar llena); la que llevaba se queda "en la mesa". Suma munición para probarla.
-func _on_weapon_table_equip_requested(weapon_id: StringName, is_melee: bool) -> void:
+## Solo para herramientas de desarrollo (tools/shot_*.gd): entrega el arma directamente a la ranura activa (a distancia)
+## o a la de cuerpo a cuerpo, sin pasar por la mochila, y suma munición para probarla. El juego no la llama.
+func debug_give_weapon(weapon_id: StringName, is_melee: bool) -> void:
 	var char_id: StringName = _community.roster.active_char_id
 	var inv: CharacterInventoryLogic = _community.get_inventory(char_id)
 	if inv == null:

@@ -20,7 +20,7 @@ func _run() -> void:
 	_add_box(root_node, Vector3(6.0, 0.9, 0.0), Vector3(3.0, 1.8, 0.28), EntityTags.GROUP_CLIMBABLE_OBSTACLE, EntityTags.OBSTACLE_KIND_BARRICADE)
 	_add_box(root_node, Vector3(12.0, 1.5, 0.0), Vector3(3.0, 3.0, 0.28), EntityTags.GROUP_CLIMBABLE_OBSTACLE, EntityTags.OBSTACLE_KIND_FENCE)
 	_add_box(root_node, Vector3(18.0, 0.9, 0.0), Vector3(3.0, 1.8, 0.3), &"", EntityTags.OBSTACLE_KIND_WALL)
-	_add_box(root_node, Vector3(24.0, 0.48, 0.0), Vector3(3.0, 0.96, 0.28), EntityTags.GROUP_VAULTABLE_OBSTACLE, &"") # legado
+	_add_box(root_node, Vector3(24.0, 0.48, 0.0), Vector3(3.0, 0.96, 0.28), EntityTags.GROUP_CLIMBABLE_OBSTACLE, &"")
 	_add_box(root_node, Vector3(30.0, 0.24, 0.0), Vector3(3.0, 0.48, 0.45), EntityTags.GROUP_CLIMBABLE_OBSTACLE, EntityTags.OBSTACLE_KIND_BARRICADE) # muro bajo del perímetro
 
 	_add_box(root_node, Vector3(100.0, 0.48, 0.0), Vector3(30.0, 0.96, 0.28), EntityTags.GROUP_CLIMBABLE_OBSTACLE, EntityTags.OBSTACLE_KIND_FENCE) # valla larga

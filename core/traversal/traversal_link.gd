@@ -20,6 +20,8 @@ var to_pos: Vector3 = Vector3.ZERO
 var edge_y: float = 0.0
 ## Si también se puede usar de `to_pos` a `from_pos`.
 var two_way: bool = false
+## Solo para supervivientes (jugador, acompañantes): p. ej. la escalera del andamio de la base. Los mutados no la usan.
+var survivors_only: bool = false
 
 
 static func ramp(low: Vector3, high: Vector3) -> TraversalLink:

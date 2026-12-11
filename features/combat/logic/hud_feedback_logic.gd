@@ -15,6 +15,7 @@ const KILL_TARGET_WINDOW_MS: int = 100
 const KILL_SHOT_WINDOW_MS: int = 50
 const BASE_SIEGE_ALERT_COOLDOWN_MS: int = 5000
 const BASE_DESTROY_ALERT_COOLDOWN_MS: int = 1800
+const HEADSHOT_SAME_SHOT_MS: int = 40
 
 var active_entity_id: StringName = &""
 var last_hp: float = -1.0
@@ -25,6 +26,9 @@ var horde_intensity: float = 0.0
 
 var hit_flash: float = 0.0
 var hit_killed: bool = false
+## El último impacto fue en la cabeza (marca distinta en la retícula).
+var hit_headshot: bool = false
+var _last_headshot_ms: int = -10000
 var shot_bloom: float = 0.0
 var reload_spin: float = 0.0
 
@@ -42,6 +46,8 @@ func reset() -> void:
 	low_hp_intensity = 0.0
 	horde_intensity_target = 0.0
 	horde_intensity = 0.0
+	hit_headshot = false
+	_last_headshot_ms = -10000
 	hit_flash = 0.0
 	hit_killed = false
 	shot_bloom = 0.0
@@ -97,6 +103,9 @@ func record_damage(
 	_last_hit_target = target_id
 	_last_hit_ms = now_ms
 	hit_killed = false
+	# El aviso de headshot puede llegar justo antes que el daño del mismo disparo: no se borra en ese caso.
+	if now_ms - _last_headshot_ms > HEADSHOT_SAME_SHOT_MS:
+		hit_headshot = false
 	hit_flash = 1.0
 	return true
 
@@ -104,6 +113,15 @@ func record_damage(
 func record_mid_hit(shooter_id: StringName, fallback_active_id: StringName = &"") -> bool:
 	if shooter_id == &"" or not is_player_entity(shooter_id, fallback_active_id):
 		return false
+	hit_flash = 1.0
+	return true
+
+
+func record_headshot(shooter_id: StringName, now_ms: int, fallback_active_id: StringName = &"") -> bool:
+	if shooter_id == &"" or not is_player_entity(shooter_id, fallback_active_id):
+		return false
+	_last_headshot_ms = now_ms
+	hit_headshot = true
 	hit_flash = 1.0
 	return true
 
@@ -131,6 +149,7 @@ func step(delta: float, is_reloading: bool) -> bool:
 		hit_flash = maxf(0.0, hit_flash - dt * HIT_FLASH_DECAY)
 		if hit_flash <= 0.0:
 			hit_killed = false
+			hit_headshot = false
 		reticle_dirty = true
 	if shot_bloom > 0.0:
 		shot_bloom = maxf(0.0, shot_bloom - dt * SHOT_BLOOM_DECAY)

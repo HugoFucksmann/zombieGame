@@ -84,6 +84,16 @@ func _test_nav_graph_door_cost_target_selection_and_elevated_mapping() -> void:
 	var cost_open: float = nav.get_target_route_cost(z_pos, &"p_open_high", t_open_elevated["pos"] as Vector3)
 	assert_true(cost_open < cost_sealed, "open door route has lower cost than closer target behind solid wall")
 
+	# Objetivo fuera de la lista viva (p. ej. aliado muerto): su campo se cachea y se rehace solo si cambia de celda
+	var ghost_pos := Vector3(-4.0, 0.05, 0.0)
+	var nav_a: Dictionary = nav.query_navigation(z_pos, &"p_gone", ghost_pos)
+	var nav_b: Dictionary = nav.query_navigation(z_pos, &"p_gone", ghost_pos)
+	assert_eq(nav._extra_fields.size(), 1, "untracked target field is cached once")
+	assert_near(float(nav_a["route_cost"]), float(nav_b["route_cost"]), 0.0001, "cached untracked field gives same route")
+	assert_near(float(nav_a["route_cost"]), cost_sealed, 0.01, "untracked field matches tracked field for same goal")
+	nav.query_navigation(z_pos, &"p_gone", Vector3(2.0, 0.05, 0.0))
+	assert_eq(nav._extra_fields.size(), 1, "moving the untracked goal rebuilds its entry instead of adding another")
+
 	# Percepción elige al jugador de menor costo de ruta (aunque p_sealed esté más cerca en línea recta)
 	var common_arch: MutantArchetypeData = _load_common_arch()
 	var horde_cfg: MutantHordeConfigData = _load_horde_config()
@@ -155,6 +165,7 @@ func _test_max_two_attackers_and_queue_overflow() -> void:
 
 	var attackers: int = 0
 	var queued: int = 0
+	var piled: int = 0
 	var in_attack_state: int = 0
 	for zid: StringName in z_ids:
 		var r := sim.records[zid] as MutantRecord
@@ -162,11 +173,14 @@ func _test_max_two_attackers_and_queue_overflow() -> void:
 			attackers += 1
 		elif r.barrier_role == MutantRecord.BarrierRole.QUEUED:
 			queued += 1
+		elif MutantStateMachine.is_held(r.ai_state):
+			piled += 1
 		if r.ai_state == MutantStateMachine.AiState.ATTACK:
 			in_attack_state += 1
 
 	assert_eq(attackers, 2, "only 2 mutants hold ATTACKER slot per barrier contact cell")
-	assert_eq(queued, 3, "overflowing mutants wait in QUEUED role on contact cell")
+	assert_eq(queued + piled, 3, "overflowing mutants wait in QUEUED role on contact cell (or already joined the pile)")
+	assert_true(piled >= 1, "3 queued reach the pressure threshold: the overflow starts a physical pile")
 	assert_eq(in_attack_state, 2, "only the 2 active attackers enter ATTACK state")
 	assert_true(fence_damage_total > 0.0, "active barrier attackers deal damage to the fence")
 
@@ -258,9 +272,18 @@ func _test_pressure_threshold_hysteresis_tank_weight_and_crossing() -> void:
 	assert_near(float(ft.get("pressure", -1.0)), 3.0, 0.001, "queued Tank contributes pressure weight 3.0")
 	assert_true(bool(ft.get("pile_active", false)), "queued Tank immediately activates pile")
 
-	var crossings: Array[Dictionary] = pressure.step_barriers(cfg.pressure_cross_interval_sec + 0.05, recs, nav, archs, cfg)
-	assert_eq(crossings.size(), 1, "active pile launches 1 mutant into CROSSING per cross interval")
-	var crossed_id: StringName = crossings[0]["mutant_id"] as StringName
+	# Pila física: el tanque se planta como escalón (1.1 m) y un común trepa por encima de él.
+	var piles := MutantPileLogic.new()
+	var crossed_id: StringName = &""
+	for _i: int in 40:
+		var reports: Array[Dictionary] = pressure.step_barriers(0.1, recs, nav, archs, cfg)
+		for ev: Dictionary in piles.step(0.1, recs, archs, cfg, reports):
+			if ev["event"] == MutantPileLogic.EVENT_CLIMB and crossed_id == &"":
+				crossed_id = ev["mutant_id"] as StringName
+		if crossed_id != &"":
+			break
+	assert_true(crossed_id != &"", "active pile launches a climber over the 2m fence")
+	assert_eq((recs[&"zt_0"] as MutantRecord).pile_role, MutantRecord.PileRole.BRACE, "the tank braces against the fence as a step")
 	assert_true(crossed_id != &"zt_0", "2m fence crossing selects eligible common climber rather than 1.1m-cap tank")
 	assert_eq((recs[crossed_id] as MutantRecord).ai_state, MutantStateMachine.AiState.CROSSING, "launched mutant enters CROSSING state")
 

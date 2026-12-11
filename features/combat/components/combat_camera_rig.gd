@@ -81,6 +81,11 @@ func add_recoil(amount: float) -> void:
 	logic.add_recoil(amount)
 
 
+## Temblor de cámara (0..1) por un impacto; respeta el ajuste de temblor de cámara.
+func add_trauma(amount: float) -> void:
+	logic.add_trauma(amount)
+
+
 func update_rig(delta: float, is_crouching: bool = false, flat_speed: float = 0.0, is_sprinting: bool = false) -> void:
 	logic.step(delta, is_aiming, is_crouching, flat_speed, is_sprinting)
 	if cursor_aim:
@@ -95,7 +100,7 @@ func update_rig(delta: float, is_crouching: bool = false, flat_speed: float = 0.
 	_lateral_pivot.position = Vector3(logic.get_lateral_offset(), logic.get_height_offset(), 0.0) + shift
 	_spring_arm.spring_length = logic.get_distance()
 	_camera.fov = logic.get_fov()
-	_camera.position = logic.get_bob_offset() if GameSettings.is_camera_shake_enabled() else Vector3.ZERO
+	_camera.position = (logic.get_bob_offset() + logic.get_shake_offset()) if GameSettings.is_camera_shake_enabled() else Vector3.ZERO
 
 
 ## Punto del suelo (plano horizontal y = plane_y) bajo el cursor virtual. Vector3.INF si el rayo no llega al plano.

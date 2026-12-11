@@ -998,12 +998,9 @@ func _test_phase3_interact_targeting_and_blueprint_wiring() -> void:
 		)
 		assert_eq(look_direct["id"], door_id, "direct collider hit on DoorFrameBody selects door interact target")
 
-		# Si el raycast apunta directamente a un collider interactivo externo (ej. BaseStashChest3D con is_player_in_range), cede el foco
+		# Si el raycast apunta a un collider con interacción propia (GROUP_SELF_INTERACTABLE, ej. el cofre de la base), cede el foco
 		var chest_mock := Node3D.new()
-		var chest_script := GDScript.new()
-		chest_script.source_code = "extends Node3D\nfunc is_player_in_range() -> bool:\n\treturn true\n"
-		chest_script.reload()
-		chest_mock.set_script(chest_script)
+		chest_mock.add_to_group(EntityTags.GROUP_SELF_INTERACTABLE)
 		root.add_child(chest_mock)
 		var yield_to_chest: Dictionary = base_svc.resolve_interact_target(
 			near_door_pos, near_door_pos + Vector3(0.0, 1.4, 0.0), Vector3.FORWARD, chest_mock
@@ -1018,42 +1015,23 @@ func _test_phase3_interact_targeting_and_blueprint_wiring() -> void:
 			var high_id: StringName = (high_res["record"] as Dictionary)["id"] as StringName
 			var high_node: BaseStructure3D = base_svc.structures_3d[high_id] as BaseStructure3D
 			var high_body: StaticBody3D = high_node.get_node("HighWallBody") as StaticBody3D
-			var front_near_pos := Vector3(4.0, 0.0, -3.8)
-			var look_front_cone: Dictionary = base_svc.resolve_interact_target(
-				front_near_pos, front_near_pos + Vector3(0.0, 1.4, 0.0), Vector3.BACK, null
-			)
-			assert_eq(look_front_cone["id"], &"", "standing in front of high wall (cone) does not allow scaffold_up")
-			var look_front_direct: Dictionary = base_svc.resolve_interact_target(
-				front_near_pos, front_near_pos + Vector3(0.0, 1.4, 0.0), Vector3.BACK, high_body
-			)
-			assert_eq(look_front_direct["id"], &"", "standing in front of high wall (direct collider) does not allow scaffold_up")
-			assert_eq(base_svc.find_nearest_scaffold_id(front_near_pos), &"", "find_nearest_scaffold_id ignores front face of high wall")
-
+			# El andamio ya no es objetivo de [E] (su escalera es un cruce de traversal): mirarlo no tapa puertas
 			var ladder_near_pos := Vector3(4.0, 0.0, -1.2)
 			var look_ladder: Dictionary = base_svc.resolve_interact_target(
 				ladder_near_pos, ladder_near_pos + Vector3(0.0, 1.4, 0.0), Vector3.FORWARD, null
 			)
-			assert_eq(look_ladder["id"], high_id, "looking at rear scaffold ladder selects scaffold_up target")
-			assert_eq(look_ladder["kind"], &"scaffold_up", "scaffold interact target reports kind=scaffold_up")
-
-			# Usar el andamio cancela cualquier canal de reparacion activo del actor
-			player.global_position = near_door_pos
-			base_svc.damage_structure(door_id, 50.0)
-			var rep_start: Dictionary = base_svc.start_repair_channel(c1, door_id, false)
-			assert_true(bool(rep_start.get("ok", false)), "starts repair channel on damaged door")
-			assert_true(bool(base_svc.get_channel_snapshot(c1)["active"]), "repair channel is active before scaffold toggle")
-			player.global_position = ladder_near_pos
-			var scaf_up: Dictionary = base_svc.toggle_scaffold(high_id, c1)
-			assert_true(bool(scaf_up.get("ok", false)) and bool(scaf_up.get("on_scaffold", false)), "player teleports onto scaffold deck")
-			assert_false(bool(base_svc.get_channel_snapshot(c1)["active"]), "using scaffold cancels active repair channel")
-
-			# Estando sobre el andamio, siempre prioriza scaffold_down aunque mire hacia otro lado
-			var on_deck_pos: Vector3 = player.global_position
-			var look_down: Dictionary = base_svc.resolve_interact_target(
-				on_deck_pos, on_deck_pos + Vector3(0.0, 1.4, 0.0), Vector3.BACK, null
+			assert_eq(look_ladder["id"], &"", "rear scaffold ladder is not an [E] interact target")
+			var look_wall_direct: Dictionary = base_svc.resolve_interact_target(
+				ladder_near_pos, ladder_near_pos + Vector3(0.0, 1.4, 0.0), Vector3.FORWARD, high_body
 			)
-			assert_eq(look_down["id"], high_id, "standing on scaffold always keeps scaffold_down interact target")
-			assert_eq(look_down["kind"], &"scaffold_down", "standing on scaffold reports kind=scaffold_down")
+			assert_eq(look_wall_direct["id"], &"", "aiming at high wall body yields no interact target")
+			# Entre la escalera y la puerta, mirando a la puerta: gana la puerta
+			var between_pos := Vector3(2.0, 0.0, -1.6)
+			var to_door_dir: Vector3 = (Vector3(0.0, 1.0, -3.0) - (between_pos + Vector3(0.0, 1.4, 0.0))).normalized()
+			var look_door_near_ladder: Dictionary = base_svc.resolve_interact_target(
+				between_pos, between_pos + Vector3(0.0, 1.4, 0.0), to_door_dir, null
+			)
+			assert_eq(look_door_near_ladder["id"], door_id, "door next to a scaffold ladder stays interactable")
 
 	# Bloqueo y desbloqueo de planos en BaseBuildController (set_unlocked_blueprints)
 	var gated_piece := BasePieceData.new()

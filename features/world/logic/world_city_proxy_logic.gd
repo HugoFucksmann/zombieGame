@@ -80,6 +80,19 @@ static func traversal_links(piece: Dictionary, proxy: WorldCityPieceProxyData) -
 	return out
 
 
+## Superficies elevadas de la pieza en coordenadas de mundo (el espejo no cambia un rectángulo centrado en su eje).
+static func traversal_surfaces(piece: Dictionary, proxy: WorldCityPieceProxyData) -> Array[TraversalSurface]:
+	var out: Array[TraversalSurface] = []
+	if proxy == null:
+		return out
+	var mirrored: bool = bool(piece["mirror"])
+	var yaw: float = float(piece["yaw"])
+	var origin: Vector3 = piece["pos"] as Vector3
+	for surf: WorldCitySurfaceData in proxy.surfaces:
+		out.append(TraversalSurface.make(origin + _to_world(surf.center, mirrored, yaw), surf.size, yaw))
+	return out
+
+
 static func _to_world(local: Vector3, mirrored: bool, yaw: float) -> Vector3:
 	var p: Vector3 = local
 	if mirrored:

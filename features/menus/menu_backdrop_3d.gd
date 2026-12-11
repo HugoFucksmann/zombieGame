@@ -95,7 +95,7 @@ func _build_scene() -> void:
 		_viewport.own_world_3d = true
 		_viewport.transparent_bg = false
 		_viewport.msaa_3d = GameSettings.get_backdrop_msaa_mode()
-		_viewport.add_to_group(&"quality_scaled_viewport")
+		_viewport.add_to_group(EntityTags.GROUP_QUALITY_SCALED_VIEWPORT)
 		_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 		_viewport_container.add_child(_viewport)
 

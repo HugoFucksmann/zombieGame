@@ -1,0 +1,557 @@
+[gd_resource type="Resource" script_class="WorldGenerationData" format=3]
+
+[ext_resource type="Script" path="res://data/resources/world_generation_data.gd" id="1_gen"]
+[ext_resource type="Script" path="res://data/resources/world_district_theme_data.gd" id="2_theme"]
+[ext_resource type="Script" path="res://data/resources/world_block_recipe_data.gd" id="3_recipe"]
+
+[sub_resource type="Resource" id="recipe_downtown_towers"]
+script = ExtResource("3_recipe")
+id = &"towers"
+style = "frontage"
+weight = 3.0
+min_density = 0.45
+max_density = 1.0
+buildings = PackedStringArray("skyscraper_a", "skyscraper_b", "skyscraper_c", "highlivingbuilding_a_v1", "highlivingbuilding_a_v2", "highlivingbuilding_b", "highlivingbuilding_c_v1", "highlivingbuilding_c_v3", "highlivingbuilding_d")
+setback_m = 1.0
+gap_min_m = 0.5
+gap_max_m = 3.0
+vacancy = 0.05
+front_props = PackedStringArray("streetsigns_v5", "streetsigns_v6")
+front_prop_chance = 0.2
+trees = PackedStringArray("tree_v4", "tree_v5", "tree_v6", "tree_v9", "tree_v10", "tree_v11", "tree_v14", "tree_v15", "tree_v16", "tree_v17", "tree_v18", "tree_v19", "tree_v21", "tree_v22", "tree_v23", "tree_v24", "tree_v25", "tree_v26", "tree_v28", "tree_v30", "tree_v31", "tree_v32", "tree_v33", "tree_v34", "tree_v35", "tree_v36", "tree_v37", "tree_v38", "tree_v40", "tree_v42", "tree_v44", "tree_v46", "tree_v47", "tree_v48", "tree_v50", "tree_v51", "tree_v52", "tree_v53", "tree_v55", "tree_v56", "tree_v57", "tree_v58", "tree_v59", "tree_v60", "tree_v61", "tree_v62", "tree_v63", "tree_v64", "tree_v65", "tree_v66", "tree_v67", "tree_v68", "tree_v69", "tree_v70", "tree_v71", "tree_v72", "tree_v73", "tree_v74", "tree_v75", "tree_v76", "tree_v77", "tree_v78", "tree_v79", "tree_v80", "tree_v81", "tree_v82", "tree_v83", "tree_v84", "tree_v85", "tree_v86", "tree_v88", "tree_v89", "tree_v90", "tree_v92", "tree_v93", "tree_v94", "tree_v95", "tree_v96", "tree_v97", "tree_v98", "tree_v101", "tree_v102", "tree_v103", "tree_v104", "tree_v105", "tree_v106", "tree_v107", "tree_v108", "tree_v110", "tree_v111", "tree_v112", "tree_v114", "tree_v115", "tree_v116", "tree_v118", "tree_v119", "tree_v120", "tree_v121", "tree_v122", "tree_v123", "tree_v124", "tree_v127", "tree_v128", "tree_v130", "tree_v131", "tree_v132", "tree_v133", "tree_v134", "tree_v135", "tree_v136", "tree_v137", "tree_v138", "tree_v139", "tree_v140", "tree_v141", "tree_v142", "tree_v143", "tree_v144", "tree_v145", "tree_v148", "tree_v149", "tree_v150", "tree_v151", "tree_v152", "tree_v153", "tree_v154", "tree_v156", "tree_v157", "tree_v158", "tree_v159", "tree_v160", "tree_v161", "tree_v162", "tree_v163", "tree_v164", "tree_v165", "tree_v166", "tree_v169", "tree_v170", "tree_v171", "tree_v176")
+tree_density = 0.05
+
+[sub_resource type="Resource" id="recipe_downtown_offices"]
+script = ExtResource("3_recipe")
+id = &"offices"
+style = "frontage"
+weight = 3.0
+min_density = 0.0
+max_density = 1.0
+buildings = PackedStringArray("bank", "businesscenter", "hotel_a_v1", "hotel_a_v2", "hotel_b", "government_a", "policestation", "postoffice", "restaurant", "boutique_v1", "boutique_v2", "highlivingbuilding_b", "highlivingbuilding_d")
+setback_m = 1.0
+gap_min_m = 1.0
+gap_max_m = 5.0
+vacancy = 0.1
+front_props = PackedStringArray("streetsigns_v5", "streetsigns_v6", "bench_b002")
+front_prop_chance = 0.25
+props = PackedStringArray("barrel_a002", "barrel_a004", "cratebox_a001", "cratebox_a002", "cratebox_a003")
+prop_min = 0
+prop_max = 2
+
+[sub_resource type="Resource" id="recipe_downtown_plaza"]
+script = ExtResource("3_recipe")
+id = &"plaza"
+style = "scatter"
+weight = 0.6
+min_density = 0.0
+max_density = 0.7
+features = PackedStringArray("park_a", "park_b", "park_c")
+trees = PackedStringArray("tree_v4", "tree_v5", "tree_v6", "tree_v9", "tree_v10", "tree_v11", "tree_v14", "tree_v15", "tree_v16", "tree_v17", "tree_v18", "tree_v19", "tree_v21", "tree_v22", "tree_v23", "tree_v24", "tree_v25", "tree_v26", "tree_v28", "tree_v30", "tree_v31", "tree_v32", "tree_v33", "tree_v34", "tree_v35", "tree_v36", "tree_v37", "tree_v38", "tree_v40", "tree_v42", "tree_v44", "tree_v46", "tree_v47", "tree_v48", "tree_v50", "tree_v51", "tree_v52", "tree_v53", "tree_v55", "tree_v56", "tree_v57", "tree_v58", "tree_v59", "tree_v60", "tree_v61", "tree_v62", "tree_v63", "tree_v64", "tree_v65", "tree_v66", "tree_v67", "tree_v68", "tree_v69", "tree_v70", "tree_v71", "tree_v72", "tree_v73", "tree_v74", "tree_v75", "tree_v76", "tree_v77", "tree_v78", "tree_v79", "tree_v80", "tree_v81", "tree_v82", "tree_v83", "tree_v84", "tree_v85", "tree_v86", "tree_v88", "tree_v89", "tree_v90", "tree_v92", "tree_v93", "tree_v94", "tree_v95", "tree_v96", "tree_v97", "tree_v98", "tree_v101", "tree_v102", "tree_v103", "tree_v104", "tree_v105", "tree_v106", "tree_v107", "tree_v108", "tree_v110", "tree_v111", "tree_v112", "tree_v114", "tree_v115", "tree_v116", "tree_v118", "tree_v119", "tree_v120", "tree_v121", "tree_v122", "tree_v123", "tree_v124", "tree_v127", "tree_v128", "tree_v130", "tree_v131", "tree_v132", "tree_v133", "tree_v134", "tree_v135", "tree_v136", "tree_v137", "tree_v138", "tree_v139", "tree_v140", "tree_v141", "tree_v142", "tree_v143", "tree_v144", "tree_v145", "tree_v148", "tree_v149", "tree_v150", "tree_v151", "tree_v152", "tree_v153", "tree_v154", "tree_v156", "tree_v157", "tree_v158", "tree_v159", "tree_v160", "tree_v161", "tree_v162", "tree_v163", "tree_v164", "tree_v165", "tree_v166", "tree_v169", "tree_v170", "tree_v171", "tree_v176")
+tree_density = 0.5
+tree_rows = true
+props = PackedStringArray("bench_b002", "table.chair_001", "plants")
+prop_min = 2
+prop_max = 5
+
+[sub_resource type="Resource" id="recipe_downtown_landmark"]
+script = ExtResource("3_recipe")
+id = &"landmark"
+style = "single"
+weight = 0.8
+min_density = 0.0
+max_density = 1.0
+buildings = PackedStringArray("hospital_a_v1", "hospital_a_v2", "school_a", "skyscraper_b", "government_a")
+setback_m = 2.0
+features = PackedStringArray("parking_area_b_v1", "parking_area_d", "parking_area_f", "parking_area_b_v3")
+trees = PackedStringArray("tree_v4", "tree_v5", "tree_v6", "tree_v9", "tree_v10", "tree_v11", "tree_v14", "tree_v15", "tree_v16", "tree_v17", "tree_v18", "tree_v19", "tree_v21", "tree_v22", "tree_v23", "tree_v24", "tree_v25", "tree_v26", "tree_v28", "tree_v30", "tree_v31", "tree_v32", "tree_v33", "tree_v34", "tree_v35", "tree_v36", "tree_v37", "tree_v38", "tree_v40", "tree_v42", "tree_v44", "tree_v46", "tree_v47", "tree_v48", "tree_v50", "tree_v51", "tree_v52", "tree_v53", "tree_v55", "tree_v56", "tree_v57", "tree_v58", "tree_v59", "tree_v60", "tree_v61", "tree_v62", "tree_v63", "tree_v64", "tree_v65", "tree_v66", "tree_v67", "tree_v68", "tree_v69", "tree_v70", "tree_v71", "tree_v72", "tree_v73", "tree_v74", "tree_v75", "tree_v76", "tree_v77", "tree_v78", "tree_v79", "tree_v80", "tree_v81", "tree_v82", "tree_v83", "tree_v84", "tree_v85", "tree_v86", "tree_v88", "tree_v89", "tree_v90", "tree_v92", "tree_v93", "tree_v94", "tree_v95", "tree_v96", "tree_v97", "tree_v98", "tree_v101", "tree_v102", "tree_v103", "tree_v104", "tree_v105", "tree_v106", "tree_v107", "tree_v108", "tree_v110", "tree_v111", "tree_v112", "tree_v114", "tree_v115", "tree_v116", "tree_v118", "tree_v119", "tree_v120", "tree_v121", "tree_v122", "tree_v123", "tree_v124", "tree_v127", "tree_v128", "tree_v130", "tree_v131", "tree_v132", "tree_v133", "tree_v134", "tree_v135", "tree_v136", "tree_v137", "tree_v138", "tree_v139", "tree_v140", "tree_v141", "tree_v142", "tree_v143", "tree_v144", "tree_v145", "tree_v148", "tree_v149", "tree_v150", "tree_v151", "tree_v152", "tree_v153", "tree_v154", "tree_v156", "tree_v157", "tree_v158", "tree_v159", "tree_v160", "tree_v161", "tree_v162", "tree_v163", "tree_v164", "tree_v165", "tree_v166", "tree_v169", "tree_v170", "tree_v171", "tree_v176")
+tree_density = 0.08
+vehicles = PackedStringArray("car_a", "car_b", "car_c", "car_d", "car_e", "car_f", "car_g", "car_h", "car_i", "car_j")
+vehicle_min = 2
+vehicle_max = 5
+
+[sub_resource type="Resource" id="theme_downtown"]
+script = ExtResource("2_theme")
+id = &"downtown"
+display_name = "Centro"
+urbanity_min = 0.78
+urbanity_max = 1.0
+weight = 1.0
+zone_class = "suburb"
+danger_offset = 1
+population_mult = 1.4
+loot_mult = 1.3
+survivor_mult = 0.8
+obstacle_mult = 0.4
+street_density = 1.0
+allow_dead_ends = false
+sidewalks = true
+road_surface = "asphalt"
+parked_cars_per_100m = 6.0
+wreck_chance = 0.35
+cars = PackedStringArray("car_a", "car_b", "car_c", "car_d", "car_e", "car_f", "car_g", "car_h", "car_i", "car_j", "jeep_b", "jeep_c", "jeep_d", "jeep_e")
+ground = "asphalt"
+ground_color = Color(0.5, 0.5, 0.49, 1)
+recipes = Array[ExtResource("3_recipe")]([SubResource("recipe_downtown_towers"), SubResource("recipe_downtown_offices"), SubResource("recipe_downtown_plaza"), SubResource("recipe_downtown_landmark")])
+
+[sub_resource type="Resource" id="recipe_commercial_shops"]
+script = ExtResource("3_recipe")
+id = &"shops"
+style = "frontage"
+weight = 4.0
+min_density = 0.0
+max_density = 1.0
+buildings = PackedStringArray("antiques", "boutique_v1", "boutique_v2", "flowers_v1", "flowers_v2", "musicshop", "restaurant", "travel_agency", "watches_v1", "watches_v2", "hotel_a_v1", "postoffice", "bank")
+setback_m = 1.2
+gap_min_m = 1.0
+gap_max_m = 6.0
+vacancy = 0.12
+front_props = PackedStringArray("streetsigns_v5", "streetsigns_v6", "bench_b002")
+front_prop_chance = 0.25
+trees = PackedStringArray("tree_v4", "tree_v5", "tree_v6", "tree_v9", "tree_v10", "tree_v11", "tree_v14", "tree_v15", "tree_v16", "tree_v17", "tree_v18", "tree_v19", "tree_v21", "tree_v22", "tree_v23", "tree_v24", "tree_v25", "tree_v26", "tree_v28", "tree_v30", "tree_v31", "tree_v32", "tree_v33", "tree_v34", "tree_v35", "tree_v36", "tree_v37", "tree_v38", "tree_v40", "tree_v42", "tree_v44", "tree_v46", "tree_v47", "tree_v48", "tree_v50", "tree_v51", "tree_v52", "tree_v53", "tree_v55", "tree_v56", "tree_v57", "tree_v58", "tree_v59", "tree_v60", "tree_v61", "tree_v62", "tree_v63", "tree_v64", "tree_v65", "tree_v66", "tree_v67", "tree_v68", "tree_v69", "tree_v70", "tree_v71", "tree_v72", "tree_v73", "tree_v74", "tree_v75", "tree_v76", "tree_v77", "tree_v78", "tree_v79", "tree_v80", "tree_v81", "tree_v82", "tree_v83", "tree_v84", "tree_v85", "tree_v86", "tree_v88", "tree_v89", "tree_v90", "tree_v92", "tree_v93", "tree_v94", "tree_v95", "tree_v96", "tree_v97", "tree_v98", "tree_v101", "tree_v102", "tree_v103", "tree_v104", "tree_v105", "tree_v106", "tree_v107", "tree_v108", "tree_v110", "tree_v111", "tree_v112", "tree_v114", "tree_v115", "tree_v116", "tree_v118", "tree_v119", "tree_v120", "tree_v121", "tree_v122", "tree_v123", "tree_v124", "tree_v127", "tree_v128", "tree_v130", "tree_v131", "tree_v132", "tree_v133", "tree_v134", "tree_v135", "tree_v136", "tree_v137", "tree_v138", "tree_v139", "tree_v140", "tree_v141", "tree_v142", "tree_v143", "tree_v144", "tree_v145", "tree_v148", "tree_v149", "tree_v150", "tree_v151", "tree_v152", "tree_v153", "tree_v154", "tree_v156", "tree_v157", "tree_v158", "tree_v159", "tree_v160", "tree_v161", "tree_v162", "tree_v163", "tree_v164", "tree_v165", "tree_v166", "tree_v169", "tree_v170", "tree_v171", "tree_v176")
+tree_density = 0.06
+props = PackedStringArray("barrel_a002", "barrel_a004", "cratebox_a001", "cratebox_a002", "cratebox_a003", "cart_b001", "cart_c002")
+prop_min = 0
+prop_max = 3
+
+[sub_resource type="Resource" id="recipe_commercial_supermarket"]
+script = ExtResource("3_recipe")
+id = &"supermarket"
+style = "single"
+weight = 2.0
+min_density = 0.0
+max_density = 1.0
+buildings = PackedStringArray("supermarket_a", "supermarket_b", "gasstation_a", "gasstation_b")
+setback_m = 2.0
+features = PackedStringArray("parking_area_b_v1", "parking_area_d", "parking_area_f", "parking_area_b_v3")
+trees = PackedStringArray("tree_v4", "tree_v5", "tree_v6", "tree_v9", "tree_v10", "tree_v11", "tree_v14", "tree_v15", "tree_v16", "tree_v17", "tree_v18", "tree_v19", "tree_v21", "tree_v22", "tree_v23", "tree_v24", "tree_v25", "tree_v26", "tree_v28", "tree_v30", "tree_v31", "tree_v32", "tree_v33", "tree_v34", "tree_v35", "tree_v36", "tree_v37", "tree_v38", "tree_v40", "tree_v42", "tree_v44", "tree_v46", "tree_v47", "tree_v48", "tree_v50", "tree_v51", "tree_v52", "tree_v53", "tree_v55", "tree_v56", "tree_v57", "tree_v58", "tree_v59", "tree_v60", "tree_v61", "tree_v62", "tree_v63", "tree_v64", "tree_v65", "tree_v66", "tree_v67", "tree_v68", "tree_v69", "tree_v70", "tree_v71", "tree_v72", "tree_v73", "tree_v74", "tree_v75", "tree_v76", "tree_v77", "tree_v78", "tree_v79", "tree_v80", "tree_v81", "tree_v82", "tree_v83", "tree_v84", "tree_v85", "tree_v86", "tree_v88", "tree_v89", "tree_v90", "tree_v92", "tree_v93", "tree_v94", "tree_v95", "tree_v96", "tree_v97", "tree_v98", "tree_v101", "tree_v102", "tree_v103", "tree_v104", "tree_v105", "tree_v106", "tree_v107", "tree_v108", "tree_v110", "tree_v111", "tree_v112", "tree_v114", "tree_v115", "tree_v116", "tree_v118", "tree_v119", "tree_v120", "tree_v121", "tree_v122", "tree_v123", "tree_v124", "tree_v127", "tree_v128", "tree_v130", "tree_v131", "tree_v132", "tree_v133", "tree_v134", "tree_v135", "tree_v136", "tree_v137", "tree_v138", "tree_v139", "tree_v140", "tree_v141", "tree_v142", "tree_v143", "tree_v144", "tree_v145", "tree_v148", "tree_v149", "tree_v150", "tree_v151", "tree_v152", "tree_v153", "tree_v154", "tree_v156", "tree_v157", "tree_v158", "tree_v159", "tree_v160", "tree_v161", "tree_v162", "tree_v163", "tree_v164", "tree_v165", "tree_v166", "tree_v169", "tree_v170", "tree_v171", "tree_v176")
+tree_density = 0.05
+props = PackedStringArray("barrel_a002", "barrel_a004", "cratebox_a001", "cratebox_a002", "cratebox_a003", "cart_b001", "cart_c002")
+prop_min = 1
+prop_max = 3
+vehicles = PackedStringArray("car_a", "car_b", "car_c", "car_d", "car_e", "car_f", "car_g", "car_h", "car_i", "car_j", "jeep_b", "jeep_c", "jeep_d", "jeep_e", "jeep_f_v1", "jeep_f_v2", "jeep_g_v1", "jeep_g_v2")
+vehicle_min = 3
+vehicle_max = 7
+
+[sub_resource type="Resource" id="recipe_commercial_market"]
+script = ExtResource("3_recipe")
+id = &"market"
+style = "scatter"
+weight = 1.0
+min_density = 0.0
+max_density = 0.7
+features = PackedStringArray("park_b", "park_c")
+trees = PackedStringArray("tree_v4", "tree_v5", "tree_v6", "tree_v9", "tree_v10", "tree_v11", "tree_v14", "tree_v15", "tree_v16", "tree_v17", "tree_v18", "tree_v19", "tree_v21", "tree_v22", "tree_v23", "tree_v24", "tree_v25", "tree_v26", "tree_v28", "tree_v30", "tree_v31", "tree_v32", "tree_v33", "tree_v34", "tree_v35", "tree_v36", "tree_v37", "tree_v38", "tree_v40", "tree_v42", "tree_v44", "tree_v46", "tree_v47", "tree_v48", "tree_v50", "tree_v51", "tree_v52", "tree_v53", "tree_v55", "tree_v56", "tree_v57", "tree_v58", "tree_v59", "tree_v60", "tree_v61", "tree_v62", "tree_v63", "tree_v64", "tree_v65", "tree_v66", "tree_v67", "tree_v68", "tree_v69", "tree_v70", "tree_v71", "tree_v72", "tree_v73", "tree_v74", "tree_v75", "tree_v76", "tree_v77", "tree_v78", "tree_v79", "tree_v80", "tree_v81", "tree_v82", "tree_v83", "tree_v84", "tree_v85", "tree_v86", "tree_v88", "tree_v89", "tree_v90", "tree_v92", "tree_v93", "tree_v94", "tree_v95", "tree_v96", "tree_v97", "tree_v98", "tree_v101", "tree_v102", "tree_v103", "tree_v104", "tree_v105", "tree_v106", "tree_v107", "tree_v108", "tree_v110", "tree_v111", "tree_v112", "tree_v114", "tree_v115", "tree_v116", "tree_v118", "tree_v119", "tree_v120", "tree_v121", "tree_v122", "tree_v123", "tree_v124", "tree_v127", "tree_v128", "tree_v130", "tree_v131", "tree_v132", "tree_v133", "tree_v134", "tree_v135", "tree_v136", "tree_v137", "tree_v138", "tree_v139", "tree_v140", "tree_v141", "tree_v142", "tree_v143", "tree_v144", "tree_v145", "tree_v148", "tree_v149", "tree_v150", "tree_v151", "tree_v152", "tree_v153", "tree_v154", "tree_v156", "tree_v157", "tree_v158", "tree_v159", "tree_v160", "tree_v161", "tree_v162", "tree_v163", "tree_v164", "tree_v165", "tree_v166", "tree_v169", "tree_v170", "tree_v171", "tree_v176")
+tree_density = 0.15
+props = PackedStringArray("caffeeshop", "cheesemarket", "fruitshop", "vegetables", "milk", "ice-cream", "sport", "bench_b002", "table.chair_001")
+prop_min = 5
+prop_max = 10
+
+[sub_resource type="Resource" id="theme_commercial"]
+script = ExtResource("2_theme")
+id = &"commercial"
+display_name = "Comercial"
+urbanity_min = 0.6
+urbanity_max = 0.85
+weight = 1.0
+zone_class = "suburb"
+danger_offset = 0
+population_mult = 1.1
+loot_mult = 1.4
+survivor_mult = 1.0
+obstacle_mult = 0.5
+street_density = 0.85
+allow_dead_ends = false
+sidewalks = true
+road_surface = "asphalt"
+parked_cars_per_100m = 4.0
+wreck_chance = 0.3
+cars = PackedStringArray("car_a", "car_b", "car_c", "car_d", "car_e", "car_f", "car_g", "car_h", "car_i", "car_j", "jeep_b", "jeep_c", "jeep_d", "jeep_e", "jeep_f_v1", "jeep_f_v2", "jeep_g_v1", "jeep_g_v2")
+ground = "asphalt"
+ground_color = Color(0.53, 0.53, 0.51, 1)
+recipes = Array[ExtResource("3_recipe")]([SubResource("recipe_commercial_shops"), SubResource("recipe_commercial_supermarket"), SubResource("recipe_commercial_market")])
+
+[sub_resource type="Resource" id="recipe_residential_houses"]
+script = ExtResource("3_recipe")
+id = &"houses"
+style = "frontage"
+weight = 5.0
+min_density = 0.0
+max_density = 1.0
+buildings = PackedStringArray("house_01", "house_02", "house_03", "house_04", "house_05", "house_06", "house_07_v1", "house_08", "house_09", "house_10", "house_15")
+setback_m = 4.0
+gap_min_m = 3.0
+gap_max_m = 9.0
+vacancy = 0.18
+front_props = PackedStringArray("mailbox_a003")
+front_prop_chance = 0.6
+trees = PackedStringArray("tree_v1", "tree_v2", "tree_v4", "tree_v5", "tree_v6", "tree_v7", "tree_v8", "tree_v9", "tree_v10", "tree_v11", "tree_v12", "tree_v13", "tree_v14", "tree_v15", "tree_v16", "tree_v17", "tree_v18", "tree_v19", "tree_v20", "tree_v21", "tree_v22", "tree_v23", "tree_v24", "tree_v25", "tree_v26", "tree_v27", "tree_v28", "tree_v29", "tree_v30", "tree_v31", "tree_v32", "tree_v33", "tree_v34", "tree_v35", "tree_v36", "tree_v37", "tree_v38", "tree_v39", "tree_v40", "tree_v41", "tree_v42", "tree_v43", "tree_v44", "tree_v45", "tree_v46", "tree_v47", "tree_v48", "tree_v49", "tree_v50", "tree_v51", "tree_v52", "tree_v53", "tree_v54", "tree_v55", "tree_v56", "tree_v57", "tree_v58", "tree_v59", "tree_v60", "tree_v61", "tree_v62", "tree_v63", "tree_v64", "tree_v65", "tree_v66", "tree_v67", "tree_v68", "tree_v69", "tree_v70", "tree_v71", "tree_v72", "tree_v73", "tree_v74", "tree_v75", "tree_v76", "tree_v77", "tree_v78", "tree_v79", "tree_v80", "tree_v81", "tree_v82", "tree_v83", "tree_v84", "tree_v85", "tree_v86", "tree_v87", "tree_v88", "tree_v89", "tree_v90", "tree_v91", "tree_v92", "tree_v93", "tree_v94", "tree_v95", "tree_v96", "tree_v97", "tree_v98", "tree_v99", "tree_v100", "tree_v101", "tree_v102", "tree_v103", "tree_v104", "tree_v105", "tree_v106", "tree_v107", "tree_v108", "tree_v109", "tree_v110", "tree_v111", "tree_v112", "tree_v113", "tree_v114", "tree_v115", "tree_v116", "tree_v117", "tree_v118", "tree_v119", "tree_v120", "tree_v121", "tree_v122", "tree_v123", "tree_v124", "tree_v125", "tree_v126", "tree_v127", "tree_v128", "tree_v129", "tree_v130", "tree_v131", "tree_v132", "tree_v133", "tree_v134", "tree_v135", "tree_v136", "tree_v137", "tree_v138", "tree_v139", "tree_v140", "tree_v141", "tree_v142", "tree_v143", "tree_v144", "tree_v145", "tree_v146", "tree_v147", "tree_v148", "tree_v149", "tree_v150", "tree_v151", "tree_v152", "tree_v153", "tree_v154", "tree_v155", "tree_v156", "tree_v157", "tree_v158", "tree_v159", "tree_v160", "tree_v161", "tree_v162", "tree_v163", "tree_v164", "tree_v165", "tree_v166", "tree_v167", "tree_v168", "tree_v169", "tree_v170", "tree_v171", "tree_v172", "tree_v173", "tree_v174", "tree_v175", "tree_v176")
+tree_density = 0.22
+props = PackedStringArray("lawn_mower_a002", "bench_b002", "barrel_a002", "cart_b001")
+prop_min = 0
+prop_max = 3
+fences = PackedStringArray("fence_o001", "fence_g001")
+fence_chance = 0.7
+
+[sub_resource type="Resource" id="recipe_residential_park"]
+script = ExtResource("3_recipe")
+id = &"park"
+style = "scatter"
+weight = 1.0
+min_density = 0.0
+max_density = 1.0
+features = PackedStringArray("park_a", "park_b", "park_c", "park_e")
+trees = PackedStringArray("tree_v1", "tree_v2", "tree_v4", "tree_v5", "tree_v6", "tree_v7", "tree_v8", "tree_v9", "tree_v10", "tree_v11", "tree_v12", "tree_v13", "tree_v14", "tree_v15", "tree_v16", "tree_v17", "tree_v18", "tree_v19", "tree_v20", "tree_v21", "tree_v22", "tree_v23", "tree_v24", "tree_v25", "tree_v26", "tree_v27", "tree_v28", "tree_v29", "tree_v30", "tree_v31", "tree_v32", "tree_v33", "tree_v34", "tree_v35", "tree_v36", "tree_v37", "tree_v38", "tree_v39", "tree_v40", "tree_v41", "tree_v42", "tree_v43", "tree_v44", "tree_v45", "tree_v46", "tree_v47", "tree_v48", "tree_v49", "tree_v50", "tree_v51", "tree_v52", "tree_v53", "tree_v54", "tree_v55", "tree_v56", "tree_v57", "tree_v58", "tree_v59", "tree_v60", "tree_v61", "tree_v62", "tree_v63", "tree_v64", "tree_v65", "tree_v66", "tree_v67", "tree_v68", "tree_v69", "tree_v70", "tree_v71", "tree_v72", "tree_v73", "tree_v74", "tree_v75", "tree_v76", "tree_v77", "tree_v78", "tree_v79", "tree_v80", "tree_v81", "tree_v82", "tree_v83", "tree_v84", "tree_v85", "tree_v86", "tree_v87", "tree_v88", "tree_v89", "tree_v90", "tree_v91", "tree_v92", "tree_v93", "tree_v94", "tree_v95", "tree_v96", "tree_v97", "tree_v98", "tree_v99", "tree_v100", "tree_v101", "tree_v102", "tree_v103", "tree_v104", "tree_v105", "tree_v106", "tree_v107", "tree_v108", "tree_v109", "tree_v110", "tree_v111", "tree_v112", "tree_v113", "tree_v114", "tree_v115", "tree_v116", "tree_v117", "tree_v118", "tree_v119", "tree_v120", "tree_v121", "tree_v122", "tree_v123", "tree_v124", "tree_v125", "tree_v126", "tree_v127", "tree_v128", "tree_v129", "tree_v130", "tree_v131", "tree_v132", "tree_v133", "tree_v134", "tree_v135", "tree_v136", "tree_v137", "tree_v138", "tree_v139", "tree_v140", "tree_v141", "tree_v142", "tree_v143", "tree_v144", "tree_v145", "tree_v146", "tree_v147", "tree_v148", "tree_v149", "tree_v150", "tree_v151", "tree_v152", "tree_v153", "tree_v154", "tree_v155", "tree_v156", "tree_v157", "tree_v158", "tree_v159", "tree_v160", "tree_v161", "tree_v162", "tree_v163", "tree_v164", "tree_v165", "tree_v166", "tree_v167", "tree_v168", "tree_v169", "tree_v170", "tree_v171", "tree_v172", "tree_v173", "tree_v174", "tree_v175", "tree_v176")
+tree_density = 0.45
+props = PackedStringArray("bench_b002", "table.chair_001", "plants")
+prop_min = 2
+prop_max = 5
+
+[sub_resource type="Resource" id="recipe_residential_school"]
+script = ExtResource("3_recipe")
+id = &"school"
+style = "single"
+weight = 0.35
+min_density = 0.3
+max_density = 1.0
+buildings = PackedStringArray("school_a")
+setback_m = 3.0
+features = PackedStringArray("basketballcourt_a", "basketballcourt_b", "parking_area_d")
+trees = PackedStringArray("tree_v4", "tree_v5", "tree_v6", "tree_v9", "tree_v10", "tree_v11", "tree_v14", "tree_v15", "tree_v16", "tree_v17", "tree_v18", "tree_v19", "tree_v21", "tree_v22", "tree_v23", "tree_v24", "tree_v25", "tree_v26", "tree_v28", "tree_v30", "tree_v31", "tree_v32", "tree_v33", "tree_v34", "tree_v35", "tree_v36", "tree_v37", "tree_v38", "tree_v40", "tree_v42", "tree_v44", "tree_v46", "tree_v47", "tree_v48", "tree_v50", "tree_v51", "tree_v52", "tree_v53", "tree_v55", "tree_v56", "tree_v57", "tree_v58", "tree_v59", "tree_v60", "tree_v61", "tree_v62", "tree_v63", "tree_v64", "tree_v65", "tree_v66", "tree_v67", "tree_v68", "tree_v69", "tree_v70", "tree_v71", "tree_v72", "tree_v73", "tree_v74", "tree_v75", "tree_v76", "tree_v77", "tree_v78", "tree_v79", "tree_v80", "tree_v81", "tree_v82", "tree_v83", "tree_v84", "tree_v85", "tree_v86", "tree_v88", "tree_v89", "tree_v90", "tree_v92", "tree_v93", "tree_v94", "tree_v95", "tree_v96", "tree_v97", "tree_v98", "tree_v101", "tree_v102", "tree_v103", "tree_v104", "tree_v105", "tree_v106", "tree_v107", "tree_v108", "tree_v110", "tree_v111", "tree_v112", "tree_v114", "tree_v115", "tree_v116", "tree_v118", "tree_v119", "tree_v120", "tree_v121", "tree_v122", "tree_v123", "tree_v124", "tree_v127", "tree_v128", "tree_v130", "tree_v131", "tree_v132", "tree_v133", "tree_v134", "tree_v135", "tree_v136", "tree_v137", "tree_v138", "tree_v139", "tree_v140", "tree_v141", "tree_v142", "tree_v143", "tree_v144", "tree_v145", "tree_v148", "tree_v149", "tree_v150", "tree_v151", "tree_v152", "tree_v153", "tree_v154", "tree_v156", "tree_v157", "tree_v158", "tree_v159", "tree_v160", "tree_v161", "tree_v162", "tree_v163", "tree_v164", "tree_v165", "tree_v166", "tree_v169", "tree_v170", "tree_v171", "tree_v176")
+tree_density = 0.12
+vehicles = PackedStringArray("car_a", "car_b", "car_c", "car_d", "car_e", "car_f", "car_g", "car_h", "car_i", "car_j")
+vehicle_min = 1
+vehicle_max = 3
+
+[sub_resource type="Resource" id="theme_residential"]
+script = ExtResource("2_theme")
+id = &"residential"
+display_name = "Residencial"
+urbanity_min = 0.35
+urbanity_max = 0.7
+weight = 1.2
+zone_class = "suburb"
+danger_offset = 0
+population_mult = 0.9
+loot_mult = 1.0
+survivor_mult = 1.3
+obstacle_mult = 0.35
+street_density = 0.7
+allow_dead_ends = true
+sidewalks = true
+road_surface = "asphalt"
+parked_cars_per_100m = 2.5
+wreck_chance = 0.15
+cars = PackedStringArray("car_a", "car_b", "car_c", "car_d", "car_e", "car_f", "car_g", "car_h", "car_i", "car_j", "jeep_b", "jeep_c", "jeep_d", "jeep_e", "jeep_f_v1", "jeep_f_v2", "jeep_g_v1", "jeep_g_v2")
+ground = "grass"
+ground_color = Color(0.36, 0.42, 0.27, 1)
+recipes = Array[ExtResource("3_recipe")]([SubResource("recipe_residential_houses"), SubResource("recipe_residential_park"), SubResource("recipe_residential_school")])
+
+[sub_resource type="Resource" id="recipe_industrial_factories"]
+script = ExtResource("3_recipe")
+id = &"factories"
+style = "cluster"
+weight = 4.0
+min_density = 0.0
+max_density = 1.0
+buildings = PackedStringArray("factorybuilding_a", "factorybuilding_b", "factorybuilding_c", "factorystructure_a", "factorystructure_b")
+cluster_min = 1
+cluster_max = 3
+props = PackedStringArray("barrel_a002", "barrel_a004", "cratebox_a001", "cratebox_a002", "cratebox_a003", "cart_b001", "cart_c002", "barrel_b001_v1", "barrel_b001_v3", "barrel_b001_v4", "props_21", "props_40", "props_41", "props_44", "props_50", "props_67", "logs_a001", "timber_a002")
+prop_min = 3
+prop_max = 8
+vehicles = PackedStringArray("truck_v1", "truck_v2", "truck_v3", "truck_v4", "jeep_b", "jeep_c", "jeep_d", "jeep_e", "jeep_f_v1", "jeep_f_v2", "jeep_g_v1", "jeep_g_v2")
+vehicle_min = 1
+vehicle_max = 4
+fences = PackedStringArray("fence_g001")
+fence_chance = 0.6
+
+[sub_resource type="Resource" id="recipe_industrial_depot"]
+script = ExtResource("3_recipe")
+id = &"depot"
+style = "scatter"
+weight = 1.5
+min_density = 0.0
+max_density = 1.0
+features = PackedStringArray("parking_area_b_v1", "parking_area_d", "parking_area_f")
+props = PackedStringArray("barrel_a002", "barrel_a004", "cratebox_a001", "cratebox_a002", "cratebox_a003", "cart_b001", "cart_c002", "barrel_b001_v1", "barrel_b001_v3", "barrel_b001_v4", "props_21", "props_40", "props_41", "props_44", "props_50", "props_67")
+prop_min = 4
+prop_max = 9
+vehicles = PackedStringArray("truck_v1", "truck_v2", "truck_v3", "truck_v4")
+vehicle_min = 3
+vehicle_max = 6
+
+[sub_resource type="Resource" id="recipe_industrial_fuel"]
+script = ExtResource("3_recipe")
+id = &"fuel"
+style = "single"
+weight = 0.5
+min_density = 0.0
+max_density = 1.0
+buildings = PackedStringArray("gasstation_a", "gasstation_b")
+setback_m = 2.0
+features = PackedStringArray("parking_area_d")
+props = PackedStringArray("barrel_b001_v1", "barrel_b001_v3", "barrel_b001_v4", "props_21", "props_40", "props_41", "props_44", "props_50", "props_67")
+prop_min = 1
+prop_max = 3
+vehicles = PackedStringArray("truck_v1", "truck_v2", "truck_v3", "truck_v4", "car_a", "car_b", "car_c", "car_d", "car_e", "car_f", "car_g", "car_h", "car_i", "car_j")
+vehicle_min = 1
+vehicle_max = 4
+
+[sub_resource type="Resource" id="theme_industrial"]
+script = ExtResource("2_theme")
+id = &"industrial"
+display_name = "Polígono"
+urbanity_min = 0.4
+urbanity_max = 0.75
+weight = 0.8
+zone_class = "industrial"
+danger_offset = 1
+population_mult = 1.2
+loot_mult = 1.5
+survivor_mult = 0.7
+obstacle_mult = 0.8
+street_density = 0.6
+allow_dead_ends = false
+sidewalks = false
+road_surface = "asphalt"
+parked_cars_per_100m = 1.5
+wreck_chance = 0.3
+cars = PackedStringArray("truck_v1", "truck_v2", "truck_v3", "truck_v4", "jeep_b", "jeep_c", "jeep_d", "jeep_e", "jeep_f_v1", "jeep_f_v2", "jeep_g_v1", "jeep_g_v2")
+ground = "asphalt"
+ground_color = Color(0.45, 0.44, 0.42, 1)
+recipes = Array[ExtResource("3_recipe")]([SubResource("recipe_industrial_factories"), SubResource("recipe_industrial_depot"), SubResource("recipe_industrial_fuel")])
+
+[sub_resource type="Resource" id="recipe_farmland_farm"]
+script = ExtResource("3_recipe")
+id = &"farm"
+style = "cluster"
+weight = 4.0
+min_density = 0.0
+max_density = 1.0
+buildings = PackedStringArray("farmbuilding_05", "farmbuilding_08", "farmstractures_05", "farmstractures_11", "farmstractures_20", "farmstractures_26_v1", "farmstractures_26_v2", "farmstractures_27")
+cluster_min = 2
+cluster_max = 4
+trees = PackedStringArray("tree_v1", "tree_v2", "tree_v4", "tree_v5", "tree_v6", "tree_v7", "tree_v8", "tree_v9", "tree_v10", "tree_v11", "tree_v12", "tree_v13", "tree_v14", "tree_v15", "tree_v16", "tree_v17", "tree_v18", "tree_v19", "tree_v20", "tree_v21", "tree_v22", "tree_v23", "tree_v24", "tree_v25", "tree_v26", "tree_v27", "tree_v28", "tree_v29", "tree_v30", "tree_v31", "tree_v32", "tree_v33", "tree_v34", "tree_v35", "tree_v36", "tree_v37", "tree_v38", "tree_v39", "tree_v40", "tree_v41", "tree_v42", "tree_v43", "tree_v44", "tree_v45", "tree_v46", "tree_v47", "tree_v48", "tree_v49", "tree_v50", "tree_v51", "tree_v52", "tree_v53", "tree_v54", "tree_v55", "tree_v56", "tree_v57", "tree_v58", "tree_v59", "tree_v60", "tree_v61", "tree_v62", "tree_v63", "tree_v64", "tree_v65", "tree_v66", "tree_v67", "tree_v68", "tree_v69", "tree_v70", "tree_v71", "tree_v72", "tree_v73", "tree_v74", "tree_v75", "tree_v76", "tree_v77", "tree_v78", "tree_v79", "tree_v80", "tree_v81", "tree_v82", "tree_v83", "tree_v84", "tree_v85", "tree_v86", "tree_v87", "tree_v88", "tree_v89", "tree_v90", "tree_v91", "tree_v92", "tree_v93", "tree_v94", "tree_v95", "tree_v96", "tree_v97", "tree_v98", "tree_v99", "tree_v100", "tree_v101", "tree_v102", "tree_v103", "tree_v104", "tree_v105", "tree_v106", "tree_v107", "tree_v108", "tree_v109", "tree_v110", "tree_v111", "tree_v112", "tree_v113", "tree_v114", "tree_v115", "tree_v116", "tree_v117", "tree_v118", "tree_v119", "tree_v120", "tree_v121", "tree_v122", "tree_v123", "tree_v124", "tree_v125", "tree_v126", "tree_v127", "tree_v128", "tree_v129", "tree_v130", "tree_v131", "tree_v132", "tree_v133", "tree_v134", "tree_v135", "tree_v136", "tree_v137", "tree_v138", "tree_v139", "tree_v140", "tree_v141", "tree_v142", "tree_v143", "tree_v144", "tree_v145", "tree_v146", "tree_v147", "tree_v148", "tree_v149", "tree_v150", "tree_v151", "tree_v152", "tree_v153", "tree_v154", "tree_v155", "tree_v156", "tree_v157", "tree_v158", "tree_v159", "tree_v160", "tree_v161", "tree_v162", "tree_v163", "tree_v164", "tree_v165", "tree_v166", "tree_v167", "tree_v168", "tree_v169", "tree_v170", "tree_v171", "tree_v172", "tree_v173", "tree_v174", "tree_v175", "tree_v176")
+tree_density = 0.04
+props = PackedStringArray("logs_a001", "timber_a002", "barrel_a002", "cart_b001", "cart_c002")
+prop_min = 2
+prop_max = 5
+vehicles = PackedStringArray("tractor_a", "tractor_b")
+vehicle_min = 0
+vehicle_max = 2
+fences = PackedStringArray("fence_o001")
+fence_chance = 0.8
+
+[sub_resource type="Resource" id="recipe_farmland_orchard"]
+script = ExtResource("3_recipe")
+id = &"orchard"
+style = "scatter"
+weight = 2.5
+min_density = 0.0
+max_density = 1.0
+trees = PackedStringArray("tree_v4", "tree_v5", "tree_v6", "tree_v9", "tree_v10", "tree_v11", "tree_v14", "tree_v15", "tree_v16", "tree_v17", "tree_v18", "tree_v19", "tree_v21", "tree_v22", "tree_v23", "tree_v24", "tree_v25", "tree_v26", "tree_v28", "tree_v30", "tree_v31", "tree_v32", "tree_v33", "tree_v34", "tree_v35", "tree_v36", "tree_v37", "tree_v38", "tree_v40", "tree_v42", "tree_v44", "tree_v46", "tree_v47", "tree_v48", "tree_v50", "tree_v51", "tree_v52", "tree_v53", "tree_v55", "tree_v56", "tree_v57", "tree_v58", "tree_v59", "tree_v60", "tree_v61", "tree_v62", "tree_v63", "tree_v64", "tree_v65", "tree_v66", "tree_v67", "tree_v68", "tree_v69", "tree_v70", "tree_v71", "tree_v72", "tree_v73", "tree_v74", "tree_v75", "tree_v76", "tree_v77", "tree_v78", "tree_v79", "tree_v80", "tree_v81", "tree_v82", "tree_v83", "tree_v84", "tree_v85", "tree_v86", "tree_v88", "tree_v89", "tree_v90", "tree_v92", "tree_v93", "tree_v94", "tree_v95", "tree_v96", "tree_v97", "tree_v98", "tree_v101", "tree_v102", "tree_v103", "tree_v104", "tree_v105", "tree_v106", "tree_v107", "tree_v108", "tree_v110", "tree_v111", "tree_v112", "tree_v114", "tree_v115", "tree_v116", "tree_v118", "tree_v119", "tree_v120", "tree_v121", "tree_v122", "tree_v123", "tree_v124", "tree_v127", "tree_v128", "tree_v130", "tree_v131", "tree_v132", "tree_v133", "tree_v134", "tree_v135", "tree_v136", "tree_v137", "tree_v138", "tree_v139", "tree_v140", "tree_v141", "tree_v142", "tree_v143", "tree_v144", "tree_v145", "tree_v148", "tree_v149", "tree_v150", "tree_v151", "tree_v152", "tree_v153", "tree_v154", "tree_v156", "tree_v157", "tree_v158", "tree_v159", "tree_v160", "tree_v161", "tree_v162", "tree_v163", "tree_v164", "tree_v165", "tree_v166", "tree_v169", "tree_v170", "tree_v171", "tree_v176")
+tree_density = 0.9
+tree_rows = true
+props = PackedStringArray("cart_c002", "logs_a001")
+prop_min = 0
+prop_max = 2
+
+[sub_resource type="Resource" id="recipe_farmland_field"]
+script = ExtResource("3_recipe")
+id = &"field"
+style = "scatter"
+weight = 2.0
+min_density = 0.0
+max_density = 1.0
+trees = PackedStringArray("tree_v1", "tree_v2", "tree_v4", "tree_v5", "tree_v6", "tree_v7", "tree_v8", "tree_v9", "tree_v10", "tree_v11", "tree_v12", "tree_v13", "tree_v14", "tree_v15", "tree_v16", "tree_v17", "tree_v18", "tree_v19", "tree_v20", "tree_v21", "tree_v22", "tree_v23", "tree_v24", "tree_v25", "tree_v26", "tree_v27", "tree_v28", "tree_v29", "tree_v30", "tree_v31", "tree_v32", "tree_v33", "tree_v34", "tree_v35", "tree_v36", "tree_v37", "tree_v38", "tree_v39", "tree_v40", "tree_v41", "tree_v42", "tree_v43", "tree_v44", "tree_v45", "tree_v46", "tree_v47", "tree_v48", "tree_v49", "tree_v50", "tree_v51", "tree_v52", "tree_v53", "tree_v54", "tree_v55", "tree_v56", "tree_v57", "tree_v58", "tree_v59", "tree_v60", "tree_v61", "tree_v62", "tree_v63", "tree_v64", "tree_v65", "tree_v66", "tree_v67", "tree_v68", "tree_v69", "tree_v70", "tree_v71", "tree_v72", "tree_v73", "tree_v74", "tree_v75", "tree_v76", "tree_v77", "tree_v78", "tree_v79", "tree_v80", "tree_v81", "tree_v82", "tree_v83", "tree_v84", "tree_v85", "tree_v86", "tree_v87", "tree_v88", "tree_v89", "tree_v90", "tree_v91", "tree_v92", "tree_v93", "tree_v94", "tree_v95", "tree_v96", "tree_v97", "tree_v98", "tree_v99", "tree_v100", "tree_v101", "tree_v102", "tree_v103", "tree_v104", "tree_v105", "tree_v106", "tree_v107", "tree_v108", "tree_v109", "tree_v110", "tree_v111", "tree_v112", "tree_v113", "tree_v114", "tree_v115", "tree_v116", "tree_v117", "tree_v118", "tree_v119", "tree_v120", "tree_v121", "tree_v122", "tree_v123", "tree_v124", "tree_v125", "tree_v126", "tree_v127", "tree_v128", "tree_v129", "tree_v130", "tree_v131", "tree_v132", "tree_v133", "tree_v134", "tree_v135", "tree_v136", "tree_v137", "tree_v138", "tree_v139", "tree_v140", "tree_v141", "tree_v142", "tree_v143", "tree_v144", "tree_v145", "tree_v146", "tree_v147", "tree_v148", "tree_v149", "tree_v150", "tree_v151", "tree_v152", "tree_v153", "tree_v154", "tree_v155", "tree_v156", "tree_v157", "tree_v158", "tree_v159", "tree_v160", "tree_v161", "tree_v162", "tree_v163", "tree_v164", "tree_v165", "tree_v166", "tree_v167", "tree_v168", "tree_v169", "tree_v170", "tree_v171", "tree_v172", "tree_v173", "tree_v174", "tree_v175", "tree_v176")
+tree_density = 0.03
+props = PackedStringArray("logs_a001", "timber_a002")
+prop_min = 0
+prop_max = 1
+
+[sub_resource type="Resource" id="recipe_farmland_farmhouse"]
+script = ExtResource("3_recipe")
+id = &"farmhouse"
+style = "frontage"
+weight = 1.5
+min_density = 0.0
+max_density = 1.0
+buildings = PackedStringArray("house_02", "house_04", "house_05")
+setback_m = 8.0
+gap_min_m = 10.0
+gap_max_m = 25.0
+vacancy = 0.5
+front_props = PackedStringArray("mailbox_a003")
+front_prop_chance = 0.7
+trees = PackedStringArray("tree_v1", "tree_v2", "tree_v4", "tree_v5", "tree_v6", "tree_v7", "tree_v8", "tree_v9", "tree_v10", "tree_v11", "tree_v12", "tree_v13", "tree_v14", "tree_v15", "tree_v16", "tree_v17", "tree_v18", "tree_v19", "tree_v20", "tree_v21", "tree_v22", "tree_v23", "tree_v24", "tree_v25", "tree_v26", "tree_v27", "tree_v28", "tree_v29", "tree_v30", "tree_v31", "tree_v32", "tree_v33", "tree_v34", "tree_v35", "tree_v36", "tree_v37", "tree_v38", "tree_v39", "tree_v40", "tree_v41", "tree_v42", "tree_v43", "tree_v44", "tree_v45", "tree_v46", "tree_v47", "tree_v48", "tree_v49", "tree_v50", "tree_v51", "tree_v52", "tree_v53", "tree_v54", "tree_v55", "tree_v56", "tree_v57", "tree_v58", "tree_v59", "tree_v60", "tree_v61", "tree_v62", "tree_v63", "tree_v64", "tree_v65", "tree_v66", "tree_v67", "tree_v68", "tree_v69", "tree_v70", "tree_v71", "tree_v72", "tree_v73", "tree_v74", "tree_v75", "tree_v76", "tree_v77", "tree_v78", "tree_v79", "tree_v80", "tree_v81", "tree_v82", "tree_v83", "tree_v84", "tree_v85", "tree_v86", "tree_v87", "tree_v88", "tree_v89", "tree_v90", "tree_v91", "tree_v92", "tree_v93", "tree_v94", "tree_v95", "tree_v96", "tree_v97", "tree_v98", "tree_v99", "tree_v100", "tree_v101", "tree_v102", "tree_v103", "tree_v104", "tree_v105", "tree_v106", "tree_v107", "tree_v108", "tree_v109", "tree_v110", "tree_v111", "tree_v112", "tree_v113", "tree_v114", "tree_v115", "tree_v116", "tree_v117", "tree_v118", "tree_v119", "tree_v120", "tree_v121", "tree_v122", "tree_v123", "tree_v124", "tree_v125", "tree_v126", "tree_v127", "tree_v128", "tree_v129", "tree_v130", "tree_v131", "tree_v132", "tree_v133", "tree_v134", "tree_v135", "tree_v136", "tree_v137", "tree_v138", "tree_v139", "tree_v140", "tree_v141", "tree_v142", "tree_v143", "tree_v144", "tree_v145", "tree_v146", "tree_v147", "tree_v148", "tree_v149", "tree_v150", "tree_v151", "tree_v152", "tree_v153", "tree_v154", "tree_v155", "tree_v156", "tree_v157", "tree_v158", "tree_v159", "tree_v160", "tree_v161", "tree_v162", "tree_v163", "tree_v164", "tree_v165", "tree_v166", "tree_v167", "tree_v168", "tree_v169", "tree_v170", "tree_v171", "tree_v172", "tree_v173", "tree_v174", "tree_v175", "tree_v176")
+tree_density = 0.12
+props = PackedStringArray("lawn_mower_a002", "logs_a001")
+prop_min = 0
+prop_max = 2
+fences = PackedStringArray("fence_o001")
+fence_chance = 0.6
+
+[sub_resource type="Resource" id="theme_farmland"]
+script = ExtResource("2_theme")
+id = &"farmland"
+display_name = "Granjas"
+urbanity_min = 0.1
+urbanity_max = 0.4
+weight = 1.5
+zone_class = "wilderness"
+danger_offset = 0
+population_mult = 0.7
+loot_mult = 0.8
+survivor_mult = 1.2
+obstacle_mult = 0.3
+street_density = 0.35
+allow_dead_ends = true
+sidewalks = false
+road_surface = "dirt"
+parked_cars_per_100m = 0.0
+wreck_chance = 0.1
+cars = PackedStringArray("jeep_b", "jeep_c", "jeep_d", "jeep_e", "jeep_f_v1", "jeep_f_v2", "jeep_g_v1", "jeep_g_v2")
+ground = "grass"
+ground_color = Color(0.42, 0.45, 0.27, 1)
+recipes = Array[ExtResource("3_recipe")]([SubResource("recipe_farmland_farm"), SubResource("recipe_farmland_orchard"), SubResource("recipe_farmland_field"), SubResource("recipe_farmland_farmhouse")])
+
+[sub_resource type="Resource" id="recipe_forest_woods"]
+script = ExtResource("3_recipe")
+id = &"woods"
+style = "scatter"
+weight = 5.0
+min_density = 0.0
+max_density = 1.0
+trees = PackedStringArray("tree_v1", "tree_v2", "tree_v3", "tree_v7", "tree_v8", "tree_v12", "tree_v13", "tree_v14", "tree_v20", "tree_v21", "tree_v23", "tree_v27", "tree_v29", "tree_v37", "tree_v39", "tree_v41", "tree_v43", "tree_v45", "tree_v47", "tree_v49", "tree_v54", "tree_v87", "tree_v88", "tree_v91", "tree_v92", "tree_v94", "tree_v95", "tree_v96", "tree_v97", "tree_v98", "tree_v99", "tree_v100", "tree_v105", "tree_v106", "tree_v107", "tree_v108", "tree_v109", "tree_v112", "tree_v113", "tree_v114", "tree_v115", "tree_v116", "tree_v117", "tree_v124", "tree_v125", "tree_v126", "tree_v128", "tree_v129", "tree_v131", "tree_v137", "tree_v144", "tree_v145", "tree_v146", "tree_v147", "tree_v148", "tree_v155", "tree_v165", "tree_v167", "tree_v168", "tree_v169", "tree_v171", "tree_v172", "tree_v173", "tree_v174", "tree_v175", "tree_v176", "tree_v4", "tree_v5", "tree_v6", "tree_v9", "tree_v10", "tree_v11", "tree_v15", "tree_v16", "tree_v17", "tree_v18", "tree_v19", "tree_v22", "tree_v24", "tree_v25", "tree_v26", "tree_v28", "tree_v30", "tree_v31", "tree_v32", "tree_v33", "tree_v34", "tree_v35", "tree_v36", "tree_v38", "tree_v40", "tree_v42", "tree_v44", "tree_v46", "tree_v48", "tree_v50", "tree_v51", "tree_v52", "tree_v53", "tree_v55", "tree_v56", "tree_v57", "tree_v58", "tree_v59", "tree_v60", "tree_v61", "tree_v62", "tree_v63", "tree_v64", "tree_v65", "tree_v66", "tree_v67", "tree_v68", "tree_v69", "tree_v70", "tree_v71", "tree_v72", "tree_v73", "tree_v74", "tree_v75", "tree_v76", "tree_v77", "tree_v78", "tree_v79", "tree_v80", "tree_v81", "tree_v82", "tree_v83", "tree_v84", "tree_v85", "tree_v86", "tree_v89", "tree_v90", "tree_v93", "tree_v101", "tree_v102", "tree_v103", "tree_v104", "tree_v110", "tree_v111", "tree_v118", "tree_v119", "tree_v120", "tree_v121", "tree_v122", "tree_v123", "tree_v127", "tree_v130", "tree_v132", "tree_v133", "tree_v134", "tree_v135", "tree_v136", "tree_v138", "tree_v139", "tree_v140", "tree_v141", "tree_v142", "tree_v143", "tree_v149", "tree_v150", "tree_v151", "tree_v152", "tree_v153", "tree_v154", "tree_v156", "tree_v157", "tree_v158", "tree_v159", "tree_v160", "tree_v161", "tree_v162", "tree_v163", "tree_v164", "tree_v166", "tree_v170")
+tree_density = 1.6
+props = PackedStringArray("logs_a001", "timber_a002")
+prop_min = 0
+prop_max = 3
+
+[sub_resource type="Resource" id="recipe_forest_clearing"]
+script = ExtResource("3_recipe")
+id = &"clearing"
+style = "scatter"
+weight = 1.0
+min_density = 0.0
+max_density = 1.0
+features = PackedStringArray("plants")
+trees = PackedStringArray("tree_v1", "tree_v2", "tree_v4", "tree_v5", "tree_v6", "tree_v7", "tree_v8", "tree_v9", "tree_v10", "tree_v11", "tree_v12", "tree_v13", "tree_v14", "tree_v15", "tree_v16", "tree_v17", "tree_v18", "tree_v19", "tree_v20", "tree_v21", "tree_v22", "tree_v23", "tree_v24", "tree_v25", "tree_v26", "tree_v27", "tree_v28", "tree_v29", "tree_v30", "tree_v31", "tree_v32", "tree_v33", "tree_v34", "tree_v35", "tree_v36", "tree_v37", "tree_v38", "tree_v39", "tree_v40", "tree_v41", "tree_v42", "tree_v43", "tree_v44", "tree_v45", "tree_v46", "tree_v47", "tree_v48", "tree_v49", "tree_v50", "tree_v51", "tree_v52", "tree_v53", "tree_v54", "tree_v55", "tree_v56", "tree_v57", "tree_v58", "tree_v59", "tree_v60", "tree_v61", "tree_v62", "tree_v63", "tree_v64", "tree_v65", "tree_v66", "tree_v67", "tree_v68", "tree_v69", "tree_v70", "tree_v71", "tree_v72", "tree_v73", "tree_v74", "tree_v75", "tree_v76", "tree_v77", "tree_v78", "tree_v79", "tree_v80", "tree_v81", "tree_v82", "tree_v83", "tree_v84", "tree_v85", "tree_v86", "tree_v87", "tree_v88", "tree_v89", "tree_v90", "tree_v91", "tree_v92", "tree_v93", "tree_v94", "tree_v95", "tree_v96", "tree_v97", "tree_v98", "tree_v99", "tree_v100", "tree_v101", "tree_v102", "tree_v103", "tree_v104", "tree_v105", "tree_v106", "tree_v107", "tree_v108", "tree_v109", "tree_v110", "tree_v111", "tree_v112", "tree_v113", "tree_v114", "tree_v115", "tree_v116", "tree_v117", "tree_v118", "tree_v119", "tree_v120", "tree_v121", "tree_v122", "tree_v123", "tree_v124", "tree_v125", "tree_v126", "tree_v127", "tree_v128", "tree_v129", "tree_v130", "tree_v131", "tree_v132", "tree_v133", "tree_v134", "tree_v135", "tree_v136", "tree_v137", "tree_v138", "tree_v139", "tree_v140", "tree_v141", "tree_v142", "tree_v143", "tree_v144", "tree_v145", "tree_v146", "tree_v147", "tree_v148", "tree_v149", "tree_v150", "tree_v151", "tree_v152", "tree_v153", "tree_v154", "tree_v155", "tree_v156", "tree_v157", "tree_v158", "tree_v159", "tree_v160", "tree_v161", "tree_v162", "tree_v163", "tree_v164", "tree_v165", "tree_v166", "tree_v167", "tree_v168", "tree_v169", "tree_v170", "tree_v171", "tree_v172", "tree_v173", "tree_v174", "tree_v175", "tree_v176")
+tree_density = 0.35
+props = PackedStringArray("logs_a001")
+prop_min = 0
+prop_max = 2
+
+[sub_resource type="Resource" id="recipe_forest_cabin"]
+script = ExtResource("3_recipe")
+id = &"cabin"
+style = "cluster"
+weight = 0.6
+min_density = 0.0
+max_density = 1.0
+buildings = PackedStringArray("farmstractures_11", "farmstractures_20", "house_02")
+cluster_min = 1
+cluster_max = 1
+trees = PackedStringArray("tree_v1", "tree_v2", "tree_v3", "tree_v7", "tree_v8", "tree_v12", "tree_v13", "tree_v14", "tree_v20", "tree_v21", "tree_v23", "tree_v27", "tree_v29", "tree_v37", "tree_v39", "tree_v41", "tree_v43", "tree_v45", "tree_v47", "tree_v49", "tree_v54", "tree_v87", "tree_v88", "tree_v91", "tree_v92", "tree_v94", "tree_v95", "tree_v96", "tree_v97", "tree_v98", "tree_v99", "tree_v100", "tree_v105", "tree_v106", "tree_v107", "tree_v108", "tree_v109", "tree_v112", "tree_v113", "tree_v114", "tree_v115", "tree_v116", "tree_v117", "tree_v124", "tree_v125", "tree_v126", "tree_v128", "tree_v129", "tree_v131", "tree_v137", "tree_v144", "tree_v145", "tree_v146", "tree_v147", "tree_v148", "tree_v155", "tree_v165", "tree_v167", "tree_v168", "tree_v169", "tree_v171", "tree_v172", "tree_v173", "tree_v174", "tree_v175", "tree_v176")
+tree_density = 0.9
+props = PackedStringArray("logs_a001", "timber_a002", "barrel_a002")
+prop_min = 1
+prop_max = 3
+
+[sub_resource type="Resource" id="theme_forest"]
+script = ExtResource("2_theme")
+id = &"forest"
+display_name = "Bosque"
+urbanity_min = 0.0
+urbanity_max = 0.25
+weight = 1.4
+zone_class = "wilderness"
+danger_offset = 0
+population_mult = 1.0
+loot_mult = 0.6
+survivor_mult = 0.8
+obstacle_mult = 0.2
+street_density = 0.1
+allow_dead_ends = true
+sidewalks = false
+road_surface = "dirt"
+parked_cars_per_100m = 0.0
+wreck_chance = 0.15
+cars = PackedStringArray("jeep_b", "jeep_c", "jeep_d", "jeep_e", "jeep_f_v1", "jeep_f_v2", "jeep_g_v1", "jeep_g_v2")
+ground = "grass"
+ground_color = Color(0.3, 0.35, 0.22, 1)
+recipes = Array[ExtResource("3_recipe")]([SubResource("recipe_forest_woods"), SubResource("recipe_forest_clearing"), SubResource("recipe_forest_cabin")])
+
+[sub_resource type="Resource" id="recipe_wasteland_wrecks"]
+script = ExtResource("3_recipe")
+id = &"wrecks"
+style = "scatter"
+weight = 3.0
+min_density = 0.0
+max_density = 1.0
+trees = PackedStringArray("tree_v1", "tree_v2", "tree_v4", "tree_v5", "tree_v6", "tree_v7", "tree_v8", "tree_v9", "tree_v10", "tree_v11", "tree_v12", "tree_v13", "tree_v14", "tree_v15", "tree_v16", "tree_v17", "tree_v18", "tree_v19", "tree_v20", "tree_v21", "tree_v22", "tree_v23", "tree_v24", "tree_v25", "tree_v26", "tree_v27", "tree_v28", "tree_v29", "tree_v30", "tree_v31", "tree_v32", "tree_v33", "tree_v34", "tree_v35", "tree_v36", "tree_v37", "tree_v38", "tree_v39", "tree_v40", "tree_v41", "tree_v42", "tree_v43", "tree_v44", "tree_v45", "tree_v46", "tree_v47", "tree_v48", "tree_v49", "tree_v50", "tree_v51", "tree_v52", "tree_v53", "tree_v54", "tree_v55", "tree_v56", "tree_v57", "tree_v58", "tree_v59", "tree_v60", "tree_v61", "tree_v62", "tree_v63", "tree_v64", "tree_v65", "tree_v66", "tree_v67", "tree_v68", "tree_v69", "tree_v70", "tree_v71", "tree_v72", "tree_v73", "tree_v74", "tree_v75", "tree_v76", "tree_v77", "tree_v78", "tree_v79", "tree_v80", "tree_v81", "tree_v82", "tree_v83", "tree_v84", "tree_v85", "tree_v86", "tree_v87", "tree_v88", "tree_v89", "tree_v90", "tree_v91", "tree_v92", "tree_v93", "tree_v94", "tree_v95", "tree_v96", "tree_v97", "tree_v98", "tree_v99", "tree_v100", "tree_v101", "tree_v102", "tree_v103", "tree_v104", "tree_v105", "tree_v106", "tree_v107", "tree_v108", "tree_v109", "tree_v110", "tree_v111", "tree_v112", "tree_v113", "tree_v114", "tree_v115", "tree_v116", "tree_v117", "tree_v118", "tree_v119", "tree_v120", "tree_v121", "tree_v122", "tree_v123", "tree_v124", "tree_v125", "tree_v126", "tree_v127", "tree_v128", "tree_v129", "tree_v130", "tree_v131", "tree_v132", "tree_v133", "tree_v134", "tree_v135", "tree_v136", "tree_v137", "tree_v138", "tree_v139", "tree_v140", "tree_v141", "tree_v142", "tree_v143", "tree_v144", "tree_v145", "tree_v146", "tree_v147", "tree_v148", "tree_v149", "tree_v150", "tree_v151", "tree_v152", "tree_v153", "tree_v154", "tree_v155", "tree_v156", "tree_v157", "tree_v158", "tree_v159", "tree_v160", "tree_v161", "tree_v162", "tree_v163", "tree_v164", "tree_v165", "tree_v166", "tree_v167", "tree_v168", "tree_v169", "tree_v170", "tree_v171", "tree_v172", "tree_v173", "tree_v174", "tree_v175", "tree_v176")
+tree_density = 0.06
+props = PackedStringArray("barrel_b001_v1", "barrel_b001_v3", "barrel_b001_v4", "props_21", "props_40", "props_41", "props_44", "props_50", "props_67", "barrel_a002", "barrel_a004", "cratebox_a001", "cratebox_a002", "cratebox_a003", "cart_b001", "cart_c002")
+prop_min = 1
+prop_max = 4
+vehicles = PackedStringArray("car_a", "car_b", "car_c", "car_d", "car_e", "car_f", "car_g", "car_h", "car_i", "car_j", "jeep_b", "jeep_c", "jeep_d", "jeep_e", "jeep_f_v1", "jeep_f_v2", "jeep_g_v1", "jeep_g_v2", "truck_v1", "truck_v2", "truck_v3", "truck_v4")
+vehicle_min = 1
+vehicle_max = 4
+
+[sub_resource type="Resource" id="recipe_wasteland_ruins"]
+script = ExtResource("3_recipe")
+id = &"ruins"
+style = "cluster"
+weight = 1.5
+min_density = 0.0
+max_density = 1.0
+buildings = PackedStringArray("factorystructure_b", "farmstractures_11", "house_10", "farmstractures_20")
+cluster_min = 1
+cluster_max = 2
+trees = PackedStringArray("tree_v1", "tree_v2", "tree_v4", "tree_v5", "tree_v6", "tree_v7", "tree_v8", "tree_v9", "tree_v10", "tree_v11", "tree_v12", "tree_v13", "tree_v14", "tree_v15", "tree_v16", "tree_v17", "tree_v18", "tree_v19", "tree_v20", "tree_v21", "tree_v22", "tree_v23", "tree_v24", "tree_v25", "tree_v26", "tree_v27", "tree_v28", "tree_v29", "tree_v30", "tree_v31", "tree_v32", "tree_v33", "tree_v34", "tree_v35", "tree_v36", "tree_v37", "tree_v38", "tree_v39", "tree_v40", "tree_v41", "tree_v42", "tree_v43", "tree_v44", "tree_v45", "tree_v46", "tree_v47", "tree_v48", "tree_v49", "tree_v50", "tree_v51", "tree_v52", "tree_v53", "tree_v54", "tree_v55", "tree_v56", "tree_v57", "tree_v58", "tree_v59", "tree_v60", "tree_v61", "tree_v62", "tree_v63", "tree_v64", "tree_v65", "tree_v66", "tree_v67", "tree_v68", "tree_v69", "tree_v70", "tree_v71", "tree_v72", "tree_v73", "tree_v74", "tree_v75", "tree_v76", "tree_v77", "tree_v78", "tree_v79", "tree_v80", "tree_v81", "tree_v82", "tree_v83", "tree_v84", "tree_v85", "tree_v86", "tree_v87", "tree_v88", "tree_v89", "tree_v90", "tree_v91", "tree_v92", "tree_v93", "tree_v94", "tree_v95", "tree_v96", "tree_v97", "tree_v98", "tree_v99", "tree_v100", "tree_v101", "tree_v102", "tree_v103", "tree_v104", "tree_v105", "tree_v106", "tree_v107", "tree_v108", "tree_v109", "tree_v110", "tree_v111", "tree_v112", "tree_v113", "tree_v114", "tree_v115", "tree_v116", "tree_v117", "tree_v118", "tree_v119", "tree_v120", "tree_v121", "tree_v122", "tree_v123", "tree_v124", "tree_v125", "tree_v126", "tree_v127", "tree_v128", "tree_v129", "tree_v130", "tree_v131", "tree_v132", "tree_v133", "tree_v134", "tree_v135", "tree_v136", "tree_v137", "tree_v138", "tree_v139", "tree_v140", "tree_v141", "tree_v142", "tree_v143", "tree_v144", "tree_v145", "tree_v146", "tree_v147", "tree_v148", "tree_v149", "tree_v150", "tree_v151", "tree_v152", "tree_v153", "tree_v154", "tree_v155", "tree_v156", "tree_v157", "tree_v158", "tree_v159", "tree_v160", "tree_v161", "tree_v162", "tree_v163", "tree_v164", "tree_v165", "tree_v166", "tree_v167", "tree_v168", "tree_v169", "tree_v170", "tree_v171", "tree_v172", "tree_v173", "tree_v174", "tree_v175", "tree_v176")
+tree_density = 0.05
+props = PackedStringArray("barrel_b001_v1", "barrel_b001_v3", "barrel_b001_v4", "props_21", "props_40", "props_41", "props_44", "props_50", "props_67")
+prop_min = 2
+prop_max = 5
+
+[sub_resource type="Resource" id="recipe_wasteland_empty"]
+script = ExtResource("3_recipe")
+id = &"empty"
+style = "scatter"
+weight = 2.0
+min_density = 0.0
+max_density = 1.0
+trees = PackedStringArray("tree_v1", "tree_v2", "tree_v4", "tree_v5", "tree_v6", "tree_v7", "tree_v8", "tree_v9", "tree_v10", "tree_v11", "tree_v12", "tree_v13", "tree_v14", "tree_v15", "tree_v16", "tree_v17", "tree_v18", "tree_v19", "tree_v20", "tree_v21", "tree_v22", "tree_v23", "tree_v24", "tree_v25", "tree_v26", "tree_v27", "tree_v28", "tree_v29", "tree_v30", "tree_v31", "tree_v32", "tree_v33", "tree_v34", "tree_v35", "tree_v36", "tree_v37", "tree_v38", "tree_v39", "tree_v40", "tree_v41", "tree_v42", "tree_v43", "tree_v44", "tree_v45", "tree_v46", "tree_v47", "tree_v48", "tree_v49", "tree_v50", "tree_v51", "tree_v52", "tree_v53", "tree_v54", "tree_v55", "tree_v56", "tree_v57", "tree_v58", "tree_v59", "tree_v60", "tree_v61", "tree_v62", "tree_v63", "tree_v64", "tree_v65", "tree_v66", "tree_v67", "tree_v68", "tree_v69", "tree_v70", "tree_v71", "tree_v72", "tree_v73", "tree_v74", "tree_v75", "tree_v76", "tree_v77", "tree_v78", "tree_v79", "tree_v80", "tree_v81", "tree_v82", "tree_v83", "tree_v84", "tree_v85", "tree_v86", "tree_v87", "tree_v88", "tree_v89", "tree_v90", "tree_v91", "tree_v92", "tree_v93", "tree_v94", "tree_v95", "tree_v96", "tree_v97", "tree_v98", "tree_v99", "tree_v100", "tree_v101", "tree_v102", "tree_v103", "tree_v104", "tree_v105", "tree_v106", "tree_v107", "tree_v108", "tree_v109", "tree_v110", "tree_v111", "tree_v112", "tree_v113", "tree_v114", "tree_v115", "tree_v116", "tree_v117", "tree_v118", "tree_v119", "tree_v120", "tree_v121", "tree_v122", "tree_v123", "tree_v124", "tree_v125", "tree_v126", "tree_v127", "tree_v128", "tree_v129", "tree_v130", "tree_v131", "tree_v132", "tree_v133", "tree_v134", "tree_v135", "tree_v136", "tree_v137", "tree_v138", "tree_v139", "tree_v140", "tree_v141", "tree_v142", "tree_v143", "tree_v144", "tree_v145", "tree_v146", "tree_v147", "tree_v148", "tree_v149", "tree_v150", "tree_v151", "tree_v152", "tree_v153", "tree_v154", "tree_v155", "tree_v156", "tree_v157", "tree_v158", "tree_v159", "tree_v160", "tree_v161", "tree_v162", "tree_v163", "tree_v164", "tree_v165", "tree_v166", "tree_v167", "tree_v168", "tree_v169", "tree_v170", "tree_v171", "tree_v172", "tree_v173", "tree_v174", "tree_v175", "tree_v176")
+tree_density = 0.05
+props = PackedStringArray("barrel_b001_v1", "barrel_b001_v3", "barrel_b001_v4", "props_21", "props_40", "props_41", "props_44", "props_50", "props_67")
+prop_min = 0
+prop_max = 2
+
+[sub_resource type="Resource" id="theme_wasteland"]
+script = ExtResource("2_theme")
+id = &"wasteland"
+display_name = "Yermo"
+urbanity_min = 0.0
+urbanity_max = 0.35
+weight = 0.8
+zone_class = "wilderness"
+danger_offset = 1
+population_mult = 1.3
+loot_mult = 0.9
+survivor_mult = 0.6
+obstacle_mult = 1.0
+street_density = 0.25
+allow_dead_ends = true
+sidewalks = false
+road_surface = "asphalt"
+parked_cars_per_100m = 0.6
+wreck_chance = 0.6
+cars = PackedStringArray("car_a", "car_b", "car_c", "car_d", "car_e", "car_f", "car_g", "car_h", "car_i", "car_j", "jeep_b", "jeep_c", "jeep_d", "jeep_e", "jeep_f_v1", "jeep_f_v2", "jeep_g_v1", "jeep_g_v2", "truck_v1", "truck_v2", "truck_v3", "truck_v4")
+ground = "dirt"
+ground_color = Color(0.4, 0.37, 0.27, 1)
+recipes = Array[ExtResource("3_recipe")]([SubResource("recipe_wasteland_wrecks"), SubResource("recipe_wasteland_ruins"), SubResource("recipe_wasteland_empty")])
+
+[resource]
+script = ExtResource("1_gen")
+themes = Array[ExtResource("2_theme")]([SubResource("theme_downtown"), SubResource("theme_commercial"), SubResource("theme_residential"), SubResource("theme_industrial"), SubResource("theme_farmland"), SubResource("theme_forest"), SubResource("theme_wasteland")])

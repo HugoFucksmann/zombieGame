@@ -27,12 +27,11 @@ func _init() -> void:
 		ShotTracer.spawn(vp, Vector3(0.3, 1.3, 0.0), Vector3(0.0, 1.2, -12.0), true),
 		ShotTracer.spawn(vp, Vector3(-0.3, 1.3, 0.0), Vector3(-1.5, 1.0, -12.0), false),
 	]
-	MeleeSlashVfx.spawn(vp, Vector3(-2.0, 0.0, 0.0), 0.0, 1.8)
 	await process_frame
 	for n in vp.get_children():  # congela cada efecto a mitad de vida
-		if n is ShotTracer or n is MeleeSlashVfx:
+		if n is ShotTracer:
 			n.set_process(false)
-			n._life = n.get("MAX_LIFE") * 0.45 if n is ShotTracer else n._max_life * 0.5
+			n._life = n.get("MAX_LIFE") * 0.45
 			n._process(0.0)
 	await process_frame
 	await process_frame

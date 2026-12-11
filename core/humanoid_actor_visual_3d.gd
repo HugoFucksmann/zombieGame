@@ -7,7 +7,7 @@ extends Node3D
 ## - Gestiona anclajes de armas (mano, espalda, boca de fuego) propagando el flag `skeletal`,
 ##   armadura procedural, tinción, rotación suave, retroceso, tambaleo y eventos de pisada.
 
-const CLIP_LIBS: Array[String] = ["pro_rifle", "pro_longbow", "basic_shooter", "pistol", "loose"]
+const CLIP_LIBS: Array[String] = ["pro_rifle", "pro_longbow", "basic_shooter", "pistol", "loose", "pro_melee"]
 
 var _model_path: String = ""
 var _built_model_path: String = ""
@@ -226,10 +226,37 @@ func set_aim_pitch(pitch_rad: float) -> void:
 	_aim_pitch_target = clampf(pitch_rad, deg_to_rad(-50.0), deg_to_rad(50.0))
 
 
+## Golpe cuerpo a cuerpo en curso: `swing` es una clave de `MeleeSwingClips` y `duration` lo que dura el golpe
+## (se lee al empezar un golpe nuevo, cuando `melee_swing_t` pasa a ser > 0).
+func set_melee_swing(swing: StringName, duration: float) -> void:
+	_motion_state["melee_swing"] = swing
+	_motion_state["melee_swing_sec"] = duration
+	# Contador para que un golpe encadenado (sin pausa entre medias) también reinicie el clip.
+	_motion_state["melee_swing_id"] = int(_motion_state.get("melee_swing_id", 0)) + 1
+
+
+## Agarrado por un mutado: pose de forcejeo en todo el cuerpo hasta soltarse.
+func set_grabbed(grabbed: bool) -> void:
+	_motion_state["is_grabbed"] = grabbed
+
+
+## Punta del arma cuerpo a cuerpo en espacio global (para la estela del golpe); `Vector3.INF` si no hay arma visible.
+func get_melee_weapon_segment() -> Array[Vector3]:
+	var node := _weapon_meshes.get("melee_hand", null) as Node3D
+	if node == null or not node.is_visible_in_tree():
+		return []
+	var tip_local: Vector3 = node.get_meta(&"tip_local", Vector3.INF) as Vector3
+	if tip_local == Vector3.INF:
+		tip_local = HumanoidRigBuilder.estimate_weapon_tip(node)
+		node.set_meta(&"tip_local", tip_local)
+	return [node.global_transform * (tip_local * 0.4), node.global_transform * tip_local]
+
+
 ## Reproduce `clip` (estirado a `duration` s) en todo el cuerpo mientras dure un cruce; `&""` vuelve a la locomoción.
-func set_traversal_clip(clip: StringName, duration: float = 1.0) -> void:
+func set_traversal_clip(clip: StringName, duration: float = 1.0, reverse: bool = false) -> void:
 	_motion_state["traversal_clip"] = clip
 	_motion_state["traversal_duration"] = duration
+	_motion_state["traversal_reverse"] = reverse
 
 
 func step_motion(
@@ -270,7 +297,9 @@ func step_motion(
 		_skeletal.update_offhand(ranged_hand, wants_offhand, delta)
 	else:
 		_motion_driver.step(_rig, delta, _motion_state)
-	HumanoidRigBuilder.apply_melee_swing(_weapon_meshes.get("melee_hand", null) as Node3D, _skeletal != null, melee_swing_t)
+	# Con clips de golpe reales la mano ya hace el barrido; el giro procedural del arma es solo para el rig de cajas.
+	var procedural_swing: float = melee_swing_t if _clip_driver == null or _skeletal == null else 0.0
+	HumanoidRigBuilder.apply_melee_swing(_weapon_meshes.get("melee_hand", null) as Node3D, _skeletal != null, procedural_swing)
 	return was_footstep_triggered()
 
 

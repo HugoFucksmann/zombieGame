@@ -43,6 +43,12 @@ const STATIONARY_SPEED_THRESHOLD: float = 0.25
 const ON_KILL_MOBILITY_DURATION: float = 4.0
 
 var _visual_rig: HumanoidActorVisual3D
+## Mordida: mutado que lo tiene agarrado, dónde está y cuánto tarda en zafarse solo.
+var _grabbed_by: StringName = &""
+var _grab_mutant_pos: Vector3 = Vector3.ZERO
+var _grab_break_timer: float = 0.0
+const GRAB_BREAK_MIN_SEC: float = 1.2
+const GRAB_BREAK_MAX_SEC: float = 2.5
 var _base_tint: Color = Color(0.3, 0.5, 0.4, 1.0)
 var _leader_node: Node3D
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -72,6 +78,8 @@ func _ready() -> void:
 		[EventBus.character_effective_stats_updated, _on_effective_stats_updated],
 		[EventBus.character_loadout_updated, _on_loadout_updated],
 		[EventBus.kill_confirmed, _on_kill_confirmed],
+		[EventBus.mutant_grab_started, _on_mutant_grab_started],
+		[EventBus.mutant_grab_ended, _on_mutant_grab_ended],
 	])
 
 
@@ -212,6 +220,9 @@ func _physics_process(delta: float) -> void:
 			_slow_factor = 1.0
 	var swing_t: float = _combat.tick_timers(char_id, delta)
 	_combat.try_auto_medkit(char_id, current_hp, max_hp, _ai_config)
+	if _grabbed_by != &"":
+		_step_grabbed(delta)
+		return
 
 	if _leader_node == null:
 		var players: Array[Node] = get_tree().get_nodes_in_group(EntityTags.GROUP_PLAYER)
@@ -528,6 +539,45 @@ func _refresh_threat_target(space_state: PhysicsDirectSpaceState3D, exclude_rids
 func _is_threat_valid(node: Node3D) -> bool:
 	# Un mutado muerto sale del grupo `mutant` aunque su cuerpo siga visible en la animación de muerte
 	return node != null and is_instance_valid(node) and node.is_inside_tree() and node.visible and node.is_in_group(EntityTags.GROUP_MUTANT)
+
+
+## Agarrado: quieto, mirando al mordedor; se zafa solo tras un rato (empujón al mordedor).
+func _step_grabbed(delta: float) -> void:
+	velocity = Vector3(0.0, velocity.y - 24.0 * delta if not is_on_floor() else 0.0, 0.0)
+	move_and_slide()
+	var to_m: Vector3 = _grab_mutant_pos - global_position
+	to_m.y = 0.0
+	if _visual_rig != null:
+		if to_m.length_squared() > 0.0001:
+			_visual_rig.set_yaw(atan2(-to_m.x, -to_m.z))
+		_step_motion(delta, Vector3.ZERO, false, false, false, false, 0.0)
+	_grab_break_timer -= delta
+	if _grab_break_timer > 0.0:
+		return
+	_end_grab()
+	EventBus.grab_break_requested.emit(char_id, to_m.normalized() if to_m.length_squared() > 0.0001 else Vector3.FORWARD)
+
+
+func _on_mutant_grab_started(mutant_id: StringName, target_id: StringName, mutant_pos: Vector3) -> void:
+	if target_id != char_id or is_dead:
+		return
+	_grabbed_by = mutant_id
+	_grab_mutant_pos = mutant_pos
+	_grab_break_timer = randf_range(GRAB_BREAK_MIN_SEC, GRAB_BREAK_MAX_SEC)
+	if _visual_rig != null:
+		_visual_rig.set_grabbed(true)
+
+
+func _on_mutant_grab_ended(mutant_id: StringName, target_id: StringName, _broken_free: bool) -> void:
+	if target_id == char_id and mutant_id == _grabbed_by:
+		_end_grab()
+
+
+func _end_grab() -> void:
+	_grabbed_by = &""
+	_grab_break_timer = 0.0
+	if _visual_rig != null:
+		_visual_rig.set_grabbed(false)
 
 
 func _on_damage_requested(target_id: StringName, amount: float, source_id: StringName, hit_pos: Vector3, is_melee: bool, _weapon_id: StringName = &"") -> void:

@@ -413,12 +413,12 @@ func _sim_archetypes_matrix(
 			var hits_crawler: int = ceili(ehp / cr_dmg_end)
 			var hits_long: int = ceili(ehp / l_dmg_end)
 			var hits_tank: int = ceili(ehp / t_dmg_end)
-			print("    %s -> HP %3.0f | DR %2.0f%% | EHP %4.0f | Stam %3.0f (+%.1f/s) | Mob x%.2f | Dodge %.2fs | Filas %d | Aguanta %dc/%dr/%dl/%dT" % [
+			print("    %s -> HP %3.0f | DR %2.0f%% | EHP %4.0f | Stam %3.0f (+%.1f/s) | Mob x%.2f | Dodge %.2fs | Filas +%d | Aguanta %dc/%dr/%dl/%dT" % [
 				str(sc["label"]),
 				hp, dr * 100.0, ehp,
 				float(eff["max_stamina"]), float(eff["stamina_regen"]),
 				float(eff["mobility_mult"]), float(eff["dodge_cooldown"]),
-				int(eff["carry_grid_rows"]), hits_common, hits_crawler, hits_long, hits_tank
+				int(eff["carry_stat_rows_bonus"]), hits_common, hits_crawler, hits_long, hits_tank
 			])
 		if min_ehp > 0.0:
 			print("    Brecha EHP roll Min->Max al Lv%d: +%.1f%%" % [

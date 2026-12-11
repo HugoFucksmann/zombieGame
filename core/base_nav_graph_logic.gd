@@ -21,6 +21,11 @@ var _dirty_edges: bool = true
 
 ## Campos precalculados por objetivo: target_id (StringName) -> {"target_pos": Vector3, "target_cell": Vector2i, "costs": PackedFloat32Array, "next_idx": PackedInt32Array}
 var _target_fields: Dictionary = {}
+## Campos de objetivos que no están en la lista viva (fuente de un ruido, aliado muerto, última posición vista):
+## target_id -> campo, válido mientras el objetivo siga en la misma celda. Sin esto se recalcula el Dijkstra entero en
+## cada consulta de cada mutado que los persigue.
+var _extra_fields: Dictionary = {}
+const EXTRA_FIELDS_MAX: int = 16
 var _last_targets_sig: String = ""
 var _last_ref_speed: float = 3.5
 var _last_ref_dps: float = 18.0
@@ -39,6 +44,7 @@ func clear() -> void:
 	edges_by_id.clear()
 	pit_cells_by_key.clear()
 	_target_fields.clear()
+	_extra_fields.clear()
 	_last_targets_sig = ""
 	_dirty_edges = true
 
@@ -97,6 +103,7 @@ func set_edges(
 
 	_dirty_edges = true
 	_target_fields.clear()
+	_extra_fields.clear()
 
 
 func set_pit_cells(
@@ -129,6 +136,7 @@ func set_pit_cells(
 		}
 	_dirty_edges = true
 	_target_fields.clear()
+	_extra_fields.clear()
 
 
 func is_pit_cell(cell: Vector2i) -> bool:
@@ -312,6 +320,7 @@ func update_target_fields(
 	if not has_data() or targets.is_empty():
 		if not _target_fields.is_empty():
 			_target_fields.clear()
+			_extra_fields.clear()
 		_last_targets_sig = ""
 		_dirty_edges = false
 		return
@@ -339,6 +348,7 @@ func update_target_fields(
 	_last_ref_dps = eff_dps
 	_dirty_edges = false
 	_target_fields.clear()
+	_extra_fields.clear()
 
 	for t: Dictionary in targets:
 		var tid: StringName = t.get("id", &"") as StringName
@@ -384,7 +394,7 @@ func query_navigation(
 	if _target_fields.has(target_id):
 		field = _target_fields[target_id] as Dictionary
 	else:
-		field = _build_field_for_point(target_pos, maxf(0.5, _last_ref_speed), maxf(1.0, _last_ref_dps))
+		field = _extra_field_for(target_id, target_pos)
 
 	var raw_from: Vector2i = world_to_cell(from_pos)
 	var clamped_from: Vector2i = _clamp_cell(raw_from)
@@ -461,6 +471,19 @@ func query_navigation(
 		"route_cost": route_cost,
 		"next_edge": nxt_edge,
 	}
+
+
+func _extra_field_for(target_id: StringName, target_pos: Vector3) -> Dictionary:
+	var goal_cell: Vector2i = _clamp_cell(world_to_cell(target_pos))
+	var key: String = String(target_id) if target_id != &"" else "@" + cell_key(goal_cell)
+	var cached: Dictionary = _extra_fields.get(key, {}) as Dictionary
+	if not cached.is_empty() and (cached["target_cell"] as Vector2i) == goal_cell:
+		return cached
+	if _extra_fields.size() >= EXTRA_FIELDS_MAX:
+		_extra_fields.clear()
+	var field: Dictionary = _build_field_for_point(target_pos, maxf(0.5, _last_ref_speed), maxf(1.0, _last_ref_dps))
+	_extra_fields[key] = field
+	return field
 
 
 func _build_field_for_point(goal_pos: Vector3, ref_speed: float, ref_break_dps: float) -> Dictionary:

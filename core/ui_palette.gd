@@ -21,9 +21,6 @@ const SLOT_SMOKY_OCCUPIED_BG := Color(0.082, 0.090, 0.104, 0.72)
 const SLOT_SMOKY_SELECTED_BG := Color(0.142, 0.156, 0.178, 0.88)
 const SLOT_SMOKY_BORDER_ACTIVE := Color(0.92, 0.94, 0.97, 0.96)
 
-const ALERT_DANGER_BG := Color(0.20, 0.055, 0.058, 0.95)
-const ALERT_WARN_BG := Color(0.17, 0.125, 0.055, 0.94)
-
 # Bordes finos (1px)
 const BORDER_MAIN := Color(0.220, 0.240, 0.270, 0.95)
 const BORDER_SUB := Color(0.165, 0.180, 0.205, 0.90)
@@ -70,25 +67,17 @@ const SECTION_LINE := Color(0.28, 0.31, 0.35, 0.48)
 const KEYCAP_BG := Color(0.072, 0.078, 0.088, 0.96)
 const KEYCAP_BORDER := Color(0.30, 0.33, 0.38, 0.90)
 const TAB_DIVIDER := Color(0.22, 0.24, 0.28, 0.44)
-const BRACKET_ACCENT := Color(0.62, 0.68, 0.76, 0.50)
 const BAR_TICK := Color(0.02, 0.024, 0.030, 0.56)
-const PANEL_DARK_GLASS := Color(0.045, 0.050, 0.058, 0.82)
 
 # Geometría común
 const CORNER_RADIUS_PANEL := 2
 const CORNER_RADIUS_BTN := 2
 const BORDER_THICKNESS := 1
 
-# Estética AA Horror / Paneles ahumados / Rail icónico / Inventario transparente
+# Estética AA Horror / Paneles ahumados / Inventario transparente
 const SMOKY_PANEL_DARK := Color(0.026, 0.030, 0.036, 0.92)
 const SMOKY_PANEL_TINT := Color(0.078, 0.096, 0.118, 1.0)
-const HORROR_FOG_COLD := Color(0.14, 0.17, 0.21, 0.12)
 const HORROR_EMBER := Color(0.94, 0.46, 0.16, 1.0)
-const HORROR_BLOOD := Color(0.80, 0.16, 0.16, 1.0)
-
-const RAIL_BG := Color(0.024, 0.028, 0.034, 0.90)
-const RAIL_ACTIVE_BAR := Color(0.94, 0.96, 0.98, 0.98)
-const RAIL_ALERT_BG := Color(0.80, 0.16, 0.15, 0.96)
 
 const SLOT_GLASS_BG := Color(0.042, 0.048, 0.058, 0.42)
 const SLOT_GLASS_HOVER := Color(0.095, 0.110, 0.130, 0.62)
@@ -100,12 +89,9 @@ const ICON_GHOST := Color(0.55, 0.60, 0.66, 0.28)
 
 # Tokens AAA PC (cabeceras limpias, filas sin caja, pestañas [Q/E], sliders y niebla densa)
 const ACCENT_CRIMSON := Color(0.86, 0.17, 0.19, 1.0)
-const ACCENT_CRIMSON_SOFT := Color(0.86, 0.17, 0.19, 0.34)
 const ROW_IDLE_BG := Color(0.048, 0.053, 0.062, 0.56)
 const ROW_HOT_BG := Color(0.105, 0.115, 0.132, 0.88)
 const ROW_DIVIDER := Color(1.0, 1.0, 1.0, 0.075)
-const TAB_ACTIVE_BG := Color(0.135, 0.148, 0.168, 0.86)
-const TAB_UNDERLINE := Color(0.92, 0.94, 0.97, 0.98)
 const SLIDER_TRACK_BG := Color(0.15, 0.165, 0.19, 0.88)
 const SLIDER_FILL_BG := Color(0.62, 0.65, 0.70, 0.95)
 const FOG_MIST_TINT := Color(0.24, 0.27, 0.31, 1.0)

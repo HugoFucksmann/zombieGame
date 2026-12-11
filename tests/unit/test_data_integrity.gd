@@ -114,9 +114,11 @@ func _test_cross_references_resolve() -> void:
 	for rw: RangedWeaponData in GameDataCatalog.load_ranged_weapons():
 		assert_true(ammo_map.has(rw.ammo_item_id), "%s uses a known ammo type (%s)" % [rw.weapon_id, rw.ammo_item_id])
 		assert_true(rw.magazine_size > 0, "%s has a positive magazine size" % rw.weapon_id)
-		assert_true(GameDataCatalog.WEAPON_DISPLAY_NAMES.has(rw.weapon_id), "%s has a catalog display name" % rw.weapon_id)
+		assert_false(rw.display_name.is_empty(), "%s has a display name" % rw.weapon_id)
+		assert_eq(GameDataCatalog.get_weapon_display_name(rw.weapon_id), rw.display_name, "%s name comes from its .tres" % rw.weapon_id)
 	for mw: MeleeWeaponData in GameDataCatalog.load_melee_weapons():
-		assert_true(GameDataCatalog.WEAPON_DISPLAY_NAMES.has(mw.weapon_id), "%s has a catalog display name" % mw.weapon_id)
+		assert_false(mw.display_name.is_empty(), "%s has a display name" % mw.weapon_id)
+		assert_eq(GameDataCatalog.get_weapon_display_name(mw.weapon_id), mw.display_name, "%s name comes from its .tres" % mw.weapon_id)
 	assert_true(GameDataCatalog.load_ranged_weapon_map().has(GameDataCatalog.STARTER_RANGED_ID), "starter ranged weapon exists")
 	var melee_map: Dictionary = GameDataCatalog.load_melee_weapon_map()
 	assert_true(melee_map.has(GameDataCatalog.STARTER_MELEE_ID), "starter melee weapon exists")
@@ -211,7 +213,7 @@ func _test_progression_config_sanity() -> void:
 	assert_true(min_possible >= cfg.stat_roll_min, "dice minimum fits the configured roll range")
 	assert_true(max_possible <= cfg.stat_roll_max + 3, "dice maximum stays near the configured roll range (overdrive aside)")
 	assert_true(cfg.max_level > 1, "max level is above 1")
-	assert_true(cfg.base_grid_rows < cfg.max_grid_rows, "backpack can grow beyond its base rows")
+	assert_true(CharacterInventoryLogic.BASE_GRID_ROWS < CharacterInventoryLogic.MAX_GRID_ROWS, "backpack can grow beyond its base rows")
 	var prev_xp: int = 0
 	for lvl: int in range(1, mini(cfg.max_level, 30)):
 		var need: int = cfg.get_xp_for_level(lvl)

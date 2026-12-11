@@ -3,7 +3,8 @@ extends Node
 
 ## Servicio de progresión desacoplado:
 ## - Mantiene CharacterProgressionLogic por char_id.
-## - Otorga XP únicamente al personaje controlado actualmente por el usuario.
+## - Otorga XP únicamente cuando el personaje controlado por el usuario da el golpe final
+##   (`kill_confirmed`); muertes por entorno o a manos de acompañantes no dan XP.
 
 var config: ProgressionConfigData
 var skill_tree: SkillTreeData
@@ -21,7 +22,7 @@ func _ready() -> void:
 		[EventBus.character_switched, _on_character_switched],
 		[EventBus.character_died_permanently, _on_character_died_permanently],
 		[EventBus.character_loadout_updated, _on_character_loadout_updated],
-		[EventBus.entity_died, _on_entity_died],
+		[EventBus.kill_confirmed, _on_kill_confirmed],
 		[EventBus.world_state_reset, _on_world_state_reset],
 	])
 
@@ -140,10 +141,11 @@ func _on_character_died_permanently(dead_id: StringName, _community_id: StringNa
 	remove_character(dead_id)
 
 
-func _on_entity_died(entity_id: StringName, entity_type: StringName, _position: Vector3) -> void:
-	if entity_type in EntityTags.NON_XP_TYPES or entity_id == active_char_id:
+func _on_kill_confirmed(killer_id: StringName, _target_id: StringName, target_type: StringName, _position: Vector3) -> void:
+	# Solo cuenta el golpe final del personaje activo
+	if killer_id == &"" or killer_id != active_char_id or target_type in EntityTags.NON_XP_TYPES:
 		return
-	var xp_amount: int = get_xp_reward_for_entity(entity_type)
+	var xp_amount: int = get_xp_reward_for_entity(target_type)
 	if xp_amount <= 0:
 		return
 	grant_xp_to_active(xp_amount)

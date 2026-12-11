@@ -12,5 +12,5 @@ Capa de audio desacoplada sobre los buses de `GameSettings` (`Master`, `SFX`, `A
 
 ## Eventos (`EventBus`)
 
-- **Escucha**: `shot_fired`, `melee_attack_performed`, `hit_confirmed`, `melee_outcome_confirmed`, `noise_emitted`, `entity_died`, `character_healed`, `character_switched`, `skill_unlocked`, `stat_upgraded`, `pit_trap_triggered`, `base_structure_damaged`, `base_structure_destroyed`, `base_zone_changed`, `horde_proximity_updated`, `world_time_updated`, `weather_changed`, `save_game_completed`, `load_game_completed`, `system_notification`, `world_state_reset` (plus `dodge_performed` vía `bind_player` y apertura/cierre de menús vía `notify_menu_opened` / `notify_menu_closed` desde `scenes/`).
+- **Escucha**: `shot_fired`, `melee_attack_performed`, `hit_confirmed`, `melee_outcome_confirmed`, `noise_emitted`, `dodge_performed`, `entity_died`, `character_healed`, `character_switched`, `skill_unlocked`, `stat_upgraded`, `pit_trap_triggered`, `base_structure_damaged`, `base_structure_destroyed`, `base_zone_changed`, `horde_proximity_updated`, `world_time_updated`, `weather_changed`, `save_game_completed`, `load_game_completed`, `system_notification`, `world_state_reset` (`bind_player` solo aporta la posición del jugador para la música de base; apertura/cierre de menús vía `notify_menu_opened` / `notify_menu_closed` desde `scenes/`).
 - **Emite**: ninguno.

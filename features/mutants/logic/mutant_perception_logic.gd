@@ -217,8 +217,10 @@ static func step_perception(
 		# va a la última posición vista y, si no ve a nadie, pasa a investigar.
 		rec.alert_timer -= dt
 		var to_last_seen: Vector3 = rec.target_pos - rec.position
+		# "Llegó" exige también el mismo nivel: al pie de una escalera, justo debajo del objetivo, aún no llegó.
+		var same_level: bool = absf(to_last_seen.y) <= 1.5
 		to_last_seen.y = 0.0
-		var reached_last_seen: bool = to_last_seen.length_squared() <= 1.2 * 1.2
+		var reached_last_seen: bool = same_level and to_last_seen.length_squared() <= 1.2 * 1.2
 		if rec.barrier_target_id != &"" or (rec.alert_timer > 0.0 and not reached_last_seen and rec.target_id != &""):
 			MutantTacticsLogic.ensure_role_for_target(rec, arch, rec.target_id, records, config)
 		else:

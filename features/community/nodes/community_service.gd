@@ -13,8 +13,6 @@ signal base_stash_chest_emergency_deploy_requested(world_pos: Vector3)
 
 const MAX_SWITCH_DISTANCE: float = 25.0
 const BASE_ZONE_RADIUS: float = 22.0
-const BASE_REST_HEAL_INTERVAL: float = 5.0
-const BASE_REST_HEAL_AMOUNT: float = 2.0
 
 var roster: CommunityRosterLogic = CommunityRosterLogic.new()
 var base_stash: BaseStashLogic = BaseStashLogic.new()
@@ -35,7 +33,6 @@ var companion_orders: Dictionary:
 
 var _companion_ai_config: CompanionAiConfigData
 var _player_node: Node3D
-var _base_rest_timer: float = 0.0
 var _bound_events: Array[Array] = []
 var _chest: CommunityStashChestHandler
 var _supply: CommunitySupplyBridge
@@ -69,22 +66,6 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	SignalBinder.unbind(_bound_events)
 	_bound_events.clear()
-
-
-func _process(delta: float) -> void:
-	if roster.get_alive_count() <= 0:
-		return
-	_base_rest_timer += delta
-	if _base_rest_timer < BASE_REST_HEAL_INTERVAL:
-		return
-	_base_rest_timer = 0.0
-	var healed_ids: Array[StringName] = roster.heal_base_members_list(BASE_REST_HEAL_AMOUNT)
-	if not healed_ids.is_empty():
-		for cid: StringName in healed_ids:
-			var rec: Dictionary = roster.members.get(cid, {})
-			if not rec.is_empty():
-				EventBus.character_vitals_updated.emit(cid, float(rec["hp"]), float(rec["max_hp"]))
-		roster_changed.emit()
 
 
 func _load_data_catalogs() -> void:
@@ -474,6 +455,8 @@ func take_all_container_items(crate_grid: GridInventoryLogic, char_id: StringNam
 
 func kill_member_permanently(char_id: StringName) -> void:
 	var dead_name: String = str(roster.members.get(char_id, {}).get("name", String(char_id)))
+	# Solo la muerte del personaje activo pasa el control a otro; la de un acompañante no mueve al jugador
+	var was_active: bool = char_id == roster.active_char_id
 	var res: Dictionary = roster.mark_dead_permanently(char_id)
 	if not res["died"]:
 		return
@@ -509,7 +492,7 @@ func kill_member_permanently(char_id: StringName) -> void:
 			if not base_placed:
 				set_base_zone(true, fallback_pos, true)
 
-	if new_active != &"" and new_active != char_id:
+	if was_active and new_active != &"":
 		if _player_node != null:
 			if _squad.has_companion_node(new_active):
 				_player_node.global_position = _squad.get_node_position(new_active, _player_node.global_position)
@@ -517,8 +500,8 @@ func kill_member_permanently(char_id: StringName) -> void:
 				_player_node.global_position = _compute_safe_base_transfer_pos()
 			EntityTags.reset_actor_velocity(_player_node)
 		_emit_active_character_sync(new_active, char_id)
-	else:
-		EntityTags.reset_actor_velocity(_player_node)
+	elif was_active:
+		EntityTags.reset_actor_velocity(_player_node) # último superviviente: fin de partida
 
 	if roster.get_alive_count() > 0:
 		EventBus.system_notification.emit("%s ha muerto permanentemente" % dead_name)
@@ -616,7 +599,6 @@ func _reset_runtime_state() -> void:
 	_squad.clear()
 	inventories.clear()
 	_stats_cache.clear()
-	_base_rest_timer = 0.0
 
 
 func _on_world_state_reset() -> void:

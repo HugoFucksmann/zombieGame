@@ -11,3 +11,5 @@ extends Resource
 @export var carve_boxes: Array[AABB] = []
 ## Cruces (vault/izado) que la pieza ofrece a los actores.
 @export var crossings: Array[WorldCityCrossingData] = []
+## Superficies caminables elevadas (cubierta) que la pieza ofrece a la simulación y al planificador de rutas.
+@export var surfaces: Array[WorldCitySurfaceData] = []

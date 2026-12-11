@@ -84,8 +84,10 @@ func _test_high_wall_pressure_scaffold_melee_and_collapse() -> void:
 	var archs: Dictionary = {&"common": common_arch, &"tank": tank_arch}
 	var pressure := MutantBarrierPressureLogic.new()
 
+	var long_arch := load("res://data/mutants/long_mutant.tres") as MutantArchetypeData
+	archs[&"long"] = long_arch
 	var recs: Dictionary = {}
-	# 2 atacantes + 4 tanques en cola (4 * 3 = 12.0) + 1 común en cola (1.0) = 13.0 >= 12.0
+	# 2 atacantes + 4 tanques en cola (4 * 3 = 12.0) + 1 común + 1 largo en cola = 14.25 >= 12.0
 	for i: int in range(3):
 		var rc := MutantRecord.new()
 		rc.mutant_id = StringName("hc_%d" % i)
@@ -106,13 +108,35 @@ func _test_high_wall_pressure_scaffold_melee_and_collapse() -> void:
 		rt.target_pos = Vector3(0.0, 0.05, 0.2)
 		rt.position = Vector3(-0.3 + float(t) * 0.2, 0.05, -2.05)
 		recs[rt.mutant_id] = rt
+	var rl := MutantRecord.new()
+	rl.mutant_id = &"hl_0"
+	rl.archetype_id = &"long"
+	rl.lod_tier = SimLod.Tier.NEAR
+	rl.ai_state = MutantStateMachine.AiState.CHASE
+	rl.target_id = &"p1"
+	rl.target_pos = Vector3(0.0, 0.05, 0.2)
+	rl.position = Vector3(0.4, 0.05, -2.3)
+	recs[rl.mutant_id] = rl
 
-	pressure.step_barriers(0.1, recs, nav, archs, cfg)
+	var reports0: Array[Dictionary] = pressure.step_barriers(0.1, recs, nav, archs, cfg)
 	var fstate: Dictionary = pressure.get_face_state(hw_edge_id, -1)
 	assert_true(bool(fstate.get("pile_active", false)), "pressure >= 12.0 activates pile on 4m high wall")
-	var crossings: Array[Dictionary] = pressure.step_barriers(cfg.pressure_cross_interval_sec + 0.05, recs, nav, archs, cfg)
-	assert_eq(crossings.size(), 1, "active 4m high wall pile launches a climber")
-	assert_true(String(crossings[0]["mutant_id"]).begins_with("hc_"), "can_vault climber crosses 4m high wall rather than tank")
+	assert_eq(reports0.size(), 1, "the active face is reported to the physical pile")
+	# Tanques de escalón, y en cuanto alcanza el borde el largo se agarra: los demás suben por él como por una escalera.
+	var piles := MutantPileLogic.new()
+	var ladder_climber: StringName = &""
+	for _i: int in 80:
+		var reports: Array[Dictionary] = pressure.step_barriers(0.1, recs, nav, archs, cfg)
+		for ev: Dictionary in piles.step(0.1, recs, archs, cfg, reports):
+			if ev["event"] == MutantPileLogic.EVENT_CLIMB and ladder_climber == &"":
+				ladder_climber = ev["mutant_id"] as StringName
+		if ladder_climber != &"":
+			break
+	assert_eq(rl.ai_state, MutantStateMachine.AiState.ANCHORED, "the long mutant anchors on the 4m wall edge")
+	assert_true(ladder_climber != &"" and String(ladder_climber).begins_with("hc_"), "a common climbs the 4m high wall using the anchor")
+	var lc: MutantRecord = recs[ladder_climber] as MutantRecord
+	assert_eq(lc.traversal.style, TraversalMotion.Style.LADDER, "climbing the anchor uses the ladder motion")
+	assert_true(lc.pending_drop_pos.is_finite(), "and then drops down the other side")
 
 	# 2. Andamio [E], capacidad 2, inmunidad melee desde suelo y colapso con 50% vida sin mitigar
 	var root: Node3D = _mount_root("TestHighWallRoot")
@@ -141,8 +165,9 @@ func _test_high_wall_pressure_scaffold_melee_and_collapse() -> void:
 	base_svc.grid.remove_scaffold_occupant(hw_id, &"occ_1")
 	base_svc.grid.remove_scaffold_occupant(hw_id, &"occ_2")
 
-	var toggle_up: Dictionary = base_svc.toggle_scaffold(hw_id, player.entity_id)
-	assert_true(bool(toggle_up.get("ok", false)) and bool(toggle_up.get("on_scaffold", false)), "toggle_scaffold climbs player onto rear deck")
+	# Subida directa a la cubierta (en juego la hace el cruce animado de la escalera)
+	player.global_position = (base_svc.structures_3d[hw_id] as BaseStructure3D).get_scaffold_deck_world_pos()
+	base_svc.grid.add_scaffold_occupant(hw_id, player.entity_id)
 	assert_near(player.global_position.y, 2.75, 0.2, "player stands at rear scaffold deck height (2.75m)")
 
 	# Mutado justo debajo no debe alcanzar cuerpo a cuerpo al jugador en andamio
@@ -637,8 +662,8 @@ func _test_scaffold_adjacent_transfer_and_front_block() -> void:
 	var hw_b_id: StringName = (res_b["record"] as Dictionary)["id"] as StringName
 	var hw_b_node: BaseStructure3D = base_svc.structures_3d[hw_b_id] as BaseStructure3D
 
-	var up_res: Dictionary = base_svc.toggle_scaffold(hw_a_id, player.entity_id)
-	assert_true(bool(up_res.get("ok", false)) and bool(up_res.get("on_scaffold", false)), "climbs onto high wall A")
+	player.global_position = (base_svc.structures_3d[hw_a_id] as BaseStructure3D).get_scaffold_deck_world_pos()
+	base_svc.grid.add_scaffold_occupant(hw_a_id, player.entity_id)
 	player.health_component.logic.current_hp = 100.0
 
 	# Simular cruce lateral hacia el andamio B antes del tick de sincronización (0.2s)

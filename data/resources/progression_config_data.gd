@@ -86,14 +86,13 @@ extends Resource
 @export var max_pellets_bonus: int = 6
 @export var max_pierce_count: int = 5
 
+## Filas de mochila que aporta el personaje (tirada, puntos y árbol). La base, el máximo
+## y el tope por equipo son de la mochila (`CharacterInventoryLogic` / `InventoryArmorLogic`).
 @export_group("Capacidad de Carga (Filas)")
-@export var base_grid_rows: int = 4
-@export var max_grid_rows: int = 13
 @export var carry_roll_bonus_threshold: int = 13
 @export var carry_roll_bonus_threshold_2: int = 17
 @export var carry_points_per_row: int = 3
 @export var max_carry_skill_rows: int = 2
-@export var max_carry_equipment_rows: int = 3
 
 
 func get_xp_for_level(p_level: int) -> int:

@@ -177,18 +177,6 @@ func heal_member(char_id: StringName, amount: float) -> float:
 	return next_hp - cur
 
 
-func heal_base_members_list(amount: float) -> Array[StringName]:
-	## Cura a los miembros heridos en base y devuelve sus IDs para notificar al HUD/servicios.
-	var healed_ids: Array[StringName] = []
-	if amount <= 0.0:
-		return healed_ids
-	for cid: StringName in ordered_ids:
-		if is_in_base(cid):
-			if heal_member(cid, amount) > 0.1:
-				healed_ids.append(cid)
-	return healed_ids
-
-
 func to_dict() -> Dictionary:
 	var members_out: Dictionary = {}
 	for cid: StringName in ordered_ids:

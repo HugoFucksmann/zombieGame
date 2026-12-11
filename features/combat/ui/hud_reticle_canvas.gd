@@ -14,6 +14,7 @@ var reload_spin: float = 0.0
 var shot_bloom: float = 0.0
 var hit_flash: float = 0.0
 var hit_killed: bool = false
+var hit_headshot: bool = false
 ## Posición del cursor de apuntado (px del lienzo); (-1,-1) = centro de pantalla.
 var cursor_pos: Vector2 = Vector2(-1.0, -1.0)
 
@@ -105,6 +106,11 @@ func _draw() -> void:
 				_draw_shadow_line(c + Vector2(sx * 5.0, sy * 5.0), c + Vector2(sx * outer_r, sy * outer_r), hcol, hshad, stroke_w)
 				if hit_killed:
 					_draw_shadow_line(c + Vector2(sx * 15.5, sy * 15.5), c + Vector2(sx * 18.0, sy * 18.0), hcol, hshad, 1.4)
+		if hit_headshot:
+			# Headshot: anillo dorado alrededor de la marca.
+			var gold := Color(1.0, 0.84, 0.3, a)
+			draw_arc(c, 21.0, 0.0, TAU, 28, hshad, 3.6, true)
+			draw_arc(c, 21.0, 0.0, TAU, 28, gold, 2.0, true)
 
 
 func _draw_shadow_line(a: Vector2, b: Vector2, col: Color, shadow: Color, w: float) -> void:

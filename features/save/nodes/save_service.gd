@@ -120,8 +120,11 @@ func save_game(slot_name: String = "quicksave", is_autosave: bool = false) -> bo
 	var res: Dictionary = repository.save_slot(slot_name, envelope)
 	var ok: bool = bool(res.get("ok", false))
 	var clean_slot: String = SaveRepositoryLogic.sanitize_slot_name(slot_name)
-	if ok and (is_autosave or clean_slot == SaveAutosaveLogic.SLOT_AUTOSAVE):
-		autosave.mark_autosaved()
+	if is_autosave or clean_slot == SaveAutosaveLogic.SLOT_AUTOSAVE:
+		if ok:
+			autosave.mark_autosaved()
+		else:
+			autosave.mark_failed()
 	var msg: String = ""
 	if ok:
 		if is_autosave:

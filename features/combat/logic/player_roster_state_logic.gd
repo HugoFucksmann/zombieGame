@@ -25,12 +25,6 @@ func erase_member(char_id: StringName) -> void:
 	loadout_cache.erase(char_id)
 
 
-func record_vitals_if_inactive(active_entity_id: StringName, char_id: StringName, current_hp: float) -> void:
-	if char_id == active_entity_id:
-		return
-	_store_hp(char_id, current_hp)
-
-
 func record_vitals_for_load_or_inactive(active_entity_id: StringName, char_id: StringName, current_hp: float) -> void:
 	if char_id == active_entity_id and active_initialized_char_id == active_entity_id:
 		return

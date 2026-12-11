@@ -71,7 +71,8 @@ func _test_progression_7_stats_dr_and_skill_tree() -> void:
 	assert_near(float(initial_eff["damage_reduction"]), 0.0, 0.0001, "damage_reduction starts at 0 without armor or points")
 	assert_true(float(initial_eff["mobility_mult"]) > 1.0, "computes mobility_mult")
 	assert_true(float(initial_eff["dodge_cooldown"]) > 0.65, "computes dodge_cooldown")
-	assert_eq(int(initial_eff["carry_grid_rows"]), CharacterInventoryLogic.BASE_GRID_ROWS, "starts with base 4 backpack rows at roll 12")
+	assert_eq(int(initial_eff["carry_stat_rows_bonus"]), 0, "roll 12 adds no backpack rows")
+	assert_false(initial_eff.has("carry_grid_rows"), "progression no longer computes total backpack rows (inventory owns them)")
 
 	# Fórmulas centradas en tirada 10 (bases 110, 105, 24)
 	var roll10_stats: Dictionary = {
@@ -133,7 +134,6 @@ func _test_progression_7_stats_dr_and_skill_tree() -> void:
 	var eff: Dictionary = prog.compute_effective_stats()
 	var expected_dr: float = 1.0 - (1.0 - 0.50) * (1.0 - 0.045)
 	assert_near(float(eff["damage_reduction"]), expected_dr, 0.001, "combines armor DR and stat DR multiplicatively")
-	assert_true(int(eff["carry_grid_rows"]) >= 6, "equipment and carry capacity expand grid rows")
 
 	# Cap estricto de reducción de daño en 70% y alcance común en carriles conectores
 	prog.set_equipment_bonuses({&"damage_reduction_pct": 0.70})
@@ -153,18 +153,18 @@ func _test_progression_7_stats_dr_and_skill_tree() -> void:
 	var high_carry_stats := base_stats.duplicate()
 	high_carry_stats[StatDefinitionData.STAT_CARRY_CAPACITY] = 13
 	var carry_prog := CharacterProgressionLogic.new(&"char_carry", high_carry_stats)
-	assert_eq(int(carry_prog.compute_effective_stats()["carry_grid_rows"]), 5, "roll >= 13 grants +1 base row (5)")
+	assert_eq(int(carry_prog.compute_effective_stats()["carry_stat_rows_bonus"]), 1, "roll >= 13 grants +1 row")
 	for _k: int in 6:
 		carry_prog.add_xp(1000)
 	for _c: int in 9:
 		assert_true(carry_prog.invest_stat(StatDefinitionData.STAT_CARRY_CAPACITY), "invests carry_capacity up to 9")
 	assert_false(carry_prog.can_invest_stat(StatDefinitionData.STAT_CARRY_CAPACITY), "blocks carry_capacity past 9 points")
-	assert_eq(int(carry_prog.compute_effective_stats()["carry_grid_rows"]), 8, "13+ roll (+1) + 9 pts (+3) = 8 rows")
+	assert_eq(int(carry_prog.compute_effective_stats()["carry_stat_rows_bonus"]), 4, "13+ roll (+1) + 9 pts (+3) = +4 rows")
 
 	var elite_carry_stats := base_stats.duplicate()
 	elite_carry_stats[StatDefinitionData.STAT_CARRY_CAPACITY] = 17
 	var elite_carry_prog := CharacterProgressionLogic.new(&"char_carry_17", elite_carry_stats)
-	assert_eq(int(elite_carry_prog.compute_effective_stats()["carry_grid_rows"]), 6, "effective carry >= 17 grants +2 base rows (6)")
+	assert_eq(int(elite_carry_prog.compute_effective_stats()["carry_stat_rows_bonus"]), 2, "effective carry >= 17 grants +2 rows")
 
 	# Respeta tope de nivel 30
 	for _i: int in 60:
@@ -591,7 +591,7 @@ func _test_paso_a_atomic_grid_duplicate_get_mag_and_vitals_flag() -> void:
 	assert_true(gun_inv.select_ranged_slot(1), "activates slot 1")
 	assert_eq(gun_inv.get_mag(&"pistol"), 3, "get_mag reads active secondary pistol instead of primary")
 
-	# 3) vitals_initialized y heal_base_members_list
+	# 3) vitals_initialized
 	var roster := CommunityRosterLogic.new()
 	var stats := StatUpgradeLogic.roll_all_stats()
 	roster.recruit_member(&"c0", "Leader", &"survivor_01", stats, Color.WHITE)
@@ -599,10 +599,6 @@ func _test_paso_a_atomic_grid_duplicate_get_mag_and_vitals_flag() -> void:
 	assert_false(roster.is_vitals_initialized(&"c1"), "new member starts with vitals_initialized=false")
 	roster.mark_vitals_initialized(&"c1")
 	assert_true(roster.is_vitals_initialized(&"c1"), "marks vitals_initialized=true")
-	roster.set_member_vitals(&"c1", 60.0, 115.0)
-	var healed_ids: Array[StringName] = roster.heal_base_members_list(5.0)
-	assert_eq(healed_ids.size(), 1, "heal_base_members_list returns healed member IDs")
-	assert_eq(healed_ids[0], &"c1", "returns c1 as healed resting base member")
 
 	# 4) melee_slot_weapon_ids en to_snapshot() refleja solo melee equipado + mochila
 	var owned_melees: Array = gun_inv.to_snapshot().get("melee_slot_weapon_ids", [])
@@ -937,7 +933,7 @@ func _test_progression_and_community_edge_cases() -> void:
 		assert_false(bool(st_m["pending_warn"]), "%s Supervivencia/Medicina node has no pending warning" % String(m_sid))
 		assert_true(bool(st_m["can_buy"]) and cross_prog.invest_skill(m_sid), "buys %s in Supervivencia/Medicina cluster" % String(m_sid))
 	var log_eff: Dictionary = cross_prog.compute_effective_stats()
-	assert_eq(int(log_eff["carry_grid_rows"]), 5, "base(4) + zone_mec_an carry_grid_rows(1) = 5 rows")
+	assert_eq(int(log_eff["carry_stat_rows_bonus"]), 1, "zone_mec_an carry_grid_rows grants +1 row")
 	assert_near(float(log_eff["base_heal_power"]), 20.0, 0.01, "zone_mec_ka grants +20 base_heal_power")
 	assert_near(float(log_eff["healing_efficiency_mult"]), 1.62, 0.01, "Supervivencia/Medicina boosts healing efficiency to 1.62x")
 	assert_near(float(log_eff["damage_reduction"]), 0.19, 0.001, "Supervivencia/Medicina + soldier_l3 grants 19% skill damage_reduction")
@@ -1106,27 +1102,30 @@ func _test_progression_and_community_edge_cases() -> void:
 	assert_near(float(sol_b_eff["post_reload_damage_mult"]), 0.35, 0.001, "post_reload_damage_mult resides exclusively on Soldier kb keystone")
 	assert_eq(int(sol_b_eff["post_reload_empower_shots"]), 3, "Soldier kb grants 3 post-reload empowered shots")
 
-	# 1b) ProgressionService: XP solo por mutant_common (30) y mutant_tank (130), umbral Lv2=220
+	# 1b) ProgressionService: XP solo por golpe final del activo; mutant_common (30) y mutant_tank (130), umbral Lv2=220
 	var prog_svc := ProgressionService.new()
 	var svc_prog: CharacterProgressionLogic = prog_svc.register_character(&"c_xp")
 	prog_svc.active_char_id = &"c_xp"
-	prog_svc._on_entity_died(&"z_1", EntityTags.TYPE_MUTANT_COMMON, Vector3.ZERO)
+	prog_svc._on_kill_confirmed(&"c_xp", &"z_1", EntityTags.TYPE_MUTANT_COMMON, Vector3.ZERO)
 	assert_eq(svc_prog.xp, 30, "mutant_common awards 30 XP to active character")
-	prog_svc._on_entity_died(&"z_2", EntityTags.TYPE_MUTANT_TANK, Vector3.ZERO)
+	prog_svc._on_kill_confirmed(&"c_xp", &"z_2", EntityTags.TYPE_MUTANT_TANK, Vector3.ZERO)
 	assert_eq(svc_prog.level, 1, "160 XP remains at level 1 under 220 XP curve")
 	assert_eq(svc_prog.xp, 160, "accumulates 160 XP before level 2")
-	prog_svc._on_entity_died(&"z_3", EntityTags.TYPE_MUTANT_COMMON, Vector3.ZERO)
-	prog_svc._on_entity_died(&"z_4", EntityTags.TYPE_MUTANT_COMMON, Vector3.ZERO)
+	prog_svc._on_kill_confirmed(&"c_xp", &"z_3", EntityTags.TYPE_MUTANT_COMMON, Vector3.ZERO)
+	prog_svc._on_kill_confirmed(&"c_xp", &"z_4", EntityTags.TYPE_MUTANT_COMMON, Vector3.ZERO)
 	assert_eq(svc_prog.level, 2, "220 total XP levels up to 2")
 	assert_eq(svc_prog.xp, 0, "exact 220 XP leaves 0 remainder")
-	prog_svc._on_entity_died(&"comp_1", EntityTags.TYPE_COMPANION, Vector3.ZERO)
-	prog_svc._on_entity_died(&"other_1", &"neutral_prop", Vector3.ZERO)
+	prog_svc._on_kill_confirmed(&"c_xp", &"comp_1", EntityTags.TYPE_COMPANION, Vector3.ZERO)
+	prog_svc._on_kill_confirmed(&"c_xp", &"other_1", &"neutral_prop", Vector3.ZERO)
 	assert_eq(svc_prog.level, 2, "non-mutant entity deaths grant no XP")
 	assert_eq(svc_prog.xp, 0, "XP unchanged for non-mutant deaths")
-	prog_svc._on_entity_died(&"z_cr", EntityTags.TYPE_MUTANT_CRAWLER, Vector3.ZERO)
+	prog_svc._on_kill_confirmed(&"c_xp", &"z_cr", EntityTags.TYPE_MUTANT_CRAWLER, Vector3.ZERO)
 	assert_eq(svc_prog.xp, 35, "mutant_crawler awards 35 XP to active character")
-	prog_svc._on_entity_died(&"z_lg", EntityTags.TYPE_MUTANT_LONG, Vector3.ZERO)
+	prog_svc._on_kill_confirmed(&"c_xp", &"z_lg", EntityTags.TYPE_MUTANT_LONG, Vector3.ZERO)
 	assert_eq(svc_prog.xp, 85, "mutant_long awards 50 XP to active character")
+	prog_svc._on_kill_confirmed(&"c_other", &"z_c1", EntityTags.TYPE_MUTANT_TANK, Vector3.ZERO)
+	prog_svc._on_kill_confirmed(&"", &"z_env", EntityTags.TYPE_MUTANT_TANK, Vector3.ZERO)
+	assert_eq(svc_prog.xp, 85, "kills by companions or without killer grant no XP")
 	prog_svc.free()
 
 	# 2) CommunityRosterLogic: validación atómica en set_companions, quick_cycle y filtros de descanso
@@ -1151,14 +1150,6 @@ func _test_progression_and_community_edge_cases() -> void:
 	assert_false(roster.set_companions(dead_comp), "rejects dead member as companion")
 	assert_eq(roster.companion_ids.size(), 1, "failed set_companions preserves prior list")
 	assert_eq(roster.companion_ids[0], &"c1", "failed set_companions keeps c1 intact")
-
-	roster.set_member_vitals(&"c0", 40.0, 100.0) # activo: no descansa en base
-	roster.set_member_vitals(&"c1", 40.0, 100.0) # acompañante: no descansa en base
-	roster.set_member_vitals(&"c2", 100.0, 100.0) # en base, vida llena
-	roster.set_member_vitals(&"c3", 50.0, 100.0) # en base, herido
-	var rested_healed: Array[StringName] = roster.heal_base_members_list(10.0)
-	assert_eq(rested_healed.size(), 1, "heals only wounded living members resting in base")
-	assert_eq(rested_healed[0], &"c3", "skips active, companion, full-HP and dead members")
 
 	var cycled: Dictionary = roster.quick_cycle_companion()
 	assert_true(bool(cycled["changed"]) and roster.active_char_id == &"c1", "quick_cycle_companion promotes first companion")
@@ -1227,7 +1218,7 @@ func _test_progression_and_community_edge_cases() -> void:
 	tiny_wpn.apply_from_dict({})
 	assert_true(tiny_wpn.primary_weapon == null and tiny_wpn.secondary_weapon == null and tiny_wpn.melee_weapon == null, "weapons apply_from_dict({}) clears all slots")
 
-	# 6) Clamps explícitos de filas de carga: skill <= 2, equipo <= 3, total <= 13
+	# 6) Clamps explícitos de filas de carga: skill <= 2 (progresión); equipo <= 3 y total <= 13 (mochila)
 	var greedy_skill := SkillNodeData.new()
 	greedy_skill.skill_id = &"test_greedy_carry"
 	greedy_skill.max_rank = 1
@@ -1246,8 +1237,7 @@ func _test_progression_and_community_edge_cases() -> void:
 	assert_true(clamp_prog.invest_skill(&"test_greedy_carry"), "invests mock high-carry skill")
 	clamp_prog.set_equipment_bonuses({&"carry_grid_rows_bonus": 6.0})
 	var clamped_carry_eff: Dictionary = clamp_prog.compute_effective_stats()
-	assert_eq(int(clamped_carry_eff["carry_stat_rows_bonus"]), 2, "clamps skill carry rows bonus to max 2")
-	assert_eq(int(clamped_carry_eff["carry_grid_rows"]), 9, "base(4) + skill_clamped(2) + eq_clamped(3) = 9 rows")
+	assert_eq(int(clamped_carry_eff["carry_stat_rows_bonus"]), 2, "clamps skill carry rows bonus to max 2 (equipment ignored by progression)")
 
 	# Clamps en InventoryArmorLogic aunque dos piezas sumen > 3 filas
 	var eq_body_bag := EquipmentData.new()
@@ -1267,6 +1257,8 @@ func _test_progression_and_community_edge_cases() -> void:
 	eq_clamp_armor.equipped_armor[EquipmentData.EquipSlot.LEGS] = ItemInstanceLogic.new(&"eq_l", &"test_legs_bag", 1)
 	assert_near(float(eq_clamp_armor.get_equipment_modifiers()[&"carry_grid_rows_bonus"]), 3.0, 0.001, "InventoryArmorLogic clamps equipment carry bonus to 3 rows")
 	assert_eq(eq_clamp_armor.compute_target_rows(), 7, "InventoryArmorLogic computes 4 + 3 = 7 target rows")
+	assert_eq(eq_clamp_armor.update_grid_capacity(int(clamped_carry_eff["carry_stat_rows_bonus"])), 9, "backpack sums base(4) + character rows(2) + equipment(3) = 9")
+	assert_eq(eq_clamp_armor.update_grid_capacity(20), 13, "backpack total is capped at 13 rows")
 
 
 func _test_phase_a_movable_stash_chest_and_base_zone() -> void:
@@ -1423,8 +1415,8 @@ func _test_unified_mutant_xp_and_levelup_notification() -> void:
 	EventBus.system_notification.connect(cb)
 
 	# 2x tank (260 XP >= 220 requerido) debe subir a nivel 2 solo al activo y emitir banner
-	ps._on_entity_died(&"z1", &"mutant_tank", Vector3.ZERO)
-	ps._on_entity_died(&"z2", &"mutant_tank", Vector3.ZERO)
+	ps._on_kill_confirmed(&"c_xp_active", &"z1", &"mutant_tank", Vector3.ZERO)
+	ps._on_kill_confirmed(&"c_xp_active", &"z2", &"mutant_tank", Vector3.ZERO)
 	var active_prog: CharacterProgressionLogic = ps.get_profile(&"c_xp_active")
 	var bench_prog: CharacterProgressionLogic = ps.get_profile(&"c_xp_bench")
 	assert_eq(active_prog.level, 2, "active survivor levels up from unified mutant XP")

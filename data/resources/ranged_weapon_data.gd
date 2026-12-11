@@ -47,6 +47,11 @@ static func get_category_label(cat: WeaponCategory) -> String:
 @export var uses_projectile: bool = false
 @export var pellets: int = 1
 @export var max_range: float = 120.0
+## Caída de daño con la distancia: daño completo hasta `falloff_start_m`, baja lineal hasta `falloff_min_mult`
+## en `falloff_end_m`. `falloff_end_m <= falloff_start_m` = sin caída.
+@export var falloff_start_m: float = 0.0
+@export var falloff_end_m: float = 0.0
+@export_range(0.05, 1.0, 0.05) var falloff_min_mult: float = 1.0
 @export var spread_deg: float = 0.6
 @export var magazine_size: int = 30
 @export var reload_time: float = 1.5
@@ -62,6 +67,11 @@ static func get_category_label(cat: WeaponCategory) -> String:
 @export var aim_distance: float = 18.0
 @export var aim_lateral_offset: float = 0.0
 @export var aim_height_offset: float = 0.5
+
+
+## Parámetros de caída de daño empaquetados para la balística (`CombatBallisticsUtils.range_falloff_mult`).
+func get_falloff() -> Vector3:
+	return Vector3(falloff_start_m, falloff_end_m, falloff_min_mult)
 
 
 func to_runtime_base_stats() -> Dictionary:

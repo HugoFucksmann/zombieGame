@@ -140,6 +140,15 @@ func get_scaffold_ground_exit_world_pos() -> Vector3:
 	return base_pos + local_pt.rotated(Vector3.UP, rotation.y)
 
 
+## Cubierta del andamio como superficie de traversal (mismo rectángulo que `is_world_pos_on_scaffold`).
+func get_scaffold_deck_surface() -> TraversalSurface:
+	var cs: float = config_data.cell_size_m if config_data != null else 2.0
+	var deck_y: float = piece_data.scaffold_deck_y if piece_data != null else 2.75
+	var base_pos: Vector3 = global_position if is_inside_tree() else position
+	var center: Vector3 = base_pos + Vector3(0.0, deck_y + 0.06, 0.85).rotated(Vector3.UP, rotation.y)
+	return TraversalSurface.make(center, Vector2(cs * 1.08, 1.6), rotation.y)
+
+
 func is_world_pos_on_scaffold(world_pos: Vector3) -> bool:
 	if piece_data == null or not piece_data.scaffold_enabled:
 		return false
