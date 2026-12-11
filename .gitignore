@@ -1,15 +1,15 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
-*.import
-*.uid
 assets/descargados/
+
+# Los .uid y .import SÍ se versionan (UIDs estables y ajustes de importación)
+
+# Logs
+*.log
 
 # Salidas generadas de pruebas de assets (GLB, texturas, renders)
 tools/compare_out/
 
 # Packs de assets descargados (MakeHuman CC0, Quaternius)
 tools/assets_cache/
-
-# Excepción: la config de retarget (bone map Mixamo) de los personajes survivor sí se versiona
-!assets/models_v3/characters/survivor_*.glb.import
