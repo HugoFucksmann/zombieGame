@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://cfteif3jpyv0i"
+
+[deps]
+
+files=["res://tools/assets/clasificacion.categoria.translation", "res://tools/assets/clasificacion.estado.translation", "res://tools/assets/clasificacion.mb.translation", "res://tools/assets/clasificacion.tris.translation", "res://tools/assets/clasificacion.mb.translation", "res://tools/assets/clasificacion.skins.translation", "res://tools/assets/clasificacion.animaciones.translation", "res://tools/assets/clasificacion.bbox.translation", "res://tools/assets/clasificacion.nota.translation"]
+
+source_file="res://tools/assets/clasificacion.csv"
+dest_files=["res://tools/assets/clasificacion.categoria.translation", "res://tools/assets/clasificacion.estado.translation", "res://tools/assets/clasificacion.mb.translation", "res://tools/assets/clasificacion.tris.translation", "res://tools/assets/clasificacion.mb.translation", "res://tools/assets/clasificacion.skins.translation", "res://tools/assets/clasificacion.animaciones.translation", "res://tools/assets/clasificacion.bbox.translation", "res://tools/assets/clasificacion.nota.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

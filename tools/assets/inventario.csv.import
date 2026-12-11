@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://clwk67a3itwm3"
+
+[deps]
+
+files=["res://tools/assets/inventario.mb.translation", "res://tools/assets/inventario.tris.translation", "res://tools/assets/inventario.verts.translation", "res://tools/assets/inventario.materiales.translation", "res://tools/assets/inventario.imagenes.translation", "res://tools/assets/inventario.mb.translation", "res://tools/assets/inventario.skins.translation", "res://tools/assets/inventario.animaciones.translation", "res://tools/assets/inventario.bbox.translation", "res://tools/assets/inventario.extensiones.translation", "res://tools/assets/inventario.md5.translation"]
+
+source_file="res://tools/assets/inventario.csv"
+dest_files=["res://tools/assets/inventario.mb.translation", "res://tools/assets/inventario.tris.translation", "res://tools/assets/inventario.verts.translation", "res://tools/assets/inventario.materiales.translation", "res://tools/assets/inventario.imagenes.translation", "res://tools/assets/inventario.mb.translation", "res://tools/assets/inventario.skins.translation", "res://tools/assets/inventario.animaciones.translation", "res://tools/assets/inventario.bbox.translation", "res://tools/assets/inventario.extensiones.translation", "res://tools/assets/inventario.md5.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true
